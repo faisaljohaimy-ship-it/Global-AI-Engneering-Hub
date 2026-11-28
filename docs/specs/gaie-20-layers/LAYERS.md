@@ -71,11 +71,20 @@ measured `economics` callables (L19), each with its test files. L15's earlier in
 `build_engine.request_repository` are not listed: publishing is an approval-gated
 `external-write` step and this release deploys nothing.
 
-- **L20** still has no dedicated module in this tree. It points at the evidence and provenance
-  validators that exist (`contracts:validate_receipt`, `control:runtime_review`,
-  `reasoning:review_decision`, `scripts.verify_release:approved_runs`), at this layer verifier
-  and at the scenario checks. `engineering_os/assurance.py` (producer/reviewer separation from
-  receipts) is being written in another lane; it is listed below as not yet bound.
+- **L20** points at the evidence and provenance validators (`contracts:validate_receipt`,
+  `control:runtime_review`, `reasoning:review_decision`, `scripts.verify_release:approved_runs`),
+  at this layer verifier and at the scenario checks, and since wiring wave 2 at
+  `engineering_os/assurance.py` (producer/reviewer separation from receipts, `ASSURANCE.md`):
+  `assign`, `record`, `verify`, `gate` and the `independent-assurance` engine entrypoint, with
+  `tests/test_assurance.py`.
+- Wiring wave 2 (2026-11-28) appended, additively: L03 `agent_team` (`load_policy`, `team_for`,
+  `check_staffing`); L04 the thin adapters of the wave-2 and later engines
+  (`adapters:orchestrator`, `security_audit`, `requirements`, `cinematic_production`,
+  `release_engine`, `independent_assurance`) with `tests/test_engine_registry_w2.py`; L08
+  `motion_policy` (`validate`, `report`); L11 the release engine (`engine`, `plan`, `record`,
+  `verify_record`, `hub_record`) and Scenario G; L16 `master_docs` (`verify`, `load`) and
+  Scenario I; the test files of the activation (L12), CI coverage (L09), Scenario I install
+  (L06, L16) and status-documents (L20) lanes.
 - The permissions `exec:sandbox` on L16, L17 and L18 declare that those layers run code
   (generated applications, target test suites, ffmpeg and a browser); they do not claim an OS
   sandbox. The measured isolation of those child processes is tracked as SEC-07, and that of
@@ -111,7 +120,12 @@ What a bound scenario on a `VERIFIED` layer does not prove: a receipt counts tes
 file, not per class, so a bound case that is skipped on a host leaves the layer `VERIFIED`
 while the scenario's own case did not run. A is skipped without Playwright and Chromium, C
 without node, ffmpeg and Playwright, and E's `SandboxTests` depend on the sandbox tier the
-host provides (they were skipped in GitHub CI, where the tier was plain). The last column
+host provides (they were skipped in GitHub CI, where the tier was plain). G runs on a synthetic
+Git repository and needs only `git`. I installs into fresh HOMEs and a new Git project without
+any model; the Claude Code plugin checks of the same file (`ScenarioIClaudeCode`) skip without the
+`claude` binary and are not part of the binding, and its evidence case (`ScenarioIEvidence`)
+fails until `docs/evidence/gaie-20-layers/scenario-i.json` is re-recorded after a bound source
+changes. The last column
 records the per-case run on this host.
 
 ### Scenario bindings
@@ -128,27 +142,23 @@ records the per-case run on this host.
 | E | security governor | L09 | `tests/test_governor.py` | `StrictSandboxTests` | 6 ran, 0 skipped |
 | E | security governor | L09 | `tests/test_governor.py` | `SandboxTests` | 14 ran, 0 skipped |
 | F | self-healing | L17 | `tests/test_self_healing_loop.py` | `ScenarioF` | 10 ran, 0 skipped |
+| G | release engine | L11 | `tests/test_release_engine.py` | `ScenarioG` | 13 ran, 0 skipped (wave-2 registry run) |
 | H | adaptive orchestration | L03 | `tests/test_orchestrator.py` | `ScenarioHTests` | 5 ran, 1 skipped (`test_live_metrics_file_when_present`: the metrics file outside the repository is absent) |
+| I | permanent Claude Code install | L16 | `tests/test_gaie_install_scenario_i.py` | `ScenarioI` | 9 ran, 0 skipped (wave-2 registry run) |
 
 Last column: `python3 -m unittest -v tests.<module>.<Case>` for each row, one at a time, on
-base `e3f4c8d` with this registry change (Python 3.13.18, node v22.23.5, ffmpeg 6.1.1,
+base `e3f4c8d` with this registry change (rows G and I: on branch `gaie/r-wave2-registry`, cut
+from `7db2a2f`) (Python 3.13.18, node v22.23.5, ffmpeg 6.1.1,
 Playwright Chromium present). It is a record of that run, not a receipt; the receipts of
 `python3 hub.py layers --verify` are the authority for the layers.
 
 ### Not yet bound
 
-These are deliberately absent from the registry: their code or test is being written in
-another lane of this integration and is not in this tree. `tests/test_layer_scenarios.py`
-fails when a scenario is unbound without a row here, when a row's scenario is bound, and
-when the assurance module is listed by a layer while its row remains (or is missing from L20
-once the row is removed). Binding one is the addition in the last column, mirrored in the
-layer's section below, plus deleting this row and the file's row in the next section.
-
-| Item | State | Lane | Addition when bound (`governance/layers.json`) |
-|---|---|---|---|
-| Scenario G release engine | not yet bound | scenario-g | L11 `tests` += `"tests/test_release_engine.py"`; L11 `scenarios` += `{"id": "G", "test": "tests/test_release_engine.py", "case": "ScenarioG"}`; L11 `interfaces` += the `engineering_os.release_engine` callables that test names (for example `engineering_os.release_engine:evaluate`) |
-| Scenario I permanent Claude Code install | not yet bound | install | L16 `tests` += `"tests/test_gaie_install_scenario_i.py"`; L16 `scenarios` += `{"id": "I", "test": "tests/test_gaie_install_scenario_i.py", "case": "ScenarioI"}` (the bootstrap interfaces `scripts.gaie_bootstrap:install` and `:verify` are already on L16) |
-| L20 assurance module | not yet bound | assurance | L20 `interfaces` += the `engineering_os.assurance` callables that `tests/test_assurance.py` names (for example `engineering_os.assurance:assign`, `:verify`, `:gate`); L20 `tests` += `"tests/test_assurance.py"` |
+Nothing is pending: every scenario A–I has a binding and the L20 assurance module is bound.
+`tests/test_layer_scenarios.py` fails when a scenario is unbound without a row here, when a
+row's scenario is bound, and when the assurance module is listed by a layer while its row remains
+(or is missing from L20 once the row is removed). A future pending item is a row
+`| <item> | not yet bound | <lane> | <addition when bound> |` in a table under this heading.
 
 ## Test files outside the registry
 
@@ -171,18 +181,8 @@ absent here and is bound, or moved to `unbound` with a reason, in the next regis
 | `tests/test_quality_audit_browser.mjs` | unbound | Needs Lighthouse and Chrome (`QUALITY_AUDIT_CHROME`); run by `operating-system.yml`. |
 | `tests/test_motion_performance.mjs` | unbound | Asserts a wall-clock budget (under 1 s); run by `verify.yml`. On a shared loaded host it could fail for timing, not for a defect. |
 | `tests/test_ported_motions_browser.mjs` | unbound | Browser proof of the ported motions: needs Playwright with Chromium; it writes `docs/evidence/ported-motions-chromium.json` (with `--write`), whose binding `tests/test_ported_motions.py` (L08) checks. |
-| `tests/test_release_engine.py` | announced | Scenario G, lane scenario-g; bind to L11 (see Not yet bound). |
-| `tests/test_gaie_install_scenario_i.py` | announced | Scenario I, lane install; bind to L16 (see Not yet bound). |
-| `tests/test_assurance.py` | announced | L20 assurance module, lane assurance; bind to L20 (see Not yet bound). |
-| `tests/test_isolation_enforcement.py` | unbound | SEC-07 and SEC-12 enforcement (lane sec-isolation). It measures `read_caller_home` against the caller's own HOME and compares the live matrix with `isolation.json`; a layer run gives every test an empty private HOME, so 6 cases read `not-available` there (measured). CI runs it in discover and in the isolation job. |
-| `tests/test_motion_policy.py` | announced | Purposeful motion policy, lane motion-policy; its request asks for L08 with `engineering_os.motion_policy:validate` and `:report`. |
+| `tests/test_isolation_enforcement.py` | unbound | SEC-07 and SEC-12 enforcement (lane sec-isolation). It measures `read_caller_home` against the caller's own HOME and compares the live matrix with `isolation.json`; a layer run gives every test an empty private HOME, so 6 cases read `not-available` there and fail against the committed matrix (re-measured in wiring wave 2 with an empty HOME: 20 ran, 6 failures), so binding it would FAIL L09. CI runs it in discover and in the isolation job. |
 | `tests/test_ported_motions.mjs` | unbound | Ported-motion module checks in node; `tests/test_ported_motions.py` (L08) runs it itself and skips the check only where node is missing, so binding it again would run it twice. |
-| `tests/test_engine_registry_w2.py` | announced | Wave-2 engine registration, lane reg-engines; candidate L04. |
-| `tests/test_agent_team.py` | announced | Twenty-agent team policy, lane agents-20; candidate L03. |
-| `tests/test_master_docs.py` | announced | MASTER documents manifest, lane master-docs; candidate L01. |
-| `tests/test_activation_receipt.py` | announced | Activation receipt, lane activation; candidate L12. |
-| `tests/test_ci_coverage.py` | announced | Workflow coverage of `.mjs` tests, lane ci; candidate L09. |
-| `tests/test_status_docs.py` | announced | Status documents and final-report matrix, lane status-docs; candidate L20. |
 
 ## Roles and default grants
 
@@ -277,7 +277,7 @@ Responsibilities:
 - Plan which agent takes which task within a bounded concurrency limit.
 - Verify the coordination state on every load; refuse tampered or public state.
 
-- **Contracts (interfaces):** `engineering_os.orchestration:TaskStore`, `engineering_os.orchestration:verify_state`, `swarm.scheduler:plan`, `swarm.scheduler:simulate`, `engineering_os.orchestrator:plan`, `engineering_os.orchestrator:schedule`, `engineering_os.orchestrator:lifecycle`, `engineering_os.orchestrator:review_assignment`, `engineering_os.orchestrator:worktree_plan`
+- **Contracts (interfaces):** `engineering_os.orchestration:TaskStore`, `engineering_os.orchestration:verify_state`, `swarm.scheduler:plan`, `swarm.scheduler:simulate`, `engineering_os.orchestrator:plan`, `engineering_os.orchestrator:schedule`, `engineering_os.orchestrator:lifecycle`, `engineering_os.orchestrator:review_assignment`, `engineering_os.orchestrator:worktree_plan`, `engineering_os.agent_team:load_policy`, `engineering_os.agent_team:team_for`, `engineering_os.agent_team:check_staffing`
 - **Inputs:** task definitions; agent roster; lease and handover requests
 - **Outputs:** task leases; handover records with receipt hashes; schedules
 - **Depends on:** L01, L02
@@ -285,7 +285,7 @@ Responsibilities:
 - **Tools:** `python3`, `git`
 - **Skills:** `skills/nextgen-intelligence/SKILL.md`
 - **Agents:** `adaptive-agent-orchestration-engineer`, `agent-isolation-security-engineer`
-- **Tests:** `tests/test_os_orchestration.py`, `tests/test_swarm.py`, `tests/test_orchestrator.py`, `tests/test_w2_fixes_orchestration.py`, `tests/test_w2_fixes_orchestrator.py`, `tests/test_heal_fixes_2_orchestrator.py`
+- **Tests:** `tests/test_os_orchestration.py`, `tests/test_swarm.py`, `tests/test_orchestrator.py`, `tests/test_w2_fixes_orchestration.py`, `tests/test_w2_fixes_orchestrator.py`, `tests/test_heal_fixes_2_orchestrator.py`, `tests/test_agent_team.py`
 - **Scenarios:** H — `tests/test_orchestrator.py` `ScenarioHTests`
 - **Evidence boundary:** Explicit invocations/file-state coordination; no continuous daemon claim
 - **Evidence status:** VERIFIED — 3/3 test files, 72 test cases passed, 1 skipped; 25 sources bound (`source_sha256` 36e25dea649003d3…).
@@ -298,7 +298,7 @@ Responsibilities:
 - Report the twenty-layer architecture and each layer's receipt-backed status.
 - Invoke every engine, the layer registry included, only under a grant the Security Governor allows.
 
-- **Contracts (interfaces):** `engineering_os.control:architecture`, `engineering_os.control:capabilities`, `engineering_os.control:health`, `engineering_os.intelligence:dispatch`, `hub:audit`, `engineering_os.layers:architecture`, `engineering_os.layers:status`, `engineering_os.control_plane:invoke`, `engineering_os.adapters:layers`
+- **Contracts (interfaces):** `engineering_os.control:architecture`, `engineering_os.control:capabilities`, `engineering_os.control:health`, `engineering_os.intelligence:dispatch`, `hub:audit`, `engineering_os.layers:architecture`, `engineering_os.layers:status`, `engineering_os.control_plane:invoke`, `engineering_os.adapters:layers`, `engineering_os.adapters:orchestrator`, `engineering_os.adapters:security_audit`, `engineering_os.adapters:requirements`, `engineering_os.adapters:cinematic_production`, `engineering_os.adapters:release_engine`, `engineering_os.adapters:independent_assurance`
 - **Inputs:** CLI commands; engine operation requests; registry files
 - **Outputs:** JSON projections; layer status table; engine results
 - **Depends on:** L01, L03
@@ -306,7 +306,7 @@ Responsibilities:
 - **Tools:** `python3`
 - **Skills:** `skills/hub-capabilities/SKILL.md`, `skills/nextgen-intelligence/SKILL.md`
 - **Agents:** `chief-engineering-architect`, `twenty-layer-architecture-engineer`, `control-plane-integration-engineer`
-- **Tests:** `tests/test_os_control.py`, `tests/test_hub.py`, `tests/test_intelligence.py`, `tests/test_layers.py`, `tests/test_control_plane.py`
+- **Tests:** `tests/test_os_control.py`, `tests/test_hub.py`, `tests/test_intelligence.py`, `tests/test_layers.py`, `tests/test_control_plane.py`, `tests/test_engine_registry_w2.py`
 - **Scenarios:** none bound
 - **Evidence boundary:** Existing CLI, checksummed SDK and additive operational commands
 - **Evidence status:** VERIFIED — 5/5 test files, 99 test cases passed; 48 sources bound (`source_sha256` 621e295f61c8b4d9…).
@@ -346,7 +346,7 @@ Responsibilities:
 - **Tools:** `python3`
 - **Skills:** `skills/system-builder/SKILL.md`, `skills/saas-platform/SKILL.md`, `skills/project-onboarding/SKILL.md`
 - **Agents:** `master-build-engine-engineer`, `master-upgrade-engine-engineer`
-- **Tests:** `tests/test_gaie_factory.py`, `tests/test_hub.py`
+- **Tests:** `tests/test_gaie_factory.py`, `tests/test_hub.py`, `tests/test_gaie_install_scenario_i.py`
 - **Scenarios:** none bound
 - **Evidence boundary:** Existing shared skills; project implementations remain private
 - **Evidence status:** VERIFIED — 2/2 test files, 32 test cases passed; 15 sources bound (`source_sha256` f3da97fb932f0fe7…).
@@ -378,7 +378,7 @@ Responsibilities:
 - Keep the Universal Motion SDK, motion runtime and expansion catalog deterministic and offline.
 - Treat a GPU API's presence as different from a successful render receipt.
 
-- **Contracts (interfaces):** `engineering_os.control:motions`, `hub:audit`
+- **Contracts (interfaces):** `engineering_os.control:motions`, `hub:audit`, `engineering_os.motion_policy:validate`, `engineering_os.motion_policy:report`
 - **Inputs:** motion catalog and component manifests; motion runtime receipts
 - **Outputs:** motion evidence report; deterministic motion samples
 - **Depends on:** L04, L06
@@ -386,7 +386,7 @@ Responsibilities:
 - **Tools:** `python3`, `node`
 - **Skills:** `skills/universal-motion/SKILL.md`, `skills/digital-motion/SKILL.md`, `skills/chromium-engineering/SKILL.md`
 - **Agents:** `motion-sdk-animation-engineer`, `gpu-3d-digital-twin-engineer`, `cinematic-production-engineer`
-- **Tests:** `tests/test_os_control.py`, `tests/test_hub.py`, `tests/test_motion_catalog.py`, `tests/test_motion.py`, `tests/test_motion_runtime.mjs`, `tests/test_universal_motion_sdk.mjs`, `tests/test_motion_expansion.mjs`, `tests/test_chromium_stack_options.mjs`, `tests/test_motion_lab.py`, `tests/test_motion_sdk_pack.py`, `tests/test_chromium_stack.py`, `tests/test_native_motions_digital.mjs`, `tests/test_ported_motions.py`
+- **Tests:** `tests/test_os_control.py`, `tests/test_hub.py`, `tests/test_motion_catalog.py`, `tests/test_motion.py`, `tests/test_motion_runtime.mjs`, `tests/test_universal_motion_sdk.mjs`, `tests/test_motion_expansion.mjs`, `tests/test_chromium_stack_options.mjs`, `tests/test_motion_lab.py`, `tests/test_motion_sdk_pack.py`, `tests/test_chromium_stack.py`, `tests/test_native_motions_digital.mjs`, `tests/test_ported_motions.py`, `tests/test_motion_policy.py`
 - **Scenarios:** none bound
 - **Evidence boundary:** Preserve verified CSS/WAAPI/WebGL; new engines need their own runtime proof
 - **Evidence status:** VERIFIED — 12/12 test files, 96 test cases passed; 42 sources bound (`source_sha256` 3094723f878c2a54…).
@@ -407,7 +407,7 @@ Responsibilities:
 - **Tools:** `python3`, `git`
 - **Skills:** `skills/security-review/SKILL.md`
 - **Agents:** `agent-isolation-security-engineer`, `enterprise-security-privacy-engineer`, `testing-self-healing-engineer`
-- **Tests:** `tests/test_security_scan.py`, `tests/test_security.py`, `tests/test_p3_cage.py`, `tests/test_p3_team.py`, `tests/test_swarm_phase2.py`, `tests/test_governor.py`, `tests/test_security_enterprise.py`, `tests/test_workspace_policy.py`, `tests/test_master_audit_permissions.py`, `tests/test_isolation_fixes_git.py`, `tests/test_isolation_fixes_planted_git.py`, `tests/test_isolation_fixes_relaunch.py`, `tests/test_isolation_fixes_governor.py`, `tests/test_recheck_fixes_remote_ascii.py`, `tests/test_recheck_fixes_repo_id.py`, `tests/test_isolation_fixes_mounts.py`, `tests/test_isolation_fixes_relaunch_binding.py`, `tests/test_isolation_fixes_build_git.py`, `tests/test_sec_fixes_2_layers.py`, `tests/test_sec_fixes_2_governor.py`, `tests/test_sec_fixes_2_sweep.py`, `tests/test_sec_fixes_2_prefix.py`
+- **Tests:** `tests/test_security_scan.py`, `tests/test_security.py`, `tests/test_p3_cage.py`, `tests/test_p3_team.py`, `tests/test_swarm_phase2.py`, `tests/test_governor.py`, `tests/test_security_enterprise.py`, `tests/test_workspace_policy.py`, `tests/test_master_audit_permissions.py`, `tests/test_isolation_fixes_git.py`, `tests/test_isolation_fixes_planted_git.py`, `tests/test_isolation_fixes_relaunch.py`, `tests/test_isolation_fixes_governor.py`, `tests/test_recheck_fixes_remote_ascii.py`, `tests/test_recheck_fixes_repo_id.py`, `tests/test_isolation_fixes_mounts.py`, `tests/test_isolation_fixes_relaunch_binding.py`, `tests/test_isolation_fixes_build_git.py`, `tests/test_sec_fixes_2_layers.py`, `tests/test_sec_fixes_2_governor.py`, `tests/test_sec_fixes_2_sweep.py`, `tests/test_sec_fixes_2_prefix.py`, `tests/test_ci_coverage.py`
 - **Scenarios:** E — `tests/test_governor.py` `StrictSandboxTests`, `SandboxTests`
 - **Evidence boundary:** SHA-pinned CI and test/audit evidence; no blanket compliance claim
 - **Evidence status:** VERIFIED — 9/9 test files, 201 test cases passed; 40 sources bound (`source_sha256` 41a26f47eb955ab6…).
@@ -438,17 +438,18 @@ Responsibilities:
 - Bind release eligibility to exact-commit workflow runs and required jobs.
 - Refuse spoofed, pending, failed or stale provenance.
 - Check deployment identity per project; never deploy across project boundaries.
+- Never tag, push, publish or deploy: record an eligible release and list the owner's exact commands.
 
-- **Contracts (interfaces):** `scripts.verify_release:approved_runs`, `scripts.verify_release:approved_jobs`, `sdk.engineering_sdk:release`, `sdk.engineering_sdk:target`
-- **Inputs:** workflow run documents; release evidence; project identity
-- **Outputs:** release eligibility decision; blocking reasons
+- **Contracts (interfaces):** `scripts.verify_release:approved_runs`, `scripts.verify_release:approved_jobs`, `sdk.engineering_sdk:release`, `sdk.engineering_sdk:target`, `engineering_os.release_engine:engine`, `engineering_os.release_engine:plan`, `engineering_os.release_engine:record`, `engineering_os.release_engine:verify_record`, `engineering_os.release_engine:hub_record`
+- **Inputs:** workflow run documents; release evidence; project identity; CI job receipts (gaie.ci-receipts/1); owner authorization record; independent review gate result
+- **Outputs:** release eligibility decision; blocking reasons; source-bound release record (recorded, tag pending); owner release commands
 - **Depends on:** L09, L10
-- **Permissions:** `read:repo`, `read:registry`, `secrets:none`
-- **Tools:** `python3`
+- **Permissions:** `read:repo`, `read:registry`, `read:state`, `write:state`, `secrets:none`
+- **Tools:** `python3`, `git`
 - **Skills:** `skills/release-engineering/SKILL.md`, `skills/gaie-release/SKILL.md`
 - **Agents:** `github-integration-release-engineer`
-- **Tests:** `tests/test_release_provenance.py`, `tests/test_sdk.py`, `tests/test_review_fixes_sdk_submodules.py`, `tests/test_recheck_fixes_release_git.py`, `tests/test_recheck_fixes_sdk_nested.py`, `tests/test_recheck_fixes_sdk_promisor.py`
-- **Scenarios:** none bound
+- **Tests:** `tests/test_release_provenance.py`, `tests/test_sdk.py`, `tests/test_review_fixes_sdk_submodules.py`, `tests/test_recheck_fixes_release_git.py`, `tests/test_recheck_fixes_sdk_nested.py`, `tests/test_recheck_fixes_sdk_promisor.py`, `tests/test_release_engine.py`
+- **Scenarios:** G — `tests/test_release_engine.py` `ScenarioG`
 - **Evidence boundary:** Existing provider projects preserved; incomplete permissions block relinking
 - **Evidence status:** VERIFIED — 2/2 test files, 18 test cases passed; 5 sources bound (`source_sha256` 39a862e5a5d7f3ad…).
 
@@ -467,7 +468,7 @@ Responsibilities:
 - **Tools:** `python3`
 - **Skills:** `skills/priority-capability-selection/SKILL.md`
 - **Agents:** `knowledge-intelligence-integration-engineer`
-- **Tests:** `tests/test_technology_discovery.py`, `tests/test_os_control.py`, `tests/test_capability_activation.py`
+- **Tests:** `tests/test_technology_discovery.py`, `tests/test_os_control.py`, `tests/test_capability_activation.py`, `tests/test_activation_receipt.py`
 - **Scenarios:** none bound
 - **Evidence boundary:** Read-only discovery and reviewed update proposals; no automatic execution
 - **Evidence status:** VERIFIED — 3/3 test files, 25 test cases passed; 7 sources bound (`source_sha256` ad7ed7b9a5677905…).
@@ -541,7 +542,7 @@ Responsibilities:
 - Route build and upgrade commands to the GAIE skills and their gates.
 - Install the GAIE skills idempotently without touching foreign files.
 
-- **Contracts (interfaces):** `engineering_os.factory:plan_factory`, `engineering_os.factory:evaluate_factory`, `engineering_os.factory:validate_stage`, `engineering_os.gaie_router:policy`, `engineering_os.gaie_router:route`, `scripts.gaie_bootstrap:install`, `scripts.gaie_bootstrap:verify`, `engineering_os.build_engine:plan`, `engineering_os.build_engine:build`, `engineering_os.build_engine:evaluate`, `engineering_os.upgrade_engine:upgrade`
+- **Contracts (interfaces):** `engineering_os.factory:plan_factory`, `engineering_os.factory:evaluate_factory`, `engineering_os.factory:validate_stage`, `engineering_os.gaie_router:policy`, `engineering_os.gaie_router:route`, `scripts.gaie_bootstrap:install`, `scripts.gaie_bootstrap:verify`, `engineering_os.build_engine:plan`, `engineering_os.build_engine:build`, `engineering_os.build_engine:evaluate`, `engineering_os.upgrade_engine:upgrade`, `engineering_os.master_docs:verify`, `engineering_os.master_docs:load`
 - **Inputs:** factory request; artifact receipts; owner command; GAIE route policy
 - **Outputs:** factory plan; stage evaluation; routed engine and skills
 - **Depends on:** L06, L09, L11, L13, L14, L15
@@ -549,8 +550,8 @@ Responsibilities:
 - **Tools:** `python3`, `node`, `git`
 - **Skills:** `skills/gaie-master-router/SKILL.md`, `skills/gaie-build/SKILL.md`, `skills/gaie-upgrade/SKILL.md`, `skills/gaie-audit/SKILL.md`
 - **Agents:** `master-build-engine-engineer`, `master-upgrade-engine-engineer`, `nl-router-project-registry-engineer`
-- **Tests:** `tests/test_factory.py`, `tests/test_gaie_router.py`, `tests/test_gaie_factory.py`, `tests/test_build_engine.py`, `tests/test_build_engine_e2e.py`, `tests/test_upgrade_engine.py`, `tests/test_review_fixes_upgrade_scope.py`, `tests/test_build_fixes_app.py`, `tests/test_upgrade_fixes_clauses.py`, `tests/test_upgrade_fixes_journal.py`, `tests/test_upgrade_fixes_linked_db.py`, `tests/test_upgrade_fixes_origin.py`, `tests/test_upgrade_fixes_original.py`, `tests/test_upgrade_fixes_requests.py`, `tests/test_upgrade_fixes_schema_memory.py`, `tests/test_upgrade_fixes_schema_modules.py`, `tests/test_upgrade_fixes_sql.py`, `tests/test_upgrade_fixes_wal.py`, `tests/test_sec_fixes_2_build.py`, `tests/test_build_fixes_recheck_app.py`
-- **Scenarios:** A — `tests/test_build_engine_e2e.py` `ScenarioATests`; B — `tests/test_upgrade_engine.py` `ScenarioB`
+- **Tests:** `tests/test_factory.py`, `tests/test_gaie_router.py`, `tests/test_gaie_factory.py`, `tests/test_build_engine.py`, `tests/test_build_engine_e2e.py`, `tests/test_upgrade_engine.py`, `tests/test_review_fixes_upgrade_scope.py`, `tests/test_build_fixes_app.py`, `tests/test_upgrade_fixes_clauses.py`, `tests/test_upgrade_fixes_journal.py`, `tests/test_upgrade_fixes_linked_db.py`, `tests/test_upgrade_fixes_origin.py`, `tests/test_upgrade_fixes_original.py`, `tests/test_upgrade_fixes_requests.py`, `tests/test_upgrade_fixes_schema_memory.py`, `tests/test_upgrade_fixes_schema_modules.py`, `tests/test_upgrade_fixes_sql.py`, `tests/test_upgrade_fixes_wal.py`, `tests/test_sec_fixes_2_build.py`, `tests/test_build_fixes_recheck_app.py`, `tests/test_master_docs.py`, `tests/test_gaie_install_scenario_i.py`
+- **Scenarios:** A — `tests/test_build_engine_e2e.py` `ScenarioATests`; B — `tests/test_upgrade_engine.py` `ScenarioB`; I — `tests/test_gaie_install_scenario_i.py` `ScenarioI`
 - **Evidence boundary:** Plans and checks artifacts against supplied receipts; generates no complete application and deploys nothing
 - **Evidence status:** VERIFIED — 6/6 test files, 162 test cases passed; 28 sources bound (`source_sha256` 4fb0a1e7f3a88919…).
 
@@ -622,7 +623,7 @@ Responsibilities:
 - Check review decisions against independent reviews and release provenance.
 - Keep the reviewer of a change separate from its producer.
 
-- **Contracts (interfaces):** `engineering_os.contracts:validate_receipt`, `engineering_os.control:runtime_review`, `engineering_os.reasoning:review_decision`, `scripts.verify_release:approved_runs`, `engineering_os.layers:verify`, `engineering_os.layers:receipt_status`
+- **Contracts (interfaces):** `engineering_os.contracts:validate_receipt`, `engineering_os.control:runtime_review`, `engineering_os.reasoning:review_decision`, `scripts.verify_release:approved_runs`, `engineering_os.layers:verify`, `engineering_os.layers:receipt_status`, `engineering_os.assurance:assign`, `engineering_os.assurance:record`, `engineering_os.assurance:verify`, `engineering_os.assurance:gate`, `engineering_os.assurance:engine`
 - **Inputs:** layer records; test files; source files; review and provenance documents
 - **Outputs:** verification receipts; VERIFIED/FAILED/INCOMPLETE/UNVERIFIED status; blocking reasons
 - **Depends on:** L01, L09, L11, L13
@@ -630,7 +631,7 @@ Responsibilities:
 - **Tools:** `python3`, `node`
 - **Skills:** `skills/gaie-audit/SKILL.md`, `skills/security-review/SKILL.md`
 - **Agents:** `independent-assurance-engineer`, `twenty-layer-architecture-engineer`
-- **Tests:** `tests/test_layers.py`, `tests/test_os_control.py`, `tests/test_reasoning.py`, `tests/test_release_provenance.py`, `tests/test_layer_scenarios.py`, `tests/test_evidence.py`
+- **Tests:** `tests/test_layers.py`, `tests/test_os_control.py`, `tests/test_reasoning.py`, `tests/test_release_provenance.py`, `tests/test_layer_scenarios.py`, `tests/test_evidence.py`, `tests/test_assurance.py`, `tests/test_status_docs.py`
 - **Scenarios:** none bound
 - **Evidence boundary:** Source-bound test receipts; engineering_os/assurance.py is not yet integrated; hashes do not authenticate reviewers
 - **Evidence status:** VERIFIED — 6/6 test files, 100 test cases passed; 46 sources bound (`source_sha256` 63902b4bb52e4a02…).

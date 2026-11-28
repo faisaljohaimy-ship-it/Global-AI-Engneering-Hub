@@ -779,6 +779,16 @@ class LaterEngineTests(_StateCase):
                     cp.governor.check(issued, engine, action, registry[engine]["actions"][action])
         self.assertEqual(roles["github-integration-release-engineer"]["default_grant"]["max_side_effect"], "none")
 
+    def test_entrypoints_are_the_thin_adapters(self):
+        records = {r["id"]: r for r in cp.load_registry()}
+        for engine, adapter, health in (("release-engine", adapters.release_engine, adapters.release_engine_health),
+                                        ("independent-assurance", adapters.independent_assurance,
+                                         adapters.independent_assurance_health)):
+            with self.subTest(engine=engine):
+                self.assertIs(contracts.resolve(records[engine]["entrypoint"]), adapter)
+                self.assertIs(contracts.resolve(records[engine]["health"]), health)
+                self.assertTrue(health()["ok"])
+
     def test_unknown_actions_never_reach_the_governor(self):
         for engine in ("release-engine", "independent-assurance"):
             with self.subTest(engine=engine), mock.patch.object(cp.governor, "check") as check:

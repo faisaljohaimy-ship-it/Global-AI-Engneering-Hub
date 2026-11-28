@@ -151,7 +151,10 @@
       "engineering_os.orchestrator:schedule",
       "engineering_os.orchestrator:lifecycle",
       "engineering_os.orchestrator:review_assignment",
-      "engineering_os.orchestrator:worktree_plan"
+      "engineering_os.orchestrator:worktree_plan",
+      "engineering_os.agent_team:load_policy",
+      "engineering_os.agent_team:team_for",
+      "engineering_os.agent_team:check_staffing"
     ],
     "inputs": [
       "task definitions",
@@ -189,7 +192,8 @@
       "tests/test_orchestrator.py",
       "tests/test_w2_fixes_orchestration.py",
       "tests/test_w2_fixes_orchestrator.py",
-      "tests/test_heal_fixes_2_orchestrator.py"
+      "tests/test_heal_fixes_2_orchestrator.py",
+      "tests/test_agent_team.py"
     ],
     "scenarios": [
       {
@@ -223,7 +227,13 @@
       "engineering_os.layers:architecture",
       "engineering_os.layers:status",
       "engineering_os.control_plane:invoke",
-      "engineering_os.adapters:layers"
+      "engineering_os.adapters:layers",
+      "engineering_os.adapters:orchestrator",
+      "engineering_os.adapters:security_audit",
+      "engineering_os.adapters:requirements",
+      "engineering_os.adapters:cinematic_production",
+      "engineering_os.adapters:release_engine",
+      "engineering_os.adapters:independent_assurance"
     ],
     "inputs": [
       "CLI commands",
@@ -262,7 +272,8 @@
       "tests/test_hub.py",
       "tests/test_intelligence.py",
       "tests/test_layers.py",
-      "tests/test_control_plane.py"
+      "tests/test_control_plane.py",
+      "tests/test_engine_registry_w2.py"
     ],
     "scenarios": [],
     "evidence": {
@@ -373,7 +384,8 @@
     ],
     "tests": [
       "tests/test_gaie_factory.py",
-      "tests/test_hub.py"
+      "tests/test_hub.py",
+      "tests/test_gaie_install_scenario_i.py"
     ],
     "scenarios": [],
     "evidence": {
@@ -448,7 +460,9 @@
     ],
     "interfaces": [
       "engineering_os.control:motions",
-      "hub:audit"
+      "hub:audit",
+      "engineering_os.motion_policy:validate",
+      "engineering_os.motion_policy:report"
     ],
     "inputs": [
       "motion catalog and component manifests",
@@ -494,7 +508,8 @@
       "tests/test_motion_sdk_pack.py",
       "tests/test_chromium_stack.py",
       "tests/test_native_motions_digital.mjs",
-      "tests/test_ported_motions.py"
+      "tests/test_ported_motions.py",
+      "tests/test_motion_policy.py"
     ],
     "scenarios": [],
     "evidence": {
@@ -581,7 +596,8 @@
       "tests/test_sec_fixes_2_layers.py",
       "tests/test_sec_fixes_2_governor.py",
       "tests/test_sec_fixes_2_sweep.py",
-      "tests/test_sec_fixes_2_prefix.py"
+      "tests/test_sec_fixes_2_prefix.py",
+      "tests/test_ci_coverage.py"
     ],
     "scenarios": [
       {
@@ -674,22 +690,33 @@
     "responsibilities": [
       "Bind release eligibility to exact-commit workflow runs and required jobs.",
       "Refuse spoofed, pending, failed or stale provenance.",
-      "Check deployment identity per project; never deploy across project boundaries."
+      "Check deployment identity per project; never deploy across project boundaries.",
+      "Never tag, push, publish or deploy: record an eligible release and list the owner's exact commands."
     ],
     "interfaces": [
       "scripts.verify_release:approved_runs",
       "scripts.verify_release:approved_jobs",
       "sdk.engineering_sdk:release",
-      "sdk.engineering_sdk:target"
+      "sdk.engineering_sdk:target",
+      "engineering_os.release_engine:engine",
+      "engineering_os.release_engine:plan",
+      "engineering_os.release_engine:record",
+      "engineering_os.release_engine:verify_record",
+      "engineering_os.release_engine:hub_record"
     ],
     "inputs": [
       "workflow run documents",
       "release evidence",
-      "project identity"
+      "project identity",
+      "CI job receipts (gaie.ci-receipts/1)",
+      "owner authorization record",
+      "independent review gate result"
     ],
     "outputs": [
       "release eligibility decision",
-      "blocking reasons"
+      "blocking reasons",
+      "source-bound release record (recorded, tag pending)",
+      "owner release commands"
     ],
     "depends_on": [
       "L09",
@@ -698,6 +725,8 @@
     "permissions": [
       "read:repo",
       "read:registry",
+      "read:state",
+      "write:state",
       "secrets:none"
     ],
     "skills": [
@@ -705,7 +734,8 @@
       "skills/gaie-release/SKILL.md"
     ],
     "tools": [
-      "python3"
+      "python3",
+      "git"
     ],
     "agents": [
       "github-integration-release-engineer"
@@ -716,9 +746,16 @@
       "tests/test_review_fixes_sdk_submodules.py",
       "tests/test_recheck_fixes_release_git.py",
       "tests/test_recheck_fixes_sdk_nested.py",
-      "tests/test_recheck_fixes_sdk_promisor.py"
+      "tests/test_recheck_fixes_sdk_promisor.py",
+      "tests/test_release_engine.py"
     ],
-    "scenarios": [],
+    "scenarios": [
+      {
+        "id": "G",
+        "test": "tests/test_release_engine.py",
+        "case": "ScenarioG"
+      }
+    ],
     "evidence": {
       "rule": "tests-pass"
     }
@@ -771,7 +808,8 @@
     "tests": [
       "tests/test_technology_discovery.py",
       "tests/test_os_control.py",
-      "tests/test_capability_activation.py"
+      "tests/test_capability_activation.py",
+      "tests/test_activation_receipt.py"
     ],
     "scenarios": [],
     "evidence": {
@@ -994,7 +1032,9 @@
       "engineering_os.build_engine:plan",
       "engineering_os.build_engine:build",
       "engineering_os.build_engine:evaluate",
-      "engineering_os.upgrade_engine:upgrade"
+      "engineering_os.upgrade_engine:upgrade",
+      "engineering_os.master_docs:verify",
+      "engineering_os.master_docs:load"
     ],
     "inputs": [
       "factory request",
@@ -1059,7 +1099,9 @@
       "tests/test_upgrade_fixes_sql.py",
       "tests/test_upgrade_fixes_wal.py",
       "tests/test_sec_fixes_2_build.py",
-      "tests/test_build_fixes_recheck_app.py"
+      "tests/test_build_fixes_recheck_app.py",
+      "tests/test_master_docs.py",
+      "tests/test_gaie_install_scenario_i.py"
     ],
     "scenarios": [
       {
@@ -1071,6 +1113,11 @@
         "id": "B",
         "test": "tests/test_upgrade_engine.py",
         "case": "ScenarioB"
+      },
+      {
+        "id": "I",
+        "test": "tests/test_gaie_install_scenario_i.py",
+        "case": "ScenarioI"
       }
     ],
     "evidence": {
@@ -1298,7 +1345,12 @@
       "engineering_os.reasoning:review_decision",
       "scripts.verify_release:approved_runs",
       "engineering_os.layers:verify",
-      "engineering_os.layers:receipt_status"
+      "engineering_os.layers:receipt_status",
+      "engineering_os.assurance:assign",
+      "engineering_os.assurance:record",
+      "engineering_os.assurance:verify",
+      "engineering_os.assurance:gate",
+      "engineering_os.assurance:engine"
     ],
     "inputs": [
       "layer records",
@@ -1342,7 +1394,9 @@
       "tests/test_reasoning.py",
       "tests/test_release_provenance.py",
       "tests/test_layer_scenarios.py",
-      "tests/test_evidence.py"
+      "tests/test_evidence.py",
+      "tests/test_assurance.py",
+      "tests/test_status_docs.py"
     ],
     "scenarios": [],
     "evidence": {
