@@ -100,7 +100,8 @@ Use one isolated workspace per writing workstream, with explicit path ownership
 via `engineering_os.orchestration` and a host grant confining writes to those
 paths. Staff the build with the standing team of `governance/policies/agent-team.json`:
 every role works its items or is recorded as omitted with a reason, never more than 20
-roles, and no wave larger than the host's `effective` concurrency. Give every agent only
+roles, and every agent started only when `agent_team admit` allows its work class (heavy
+work up to the host's `effective` concurrency, all classes up to the session limit). Give every agent only
 its task's tools and scope. Keep shared and
 production paths outside each grant. If isolation cannot be enforced, keep the
 workstream at planning. Independent read-only verification consumes the diff

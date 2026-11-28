@@ -22,7 +22,8 @@ speed up, audit, fix or release a project, or to upgrade its videos, run
 ask; never guess a project or repository. A route is a plan, not execution evidence.
 Staff every build and upgrade from `governance/policies/agent-team.json`
 (`python3 -m engineering_os.agent_team show --intent build|upgrade`): the twenty roles, each
-staffed or omitted with a reason, waves no larger than `effective`; a reviewer never reviews its own work.
+staffed or omitted with a reason, each agent started only when `agent_team admit` allows its work
+class (heavy up to `effective`, all classes up to the session limit); a reviewer never reviews its own work.
 
 Before a large task, and whenever a command prints a lot or code must be explored, read
 `skills/ultra-context-optimization/SKILL.md`: which tool to use for which kind of content,

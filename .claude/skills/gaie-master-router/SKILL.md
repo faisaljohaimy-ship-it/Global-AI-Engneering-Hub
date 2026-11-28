@@ -32,9 +32,11 @@ Turn the owner's sentence into a verified plan before doing any work.
    project's failure or missing access never blocks or touches another.
 5. For a build or upgrade, staff `agents.team`, the standing team of
    `governance/policies/agent-team.json`: each role works its items through the
-   `gaie-specialist` agent or is recorded in `omitted` with a reason. Run waves no larger
-   than `effective` from `agent_team show --intent <intent>` and never more than
-   `agents.maximum` at once. When `agents.team_policy.status` is `not-installed`, say so.
+   `gaie-specialist` agent or is recorded in `omitted` with a reason. Start each agent
+   only when the plan's `agents.concurrency.admit` command allows its work class: heavy
+   work (full suites, browser builds, renders) up to `effective` from
+   `agent_team show --intent <intent>`, lean work up to the session limit, and never more
+   than `agents.maximum` at once. When `agents.team_policy.status` is `not-installed`, say so.
    Other intents and a missing policy use the workstreams as an upper bound; use fewer
    when work is not independent. Skills marked `available: false` are not installed
    here: say so.

@@ -53,7 +53,8 @@ Enforce a host grant restricted to that agent's paths and tools. Keep the
 workstream in planning if isolation cannot be verified. Staff an upgrade with the
 standing team of `governance/policies/agent-team.json` (`agents.team` in the route):
 every role works its items or is recorded as omitted with a reason, never more than 20
-roles, and no wave larger than `effective`. A performance, repair or media pass has no
+roles, and every agent started only when `agent_team admit` allows its work class (heavy
+work up to `effective`, all classes up to the session limit). A performance, repair or media pass has no
 standing team: use the router's workstreams as the upper bound. Record significant choices as Architecture
 Decision Records with options, constraints and trade-offs.
 

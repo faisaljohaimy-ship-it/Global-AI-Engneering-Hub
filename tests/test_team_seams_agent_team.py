@@ -6,6 +6,8 @@ RT-2  the quota resume count was bounded by the session limit only, so the workf
       (min(cap, cpus - reserved)) accepted a count it could never have run.
 RT-3  the staffing and team-record checkers crashed (TypeError, AttributeError, RecursionError)
       on malformed plans and records instead of refusing them with AgentTeamError.
+Requests of review-concurrency-20: the owner-facing instructions bound waves by `effective` (the
+heavy cap) alone, while lean work runs up to the session limit and every launch passes admit.
 SPDX-License-Identifier: MIT
 """
 import copy
@@ -123,6 +125,23 @@ class CheckerCrashTests(unittest.TestCase):
                 with self.subTest(name=name), redirect_stdout(io.StringIO()), redirect_stderr(err):
                     self.assertEqual(agent_team.main(["check", str(path)]), 2)
                     self.assertTrue(err.getvalue().startswith("agent-team: "), err.getvalue())
+
+
+class WordingTests(unittest.TestCase):
+    """The instructions start agents through admit per work class, not in waves bounded by `effective`."""
+
+    FILES = ("AGENTS.md", "skills/gaie-master-router/SKILL.md", ".claude/skills/gaie-master-router/SKILL.md",
+             "prompts/MASTER_BUILD.md", "prompts/MASTER_UPGRADE.md")
+
+    def test_every_instruction_names_admit_and_the_class_limits(self):
+        for name in self.FILES:
+            text = " ".join((ROOT / name).read_text(encoding="utf-8").split())
+            with self.subTest(file=name):
+                self.assertNotIn("no larger than `effective`", text)
+                self.assertNotIn("no wave larger than", text)
+                self.assertRegex(text, r"admit`? (?:command )?allows its work class")
+                self.assertRegex(text, r"heavy (?:work )?(?:\([^)]*\) )?up to (?:the host's )?`effective`")
+                self.assertIn("session limit", text)
 
 
 if __name__ == "__main__":
