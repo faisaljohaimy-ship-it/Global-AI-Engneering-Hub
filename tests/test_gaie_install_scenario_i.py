@@ -271,7 +271,7 @@ def _details(text):
     for line in text.splitlines():
         match = re.match(r"\s+(Skills|Agents) \((\d+)\)\s*(.*)$", line)
         if match:
-            rows[match.group(1).lower()] = [name.strip() for name in match.group(3).split(",") if name.strip()]
+            rows[match.group(1).lower()] = sorted(name.strip() for name in match.group(3).split(",") if name.strip())
     return rows
 
 
@@ -402,7 +402,7 @@ def failures(steps, cli):
     need(listed.get("enabled") is True and listed.get("scope") == "project" and listed.get("version") == version, "cli.list",
          f"gaie@gaie-hub {version} enabled in the project")
     details = cli.get("cli.details") or {}
-    need(set(skills()) <= set(details.get("skills", [])) and sorted(details.get("agents", [])) == sorted(agents()), "cli.details",
+    need(set(skills()) <= set(details.get("skills", [])) and details.get("agents") == agents(), "cli.details",
          f"skills include the six gaie skills and agents are exactly {agents()}")
     settings = cli.get("cli.project-settings") or {}
     need(settings.get("enabledPlugins") == {"gaie@gaie-hub": True}, "cli.project-settings", "enabled in committable project settings")
