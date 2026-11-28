@@ -8,7 +8,11 @@ and writes factory receipts that `engineering_os.factory.evaluate_factory` reval
 
 Boundaries (see docs/specs/gaie-20-layers/BUILD_ENGINE.md):
 - Deterministic code only; no model or provider is called and nothing leaves the
-  machine. Generated tests use loopback sockets in child processes.
+  machine. The generated suites run on a private copy of the application in the
+  governor's OS sandbox (loopback profile) and are refused where it is missing;
+  `isolation`/`e2e_isolation="process-only"` is an explicit, recorded opt-in. The
+  browser suite is refused by default today: Chromium needs more address space than
+  the governor's memory ceiling allows (see BROWSER_MEMORY_MB).
 - The generated application never imports the hub; `.gaie/link.json` records which
   hub revision, templates and capabilities produced it.
 - Creating or pushing to a remote repository is `external-write`: without an owner
@@ -33,6 +37,7 @@ import pathlib
 import re
 import shutil
 import sqlite3
+import stat
 import subprocess
 import sys
 import tempfile
@@ -1866,114 +1871,291 @@ def _scrub(text, *paths):
     return re.sub(r"/(?:home|root|Users)/[^\s'\"]+", "<path>", text)[-1500:]
 
 
-def _child_env(home):
-    return {"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "HOME": str(home), "TMPDIR": str(home),
-            "LANG": "C.UTF-8", "LC_ALL": "C.UTF-8", "PYTHONDONTWRITEBYTECODE": "1", "PYTHONHASHSEED": "0"}
+# Generated suites (pr30-isolation F5, build part). The generated application's tests are untrusted code: a template
+# or spec injection, or a file planted in the application, runs with them. They run on a private copy of the
+# application without .git, never on the target. By default (mode "os") every suite goes through
+# governor.sandbox_run on its full tier, loopback profile: own user, mount, pid and network namespaces, no
+# capabilities, a private loopback for the app's own server, /etc hidden, the copy and one private directory
+# (HOME, TMPDIR, the report) the only writable paths, the interpreter mounted by the governor, and exactly the
+# environment below through env -i. Without the full tier a suite is refused and nothing executes. "process-only"
+# (a host child process in a session of its own) runs only on the caller's explicit opt-in, recorded per suite.
+SUITE_MODES = ("os", "process-only")
+SUITE_PATH = "/usr/local/bin:/usr/bin:/bin"
+SUITE_MEMORY_MB = 4096
+SUITE_FILE_MB = 32
+SUITE_NOFILE = 1024
+SUITE_REPORT_BYTES = 8 * 1024 * 1024
+SUITE_OUTPUT_BYTES = 1 << 20
+# RLIMIT_AS (address space) the browser suite asks the governor for. Measured 2026-11-28 with the Playwright headless
+# shell (Chromium 158) under ulimit -v: at 80 GiB every renderer aborts ("Oilpan: Out of memory (Oilpan: CagedHeap
+# reservation.)"), at 88 GiB a page renders. The governor's memory_mb ceiling is 65536 (64 GiB), so today it refuses
+# this request (invalid-limit) before anything runs, and the browser suite is refused unless the caller chooses
+# process-only for it explicitly. Inside the sandbox Chromium's own sandbox is off (Playwright passes --no-sandbox by
+# default); that is acceptable only because the governor sandbox contains it.
+BROWSER_MEMORY_MB = 131072
+BROWSER_SANDBOX = {"os": "Chromium starts with --no-sandbox (Playwright's default), contained by the governor sandbox",
+                   "process-only": "Chromium starts with --no-sandbox (Playwright's default), unsandboxed, as the operator"}
 
 
-# How the generated application's suites run (SEC-16). The Python suite runs in the governor's loopback
-# sandbox wherever the full tier exists: the application read-only, a fresh private directory as HOME, TMPDIR
-# and the only writable path, a private loopback for its HTTP tests, nothing else of the host visible, and the
-# whole run (every process it starts) ended at the timeout. Elsewhere it runs, as before, as a child process
-# with the reduced environment of _child_env, and the result says so. The browser E2E still runs that way
-# everywhere: measured in the loopback profile, node aborts under the default address-space limit and, with the
-# largest one, Chromium's page crashes, so a browser profile is an owner decision (SEC-16 stays open for it).
-E2E_ISOLATION = {"mode": "process-only", "launcher": "subprocess", "fs_isolated": False,
-                 "reason": "the browser E2E has no governor sandbox profile yet (SEC-16, owner decision)"}
+def _suite_mode(mode, name):
+    """The isolation of a generated suite: 'os' or 'process-only', or (None) the shared default for target code,
+    detectors.DEFAULT_ISOLATION ('os'; tests/_target_code_mode.py switches it only for a test module on a host
+    without the full tier)."""
+    if mode is None:
+        from . import detectors
+        mode = detectors.DEFAULT_ISOLATION
+    _need(isinstance(mode, str) and mode in SUITE_MODES, f"{name}: 'os' or 'process-only'", BuildError)
+    return mode
 
 
-def _python_suite(target, home, report, timeout):
-    """Run `python3 -I manage.py test --report <report>` of the application at `target`; returns
-    (returncode, stderr, isolation), with returncode None after a timeout and "refused" when the full tier
-    exists but the governor did not establish its sandbox (nothing then runs outside it)."""
-    from . import governor
+def _suite_env(private, **extra):
+    """Exactly this environment, nothing of the caller's: a fixed PATH, a private HOME and TMPDIR."""
+    return {"PATH": SUITE_PATH, "HOME": str(private / "home"), "TMPDIR": str(private / "tmp"), "LANG": "C.UTF-8",
+            "LC_ALL": "C.UTF-8", "PYTHONDONTWRITEBYTECODE": "1", "PYTHONHASHSEED": "0", **extra}
+
+
+def _isolation_row(mode, tier, **extra):
+    """What one suite actually ran under, recorded in the build result and the factory's testing artifact."""
+    if mode == "process-only":
+        row = {"mode": "process-only", "tier": "process-only", "launcher": "subprocess", "fs_isolated": False,
+               "network": "host", "environment": "exact-minimal", "opt_in": True,
+               "note": "explicit opt-in: the suite ran on the host as the operator, without OS isolation"}
+    else:
+        ran = tier == "governor-full"
+        row = {"mode": "os", "tier": tier, "launcher": "governor.sandbox_run", "profile": "loopback", "fs_isolated": ran,
+               "network": "private-loopback" if ran else "not-run", "environment": "exact-minimal", "opt_in": False,
+               "writable": ["application copy without .git", "private temporary directory"] if ran else []}
+    row.update(extra)
+    return row
+
+
+def _copy_regular(source, destination):
+    """copytree's copy function: regular files only, opened without following a link or blocking on a FIFO."""
+    fd = os.open(source, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
+    with os.fdopen(fd, "rb") as stream:
+        info = os.fstat(fd)
+        _need(stat.S_ISREG(info.st_mode), f"the application holds a file that is not regular: {pathlib.Path(source).name}",
+              BuildError)
+        data = stream.read()
+    out = os.open(destination, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC,
+                  0o700 if info.st_mode & stat.S_IXUSR else 0o600)
+    with os.fdopen(out, "wb") as stream:
+        stream.write(data)
+    return destination
+
+
+def _read_report(path):
+    """A suite's JSON report object, or None: a regular file with one link and a bounded size, opened without
+    following a link or blocking on a FIFO that the suite may have left in its place."""
     try:
-        tier = governor.isolation_probe()["tier"]
-    except Exception as error:  # noqa: BLE001 - a governor that cannot measure its tier provides no sandbox
-        tier = f"unknown ({type(error).__name__})"
-    if tier != "full":
-        isolation = {"mode": "process-only", "launcher": "subprocess", "tier": tier, "fs_isolated": False,
-                     "reason": f"the governor's full OS sandbox is not available on this host (tier {tier})"}
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
+    except OSError:
+        return None
+    with os.fdopen(fd, "rb") as stream:
+        info = os.fstat(fd)
+        if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or info.st_size > SUITE_REPORT_BYTES:
+            return None
+        data = stream.read(SUITE_REPORT_BYTES + 1)
+    try:
+        value = json.loads(data.decode("utf-8"))
+    except (UnicodeError, ValueError, RecursionError):
+        return None
+    return value if isinstance(value, dict) else None
+
+
+def _process_only(argv, *, cwd, env, timeout):
+    """A host child process with exactly `env`, in a session of its own under detectors.REAPER (a child subreaper
+    that kills every descendant the run leaves, setsid ones included); detectors._stop ends the group on timeout.
+    No filesystem, network or pid isolation: the explicit opt-in only."""
+    from . import detectors
+    with tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
+        process = subprocess.Popen([os.path.realpath(sys.executable), "-I", "-S", "-c", detectors.REAPER, *argv],
+                                   cwd=str(cwd), env=env, stdin=subprocess.DEVNULL, stdout=out, stderr=err,
+                                   start_new_session=True)
+        limit = None
         try:
-            run = subprocess.run([sys.executable, "-I", "manage.py", "test", "--report", str(report)], cwd=target,
-                                 env=_child_env(home), capture_output=True, text=True, timeout=timeout)
+            process.wait(timeout=timeout)
         except subprocess.TimeoutExpired:
-            return None, "", isolation
-        return run.returncode, run.stderr, isolation
-    isolation = {"mode": "os", "launcher": "governor.sandbox_run", "tier": "full", "profile": "loopback",
-                 "fs_isolated": True, "network": "private-loopback"}
-    launcher = shutil.which("env", path="/usr/bin:/bin") or "/usr/bin/env"
-    argv = [launcher, "-i", *(f"{name}={value}" for name, value in sorted(_child_env(home).items())),
-            sys.executable, "-I", str(pathlib.Path(target) / "manage.py"), "test", "--report", str(report)]
+            limit = "timeout"
+        finally:
+            detectors._stop(process)
+        texts = []
+        for handle in (out, err):
+            size = handle.seek(0, os.SEEK_END)
+            handle.seek(max(0, size - SUITE_OUTPUT_BYTES))
+            texts.append(handle.read().decode("utf-8", errors="replace"))
+    return {"returncode": process.returncode, "stdout": texts[0], "stderr": texts[1], "limit": limit}
+
+
+def _run_suite(mode, argv, *, app, private, env, timeout, read_paths=(), memory_mb=SUITE_MEMORY_MB):
+    """Run one suite: (result, isolation). result holds returncode, stdout, stderr and limit, or is None when the
+    suite was refused; then nothing executed and isolation["reason"] says why."""
+    from . import governor
+    if mode == "process-only":
+        return _process_only(argv, cwd=app, env=env, timeout=timeout), _isolation_row(mode, "process-only")
+    try:  # a governor that cannot even be measured (e.g. swarm/phase3/cage.py missing) runs nothing
+        tier = governor.isolation_probe()["tier"]
+    except (OSError, ImportError, SyntaxError, governor.GovernorDenied) as error:
+        return None, _isolation_row(mode, "refused", reason=f"the governor sandbox cannot be measured on this host "
+                                                            f"({type(error).__name__})")
+    if tier != "full":
+        return None, _isolation_row(mode, "refused", reason=f"the governor's full OS sandbox is not available on this "
+                                                            f"host (tier {tier})")
+    command = [shutil.which("env", path="/usr/bin:/bin") or "/usr/bin/env", "-i",
+               *(f"{name}={value}" for name, value in sorted(env.items())), *argv]
     try:
-        run = governor.sandbox_run(argv, cwd=str(home), timeout=timeout, network=False, loopback=True,
-                                   allowed_paths=[str(home)], read_paths=[str(target)])
-    except governor.GovernorDenied as error:
-        return "refused", f"governor refused the sandbox: {error.reason}", {**isolation, "fs_isolated": False}
+        run = governor.sandbox_run(command, cwd=str(app), timeout=timeout, loopback=True,
+                                   allowed_paths=[str(app), str(private)], read_paths=list(read_paths),
+                                   memory_mb=memory_mb, file_mb=SUITE_FILE_MB, nofile=SUITE_NOFILE)
+    except governor.GovernorDenied as denied:
+        return None, _isolation_row(mode, "refused", reason=f"the governor refused the sandbox: {denied.reason}")
+    except (OSError, ImportError, SyntaxError) as error:  # the launcher could not start: nothing ran
+        return None, _isolation_row(mode, "refused", reason=f"the governor sandbox could not start ({type(error).__name__})")
     if run["fs_isolated"] is not True or run["network_isolated"] is not True:
-        return "refused", "the governor did not establish filesystem and network isolation", \
-            {**isolation, "fs_isolated": False}
-    if run["limit"] in ("timeout", "cpu"):
-        return None, "", isolation
-    return run["returncode"], run["stderr"], isolation
+        return None, _isolation_row(mode, "refused", reason="the governor did not establish filesystem and network "
+                                                            "isolation")
+    return run, _isolation_row(mode, "governor-full", limit=run["limit"])
 
 
-def run_suites(target, *, e2e=True, timeout=1200):
-    """Run the generated app's own test suites in child processes (hub not on any path); the Python suite in
-    the governor's OS sandbox where the full tier exists (see E2E_ISOLATION above)."""
+def _limit_error(run, timeout):
+    if run["limit"] == "timeout":
+        return f"timed out after {timeout} s"
+    return f"stopped at the sandbox's {run['limit']} limit" if run["limit"] else None
+
+
+def _browser_mounts(node):
+    """(read paths, environment) the browser suite needs inside the sandbox, never a whole install prefix: node's
+    bin directory, the playwright and playwright-core packages that require('playwright') reaches through NODE_PATH
+    (NODE_PATH inside names their real parent directories), and the browser directory (PLAYWRIGHT_BROWSERS_PATH, else
+    Playwright's default cache, and the directory of APP_CHROMIUM_EXECUTABLE). None when Playwright is not resolvable.
+    Each path outside the system directories must lie outside every home directory where no non-root user can change
+    it or a directory above it (governor._trusted_source); GovernorDenied program-not-visible otherwise."""
+    from . import governor
+    bases = [base for base in os.environ.get("NODE_PATH", "").split(os.pathsep) if base]
+    package = next((os.path.realpath(os.path.join(base, "playwright")) for base in bases
+                    if os.path.isfile(os.path.join(base, "playwright", "package.json"))), None)
+    if package is None:
+        return None
+    candidates = [os.path.join(package, "node_modules"), os.path.dirname(package), *bases]
+    core = next((os.path.realpath(os.path.join(base, "playwright-core")) for base in candidates
+                 if os.path.isfile(os.path.join(base, "playwright-core", "package.json"))), None)
+    if core is None:
+        return None
+    env = {"NODE_PATH": os.pathsep.join(dict.fromkeys([os.path.dirname(package), os.path.dirname(core)]))}
+    paths = [os.path.dirname(os.path.realpath(node)), package, core]
+    browsers = os.environ.get("PLAYWRIGHT_BROWSERS_PATH") or os.path.expanduser("~/.cache/ms-playwright")
+    if os.path.isdir(browsers):
+        env["PLAYWRIGHT_BROWSERS_PATH"] = os.path.realpath(browsers)
+        paths.append(env["PLAYWRIGHT_BROWSERS_PATH"])
+    if os.environ.get("APP_CHROMIUM_EXECUTABLE"):
+        env["APP_CHROMIUM_EXECUTABLE"] = os.path.realpath(os.environ["APP_CHROMIUM_EXECUTABLE"])
+        paths.append(os.path.dirname(env["APP_CHROMIUM_EXECUTABLE"]))
+    shown = []
+    for path in dict.fromkeys(paths):
+        if any(path == root or path.startswith(root + os.sep) for root in governor.SYSTEM_DIRS):
+            continue
+        governor._trusted_source(path)
+        shown.append(path)
+    return sorted(shown), env
+
+
+def run_suites(target, *, e2e=True, timeout=1200, isolation=None, e2e_isolation=None):
+    """Run the generated app's own test suites on a private copy of it (hub on no path), each in the governor's OS
+    sandbox or, on an explicit opt-in, as a process-only child (see SUITE_MODES above).
+
+    isolation: 'os' or 'process-only' for both suites (None: detectors.DEFAULT_ISOLATION, 'os'); e2e_isolation
+    overrides it for the browser suite. Every suite that was attempted records "isolation" (mode, tier actually used,
+    opt-in); a refused suite has status "refused" and a reason, and executed nothing."""
+    from . import governor
+    mode = _suite_mode(isolation, "isolation")
+    browser_mode = _suite_mode(e2e_isolation if e2e_isolation is not None else isolation, "e2e_isolation")
     results = {"python": {"status": "not-run"}, "e2e": {"status": "not-run"}}
+    python = os.path.realpath(sys.executable)
     with tempfile.TemporaryDirectory(prefix="gaie-build-run-") as tmp:
-        home = pathlib.Path(tmp)
-        report = home / "python-report.json"
-        code, stderr, isolation = _python_suite(target, home, report, timeout)
-        data = None
-        if isinstance(code, int) and report.is_file() and not report.is_symlink():
-            try:
-                data = json.loads(report.read_text(encoding="utf-8"))
-            except (OSError, UnicodeError, ValueError):
-                data = None
-        if code is None:
-            results["python"] = {"status": "failed", "error": f"timed out after {timeout} s"}
-        elif isinstance(data, dict) and data.get("schema") == "app.test-report/1":
-            results["python"] = {"status": "passed" if code == 0 else "failed",
-                                 "command": "python3 -I manage.py test", "summary": data["summary"],
-                                 "tests": {row["id"]: row["status"] for row in data["tests"]}}
-            if code:
-                results["python"]["error"] = _scrub(stderr, target, home)
+        base = pathlib.Path(tmp)
+        os.chmod(base, 0o700)
+        app, private = base / "app", base / "run"
+        shutil.copytree(target, app, symlinks=True, copy_function=_copy_regular,
+                        ignore=lambda directory, names: [".git"] if pathlib.Path(directory) == pathlib.Path(target) else [])
+        for directory in (private, private / "home", private / "tmp"):
+            directory.mkdir(mode=0o700)
+        scrub = lambda text: _scrub(text, app, private, base, target)  # noqa: E731
+        report = private / "python-report.json"
+        command = "python3 -I manage.py test"
+        run, used = _run_suite(mode, [python, "-I", "manage.py", "test", "--report", str(report)], app=app,
+                               private=private, env=_suite_env(private), timeout=timeout)
+        data = _read_report(report) if run is not None else None
+        rows = data.get("tests") if data and data.get("schema") == "app.test-report/1" else None
+        if run is None:
+            results["python"] = {"status": "refused", "command": command, "reason": used["reason"]}
+        elif _limit_error(run, timeout):
+            results["python"] = {"status": "failed", "command": command, "error": _limit_error(run, timeout)}
+        elif isinstance(rows, list) and isinstance(data.get("summary"), dict) and all(
+                isinstance(row, dict) and isinstance(row.get("id"), str) and isinstance(row.get("status"), str)
+                for row in rows):
+            results["python"] = {"status": "passed" if run["returncode"] == 0 else "failed", "command": command,
+                                 "summary": data["summary"], "tests": {row["id"]: row["status"] for row in rows}}
+            if run["returncode"]:
+                results["python"]["error"] = scrub(run["stderr"])
         else:
-            results["python"] = {"status": "failed", "command": "python3 -I manage.py test",
-                                 "error": _scrub(stderr, target, home)}
-        results["python"]["isolation"] = isolation
+            results["python"] = {"status": "failed", "command": command, "error": scrub(run["stderr"])}
+        results["python"]["isolation"] = used
         node = shutil.which("node")
         if not e2e:
             results["e2e"] = {"status": "not-run", "reason": "E2E disabled by the caller"}
-        elif node is None:
+            return results
+        if node is None:
             results["e2e"] = {"status": "not-run", "reason": "node is not installed"}
-        else:
-            env = _child_env(home)
-            env["APP_PYTHON"] = sys.executable
-            for key in ("NODE_PATH", "PLAYWRIGHT_BROWSERS_PATH", "APP_CHROMIUM_EXECUTABLE"):
-                if os.environ.get(key):
-                    env[key] = os.environ[key]
+            return results
+        command, env, readable = "node tests/e2e/ui.e2e.mjs", _suite_env(private, APP_PYTHON=python), []
+        if browser_mode == "os":
             try:
-                run = subprocess.run([node, "tests/e2e/ui.e2e.mjs"], cwd=target, env=env, capture_output=True,
-                                     text=True, timeout=timeout)
-                line = (run.stdout.strip().splitlines() or [""])[-1]
-                data = json.loads(line) if line.startswith("{") else None
-                if data and data.get("schema") == "app.e2e-report/1":
-                    status = "passed" if run.returncode == 0 and data.get("ok") else (
-                        "not-run" if run.returncode == 2 else "failed")
-                    results["e2e"] = {"status": status, "command": "node tests/e2e/ui.e2e.mjs",
-                                      "runner": data.get("runner"), "playwright_version": data.get("playwright_version"),
-                                      "browser": data.get("browser"), "error": _scrub(data.get("error"), target, home) or None,
-                                      "tests": {row["id"]: row["status"] for row in data.get("cases", [])},
-                                      "failures": [{**row, "error": _scrub(row.get("error"), target, home)}
-                                                   for row in data.get("cases", []) if row["status"] != "passed"][:20]}
-                else:
-                    results["e2e"] = {"status": "failed", "error": _scrub(run.stderr or run.stdout, target, home)}
-            except subprocess.TimeoutExpired:
-                results["e2e"] = {"status": "failed", "error": f"timed out after {timeout} s"}
-            results["e2e"]["isolation"] = dict(E2E_ISOLATION)
+                mounts = _browser_mounts(node)
+            except governor.GovernorDenied as denied:
+                reason = f"a path the browser suite needs cannot be shown in the sandbox: {denied.reason}"
+                results["e2e"] = {"status": "refused", "command": command, "reason": reason,
+                                  "isolation": _isolation_row(browser_mode, "refused", reason=reason)}
+                return results
+            if mounts is None:
+                results["e2e"] = {"status": "not-run", "reason": "Playwright for Node is not resolvable through NODE_PATH"}
+                return results
+            readable, extra = mounts
+            env.update(extra)
+        else:
+            env.update({key: os.environ[key] for key in ("NODE_PATH", "PLAYWRIGHT_BROWSERS_PATH", "APP_CHROMIUM_EXECUTABLE")
+                        if os.environ.get(key)})
+        run, used = _run_suite(browser_mode, [os.path.realpath(node), "tests/e2e/ui.e2e.mjs"], app=app, private=private,
+                               env=env, timeout=timeout, read_paths=readable, memory_mb=BROWSER_MEMORY_MB)
+        if run is None:
+            reason = used["reason"]
+            if reason.endswith("invalid-limit"):
+                reason += (f" (the browser needs RLIMIT_AS {BROWSER_MEMORY_MB} MiB: Chromium reserves more than 80 GiB of "
+                           "address space, measured, above the governor's memory_mb ceiling; e2e_isolation="
+                           "'process-only' runs it on the host on an explicit opt-in)")
+                used["reason"] = reason
+            results["e2e"] = {"status": "refused", "command": command, "reason": reason, "isolation": used}
+            return results
+        lines = run["stdout"].strip().splitlines()
+        try:
+            data = json.loads(lines[-1]) if lines and lines[-1].startswith("{") else None
+        except (ValueError, RecursionError):
+            data = None
+        cases = data.get("cases") if isinstance(data, dict) and data.get("schema") == "app.e2e-report/1" else None
+        if _limit_error(run, timeout):
+            results["e2e"] = {"status": "failed", "command": command, "error": _limit_error(run, timeout)}
+        elif isinstance(cases, list) and all(isinstance(row, dict) and isinstance(row.get("id"), str)
+                                             and isinstance(row.get("status"), str) for row in cases):
+            status = "passed" if run["returncode"] == 0 and data.get("ok") is True else (
+                "not-run" if run["returncode"] == 2 else "failed")
+            results["e2e"] = {"status": status, "command": command, "runner": data.get("runner"),
+                              "playwright_version": data.get("playwright_version"), "browser": data.get("browser"),
+                              "error": scrub(data.get("error")) or None,
+                              "tests": {row["id"]: row["status"] for row in cases},
+                              "failures": [{**row, "error": scrub(row.get("error"))}
+                                           for row in cases if row["status"] != "passed"][:20]}
+        else:
+            results["e2e"] = {"status": "failed", "command": command, "error": scrub(run["stderr"] or run["stdout"])}
+        results["e2e"]["isolation"] = {**used, "browser_sandbox": BROWSER_SANDBOX[browser_mode]}
     return results
 
 
@@ -1983,7 +2165,7 @@ def _evidence_status(evidence_id, statics, suites):
     suite = suites["e2e"] if evidence_id.startswith("e2e:") else suites["python"]
     status = suite.get("tests", {}).get(evidence_id)
     if status is None:
-        return "not-run" if suite["status"] == "not-run" else "missing"
+        return "not-run" if suite["status"] in ("not-run", "refused") else "missing"
     return status
 
 
@@ -2417,8 +2599,9 @@ def plan(spec, *, allow_open_questions=False):
 
 
 def build(spec, *, out_dir, hub_revision, now=None, workspace=None, environ=None, registry=None,
-          verify=True, e2e=True):
-    """Generate, commit, test and evidence an independent application. Returns a build report."""
+          verify=True, e2e=True, isolation=None, e2e_isolation=None):
+    """Generate, commit, test and evidence an independent application. Returns a build report.
+    isolation / e2e_isolation choose how the generated suites run (run_suites); 'process-only' is an explicit opt-in."""
     moment = _now(now)
     spec = validate_spec(spec)
     hub = _hub_revision(hub_revision)
@@ -2455,7 +2638,7 @@ def build(spec, *, out_dir, hub_revision, now=None, workspace=None, environ=None
                 shutil.rmtree(child) if child.is_dir() and not child.is_symlink() else child.unlink()
         raise
     statics = static_checks(target, files, model, spec, hub)
-    suites = run_suites(target, e2e=e2e) if verify else {
+    suites = run_suites(target, e2e=e2e, isolation=isolation, e2e_isolation=e2e_isolation) if verify else {
         "python": {"status": "not-run", "reason": "verify=False"}, "e2e": {"status": "not-run", "reason": "verify=False"}}
     pipeline.append({"step": "static-checks", "status": "passed" if all(v["status"] == "passed" for v in statics.values())
                      else "failed", "checks": {k: v["status"] for k, v in statics.items()}})
@@ -2489,10 +2672,13 @@ def build(spec, *, out_dir, hub_revision, now=None, workspace=None, environ=None
         "acceptance": {"criteria": len(matrix), "executable": len(checks), "unmapped": unmapped},
         "rules": model["rules"], "coverage": matrix, "factory": evaluation, "open_items": ctx["open_items"],
         "repository": {"status": repository["status"], "request": REQUEST_FILE, "visibility": "private"},
-        "provider_calls": 0, "network": "none outside loopback (generated tests bind 127.0.0.1 in child processes)",
+        "provider_calls": 0, "network": "none outside loopback (generated tests bind 127.0.0.1 inside the governor "
+                                        "sandbox's private loopback, or on the host on a process-only opt-in)",
         "deployment_authorized": False,
         "evidence_kind": {"deterministic": ["spec validation", "rendering", "static checks", "factory receipts"],
-                          "executed": ["generated unit/API/acceptance tests", "Playwright E2E"] if verify else [],
+                          "executed": [name for name, suite in (("generated unit/API/acceptance tests", suites["python"]),
+                                                                ("Playwright E2E", suites["e2e"]))
+                                       if suite["status"] in ("passed", "failed")],
                           "model_reasoning": [], "simulated": []},
     }
 
@@ -2575,6 +2761,10 @@ def main(argv=None):
     one.add_argument("--now")
     one.add_argument("--no-verify", action="store_true")
     one.add_argument("--no-e2e", action="store_true")
+    one.add_argument("--process-only-suites", action="store_true",
+                     help="explicit opt-in: run the generated suites on the host without the OS sandbox")
+    one.add_argument("--process-only-e2e", action="store_true",
+                     help="explicit opt-in: run only the browser suite on the host without the OS sandbox")
     one = commands.add_parser("evaluate")
     one.add_argument("app")
     one = commands.add_parser("publish")
@@ -2590,7 +2780,9 @@ def main(argv=None):
             result = plan(spec)
         elif args.command == "build":
             result = build(spec, out_dir=args.out, hub_revision=args.hub_revision, now=args.now,
-                           workspace=args.workspace, verify=not args.no_verify, e2e=not args.no_e2e)
+                           workspace=args.workspace, verify=not args.no_verify, e2e=not args.no_e2e,
+                           isolation="process-only" if args.process_only_suites else None,
+                           e2e_isolation="process-only" if args.process_only_e2e else None)
         elif args.command == "evaluate":
             result = evaluate(args.app)
         else:
