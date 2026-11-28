@@ -8,7 +8,9 @@ directory) before the ownership check. The end-to-end cases bind a scratch direc
 private mount namespace (`unshare --mount`, root only); the host's /srv and /opt are never written.
 
 recheck-security-3 F1: layers._git_metadata trusted the work tree's untracked .git pointer, so 'gitdir: ~/.ssh' (or a
-commondir naming /srv/secrets) mounted that directory read-only into every strict and loopback run. The pointer is now
+commondir naming /srv/secrets) mounted that directory read-only into every strict and loopback run. recheck-security-3
+F5: a tool's directory is mounted only when it is named bin or sbin (node at /opt/app/node beside /opt/app/.env, or
+/opt/app/bin/node -> ../node, showed /opt/app). The pointer is now
 honoured only for a real linked worktree (GitPointerTests), checked against scratch repositories only.
 """
 import json
@@ -33,17 +35,18 @@ FULL = governor.isolation_probe()["tier"] == "full"
 CHILD = r'''
 import json, os, pathlib, shutil, subprocess, sys, tempfile
 sys.path.insert(0, sys.argv[1])
-top, stage, repo, secret = sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5]
+top, stage, repo, secret, where = sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5], sys.argv[6]
 subprocess.run(["mount", "--make-rprivate", "/"], check=True)
 subprocess.run(["mount", "--bind", stage, top], check=True)
-os.environ["PATH"] = top + ":" + os.environ.get("PATH", os.defpath)
+os.environ["PATH"] = os.path.join(top, where) + ":" + os.environ.get("PATH", os.defpath)
 from engineering_os import layers
 scratch = pathlib.Path(tempfile.mkdtemp(prefix="sf3-top-", dir="/tmp"))
-probe = "cat %s/secrets/token 2>&1; ls %s 2>&1; node 2>&1 | head -1" % (top, top)
+probe = "cat %s/secrets/token %s/app/.env 2>&1; ls %s 2>&1; node 2>&1 | head -1" % (top, top, top)
 code, output, _, _, isolation = layers._run(["/bin/sh", "-c", probe], root=repo, timeout=60,
                                             workspace=layers._workspace(scratch, "t"), profile="strict")
 print("RESULT " + json.dumps({"code": code, "output": output, "isolation": isolation,
-                              "read_paths": layers._outside_system([top, os.path.join(top, "bin")])}))
+                              "read_paths": layers._outside_system([top, os.path.join(top, "bin"),
+                                                                    os.path.dirname(os.path.realpath(shutil.which("node")))])}))
 shutil.rmtree(scratch, ignore_errors=True)
 '''
 
@@ -71,8 +74,10 @@ class ShapeTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="gaie-sf3t-") as folder, \
                 mock.patch.object(governor, "_mountable_prefix", refuse), \
                 mock.patch.object(layers, "_trusted_dir", return_value=True):
-            self.assertEqual(layers._outside_system([os.path.realpath(folder)]), [])
-        self.assertEqual(calls, [(os.path.realpath(os.path.realpath(folder)), {"trusted": True})])
+            bin_dir = os.path.join(os.path.realpath(folder), "bin")  # only a bin directory gets this far (F5)
+            os.mkdir(bin_dir)
+            self.assertEqual(layers._outside_system([bin_dir]), [])
+        self.assertEqual(calls, [(bin_dir, {"trusted": True})])
 
 
 @unittest.skipUnless(os.geteuid() == 0 and shutil.which("unshare") and shutil.which("mount"),
@@ -87,25 +92,32 @@ class NamespaceTests(unittest.TestCase):
         self.repo.mkdir()
         self.secret = "planted-" + os.urandom(8).hex()
 
-    def stage(self):
+    def stage(self, where):
+        """node directly in the top-level directory (where ""), in an application directory beside its .env
+        ("app"), or in app/bin as a link to ../node ("app/bin"; recheck-security-3 F5)."""
         stage = self.tmp / "stage"
+        shutil.rmtree(stage, ignore_errors=True)
         (stage / "secrets").mkdir(parents=True)
         (stage / "secrets" / "token").write_text(self.secret, encoding="utf-8")
         (stage / "otherapp").mkdir()
-        node = stage / "node"
+        (stage / "app" / "bin").mkdir(parents=True)
+        (stage / "app" / ".env").write_text(self.secret, encoding="utf-8")
+        node = stage / ("node" if where == "" else "app/node")
         node.write_text("#!/bin/sh\necho node-ran\n", encoding="utf-8")
         node.chmod(0o755)
-        for path in (self.tmp, stage, stage / "secrets", stage / "otherapp"):
+        if where == "app/bin":
+            (stage / "app" / "bin" / "node").symlink_to("../node")
+        for path in (self.tmp, stage, stage / "secrets", stage / "otherapp", stage / "app", stage / "app" / "bin"):
             path.chmod(0o755)
         return stage
 
-    def run_in_namespace(self, top):
+    def run_in_namespace(self, top, where=""):
         if not os.path.isdir(top) or os.path.islink(top):
             self.skipTest(f"{top} is not a plain directory on this host")
         script = self.tmp / "child.py"
         script.write_text(CHILD, encoding="utf-8")
         done = subprocess.run(["unshare", "--mount", "--propagation", "private", os.path.realpath(sys.executable), "-I",
-                               str(script), str(ROOT), top, str(self.stage()), str(self.repo), self.secret],
+                               str(script), str(ROOT), top, str(self.stage(where)), str(self.repo), self.secret, where],
                               capture_output=True, text=True, timeout=300, cwd=str(self.tmp))
         line = next((line for line in done.stdout.splitlines() if line.startswith("RESULT ")), None)
         if line is None and "Permission denied" in done.stderr + done.stdout:
@@ -124,6 +136,14 @@ class NamespaceTests(unittest.TestCase):
 
     def test_node_directly_in_opt_exposes_nothing_of_opt(self):
         self.assert_hidden(self.run_in_namespace("/opt"), "/opt")
+
+    def test_node_in_an_application_directory_exposes_nothing_of_it(self):
+        for top in ("/opt", "/srv"):
+            with self.subTest(top=top):
+                self.assert_hidden(self.run_in_namespace(top, "app"), top)
+
+    def test_a_bin_link_into_an_application_directory_exposes_nothing_of_it(self):
+        self.assert_hidden(self.run_in_namespace("/opt", "app/bin"), "/opt")
 
 
 GIT = shutil.which("git")

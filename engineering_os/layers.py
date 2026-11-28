@@ -703,8 +703,11 @@ def _outside_system(paths):
     directory), never the caller's home directory itself or a directory that contains it, never a whole
     top-level directory such as /opt, /srv or /var or one that holds a scratch root or any home directory
     (the governor's own rule, governor._mountable_prefix; recheck-security-2 item 3: a node binary directly
-    in /opt or /srv made that whole directory its "bin directory"), and only where `_trusted_dir` accepts
-    them (recheck-isolation-2 item 4)."""
+    in /opt or /srv made that whole directory its "bin directory"), only a directory named bin or sbin, as the
+    governor's own program rule (governor._program_mounts) has it (recheck-security-3 F5: a node binary at
+    /opt/app/node, or reached through /opt/app/bin/node -> ../node, showed /opt/app and its .env; such a tool is
+    not mounted at all, and a strict run that starts it by path gets the file alone from the governor), and only
+    where `_trusted_dir` accepts them (recheck-isolation-2 item 4)."""
     home = os.path.realpath(os.path.expanduser("~"))
     found = set()
     for path in paths:
@@ -713,7 +716,7 @@ def _outside_system(paths):
             continue
         if real in ("/", "/tmp", "/var/tmp") or home == real or home.startswith(real + os.sep):
             continue
-        if not os.path.isdir(real):
+        if not os.path.isdir(real) or os.path.basename(real) not in ("bin", "sbin"):
             continue
         try:
             governor._mountable_prefix(real, trusted=True)  # the shape rule; ownership is _trusted_dir's below
@@ -914,8 +917,9 @@ def _run(argv, *, root, timeout, workspace, profile="strict", reason=None, read=
                *(f"{name}={value}" for name, value in sorted(env.items())), *argv]
     # No whole install prefix (recheck-isolation-2 item 4): the governor mounts the hub's interpreter itself
     # (in strict runs only its bin directory, standard library and linked libraries); a tool the tests start
-    # by name contributes its bin directory only, from a place no non-root user can change and outside every
-    # home directory. Nothing of a virtual environment is mounted (_python names the interpreter file).
+    # by name contributes its bin directory only (a directory named bin or sbin), from a place no non-root user can
+    # change and outside every home directory. Nothing of a virtual environment is mounted (_python names the
+    # interpreter file).
     tools = [os.path.dirname(os.path.realpath(found)) for found in map(shutil.which, TOOLS) if found]
     refusals = []
     readable = sorted({str(root), *_outside_system([*read, *tools]), *_git_metadata(root, refusals)})
