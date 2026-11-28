@@ -757,6 +757,28 @@ class LaterEngineTests(_StateCase):
         self.assertEqual(self.invoke("independent-assurance", "status", {}), {"count": 0, "rows": []})
         self.assertFalse((self.state / "assurance").exists())
 
+    def test_role_grants_for_the_new_engines_are_least_privilege(self):
+        from engineering_os import layers
+        roles = {role["id"]: role for role in layers.load_roles()["roles"]}
+        registry = {r["id"]: r for r in cp.load_registry()}
+        allowed = {"independent-assurance-engineer": {"independent-assurance": ["assign", "record", "verify", "gate", "status"]},
+                   "github-integration-release-engineer": {"release-engine": ["eligibility", "plan", "verify-record"],
+                                                           "independent-assurance": ["gate", "verify"]},
+                   "testing-self-healing-engineer": {"independent-assurance": ["assign", "verify"]}}
+        denied = {"github-integration-release-engineer": [("release-engine", "record"), ("independent-assurance", "record")],
+                  "testing-self-healing-engineer": [("independent-assurance", "record"), ("release-engine", "eligibility")]}
+        for rid, engines in allowed.items():
+            issued = layers.instantiate_grant(roles[rid], "g-test-later-roles", "2099-01-01T00:00:00Z")
+            for engine, actions in engines.items():
+                self.assertEqual(issued["engines"][engine], actions, (rid, engine))
+                for action in actions:
+                    with self.subTest(role=rid, engine=engine, action=action):
+                        self.assertTrue(cp.governor.check(issued, engine, action, registry[engine]["actions"][action])["allowed"])
+            for engine, action in denied.get(rid, ()):
+                with self.subTest(role=rid, denied=(engine, action)), self.assertRaises(cp.governor.GovernorDenied):
+                    cp.governor.check(issued, engine, action, registry[engine]["actions"][action])
+        self.assertEqual(roles["github-integration-release-engineer"]["default_grant"]["max_side_effect"], "none")
+
     def test_unknown_actions_never_reach_the_governor(self):
         for engine in ("release-engine", "independent-assurance"):
             with self.subTest(engine=engine), mock.patch.object(cp.governor, "check") as check:

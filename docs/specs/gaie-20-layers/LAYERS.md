@@ -203,22 +203,22 @@ into a grant valid under `contracts.validate_grant`. Owned path patterns use `fn
 | `chief-engineering-architect` | A | L01, L04 | layers: status; capability-registry: architecture; reasoning: plan, review | `none` |
 | `twenty-layer-architecture-engineer` | A | L01, L04, L20 | layers: status, verify; capability-registry: architecture | `state-write` |
 | `control-plane-integration-engineer` | A | L04, L05 | layers: status; capability-registry: list, integrations, architecture; master-audit: health | `none` |
-| `engineering-reasoning-engineer` | B | L13, L15 | reasoning: plan, review, root-causes; master-router: route | `none` |
-| `persistent-memory-engineer` | B | L14 | memory: search, graph, put, checkpoint, restore | `state-write` |
-| `knowledge-intelligence-integration-engineer` | B | L07, L12 | memory: search, graph; context-intelligence: view, retrieve; capability-registry: search, recommend | `none` |
-| `master-build-engine-engineer` | C | L06, L16 | master-build: spec, plan, evaluate; master-router: route | `none` |
-| `master-upgrade-engine-engineer` | C | L06, L16 | master-upgrade: spec, plan, evaluate; master-audit: inventory | `none` |
-| `nl-router-project-registry-engineer` | C | L10, L15, L16 | master-router: route, projects | `none` |
-| `adaptive-agent-orchestration-engineer` | D | L03 | agent-swarm: plan, simulate; adaptive-scheduler: next-wave | `none` |
-| `context-token-economics-engineer` | D | L02, L19 | economics: summarize, recommend-model, ledger; context-intelligence: status, view | `none` |
-| `cinematic-production-engineer` | E | L08, L18 | master-cinematic: spec, audit; motion-sdk: catalog | `none` |
+| `engineering-reasoning-engineer` | B | L13, L15 | reasoning: plan, review, root-causes, strategy, decompose, plan-goal, constraints, dependencies, rca, counterfactual, uncertainty, perspectives, validate-decision, trade-off, route-model; master-router: route | `none` |
+| `persistent-memory-engineer` | B | L14 | memory: search, graph, put, checkpoint, restore, retrieve, neighbours, path, adr-get, why, solutions, failure-recall, next-steps, brief, where, evidence-status | `state-write` |
+| `knowledge-intelligence-integration-engineer` | B | L07, L12 | memory: search, graph, retrieve, why, brief, where; context-intelligence: view, retrieve; capability-registry: search, recommend | `none` |
+| `master-build-engine-engineer` | C | L06, L16 | master-build: spec, plan, evaluate, plan-app, evaluate-app; master-router: route; requirements: parse, refine, validate, acceptance | `none` |
+| `master-upgrade-engine-engineer` | C | L06, L16 | master-upgrade: spec, plan, evaluate, audit; master-audit: inventory; requirements: validate, diff | `none` |
+| `nl-router-project-registry-engineer` | C | L10, L15, L16 | master-router: route, projects; requirements: parse, refine, validate, diff, acceptance, packs | `none` |
+| `adaptive-agent-orchestration-engineer` | D | L03 | agent-swarm: plan, simulate; adaptive-scheduler: next-wave; orchestrator: plan, schedule, review-assignment, worktree-plan, scenario-h; economics: recommend-concurrency | `none` |
+| `context-token-economics-engineer` | D | L02, L19 | economics: summarize, recommend-model, ledger, assess, recommend-concurrency, estimate-scope, estimate-infrastructure, estimate-maintenance, estimate-rework, context-footprint, measured-baseline; context-intelligence: status, view | `none` |
+| `cinematic-production-engineer` | E | L08, L18 | master-cinematic: spec, audit; motion-sdk: catalog; cinematic-production: inventory, validate, direct, subtitles | `none` |
 | `motion-sdk-animation-engineer` | E | L08 | motion-sdk: catalog, components, runtime | `none` |
-| `gpu-3d-digital-twin-engineer` | E | L08, L18 | motion-sdk: runtime; master-cinematic: audit | `none` |
-| `agent-isolation-security-engineer` | F | L03, L09 | security-governor: check, validate-grant | `none` |
-| `enterprise-security-privacy-engineer` | F | L01, L09 | security-governor: validate-grant; quality-assurance: contracts | `none` |
-| `testing-self-healing-engineer` | G | L09, L17 | self-healing: analyze, verify-repair; quality-assurance: run-tests; layers: status | `workspace-write` |
-| `independent-assurance-engineer` (reviewer) | G | L20 | layers: status, verify; quality-assurance: contracts; reasoning: review | `state-write` |
-| `github-integration-release-engineer` | H | L10, L11 | master-release: spec, provenance, eligibility | `none` |
+| `gpu-3d-digital-twin-engineer` | E | L08, L18 | motion-sdk: runtime; master-cinematic: audit; cinematic-production: inventory | `none` |
+| `agent-isolation-security-engineer` | F | L03, L09 | security-governor: check, validate-grant; security-audit: anchor, verify-anchor | `none` |
+| `enterprise-security-privacy-engineer` | F | L01, L09 | security-governor: validate-grant; quality-assurance: contracts; security-audit: scan, anchor, verify-anchor | `none` |
+| `testing-self-healing-engineer` | G | L09, L17 | self-healing: analyze, verify-repair, detect; quality-assurance: run-tests; layers: status; independent-assurance: assign, verify | `workspace-write` |
+| `independent-assurance-engineer` (reviewer) | G | L20 | layers: status, verify; quality-assurance: contracts; reasoning: review, validate-decision; orchestrator: review-assignment; independent-assurance: assign, record, verify, gate, status | `state-write` |
+| `github-integration-release-engineer` | H | L10, L11 | master-release: spec, provenance, eligibility; independent-assurance: gate, verify; release-engine: eligibility, plan, verify-record | `none` |
 | `claude-code-integration-engineer` | H | L02, L05 | master-router: route; capability-registry: list | `none` |
 
 Every engine and action named above is registered in `governance/engines.json`. The registry
