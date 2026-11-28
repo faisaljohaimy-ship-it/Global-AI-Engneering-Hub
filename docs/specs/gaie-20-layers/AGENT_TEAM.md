@@ -101,8 +101,9 @@ Earlier evidence in the tree:
 `python3 scripts/agent_team_concurrency.py record` writes one snapshot of this host (CPU
 count, 1-minute load, MemAvailable) and its UTC time to
 `docs/evidence/gaie-20-layers/agent-team-concurrency.json`, with what `admit` allows on that
-snapshot. The file states its own numbers; the command is re-run after every policy or loader
-change, so the snapshot moves with the shared host's load.
+snapshot. The command is re-run after every policy or loader change, so the snapshot moves
+with the shared host's load. CI recomputes what follows from the recorded facts; it cannot
+re-measure the facts themselves (section 7).
 
 | Number | Value | Kind | Evidence |
 |---|---|---|---|
@@ -263,7 +264,8 @@ CI enforces the policy and the plan records. These rules are enforced:
 * staffing refuses an oversized team or an unknown role and lists omitted roles with reasons;
 * the reviewer is never the producer;
 * the specialist definition and its mirror are identical and have no Agent tool;
-* the concurrency evidence is reproduced from its recorded host facts.
+* the concurrency evidence is bound to its sources, and its derived figures are recomputed
+  from the host facts it records.
 
 A live session's actual spawning remains declared. These claims are declared only:
 
@@ -278,6 +280,10 @@ A live session's actual spawning remains declared. These claims are declared onl
 * **Quota back-off.** The host reports a usage limit to the session as an error message. No
   code here sees it. The lead passes `--quota-stopped`, then `--resume-from N`.
 * **Memory floors.** They are policy floors. No per-agent memory footprint was measured.
+* **Recorded host facts.** The CPU count, load and MemAvailable in
+  `agent-team-concurrency.json` are as the record command measured them on the host that ran
+  it. CI cannot re-measure a past snapshot, so a file with invented facts and the same label
+  would pass its check.
 * **Writes stay in scope.** The specialist is instructed to write only inside its paths. No
   hook confines it (ORCHESTRATION.md section 9).
 * **Other projects.** Sessions in other projects follow the policy only once the bootstrap

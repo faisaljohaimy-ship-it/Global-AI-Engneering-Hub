@@ -9,21 +9,21 @@
  "network": "none",
  "produced_by": "python3 scripts/agent_team_concurrency.py record",
  "checked_by": "python3 -m unittest tests.test_agent_team.ConcurrencyEvidenceTests",
- "recorded_at": "2026-11-28T13:09:25Z",
+ "recorded_at": "2026-11-28T13:14:00Z",
  "sources": {
-  "governance/policies/agent-team.json": "94cfc39fbbdf31b44982455303d578fae4dd0cf94d61f84e2c6e6c572dbfa2d2",
+  "governance/policies/agent-team.json": "df8d7e3fbc3076cdef2c724ad773da13a0ed5a10d2147eb82f04400a2e5e6863",
   "engineering_os/agent_team.py": "37b7408237098e0d09a070fc370211a2932c12b7989cf85d4d49b4e6499c56f6",
-  "scripts/agent_team_concurrency.py": "d642610d390d94fb15ad03d5711dfd735cc26a87e120e975b4e3d4e0287bebf9"
+  "scripts/agent_team_concurrency.py": "e1c3475554263a8896aa777810f672db17f50c7da3ac513f742d2bf647473c35"
  },
  "policy": {
   "file": "governance/policies/agent-team.json",
   "version": "2.1.0",
-  "sha256": "64f623cba02d9dec58f29f5f9558630cc105629a74ea56b5c22d1faaf56f3266"
+  "sha256": "a7b58d9223bcd9e78e381c66997393a7b5ea1c6855684aa8ebcf5433cbd9c4ba"
  },
  "host": {
   "cpus": 4,
-  "load1": 6.94,
-  "mem_available_mib": 14539,
+  "load1": 5.14,
+  "mem_available_mib": 14631,
   "how": "measured by this command: os.cpu_count(), os.getloadavg()[0] rounded to 2 decimals, MemAvailable in /proc/meminfo in MiB"
  },
  "admission_on_this_host": {
@@ -33,9 +33,9 @@
    "reason": "lean: 0 running of 20, gates open"
   },
   "heavy_first": {
-   "admit": false,
+   "admit": true,
    "limit": 8,
-   "reason": "load gate: 1-minute load 6.94 is at or above 6.0 (1.5 x 4 CPUs)"
+   "reason": "heavy: 0 running of 20, 0 heavy of 8, gates open"
   },
   "lean_at_session_limit": {
    "admit": false,
@@ -207,6 +207,7 @@
   "20 is the Agent tool's accepted maximum and the policy's session limit, not a measured throughput optimum.",
   "The memory floors are policy floors, not a measured per-agent memory footprint.",
   "No code counts the agents of a live session: the frozen .claude/settings.json has no hook, so live admission is declared.",
-  "The load and memory figures are one snapshot of a shared host at recorded_at; admit() is re-run before each launch."
+  "The load and memory figures are one snapshot of a shared host at recorded_at; admit() is re-run before each launch.",
+  "CI does not re-measure the host facts: the check recomputes the derived figures from the recorded facts and cannot tell measured facts from invented ones."
  ]
 }

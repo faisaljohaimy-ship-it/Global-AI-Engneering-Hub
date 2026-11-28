@@ -11,8 +11,8 @@ is never "tested" by starting agents.
     python3 scripts/agent_team_concurrency.py check                 recompute from the recorded facts
 
 `check` (and tests.test_agent_team.ConcurrencyEvidenceTests) recomputes every derived figure
-from the recorded host facts and the current policy, so the file holds only what the command
-measured, what the policy says and what follows from both.
+from the recorded host facts and the current policy. It cannot re-measure a past snapshot, so it
+takes the host facts as recorded: it cannot tell measured facts from invented ones.
 SPDX-License-Identifier: MIT
 """
 import argparse
@@ -41,6 +41,7 @@ CLAIMS_NOT_MADE = [
     "The memory floors are policy floors, not a measured per-agent memory footprint.",
     "No code counts the agents of a live session: the frozen .claude/settings.json has no hook, so live admission is declared.",
     "The load and memory figures are one snapshot of a shared host at recorded_at; admit() is re-run before each launch.",
+    "CI does not re-measure the host facts: the check recomputes the derived figures from the recorded facts and cannot tell measured facts from invented ones.",
 ]
 
 

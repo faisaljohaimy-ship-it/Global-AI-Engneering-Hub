@@ -839,7 +839,8 @@ class ConcurrencyEvidenceTests(unittest.TestCase):
         self.assertEqual(set(host), {"cpus", "load1", "mem_available_mib", "how"})
         self.assertIsInstance(host["cpus"], int)
         self.assertIn("measured by this command", host["how"])
-        for phrase in ("No agent was started", "not a measured throughput optimum", "policy floors", "frozen .claude/settings.json"):
+        for phrase in ("No agent was started", "not a measured throughput optimum", "policy floors", "frozen .claude/settings.json",
+                       "CI does not re-measure the host facts"):
             self.assertTrue(any(phrase in claim for claim in doc["claims_not_made"]), phrase)
         for needle in ("/tmp/", "/home/", "/root/", "/Users/", str(ROOT)):
             self.assertNotIn(needle, self.text)
@@ -863,6 +864,27 @@ class ConcurrencyEvidenceTests(unittest.TestCase):
             self.gen.evidence(dict(self.doc["host"], cpus=0), self.doc["recorded_at"])
         with self.assertRaises(AgentTeamError):
             self.gen.evidence(self.doc["host"], "yesterday")
+
+    def test_ci_claims_the_recomputation_only_and_declares_the_host_facts(self):
+        """review-concurrency-20 CC20-5: CI recomputes derived figures; it cannot tell measured host facts from invented ones."""
+        evidence_file = self.gen.EVIDENCE
+        split = POLICY["declared_vs_enforced"]
+        enforced = [row["claim"] for row in split["enforced_in_ci"] if evidence_file in row["claim"]]
+        self.assertEqual(len(enforced), 1)
+        self.assertIn("recomputed in CI from the host facts it records", enforced[0])
+        self.assertNotIn("measured", enforced[0])
+        declared = [row for row in split["declared_only"] if evidence_file in row["claim"]]
+        self.assertEqual(len(declared), 1)
+        self.assertIn("recorded_at", declared[0]["claim"])
+        self.assertIn("invented facts", declared[0]["why"])
+        # the declared limit, pinned: a file with invented host facts and the same label passes the check
+        invented = self.gen.evidence({"cpus": 64, "load1": 0.0, "mem_available_mib": 999999}, self.doc["recorded_at"])
+        self.assertEqual(invented["host"]["how"], self.doc["host"]["how"])
+        with tempfile.TemporaryDirectory(prefix="gaie-atv-") as folder:
+            path = pathlib.Path(folder) / "evidence.json"
+            path.write_text(json.dumps(invented), encoding="utf-8")
+            self.assertEqual(self.gen.check(path), [])
+        self.assertIn("cannot tell measured facts from invented ones", (ROOT / "scripts/agent_team_concurrency.py").read_text(encoding="utf-8"))
 
 
 class DriftTests(unittest.TestCase):
