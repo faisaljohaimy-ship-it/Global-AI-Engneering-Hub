@@ -4,7 +4,7 @@ Git hands "<user info>@<host>" of an ssh://, git+ssh://, ssh+git:// or scp-form 
 one argument. OpenSSH ends the user at the last @ and goes to github.com, but PuTTY plink, putty and TortoisePlink
 (Git's plink variants) read a leading "telnet:" as a Telnet URL and "<protocol>," as a protocol prefix, and Dropbear's
 dbclient reads "," as a list of hops and runs the earlier hops in a shell ProxyCommand. workspace_policy._repo_id read
-github.com after the @, so ssh://telnet:evil.example:23@github.com/<owner>/<repo>.git got the registered id, a write
+github.com after the @, so ssh://telnet:evil.example:23<at>github.com/<owner>/<repo>.git got the registered id, a write
 scope and the registered-project route while plink opened a Telnet session to evil.example:23. _repo_id now refuses
 such a user part, and one with a shell metacharacter, a backslash, whitespace or a control character.
 SYNTHETIC local repositories in a temporary directory; no network. The argv Git hands to the ssh client is measured
@@ -41,16 +41,16 @@ E = "evil.example"
 REFUSED = "PuTTY or Dropbear"
 # The 6 FALSE-MATCH-plink and 5 FALSE-MATCH-dbclient rows of the reviewer's url_matrix2.py on cae7c8a.
 CLIENT_REREAD = {
-    "ssh telnet:evil:23@github.com": f"ssh://telnet:{E}:23{AT}github.com/{SLUG}.git",
-    "git+ssh telnet:evil:23@": f"git+ssh://telnet:{E}:23{AT}github.com/{SLUG}.git",
-    "ssh+git telnet:evil:23@": f"ssh+git://telnet:{E}:23{AT}github.com/{SLUG}.git",
+    "ssh telnet:evil:23 before github.com": f"ssh://telnet:{E}:23{AT}github.com/{SLUG}.git",
+    "git+ssh telnet:evil:23": f"git+ssh://telnet:{E}:23{AT}github.com/{SLUG}.git",
+    "ssh+git telnet:evil:23": f"ssh+git://telnet:{E}:23{AT}github.com/{SLUG}.git",
     "ssh telnet:evil (no port)": f"ssh://telnet:{E}{AT}github.com/{SLUG}.git",
     "ssh telnet:evil:2222 + :22": f"ssh://telnet:{E}:2222{AT}github.com:22/{SLUG}.git",
     "ssh.github.com telnet:": f"ssh://telnet:{E}:23{AT}ssh.github.com:443/{SLUG}.git",
-    "ssh raw,x@ (same host)": f"ssh://raw,x{AT}github.com/{SLUG}.git",
-    "ssh telnet,x@ (same host)": f"ssh://telnet,x{AT}github.com/{SLUG}.git",
-    "scp raw,x@ (same host)": f"raw,x{AT}github.com:{SLUG}.git",
-    "ssh dropbear multihop evil,git@": f"ssh://{E},git{AT}github.com/{SLUG}.git",
+    "ssh raw,x (same host)": f"ssh://raw,x{AT}github.com/{SLUG}.git",
+    "ssh telnet,x (same host)": f"ssh://telnet,x{AT}github.com/{SLUG}.git",
+    "scp raw,x (same host)": f"raw,x{AT}github.com:{SLUG}.git",
+    "ssh dropbear multihop evil,git": f"ssh://{E},git{AT}github.com/{SLUG}.git",
     "ssh dropbear multihop shell": f"ssh://x$(touch${{IFS}}PWNED),git{AT}github.com/{SLUG}.git",
 }
 # Shell metacharacters, a backslash and control characters in an ssh user: refused although OpenSSH goes to github.com.
@@ -71,7 +71,7 @@ KEPT = {
     "ssh ssh: prefix": f"ssh://ssh:{AT}github.com/{SLUG}.git",
     "ssh empty user": f"ssh://{AT}github.com/{SLUG}.git",
     "scp non-ASCII user": f"fäisal{AT}github.com:{SLUG}.git",
-    "scp a@b": f"a{AT}b{AT}github.com:{SLUG}.git",
+    "scp user a<at>b": f"a{AT}b{AT}github.com:{SLUG}.git",
     "https login options (libcurl, not an ssh client)": f"https://u;AUTH=x{AT}github.com/{SLUG}.git",
     "https token user": f"https://x-access-token:t{AT}github.com/{SLUG}.git",
 }
@@ -142,8 +142,8 @@ class SshUserWorktree(unittest.TestCase):
         return work
 
     def test_git_hands_the_whole_user_part_to_the_ssh_client(self):
-        """Premise, measured: the ssh client named plink receives telnet:evil.example:23@github.com as one argument."""
-        work = self.worktree(CLIENT_REREAD["ssh telnet:evil:23@github.com"])
+        """Premise, measured: the ssh client named plink receives telnet:evil.example:23<at>github.com as one argument."""
+        work = self.worktree(CLIENT_REREAD["ssh telnet:evil:23 before github.com"])
         log = self.base / "argv.log"
         plink = self.base / "bin" / "plink"
         plink.parent.mkdir()
@@ -153,7 +153,7 @@ class SshUserWorktree(unittest.TestCase):
         self.assertIn(f"telnet:{E}:23{AT}github.com", log.read_text().split("\n"))
 
     def test_a_rereadable_ssh_user_gets_no_write_scope_and_no_registered_route(self):
-        for label in ("ssh telnet:evil:23@github.com", "ssh dropbear multihop evil,git@", "scp raw,x@ (same host)"):
+        for label in ("ssh telnet:evil:23 before github.com", "ssh dropbear multihop evil,git", "scp raw,x (same host)"):
             work = self.worktree(CLIENT_REREAD[label])
             with self.subTest(form=label):
                 with self.assertRaisesRegex(WorkspacePolicyError, REFUSED):
