@@ -697,8 +697,11 @@ def _trusted_dir(real):
 
 def _outside_system(paths):
     """Real directories outside the system directories that must be mounted read-only (a tool's bin
-    directory, a virtual environment's tree), never the caller's home directory itself or a directory
-    that contains it, and only where `_trusted_dir` accepts them (recheck-isolation-2 item 4)."""
+    directory), never the caller's home directory itself or a directory that contains it, never a whole
+    top-level directory such as /opt, /srv or /var or one that holds a scratch root or any home directory
+    (the governor's own rule, governor._mountable_prefix; recheck-security-2 item 3: a node binary directly
+    in /opt or /srv made that whole directory its "bin directory"), and only where `_trusted_dir` accepts
+    them (recheck-isolation-2 item 4)."""
     home = os.path.realpath(os.path.expanduser("~"))
     found = set()
     for path in paths:
@@ -707,7 +710,13 @@ def _outside_system(paths):
             continue
         if real in ("/", "/tmp", "/var/tmp") or home == real or home.startswith(real + os.sep):
             continue
-        if os.path.isdir(real) and _trusted_dir(real):
+        if not os.path.isdir(real):
+            continue
+        try:
+            governor._mountable_prefix(real, trusted=True)  # the shape rule; ownership is _trusted_dir's below
+        except governor.GovernorDenied:
+            continue
+        if _trusted_dir(real):
             found.add(real)
     return sorted(found)
 
