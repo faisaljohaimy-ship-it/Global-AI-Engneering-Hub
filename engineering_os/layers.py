@@ -564,6 +564,11 @@ PROCESS_ONLY_TESTS = {
         "sha256": "ae00443d2c11974013832ace1a84052f198dd8dd787ca13f84aef72f21402f9e", "executes": {},
         "reason": ("chowns its memory directories to uid 65534 to prove a foreign owner is refused; the layer "
                    "sandbox's user namespace maps only the caller, so chown gives EINVAL")},
+    "tests/test_security_enterprise.py": {
+        "sha256": "db648e760f3b73f097d4da97bfd12f4e1a12701ed4971170c5fa6a21bbcb66b0", "executes": {},
+        "reason": ("measures detectors.Sandbox and governor.sandbox_run against host listeners on the loopback and host "
+                   "address (SEC-07/SEC-16 behavioural probes and the live audit); the suite " + _NESTED + "; it also "
+                   "chowns an audit log to uid 65534, which gives EINVAL in the layer sandbox's single-uid user namespace")},
 }
 _SHA256 = re.compile(r"^[0-9a-f]{64}$")
 
