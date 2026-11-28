@@ -78,6 +78,23 @@ class SecurityTests(unittest.TestCase):
                 self.assertEqual(entry['integrity'], policy['npm_integrities'][name])
                 self.assertEqual(entry['license'], 'Apache-2.0')
 
+    def test_video_environment_scrubbing_does_not_close_os_isolation_finding(self):
+        from unittest.mock import patch
+
+        from engineering_os import security_audit
+
+        sec17 = next(row for row in security_audit.FINDINGS if row[0] == "SEC-17")
+        for visible in (True, False):
+            with self.subTest(caller_environment_visible=visible):
+                measured = sec17[:6] + (lambda _base: visible,) + sec17[7:]
+                with patch.object(security_audit, "FINDINGS", (measured,)):
+                    finding, = security_audit.registered_findings()
+                self.assertEqual(finding["status"], "open")
+                self.assertEqual(finding["measurements"], {
+                    "caller_environment_visible": visible,
+                    "os_isolation": "unverified",
+                })
+
     def test_no_tracked_environment_or_key_files(self):
         files = set(
             subprocess.check_output(["git", "ls-files"], cwd=ROOT, text=True).splitlines()
