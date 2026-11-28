@@ -1,0 +1,135 @@
+name: V12 isolated QA and self-healing calls
+
+on:
+  push:
+    branches: [codex/v12-governed-call-proof]
+
+permissions:
+  contents: read
+
+jobs:
+  scoped-proof:
+    if: github.repository == 'faisaljohaimy-ship-it/Global-AI-Engneering-Hub'
+    name: Governed calls on the exact reviewed source
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ddad1f5b17ce256a4eda7387697a9d0ca750367c
+          persist-credentials: false
+      - uses: actions/setup-python@42375524e23c412d93fb67b49958b491fce71c38 # v5.4.0
+        with:
+          python-version: "3.12"
+      - name: Confirm the reviewed source
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = ddad1f5b17ce256a4eda7387697a9d0ca750367c
+          test "$(git rev-parse 'HEAD^{tree}')" = 8743278f2ff77267a15088982eb0d4b4e2a16a95
+          git rev-parse HEAD 'HEAD^{tree}'
+      - name: Allow unprivileged user namespaces on this ephemeral runner
+        run: |
+          set -euo pipefail
+          # Ubuntu 24.04 restricts unprivileged user namespaces through AppArmor. The governor's full
+          # tier needs user, mount, pid and network namespaces for the unprivileged runner user.
+          if [ -e /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]; then
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          fi
+          if [ -e /proc/sys/kernel/unprivileged_userns_clone ]; then
+            sudo sysctl -w kernel.unprivileged_userns_clone=1
+          fi
+          unshare --user --map-root-user --mount --pid --fork --net -- true
+      - name: Verify only the governed contracts test and synthetic healing fixture
+        run: |
+          set -euo pipefail
+          runner=$(id -un)
+          python=$(command -v python3)
+          proof_home=$(mktemp -d /tmp/gaie-v12-calls.XXXXXX)
+          mkdir -m 0700 "$proof_home/tmp"
+          namespace="gaie-v12-calls-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          sudo -n ip netns add "$namespace"
+          trap 'sudo -n ip netns delete "$namespace"' EXIT
+          sudo -n ip -n "$namespace" link set lo up
+          sudo -n ip netns exec "$namespace" runuser -u "$runner" -- /usr/bin/env -i \
+            HOME="$proof_home" PATH="$PATH" LANG=C.UTF-8 TMPDIR="$proof_home/tmp" \
+            GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null PYTHONDONTWRITEBYTECODE=1 \
+            "$python" -u - <<'PY'
+          import datetime
+          import hashlib
+          import json
+          import os
+          import pathlib
+          import shutil
+          import socket
+          import subprocess
+          import sys
+          import tempfile
+
+          from engineering_os import contracts, governor, healing
+
+          assert os.geteuid() != 0, 'Run project code as the unprivileged runner user'
+          assert {name for _, name in socket.if_nameindex()} == {'lo'}, 'Verify only with loopback'
+          for family in ('-4', '-6'):
+              routes = json.loads(subprocess.check_output(['ip', '-j', family, 'route', 'show']))
+              assert all(route.get('dev') == 'lo' for route in routes), 'The namespace must have no outside route'
+          probe = governor.isolation_probe()
+          print(json.dumps(probe, sort_keys=True))
+          assert probe['tier'] == 'full', 'The governor full tier is required inside the proof namespace'
+          root = pathlib.Path.cwd().resolve()
+          os.umask(0o077)
+
+          def fixture_snapshot(folder):
+              paths = sorted(folder.rglob('*'))
+              assert all(not path.is_symlink() for path in paths)
+              return {path.relative_to(folder).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
+                      for path in paths if path.is_file()}
+
+          with tempfile.TemporaryDirectory(prefix='v12-scoped-calls-') as scratch:
+              private = pathlib.Path(scratch)
+              expires = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=1)
+              grant = {
+                  'grant_id': 'g-v12-qa-contracts', 'role': 'testing-self-healing-engineer',
+                  'engines': {'quality-assurance': ['run-tests']}, 'paths': [str(root)],
+                  'max_side_effect': 'workspace-write', 'expires_at': expires.strftime('%Y-%m-%dT%H:%M:%SZ'),
+                  'approvals': [],
+              }
+              contracts.validate_grant(grant)
+              grant_file = private / 'qa-grant.json'
+              grant_file.write_text(json.dumps(grant), encoding='utf-8')
+              modules = ['tests.test_contracts']
+              payload = json.dumps({'modules': modules, 'timeout': 300})
+              cli = subprocess.run([sys.executable, 'hub.py', 'invoke', 'quality-assurance', 'run-tests',
+                                    '--payload', payload, '--grant', str(grant_file), '--state',
+                                    str(private / 'state'), '--host', 'codex'],
+                                   check=False, capture_output=True, text=True, timeout=360)
+              qa = json.loads(cli.stdout)
+              if cli.returncode:
+                  raise SystemExit(f"Governed QA call failed: exit {cli.returncode}, status {qa.get('status')}")
+              result = qa['result']
+              receipt = contracts.validate_receipt(qa['receipt'])
+              assert receipt['grant_id'] == grant['grant_id'] and receipt['side_effect'] == 'workspace-write'
+              assert result['modules'] == modules and result['returncode'] == 0 and result['passed'] is True
+              assert result['tests_ran'] == 9 and result['summary'] == 'OK'
+              assert result['fs_isolated'] is True and result['network_isolated'] is True
+              print(json.dumps({'call': 'quality-assurance/run-tests', 'host': 'codex', 'tests_ran': result['tests_ran'],
+                                'fs_isolated': result['fs_isolated'], 'network_isolated': result['network_isolated'],
+                                'source_sha256': receipt['source_sha256'], 'result_sha256': receipt['result_sha256']},
+                               sort_keys=True))
+
+              source_fixture = root / 'tests/fixtures/healing/webapp'
+              before = fixture_snapshot(source_fixture)
+              target = private / 'webapp'
+              shutil.copytree(source_fixture, target)
+              report = healing.heal(target, workdir=private / 'heal-run', tests={'start': 'suite', 'pattern': 'case_*.py'})
+              assert report['status'] == 'repaired' and report['validation']['passed'] is True
+              assert report['receipt_chain_valid'] is True and healing.verify_receipts(report['receipts'])
+              assert report['sandbox']['os_sandbox'] is True and set(report['sandbox']['tiers']) == {'governor-full'}
+              assert report['guarantees']['model_calls'] == report['guarantees']['production_mutations'] == 0
+              assert not report['guarantees']['deployment_allowed'] and not report['guarantees']['applied_in_place']
+              assert report['target']['unchanged'] and fixture_snapshot(target) == fixture_snapshot(source_fixture) == before
+              assert healing.sha({key: value for key, value in report.items() if key != 'report_sha256'}) == report['report_sha256']
+              print(json.dumps({'call': 'healing.heal', 'status': report['status'], 'source_unchanged': True,
+                                'sandbox_tiers': report['sandbox']['tiers'], 'receipt_chain_valid': True,
+                                'report_sha256': report['report_sha256'], 'total_receipts': len(report['receipts']),
+                                'model_calls': 0, 'production_mutations': 0}, sort_keys=True))
+          PY
