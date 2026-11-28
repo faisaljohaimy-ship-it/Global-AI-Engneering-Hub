@@ -5,7 +5,12 @@ Measured before (SP/work/sec-cleanup/item4-before.txt, a build under umask 0): .
 7 files 0666, .gaie/factory 4 directories 0777 and 50 files 0666. They sit inside the 0700 application root, so no
 other user could reach them, but they now match the scaffold _write_files writes: directories 0700, files 0600
 (Git's read-only objects 0400). Builds run with verify=False: no generated test is executed.
+
+SP/requests/sec-cleanup.json entry 10: .gaie/repository-request.json, written by request_repository, still followed
+the umask (0666 under umask 0) and was written through a link planted at its path. It is now opened with O_NOFOLLOW
+and kept 0600 like the factory evidence.
 """
+import json
 import os
 import pathlib
 import stat
@@ -78,6 +83,41 @@ class BuildModeTests(unittest.TestCase):
             with self.subTest(relative):
                 self.assertEqual(set(modes(wide / relative).values()), set(modes(usual / relative).values()))
         self.assertEqual(wide_report["source_commit"], usual_report["source_commit"])
+
+    def test_the_repository_request_is_private_under_the_widest_umask(self):
+        app, _ = self.build(0)
+        request = app / build_engine.REQUEST_FILE
+        self.assertEqual(stat.S_IMODE(request.lstat().st_mode), 0o600)
+        self.assert_private(app / ".gaie")
+        # written again (publish without an approval), a wider mode left on the file is put back to 0600
+        os.chmod(request, 0o666)
+        previous = os.umask(0)
+        try:
+            build_engine.request_repository(app)
+        finally:
+            os.umask(previous)
+        self.assertEqual(stat.S_IMODE(request.lstat().st_mode), 0o600)
+        self.assertEqual(json.loads(request.read_text(encoding="utf-8"))["status"], "awaiting-approval")
+
+    def test_the_repository_request_is_never_written_through_a_link(self):
+        app, _ = self.build(0o022)
+        outside_dir = tempfile.TemporaryDirectory(prefix="gaie-scl-", dir="/tmp" if os.path.isdir("/tmp") else None)
+        self.addCleanup(outside_dir.cleanup)
+        outside = pathlib.Path(outside_dir.name) / "elsewhere.json"
+        outside.write_bytes(b"keep")
+        request = app / build_engine.REQUEST_FILE
+        request.unlink()
+        request.symlink_to(outside)
+        with self.assertRaises(OSError):
+            build_engine.request_repository(app)
+        self.assertEqual(outside.read_bytes(), b"keep")
+        self.assertTrue(request.is_symlink())
+        dangling = pathlib.Path(outside_dir.name) / "absent.json"
+        request.unlink()
+        request.symlink_to(dangling)
+        with self.assertRaises(OSError):
+            build_engine.request_repository(app)
+        self.assertFalse(dangling.exists())
 
 
 if __name__ == "__main__":

@@ -2277,8 +2277,12 @@ def request_repository(app_dir, *, spec=None, moment=None):
     if moment is not None:
         request["requested_at"] = _iso(moment)
     path = app_dir / REQUEST_FILE
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(_json_bytes(request))
+    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    # 0600 whatever the caller's umask and never through a link at that path, like write_factory_evidence
+    descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW | os.O_CLOEXEC, 0o600)
+    with os.fdopen(descriptor, "wb") as stream:
+        os.fchmod(stream.fileno(), 0o600)
+        stream.write(_json_bytes(request))
     return request
 
 
