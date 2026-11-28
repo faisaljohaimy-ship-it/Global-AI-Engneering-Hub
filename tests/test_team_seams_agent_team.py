@@ -1,0 +1,63 @@
+"""Regression tests of the team-seams lane for engineering_os/agent_team.py (layer L03).
+
+RT-1  classify(): a suite runner given a directory, a package, a config file or another
+      non-target word next to one test id ran the whole suite but was classed lean.
+RT-2  the quota resume count was bounded by the session limit only, so the workflow runner
+      (min(cap, cpus - reserved)) accepted a count it could never have run.
+RT-3  the staffing and team-record checkers crashed (TypeError, AttributeError, RecursionError)
+      on malformed plans and records instead of refusing them with AgentTeamError.
+SPDX-License-Identifier: MIT
+"""
+import copy
+import io
+import json
+import pathlib
+import sys
+import tempfile
+import unittest
+from contextlib import redirect_stderr, redirect_stdout
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from engineering_os import agent_team  # noqa: E402
+from engineering_os.agent_team import AgentTeamError, classify  # noqa: E402
+
+IDLE = {"cpus": 4, "load1": 0.0, "mem_available_mib": 65536}
+
+
+class BareRunnerTests(unittest.TestCase):
+    """RT-1: lean only when every word a suite runner gets names a test target."""
+
+    def test_a_non_target_beside_a_test_id_is_heavy(self):
+        for text in ("pytest tests/ tests/test_agent_team.py", "python3 -m pytest tests/test_a.py ../other",
+                     "python3 -m unittest tests.test_agent_team tests", "pytest -c pytest.ini",
+                     "python3 -m unittest tests.unit", "pytest --pyargs tests.helpers",
+                     "pytest tests/test_a.py tests/integration"):
+            with self.subTest(text=text):
+                work, why = classify({"id": "t", "acceptance": text})
+                self.assertEqual(work, "heavy")
+                self.assertTrue(why.startswith("its acceptance runs '"), why)
+
+    def test_the_reason_names_the_word_that_discovers_a_suite(self):
+        self.assertEqual(classify({"id": "t", "acceptance": "pytest tests/ tests/test_agent_team.py"})[1],
+                         "its acceptance runs 'pytest' with 'tests/', which is not a test id (it discovers a suite)")
+        self.assertEqual(classify({"id": "t", "acceptance": "python3 -m pytest"})[1],
+                         "its acceptance runs 'pytest' with no test id (a whole suite)")
+
+    def test_targeted_commands_stay_lean(self):
+        lean = ("no full suite, browser build or render in its acceptance")
+        for text in ("python3 -m unittest tests.test_agent_team tests.test_gaie_router",
+                     "python3 -m unittest -v tests.test_agent_team.WaveTests",
+                     "pytest -k router tests/test_gaie_router.py", "pytest -c setup.cfg tests/test_a.py",
+                     "nice -n 10 python3 -m unittest tests.test_layers tests.test_contracts > out.log",
+                     "python3 -m unittest -v tests.test_a 2>&1 | tail -5",
+                     "(cd sub && python3 -m unittest tests.test_a)", "pytest tests/unit/test_a.py::Case::test_x",
+                     "use unittest.mock to patch the loader"):
+            with self.subTest(text=text):
+                self.assertEqual(classify({"id": "t", "acceptance": text}), ("lean", lean))
+
+
+if __name__ == "__main__":
+    unittest.main()

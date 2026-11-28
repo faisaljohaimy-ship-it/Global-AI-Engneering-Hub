@@ -591,18 +591,48 @@ def admit(work_class, running, host=None, *, quota=None, runner="agent", policy=
 
 
 UNKNOWN_WORK = "no acceptance, commands or declared class: assumed heavy (its work is unknown)"
-# One test target: a dotted test id (tests.test_router.RouteTests) or a test file (tests/test_router.py::test_x).
-_TEST_TARGET = re.compile(r"^(?:[a-z_][\w-]*(?:\.[\w-]+)+|[\w./-]+\.py(?:::\S+)?)$")
+# One test target: a test module, file or id. A dotted id has a test_* or *_test segment
+# (tests.test_router, tests.test_router.RouteTests); a file is test_*.py or *_test.py, optionally
+# with ::node ids. A directory (tests/), a package (tests.unit) or a config file (pytest.ini) is not.
+_TEST_SEGMENT = r"(?:test_[\w-]*|[\w-]*_test)"
+_TEST_TARGET = re.compile(r"^(?:(?:[a-z_][\w-]*\.)*" + _TEST_SEGMENT + r"(?:\.[\w-]+)*"
+                          r"|(?:[\w.-]+/)*" + _TEST_SEGMENT + r"\.py(?:::\S+)?)$")
 _COMMAND_END = re.compile(r"[\n;&|]")
+# Runner options whose next word is their value, not a test target (pytest, unittest).
+_VALUE_OPTIONS = frozenset((
+    "-c", "-k", "-m", "-n", "-o", "-p", "-w", "--rootdir", "--confcutdir", "--maxfail", "--deselect", "--ignore",
+    "--ignore-glob", "--tb", "--durations", "--basetemp", "--log-level", "--junitxml", "--junit-xml", "--cov",
+    "--cov-report", "--timeout", "--dist", "--count", "--reruns", "--randomly-seed"))
+# A shell redirection: 2>, >, >>, <, 2>&1 (split at & by _COMMAND_END), >out.log.
+_REDIRECT = re.compile(r"^\d*(?:>>?|<)")
 
 
 def _bare_runner(text, runners):
-    """A suite runner (unittest, pytest) invoked without a test target runs the whole suite it discovers."""
+    """A suite runner (unittest, pytest) runs the whole suite it discovers unless every word it is
+    given names a test target: a directory, a package, a config file or a discovery word among the
+    targets still runs everything below it, so one test id beside them does not make the command lean."""
     for runner in runners:
         for match in re.finditer(r"(?<![a-z0-9_.-])" + re.escape(runner) + r"(?![\w.])", text):
-            arguments = _COMMAND_END.split(text[match.end():], 1)[0].split()
-            if not any(not arg.startswith("-") and "test" in arg and _TEST_TARGET.match(arg) for arg in arguments):
+            words = [word.strip("\"'()") for word in _COMMAND_END.split(text[match.end():], 1)[0].split()]
+            targets, others, skip = 0, [], False
+            for word in words:
+                if skip:
+                    skip = False
+                    continue
+                if _REDIRECT.match(word):
+                    skip = _REDIRECT.fullmatch(word) is not None  # "> out.log": the next word is the file
+                    continue
+                if word.startswith("-"):
+                    skip = word in _VALUE_OPTIONS  # "-k router": the value is not a target; "--cov=x" is one word
+                    continue
+                if word and _TEST_TARGET.match(word):
+                    targets += 1
+                elif word:
+                    others.append(word)
+            if not targets:
                 return f"{runner!r} with no test id (a whole suite)"
+            if others:
+                return f"{runner!r} with {others[0]!r}, which is not a test id (it discovers a suite)"
     return None
 
 
