@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased
+
+Agent-team admission (L03, `engineering_os/agent_team.py`, lane team-seams). A suite
+runner (`unittest`, `pytest`) is classed lean only when every word it gets is an option,
+an option's value, a redirection or a test target and at least one is a target, so
+`pytest tests/ tests/test_a.py`, `pytest -c pytest.ini` and `python3 -m unittest
+tests.unit` are now heavy (RT-1). `admit --resume-from N` is bounded by the runner's
+own limit, so the workflow runner refuses a count it could not have run (RT-2). The
+staffing and team-record checkers refuse malformed plans and records with exit 2
+instead of crashing (RT-3). AGENTS.md, the gaie-master-router skill and the MASTER
+prompts now start each agent through `agent_team admit` per work class instead of
+"waves no larger than `effective`"; the MASTER documents are re-pinned 1.3.0. L03
+lists the admission and team-record callables and `tests/test_team_seams_agent_team.py`;
+the orchestration role owns the agent-team evidence script and evidence. Re-recorded
+with their own commands: the agent-team concurrency evidence, the Scenario H plan digest
+and Scenario I.
+
 ## Engineering OS0.2.0 — 2026-11-28
 
 Adds the GAIE software factory: a deterministic Arabic/English master router
