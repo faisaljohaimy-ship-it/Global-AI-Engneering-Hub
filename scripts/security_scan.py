@@ -39,17 +39,49 @@ SECRET_PATTERNS = (
     ("elevenlabs-key", re.compile(r"(?<![A-Za-z0-9])sk_[a-f0-9]{48}(?![A-Za-z0-9])")),
     ("resend-key", re.compile(r"(?<![A-Za-z0-9])re_[A-Za-z0-9]{8}_[A-Za-z0-9]{24}(?![A-Za-z0-9])")),
     ("bearer-token", re.compile(r"(?<![A-Za-z0-9])Bearer\s+[A-Za-z0-9_./+=-]{16,}", re.I)),
+    ("gitlab-token", re.compile(r"(?<![A-Za-z0-9])glpat-[A-Za-z0-9_-]{20,}")),
+    ("npm-token", re.compile(r"(?<![A-Za-z0-9])npm_[A-Za-z0-9]{36,}(?![A-Za-z0-9])")),
+    ("webhook-signing-secret", re.compile(r"(?<![A-Za-z0-9])whsec_[A-Za-z0-9+/]{24,}")),
+    ("supabase-access-token", re.compile(r"(?<![A-Za-z0-9])sbp_[A-Za-z0-9]{20,}(?![A-Za-z0-9])")),
+    ("google-oauth-token", re.compile(r"(?<![A-Za-z0-9])ya29\.[A-Za-z0-9_-]{20,}")),
 )
-CREDENTIAL_URL = re.compile(r"(?<![A-Za-z0-9])(?:https?|postgres(?:ql)?|mysql|rediss?|mongodb(?:\+srv)?)://[^\s/:@]+:(?P<password>[^\s/@]+)@", re.I)
+# A driver suffix (postgresql+psycopg://, mysql+pymysql://, mongodb+srv://) and an empty user (redis://:<password>@host)
+# are credential URLs too (scan-hardening N2); a host must follow the "@", so prose naming the shape
+# ("redis://:pw@, ...") is not a URL.
+CREDENTIAL_URL = re.compile(r"(?<![A-Za-z0-9])(?:https?|postgres(?:ql)?|mysql|mariadb|rediss?|mongodb|amqps?)(?:\+[A-Za-z0-9_]{1,32})?://[^\s/:@]*:(?P<password>[^\s/@]+)@(?=[A-Za-z0-9\[])", re.I)
 TOKEN_QUERY = re.compile(r"[?&](?:_vercel_share|x-vercel-protection-bypass|access_token|auth_token|token|api_key|password|x-amz-signature|x-goog-signature)=(?P<value>[^\s&#\"'<>]{16,})", re.I)
-# The name around a sensitive word is bounded ({0,64}): unbounded runs on both sides made QUOTED_VALUE and
-# ENV_VALUE quadratic on one long run of such a word (review-wave2-install F6).
-SENSITIVE_NAME = r"(?:[A-Za-z0-9_]{0,64}(?:API_KEY|ACCESS_TOKEN|AUTH_TOKEN|CLIENT_SECRET|BYPASS_SECRET|BYPASS_TOKEN|PRIVATE_KEY|PASSWORD|VERCEL_TOKEN|FINN_GITHUB_TOKEN|FINN_VERCEL_TOKEN)[A-Za-z0-9_]{0,64}|token|secret)"
-QUOTED_VALUE = re.compile(r"(?<![A-Za-z0-9_])(?:[\"']?" + SENSITIVE_NAME + r"[\"']?)\s*[:=]\s*(?P<quote>[\"'])(?P<value>[^\r\n\"']{16,})(?P=quote)", re.I)
+# The whole name is one run of name characters, matched once from its first character (the look-behind) and
+# judged by sensitive_name() in code. A name of any length is checked (the old {0,64} bound missed a longer
+# one, scan-hardening N1), and a long run of a sensitive word stays linear: one start per name, and the run
+# backs off one character at a time to a single failing test (review-wave2-install F6).
+NAME = r"(?P<name>[A-Za-z0-9_-]+)"
+QUOTED_VALUE = re.compile(r"(?<![A-Za-z0-9_-])[\"']?" + NAME + r"[\"']?\s*[:=]\s*(?P<quote>[\"'])(?P<value>[^\r\n\"']{16,})(?P=quote)", re.I)
 # Leading space is the line's own indentation ([ \t]*): ^\s* ran across blank lines, quadratic on a file of them,
 # and reported the first blank line instead of the line holding the value.
-ENV_VALUE = re.compile(r"^[ \t]*(?:export\s+)?" + SENSITIVE_NAME + r"\s*[:=]\s*(?P<value>[^\s#\"']{16,})", re.I | re.M)
-JWT = re.compile(r"(?<![A-Za-z0-9])eyJ[A-Za-z0-9_-]{8,}\.(?P<body>[A-Za-z0-9_-]{8,})\.[A-Za-z0-9_-]{16,}")
+ENV_VALUE = re.compile(r"^[ \t]*(?:export\s+)?" + NAME + r"\s*[:=]\s*(?P<value>[^\s#\"']{16,})", re.I | re.M)
+# An unquoted HTTP header line or argument (`x-api-key: <value>`, `-H x-api-key:<value>`) in any text file.
+HEADER_VALUE = re.compile(r"(?<![A-Za-z0-9_-])x-api-key[\"']?[ \t]*[:=][ \t]*[\"']?(?P<value>[^\s\"'<>,;]{16,})", re.I)
+# Sensitive words, compared with the name lowercased and "_" / "-" removed, so API_KEY, apiKey, api-key and
+# ApiKey are one name. A name that only contains "token" or "secret" (csrf_token_name) is not sensitive unless
+# it is exactly that word or a provider credential listed here.
+SENSITIVE_PARTS = ("apikey", "accesstoken", "authtoken", "clientsecret", "bypasssecret", "bypasstoken", "privatekey",
+                   "password", "verceltoken", "secretkey", "secretaccesskey", "jwtsecret", "githubtoken")
+SENSITIVE_WORDS = frozenset(("token", "secret"))
+
+
+def sensitive_name(name):
+    folded = name.casefold().replace("_", "").replace("-", "")
+    return folded in SENSITIVE_WORDS or any(part in folded for part in SENSITIVE_PARTS)
+
+
+def assignments(pattern, source):
+    """The matches of QUOTED_VALUE or ENV_VALUE whose name is sensitive."""
+    return (match for match in pattern.finditer(source) if sensitive_name(match["name"]))
+
+
+# "_" and "-" are JWT characters, so they also bound the start: with only alphanumerics in the look-behind, every
+# "eyJ" after a "_" or "-" in one long run was a new start that scanned to the end of the run (scan-hardening N3).
+JWT = re.compile(r"(?<![A-Za-z0-9_-])eyJ[A-Za-z0-9_-]{8,}\.(?P<body>[A-Za-z0-9_-]{8,})\.[A-Za-z0-9_-]{16,}")
 TEMPLATE = re.compile(r"^(?:\$\{|\{\{|<|process\.env\.|os\.environ|os\.getenv|secrets\.)")
 PLACEHOLDERS = frozenset(("your-api-key-here", "replace-with-your-token", "replace-with-a-secret", "example-token-value", "set-in-provider-env"))
 
@@ -82,12 +114,15 @@ def secret_findings(path, source):
     hits = []
     for rule, pattern in SECRET_PATTERNS:
         hits.extend(Finding(path, source.count("\n", 0, match.start()) + 1, rule) for match in pattern.finditer(source))
-    for rule, pattern, field in (("credential-url", CREDENTIAL_URL, "password"), ("token-in-url", TOKEN_QUERY, "value"), ("literal-secret", QUOTED_VALUE, "value")):
-        for match in pattern.finditer(source):
+    for rule, matches, field in (("credential-url", CREDENTIAL_URL.finditer(source), "password"),
+                                 ("token-in-url", TOKEN_QUERY.finditer(source), "value"),
+                                 ("literal-secret", assignments(QUOTED_VALUE, source), "value"),
+                                 ("literal-secret", HEADER_VALUE.finditer(source), "value")):
+        for match in matches:
             if not placeholder(match[field]):
                 hits.append(Finding(path, source.count("\n", 0, match.start()) + 1, rule))
     if pathlib.PurePosixPath(path).suffix.lower() in {".yml", ".yaml", ".toml", ".env"} or pathlib.PurePosixPath(path).name.startswith(".env"):
-        for match in ENV_VALUE.finditer(source):
+        for match in assignments(ENV_VALUE, source):
             if not placeholder(match["value"]):
                 hits.append(Finding(path, source.count("\n", 0, match.start()) + 1, "literal-secret"))
     for match in JWT.finditer(source):
@@ -238,7 +273,7 @@ def scan(files):
 
 
 def redact_path(path):
-    if QUOTED_VALUE.search(path) or ENV_VALUE.search(path):
+    if any(assignments(QUOTED_VALUE, path)) or any(assignments(ENV_VALUE, path)) or HEADER_VALUE.search(path):
         return "[redacted-path]"
     # Filenames are untrusted report data too. Mask every JWT-shaped path,
     # including the privileged JWTs recognized by secret_findings, without

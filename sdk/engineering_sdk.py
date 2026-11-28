@@ -26,7 +26,10 @@ GIT_HARDENING = ("-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null",
                  "-c", "core.untrackedCache=false", "-c", "protocol.allow=never")
 GIT_ENV = {"GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull, "GIT_OPTIONAL_LOCKS": "0",
            "GIT_TERMINAL_PROMPT": "0", "GIT_NO_LAZY_FETCH": "1", "GIT_ALLOW_PROTOCOL": ""}
-FILTER_SETTING = re.compile(r"filter\..+\.(?:clean|smudge|process)", re.I)  # `git status` runs these on changed files
+# Config keys of a filter driver program: `git status` runs one on a changed file whatever the flags. The driver
+# name may be empty or absent: Git also builds a driver from [filter ""] (filter..clean) and selects it with the
+# attribute `filter=` (recheck-remote NEW-2); [filter] (filter.clean) is refused as well.
+FILTER_SETTING = re.compile(r"filter\.(?:.*\.)?(?:clean|smudge|process)", re.I | re.A | re.S)
 # Config keys (as `git config --list` prints them) that make an object lookup fetch from a promisor remote.
 # The remote name may be empty or absent: Git also makes a promisor of [remote ""] (remote..promisor) and of
 # [remote] (remote.promisor) (recheck-release-2 N1).

@@ -60,8 +60,25 @@ AUTHORITY = re.compile(r"[^/]*://[^/]*|[^/:]*:(?!//)")
 # Characters that end or split a URL authority differently for Git, libcurl and this module.
 URL_AUTHORITY_DELIMITERS = re.compile(r"[?#\\\s\x00-\x1f\x7f]|@.*@", re.ASCII | re.DOTALL)
 ASCII_LOWER = str.maketrans(string.ascii_uppercase, string.ascii_lowercase)
+# Git hands "<user>@<host>" of an ssh-family URL or of the scp form to the ssh client as one argument
+# (recheck-remote-2 UR-1). OpenSSH ends the user at the last @, but PuTTY plink, putty and TortoisePlink (Git's plink
+# variants) read a leading "telnet:" as a Telnet URL and "<protocol>," as a protocol prefix, and Dropbear's dbclient
+# reads "," as a list of hops and runs the earlier hops in a shell ProxyCommand. Such a user part is refused, and so is
+# one with a shell metacharacter, a backslash, whitespace or a control character.
+SSH_SCHEMES = frozenset({"ssh", "git+ssh", "ssh+git"})
+SSH_USER_REFUSED = re.compile(r"^(?i:telnet):|[,;$`|&<>(){}'\"!*\\\x00-\x20\x7f]")
+# str.splitlines() also ends a line at \x0b, \x0c, \x1c-\x1e, \x85, U+2028 and U+2029, and Git, libcurl and OpenSSH keep
+# those characters in a user name and still contact github.com (recheck-remote-2 UR-3). A line-based reader of
+# `git remote -v` then sees no registered remote. Git output is split at \n only here (_lines), and a user part of any
+# form with a C0 or C1 control character or a Unicode line or paragraph separator is refused.
+USER_LINE_BREAKS = re.compile(r"[\x00-\x1f\x7f-\x9f\u2028\u2029]")
 DEFAULT_PORTS = {"https": {"", "443"}, "http": {"", "80"}, "git": {"", "9418"},
                  **{scheme: {"", "22", "443"} for scheme in ("ssh", "git+ssh", "ssh+git")}}  # ssh.github.com:443
+# A write scope fetches and pushes over https or ssh only (recheck-remote-2 UR-5). A cleartext http:// or git:// remote
+# still names the registered repository (_repo_id, so the router recognises its checkouts), but Git follows an on-path
+# redirect of http:// to another host (http.followRedirects=initial) and git:// is unauthenticated; GitHub serves Git
+# over neither. The scp form (ssh) and the local Git proxy form (http to the loopback interface) have no scheme group.
+WRITE_SCHEMES = frozenset({"https", *SSH_SCHEMES})
 BRANCH = re.compile(r"(?:codex|claude)/[A-Za-z0-9][A-Za-z0-9._/-]{0,119}")
 REPO_INTENTS = frozenset({"upgrade", "accelerate", "repair", "cinematic"})
 AGENT_ID = re.compile(r"[a-z0-9][a-z0-9_-]{0,79}")
@@ -82,6 +99,18 @@ def _repo_id(value):
     Git and libcurl end the authority at ? and #, so the host they contact is not the one after the @.
     A host or port with a % is refused (recheck-release-2 N3): libcurl and Git's own ssh:// and git:// parser
     decode it, so github%2ecom reaches github.com and "not GitHub" cannot be assumed.
+    An authority (URL or scp) with [ or ] is refused, and so is a % anywhere in the authority of a URL whose scheme
+    is not http or https (recheck-remote NEW-1): Git percent-decodes a whole ssh://, git+ssh://, ssh+git:// or git://
+    URL before it splits host from path, and unwraps a leading [..] in the host part, so an ssh:// URL whose user
+    info is evil.example%2f, and the scp form [evil.example]@github.com:<owner>/<repo>, reach evil.example although
+    github.com follows the @.
+    The scp form is not percent-decoded by Git, so a % in its user part keeps its meaning.
+    The user part of an ssh-family URL or of the scp form may not start with telnet: or hold a comma, a shell
+    metacharacter, whitespace or a control character (recheck-remote-2 UR-1, SSH_USER_REFUSED): PuTTY and Dropbear,
+    which Git supports as ssh clients, read it as another destination or a command.
+    A git:// URL with user info is refused (recheck-remote-2 UR-2): Git never strips it, and resolves (or hands to
+    core.gitProxy) the whole "user@host".
+    A user part with a C0 or C1 control character, U+2028 or U+2029 is refused (recheck-remote-2 UR-3, USER_LINE_BREAKS).
     """
     if not isinstance(value, str):
         return None
@@ -95,6 +124,26 @@ def _repo_id(value):
     if authority and "%" in authority[0].split("://", 1)[-1].rpartition("@")[2]:
         raise WorkspacePolicyError("A percent-encoded remote host or port is decoded by Git and libcurl and can name "
                                    "GitHub, so it cannot be ruled out as a registered project; refused.")
+    if authority and ("[" in authority[0] or "]" in authority[0]):
+        raise WorkspacePolicyError("A remote authority with a square bracket is unwrapped by Git's own host parser, "
+                                   "which drops what follows the bracket, so its host is ambiguous; refused.")
+    if authority and "://" in authority[0]:
+        scheme, _, url_authority = authority[0].partition("://")
+        if "%" in url_authority and scheme.translate(ASCII_LOWER) not in ("http", "https"):
+            raise WorkspacePolicyError("Git percent-decodes a whole ssh:// or git:// remote URL before it splits the "
+                                       "host from the path, so a percent sign in its authority makes the host ambiguous; refused.")
+        if "@" in url_authority and scheme.translate(ASCII_LOWER) == "git":
+            raise WorkspacePolicyError("Git keeps the user info of a git:// remote in the host name it resolves, so the "
+                                       "host is not the one after the @; refused.")
+    if authority and "@" in authority[0]:
+        scheme, _, rest = authority[0].partition("://") if "://" in authority[0] else ("", "", authority[0])
+        user = rest.rpartition("@")[0]
+        if USER_LINE_BREAKS.search(user):
+            raise WorkspacePolicyError("A remote user with a control character or a Unicode line separator is split into "
+                                       "several lines by line-based readers of Git's output; refused.")
+        if (not scheme or scheme.translate(ASCII_LOWER) in SSH_SCHEMES) and SSH_USER_REFUSED.search(user):
+            raise WorkspacePolicyError("An ssh remote user that PuTTY or Dropbear reads as another destination, a protocol "
+                                       "or a command makes the host ambiguous; refused.")
     remote = REMOTE.fullmatch(value)
     if remote is None:
         match = REPO.fullmatch(value)
@@ -183,10 +232,14 @@ GIT_OFFLINE_ENV = {"GIT_ALLOW_PROTOCOL": "", "GIT_NO_LAZY_FETCH": "1", "GIT_TERM
 # Canonical config names (section and key lower case) that name a program, a hook, a fetch source or a
 # protocol policy. extensions.worktreeConfig and extensions.objectFormat are the only repository
 # extensions a write scope accepts; extensions.partialClone and remote.<x>.promisor or
-# .partialCloneFilter make object lookups fetch.
+# .partialCloneFilter make object lookups fetch. The remote name may be empty or absent: Git also reads
+# [remote ""] (remote..promisor, remote..uploadpack) and [remote] (remote.promisor) (recheck-remote NEW-3).
+# http.* (proxy, TLS verification and CA, extra headers), remote.<x>.proxy, credential.* and core.askPass are refused
+# too (recheck-remote-2 C1): with them a plain push from the worktree goes through a proxy that reads it, or runs a
+# program at GitHub's authentication challenge. build_engine._git refused them on top of this list already.
 DENIED_CONFIG = re.compile(
-    r"(include|includeif|url|filter|protocol)\..*|core\.(hookspath|sshcommand|gitproxy)"
-    r"|remote\..+\.(promisor|partialclonefilter|uploadpack|receivepack|vcs)"
+    r"(include|includeif|url|filter|protocol|credential|http)\..*|core\.(hookspath|sshcommand|gitproxy|askpass)"
+    r"|remote\.(?:.*\.)?(promisor|partialclonefilter|uploadpack|receivepack|vcs|proxy)"
     r"|extensions\.(?!(worktreeconfig|objectformat)$).*",
     re.DOTALL,
 )
@@ -207,6 +260,17 @@ def _git(path, *args, absent=False):
     if result.returncode:
         raise WorkspacePolicyError("Git could not verify the proposed workspace.")
     return result.stdout
+
+
+def _lines(output):
+    """Lines of Git's output, split at \\n only: str.splitlines() also splits names and URLs (USER_LINE_BREAKS)."""
+    return output.removesuffix("\n").split("\n") if output else []
+
+
+def _write_transport(url):
+    """True when a remote that matches REMOTE uses a transport a write scope may fetch and push over (WRITE_SCHEMES)."""
+    remote = REMOTE.fullmatch(url)
+    return remote is not None and (remote["scheme"] is None or remote["scheme"].translate(ASCII_LOWER) in WRITE_SCHEMES)
 
 
 def _registry_scope(path, registered_path):
@@ -243,12 +307,42 @@ def _linked_git_identity(path):
                          "--name-only", "--null", "--list").split("\0")
             if any(DENIED_CONFIG.fullmatch(name) for name in names):
                 raise WorkspacePolicyError("Git includes, URL rewrites, filters and hooks, remote programs, "
-                                           "partial-clone and protocol settings are refused for write scopes.")
-    actual = _git(path, "rev-parse", "--path-format=absolute", "--show-toplevel", "--git-dir",
-                  "--git-common-dir").splitlines()
+                                           "partial-clone and protocol settings, and HTTP, proxy and credential "
+                                           "settings are refused for write scopes.")
+    actual = _lines(_git(path, "rev-parse", "--path-format=absolute", "--show-toplevel", "--git-dir",
+                         "--git-common-dir"))
     if actual != [str(path), str(metadata), str(common)]:
         raise WorkspacePolicyError("Git reported a different checkout or worktree identity.")
     return common
+
+
+# A plain `git push` goes to branch.<b>.pushRemote, else remote.pushDefault, else branch.<b>.remote, else
+# origin, and each may name another remote or be a URL (recheck-remote NOTE-1). Canonical config names.
+PUSH_TARGET = re.compile(r"remote\.pushdefault|branch\.(?:.*\.)?(pushremote|remote)", re.DOTALL)
+
+
+def _push_targets_are_origin(path, common, expected):
+    """Refuse a worktree whose push may leave the registered repository through a remote other than origin."""
+    for entry in _git(path, "config", "--list", "--null").split("\0"):
+        key, _, value = entry.partition("\n")
+        target = PUSH_TARGET.fullmatch(key)
+        if target and value != "origin" and not (target[1] == "remote" and value == "."):
+            raise WorkspacePolicyError("remote.pushDefault and every branch's pushRemote and remote must name origin "
+                                       "in a write worktree.")
+    # Git also reads a remote named in a push from a legacy file in the common directory; `git remote` omits them.
+    for legacy in (common / "remotes", common / "branches"):
+        if legacy.is_symlink() or (legacy.exists() and (not legacy.is_dir() or any(legacy.iterdir()))):
+            raise WorkspacePolicyError("A write worktree may not hold legacy remote definitions "
+                                       "(.git/remotes, .git/branches).")
+    for name in _lines(_git(path, "remote")):
+        if name == "origin":
+            continue
+        for args in (("--all",), ("--push", "--all")):
+            urls = _lines(_git(path, "remote", "get-url", *args, name))
+            if not urls or any(not REMOTE.fullmatch(url) or _repo_id(url) != expected or not _write_transport(url)
+                               for url in urls):
+                raise WorkspacePolicyError("Every other remote of a write worktree must be the registered repository "
+                                           "over https or ssh.")
 
 
 def _linked_workspace(path, expected_repository, registered_path, require_clean):
@@ -262,15 +356,20 @@ def _linked_workspace(path, expected_repository, registered_path, require_clean)
         raise WorkspacePolicyError("Use an isolated codex/ or claude/ branch for the linked worktree.")
     # The origin is checked before any command that reads objects (rev-parse --verify, status).
     for args in [("remote", "get-url", "--all", "origin"), ("remote", "get-url", "--push", "--all", "origin")]:
-        urls = _git(path, *args).splitlines()
+        urls = _lines(_git(path, *args))
         if len(urls) != 1 or not REMOTE.fullmatch(urls[0]) or _repo_id(urls[0]) != expected:
             raise WorkspacePolicyError("The worktree must have a single matching registered fetch and push origin.")
+        if not _write_transport(urls[0]):
+            raise WorkspacePolicyError("A write worktree fetches and pushes over https or ssh only: Git follows a redirect "
+                                       "of a cleartext http:// origin to another host, and git:// is unauthenticated.")
     default = _git(path, "symbolic-ref", "--quiet", "refs/remotes/origin/HEAD", absent=True).strip()
     if not default.startswith("refs/remotes/origin/") or default == "refs/remotes/origin/HEAD":
         raise WorkspacePolicyError("The locally recorded origin default branch must be verified before writes.")
     _git(path, "rev-parse", "--verify", f"{default}^{{commit}}")
     if default == f"refs/remotes/origin/{branch}":
         raise WorkspacePolicyError("The repository default branch is not a write workspace.")
+    # Push destinations are config only: the offline reads above never contact them.
+    _push_targets_are_origin(path, common, expected)
     worktrees = _git(path, "worktree", "list", "--porcelain", "-z").split("\0\0")
     participants = [row.split("\0") for row in worktrees if row]
     matches = [row for row in participants if f"branch refs/heads/{branch}" in row]

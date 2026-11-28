@@ -109,5 +109,29 @@ class ArabicAdjacentSecretTests(unittest.TestCase):
         self.assertNotIn(AWS.encode(), disk)
 
 
+
+class MemoryUrlRuleTests(unittest.TestCase):
+    """scan-hardening N4: the memory URL rule missed an empty user (redis://:<password>@host) and was quadratic on a line
+    of "://a:" pieces (65 s for 200 kB). memory.py and the vendored gaie_memory.py keep one pattern."""
+
+    def test_empty_user_is_refused_and_both_copies_agree(self):
+        from engineering_os import gaie_memory
+        self.assertEqual(memory.BROAD_SECRET.pattern, gaie_memory.SECRET.pattern)
+        for text in ("cache at redis://:" + "Pw" + "4sample@cache.internal:6379", "db postgres://app:" + "Pw" + "4sample@db.internal/x"):
+            with self.subTest(text=text[:12]), self.assertRaises(SecretRefused):
+                memory._refuse_secrets(text)
+        memory._refuse_secrets("See https://example.com/docs:intro for the guide.")
+
+    def test_long_lines_of_url_pieces_are_scanned_in_linear_time(self):
+        import time
+        from engineering_os import gaie_memory
+        for text in ("://a:" * 40000, "x://" * 50000, "://" + ":" * 200000):
+            with self.subTest(text=text[:5]):
+                started = time.monotonic()
+                self.assertIsNone(memory.BROAD_SECRET.search(text))
+                self.assertIsNone(gaie_memory.SECRET.search(text))
+                self.assertLess(time.monotonic() - started, 10.0)
+
+
 if __name__ == "__main__":
     unittest.main()

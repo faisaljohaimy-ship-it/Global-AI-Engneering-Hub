@@ -69,7 +69,14 @@ ROUTE → BASELINE → AUDIT → PLAN → APPLY (one receipt per step) → REGRE
    registered repository on a `codex/` or `claude/` branch), for an audit the same
    `workspace_policy.validate_workspace` identity check without the cleanliness rule. Several
    named projects are refused for one target. Otherwise the target is an explicit local
-   path. The route is a plan and never a write grant; the engine writes only under the
+   path; when it lies in a Git checkout, its remotes (`git remote -v`, the hardened Git of
+   `workspace_policy`) must not name a registered project unless it is that project's verified
+   worktree. Before that Git runs, a `.git` entry on the way to the repository, or a first file
+   Git opens of it (`HEAD`, `commondir`, `config`, `config.worktree`, in the Git directory and
+   in its common directory), that is not a regular file is refused (`UpgradeError`), and Git
+   that gives no answer within its 10 s timeout is refused too (recheck-upgrade-3 N4: a FIFO at
+   `.git/config` or `.git/HEAD` made Git block and `subprocess.TimeoutExpired` escape
+   `upgrade` after 10 s). The route is a plan and never a write grant; the engine writes only under the
    caller's `workdir`. Policy refusals:
    `network`, `deploy`, any `environment` other than `isolated-copy`, unknown fields.
    `workdir` must be outside the target and outside every Git repository. A requested change
@@ -88,7 +95,10 @@ ROUTE → BASELINE → AUDIT → PLAN → APPLY (one receipt per step) → REGRE
    `lang`/`dir`, viewport or labels, filtered SQL literals whose `EXPLAIN QUERY PLAN` is a full
    `SCAN`, assets with no internal reference, and the requested change (`requested_changes`).
    The target's schema SQL is data: it runs only in a throwaway `:memory:` database
-   (`detectors.schema_memory`) whose authorizer denies `ATTACH` and `VACUUM` (`VACUUM INTO`
+   (`detectors.schema_memory`) held by a loader process of its own (`detectors.SCHEMA_LOADER`,
+   started as `python -I -S -B`, no core file, no file writes): every statement of a target
+   script, and every statement the engine runs on the returned connection, runs there and never
+   in the engine process. Its authorizer denies `ATTACH` and `VACUUM` (`VACUUM INTO`
    writes a file), `DETACH`, `load_extension` and every `PRAGMA` except schema introspection,
    `foreign_keys` and `user_version`; the attached-database limit is 0 and extension loading
    is off. A script runs one statement at a time; the fts3/fts4/fts5/rtree/geopoly modules may
@@ -97,28 +107,55 @@ ROUTE → BASELINE → AUDIT → PLAN → APPLY (one receipt per step) → REGRE
    queries are measured; the script itself still cannot state those pragmas (the one residual:
    the read-only `pragma_page_size('main')` function inside a statement that also uses such a
    table, which touches no file). Memory and time are bounded: one string, blob or row at most 1 MB
-   (`SQLITE_LIMIT_LENGTH`), one statement at most 1 MB (`SQLITE_LIMIT_SQL_LENGTH`), the main
+   (`SQLITE_LIMIT_LENGTH`), one statement at most 1 MB (`SQLITE_LIMIT_SQL_LENGTH`), one `LIKE` or
+   `GLOB` pattern at most 1,000 bytes (`SQLITE_LIMIT_LIKE_PATTERN_LENGTH`; a match runs inside one
+   opcode, about 1 second at that bound, and a longer pattern is `size limit`), the main
    and temp databases 4096 pages each (temp kept in memory), and each script 20 million
-   instructions, 5 seconds and 64 MiB of resident growth of the engine process, measured
-   (`/proc/self/statm`) by the progress handler every 100 instructions. That measured bound is
+   instructions, 5 seconds and 64 MiB of resident growth of the loader process, measured
+   (`/proc/self/statm`) by the progress handler every 100 instructions and again, with the work
+   and the time, after every statement (one of fewer than 100 instructions never reaches the
+   handler: recheck-upgrade-4 R1, where 30 such statements of a 0.5 s `LIKE` each, or one 82-byte
+   `LIKE` of a 30,000-byte pattern, loaded after 15 to 60 seconds with no refusal). All scripts
+   of one load share 20 seconds (`detectors.SQL_SCRIPTS_TIME_S`); the scripts after that are
+   reported not loaded (`time limit`), so k schema files never multiply the bound. The loader keeps no
+   statement cache, so a prepared statement is freed when its cursor closes (with Python's
+   128-entry cache, 50 statements of a 0.9 MB schema of nested views held 1.4 GB, and so did 50
+   SQL literals of a `.py` file: recheck-upgrade-3 N1; now about 60 MB), and its whole address
+   space is capped at its size once started plus 256 MiB (`detectors.SQL_LOADER_ADDRESS`), so
+   no sum of statements or scripts passes it. That measured bound is
    what stops `DISTINCT`, a recursive `UNION`, `ORDER BY` or `GROUP BY` over large strings:
    SQLite keeps those tables and its sorter in memory, outside the page limit. SQLite checks
    its progress handler only on jumps, so every statement also runs under an address-space
-   limit (`RLIMIT_AS` lowered to the process's size plus 128 MiB, process-wide, one statement
-   at a time under a lock, restored after): straight-line code such as a function with 999
-   one-megabyte arguments, a 2000-column row or a nested view expanded while it is prepared
-   fails with `memory limit` instead of allocating gigabytes. A statement runs to its first
+   limit (the loader's `RLIMIT_AS` lowered to its size plus 128 MiB, restored after; the engine's
+   own limits are never changed, so no other thread of the engine and no child it starts meets
+   that window: recheck-upgrade-3 N3, where the window was process-wide, another thread's 200 MB
+   allocations failed 24 times out of 24 during one statement and a child started then kept a
+   limit of about 245 MiB for life): straight-line code such as a function with 999 one-megabyte
+   arguments, a 2000-column row or a nested view expanded while it is prepared fails with
+   `memory limit` instead of allocating gigabytes. A statement that exhausts the loader's address
+   space, by an allocation or by the loader's stack failing to grow (SIGSEGV), ends only the
+   loader: that script is refused with `memory limit`, every later script is reported not loaded,
+   and a later statement on the connection raises `detectors.SqlMemoryLimit` (recheck-upgrade-3
+   N2: in the engine process the same statement killed the read-only audit, rc 139). A loader
+   that gives no answer to a script or statement within its own time bound plus 2 seconds
+   (`detectors.SQL_LOADER_MARGIN_S`; one long opcode such as `instr` or `replace` over 1 MB
+   values never reaches the loader's own checks) is stopped (`time limit`), and so is one that
+   does not start or close within 60 seconds; one that cannot start makes
+   every schema `loader unavailable`, never a pass. Every form an exhaustion takes on some
+   platform (Python's `MemoryError`, `SQLITE_NOMEM` by name or code, an "out of memory" message,
+   a killed loader) is `memory limit`, never `schema-error`. A statement runs to its first
    result row and its rows are never read: a schema needs only the statements' effects (an
    `INSERT ... RETURNING` makes all its changes in that first step), and reading the rows of a
    `SELECT` in a schema file is what held 2.4 GB. A refused statement or a script past a bound
    stops that script and is reported as `unsafe-schema-sql` (severity high, `refused` names
    the bound: `size limit`, `work limit`, `time limit` or `memory limit`), by the detectors
    and by the query audit. The caller's own statements on that connection (`EXPLAIN` of the
-   target's SQL literals, the probe index of the query audit) get the same bounds, each from
-   its own start, and a `memory limit` there is an `sqlite3.OperationalError`
-   (`detectors.SqlMemoryLimit`). Where `/proc/self/statm` is missing the address-space limit
-   is not applied and the resident bound uses the peak resident size (a limitation, recorded
-   here).
+   target's SQL literals, the probe index of the query audit) run in the loader too, with the
+   same bounds, each from its own start; their errors keep their `sqlite3` class, a `memory
+   limit` there is an `sqlite3.OperationalError` (`detectors.SqlMemoryLimit`), and one cursor is
+   open at a time (a new statement closes the previous one). Where `/proc/self/statm` is missing
+   the address-space limit is not applied and the resident bound uses the peak resident size (a
+   limitation, recorded here).
 4. **PLAN** — one step per area from a bounded generator catalogue (§3), filtered by the
    command's scope (by primary area), ordered with `reasoning.decompose` (areas in the order
    `code, architecture, database, performance, security, ui, assets, tests, docs`, the notes
@@ -243,8 +280,15 @@ and malformed steps are refused before anything is created.
   or a pronoun is never a function word: "remove unused code and fields", «واحذف الكود الميت
   والحقول», "remove dead code, fields and columns" or "remove dead code and the whole app" is
   a removal the diff must reflect, so it stops the run. After a link word the same nouns say
-  where to remove from ("remove dead code from the system", «من النظام»); a conjunct after
-  such a phrase is an object again. Arabic wording with «غير» (for example «غير المستخدمة») is refused by the router as
+  where to remove from ("remove dead code from the system", «من النظام»); a conjunct or a
+  comma item after such a phrase is an object again ("from the app, fields, columns", «في
+  التطبيق، الحقول»). "new" inside a removal is an adjective ("and new fields"), not its end. A
+  removal still open where its sentence ends goes on into the next one when that starts as its
+  continuation, with a coordinator or an attached و/ف ("remove dead code. And the fields.",
+  «. والحقول.», "; also fields", a new line "and the fields"). A conjunct of function words
+  alone ("and all", «والكل») names nothing the parser can decide, so the request is unsettled
+  rather than met (recheck-upgrade-3: these 13 phrasings had ended `upgraded` with
+  `requested-changes-met` true). Arabic wording with «غير» (for example «غير المستخدمة») is refused by the router as
   a negation before this check; «المهملة» is accepted.
 - Asset non-use is a static proof over internal references; external links to a served file
   cannot be ruled out (hence the backup); directory listings in code make it unprovable.

@@ -69,17 +69,36 @@ Errors: `BuildError` ⊃ `SpecError` ⊃ {`UnsupportedSpec`, `OpenQuestions`}, `
 - **External writes** — see `publish`. Without approval: `ApprovalRequired`, and no Git
   network operation runs.
 - **Generated suites** (`run_suites`; pr30-isolation F5, SEC-16) — the generated tests are
-  untrusted code. They run on a private copy of the application without `.git` (regular files
-  only), never on the target. Default (`isolation=None`, which follows
+  untrusted code. Each suite runs on its own private copy of the application without `.git`
+  (regular files and directories only: a symbolic link, wherever it points, or a FIFO, socket
+  or device anywhere in the application refuses the run with `BuildError` before anything
+  executes, and the finished copy is checked again; review-f5 F5C-3), with its own private
+  directory, both made from the target before either suite runs, never on the target: the
+  browser suite never executes a file, module or HOME entry the Python suite could have
+  written (review-f5 F5E-2). Both copies sit in one run base made fresh for the run (mode
+  0700, owned by the caller, not a link, empty) below `~/.cache/gaie/build-runs`
+  (`SUITE_RUN_DIR`, under the account's home directory, else HOME), never under the
+  world-writable temporary directory: node resolves `require('playwright')` by trying
+  `node_modules` in every directory above the copy before `NODE_PATH`, so a copy under `/tmp`
+  would load a planted `/tmp/node_modules/playwright`. That directory and every one above it
+  must belong to root or the caller, carry no group or world write bit and no access ACL, and
+  hold no `node_modules` entry; otherwise every suite is `refused` (`executed: false`) and
+  nothing runs (review-f5 round 2, R2-1). Default (`isolation=None`, which follows
   `detectors.DEFAULT_ISOLATION`, `"os"`): each suite runs in `governor.sandbox_run`, full tier,
   loopback profile (own namespaces, no capabilities, a private loopback for the app's own
-  server, `/etc` hidden); writable are only the copy and one private directory (HOME, TMPDIR,
-  the report); the environment is exactly a fixed PATH, that HOME and TMPDIR, LANG/LC_ALL and
-  two Python switches (`env -i`); the hub interpreter is mounted by the governor. The report is
+  server, `/etc` hidden); writable are only its copy and its own private directory (HOME,
+  TMPDIR, the report); the environment is exactly a fixed PATH, that HOME and TMPDIR,
+  LANG/LC_ALL and two Python switches (`env -i`); the hub interpreter is mounted by the governor. The report is
   read without following a link or blocking on a FIFO, as a regular file of bounded size; a
   malformed report fails the suite. Without the full tier a suite is `refused` (with the
   reason) and nothing executes; a refused suite counts as not-run, never as a pass, so the
-  factory stays blocked.
+  factory stays blocked. `refused` always means that nothing executed: a run the governor
+  executed but returned without filesystem and network isolation is `failed` with tier
+  `not-isolated` and its report is not read, and SEC-16's probe reads open for it (review-f5
+  F5C-1). Every suite records `executed` (whether any of its code ran); a browser runner
+  that exits 2 reads `not-run` (its browser tests did not run) with `executed: true`. The
+  build report's `evidence_kind.executed` lists exactly the suites with `executed: true`
+  (review-f5 round 2, R2-3).
   The **browser suite** is refused by default today. Inside the sandbox it would see node's bin
   directory, the `playwright` and `playwright-core` package directories and the browser
   directory (each checked by `governor._trusted_source`), and Chromium would run with
@@ -245,6 +264,15 @@ review — `evaluate(app)` or `factory.evaluate_factory` can be re-run by the ve
 3. After the operator separately approved the build and that workspace:
    `report = build_engine.build(spec, out_dir=$GAIE_HOME/workspace/project-management,
    hub_revision=<reviewed main SHA>)` → `report["ok"]` and `report["factory"]`.
+   With the defaults this build refuses the browser suite on every host today (owner
+   decision **OI-BROWSER**, §7): `report["tests"]["e2e"]` is `refused` (`invalid-limit`,
+   nothing ran; `not-run` where node or Playwright is missing), the `tests` step is not
+   passed, the factory stays blocked and `report["ok"]` is false, even when the Python suite
+   passed in the sandbox. Until the owner decides, a build can become delivery-ready only on
+   an explicit process-only opt-in for the browser suite, `e2e_isolation="process-only"` (CLI
+   `--process-only-e2e`; `--process-only-suites` moves both suites), recorded in the report
+   and the testing artifact, which runs the browser suite and Chromium (`--no-sandbox`) on the
+   host as the operator, outside every boundary.
 4. Owner reviews `README.md`, `docs/`, `.gaie/factory/evaluation.json` and the open items.
 5. Owner approves the repository: creates the private repository named in
    `.gaie/repository-request.json` (or lets an `ext:github` host tool do it) and issues an
@@ -261,6 +289,15 @@ review — `evaluate(app)` or `factory.evaluate_factory` can be re-run by the ve
 - **OI-IDENTITY** — keep local PBKDF2 accounts or connect an identity provider; password
   reset and MFA are not implemented.
 - **OI-I18N** (only when listed) — Arabic labels missing from the spec and the glossary.
+- **OI-BROWSER** (owner decision; every build today) — the browser suite has no sandbox
+  profile. The governor's `memory_mb` (RLIMIT_AS) ceiling is 65536 (64 GiB), and Chromium
+  reserves more than 80 GiB of address space (measured with the Playwright headless shell:
+  renderers abort at 64 and 80 GiB, run at 88 GiB), so `run_suites` asks for
+  `BROWSER_MEMORY_MB` (131072) and the governor refuses it before anything runs. Choose one:
+  raise the governor's ceiling to 131072 (a change to `engineering_os/governor.py` by its
+  owner, then re-measure the isolation evidence; the scratch measurement is in §2), approve a
+  dedicated browser profile, or accept `--process-only-e2e` build by build (no boundary).
+  Until then a default `build()` is never `ok`.
 
 ## 8. Registration (for the integrator — not edited by L16)
 

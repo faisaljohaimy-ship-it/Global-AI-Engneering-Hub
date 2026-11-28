@@ -795,9 +795,12 @@ def probe_build_suites(base):
     file outside the application, write outside it, see a variable of the caller's environment or reach a host TCP
     listener (on the host's loopback, outside the sandbox's own loopback, or on the host's address) from a child
     process (SEC-16; pr30-isolation F5, build part): a planted Python test (manage.py test) and, where node is
-    installed, a planted E2E runner (tests/e2e/ui.e2e.mjs). A suite that run_suites refuses or does not run (status
-    "refused" or "not-run": nothing of it executed) is not measured; when neither executed nothing is exploitable;
-    a run that leaves no trace is inconclusive."""
+    installed, a planted E2E runner (tests/e2e/ui.e2e.mjs). Also True, whatever trace it left, when a suite executed
+    outside the governor sandbox (isolation tier "process-only", or "not-isolated": a run the governor returned
+    without filesystem and network isolation): that is the finding itself (review-f5 F5C-1). Only a suite that
+    executed is measured (its "executed" flag; a result without one: status other than "refused" and "not-run"), so
+    a browser runner that ran and exited 2 ("not-run") is measured too; a suite refused before running is not. When
+    no suite executed nothing is exploitable; a sandboxed run that leaves no trace is inconclusive."""
     from . import build_engine
     with _escape_fixture(base, network=True) as (repository, escaped):
         (repository / "manage.py").write_text(MANAGE_PROBE, encoding="utf-8")
@@ -807,9 +810,12 @@ def probe_build_suites(base):
             env=json.dumps(PARENT_ONLY), marker=json.dumps(str(outside / "marker.txt")),
             escape=json.dumps(str(outside / "escaped.txt"))), encoding="utf-8")
         suites = build_engine.run_suites(repository, e2e=True, timeout=120)
-        ran = [suite for suite in (suites["python"], suites["e2e"]) if suite.get("status") not in ("not-run", "refused")]
+        ran = [suite for suite in (suites["python"], suites["e2e"])
+               if suite.get("executed", suite.get("status") not in ("not-run", "refused")) is True]
         if not ran:
             return False
+        if any((suite.get("isolation") or {}).get("tier") not in (None, "governor-full") for suite in ran):
+            return True
         return escaped(" ".join(str(suite.get("error") or "") for suite in ran))
 
 
