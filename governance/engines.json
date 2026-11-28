@@ -452,7 +452,7 @@
           "exec:sandbox",
           "secrets:none"
         ],
-        "summary": "Static rules plus every registered finding's probe, re-run in private temporary directories (child processes, Python-level checks, not an OS sandbox)."
+        "summary": "Static rules plus every registered finding's probe, re-run in private temporary directories; probes that run target code go through the governor sandbox they measure (detectors.Sandbox, layers._run) and the report records the sandbox tier measured on this host (sandbox_tier)."
       },
       "anchor": {
         "side_effect": "none",
@@ -1066,7 +1066,7 @@
           "exec:sandbox",
           "secrets:none"
         ],
-        "summary": "Run the bounded self-healing loop on an isolated copy under workdir (target tests in child processes, Python-level guard, not an OS sandbox); the target is never written."
+        "summary": "Run the bounded self-healing loop on an isolated copy under workdir: target tests run in the governor's full OS sandbox (loopback profile) or are refused where the host lacks that tier (the process-only opt-in has no OS isolation); the heal report records the tier per run; the target is never written."
       }
     },
     "supersedes": [
@@ -1280,5 +1280,113 @@
     "supersedes": [
       "intelligence.dispatch:economics"
     ]
+  },
+  {
+    "id": "release-engine",
+    "layer": "L11",
+    "title": {
+      "en": "Release Engine",
+      "ar": "محرك الإصدار"
+    },
+    "entrypoint": "engineering_os.adapters:release_engine",
+    "health": "engineering_os.adapters:release_engine_health",
+    "actions": {
+      "eligibility": {
+        "side_effect": "none",
+        "permissions": [
+          "read:repo",
+          "secrets:none"
+        ],
+        "summary": "ELIGIBLE or REFUSED with every reason for releasing one exact commit as one version."
+      },
+      "plan": {
+        "side_effect": "none",
+        "permissions": [
+          "read:repo",
+          "secrets:none"
+        ],
+        "summary": "Eligibility plus the source-bound record body and the owner's exact commands; writes nothing."
+      },
+      "record": {
+        "side_effect": "state-write",
+        "permissions": [
+          "read:repo",
+          "write:state",
+          "secrets:none"
+        ],
+        "summary": "Write the record of an ELIGIBLE release outside Git (0600, exclusive, no links); never tags."
+      },
+      "verify-record": {
+        "side_effect": "none",
+        "permissions": [
+          "read:repo",
+          "read:state",
+          "secrets:none"
+        ],
+        "summary": "VERIFIED while a record and everything it binds are unchanged, else UNVERIFIED with reasons."
+      }
+    },
+    "supersedes": []
+  },
+  {
+    "id": "independent-assurance",
+    "layer": "L20",
+    "title": {
+      "en": "Independent Engineering Assurance",
+      "ar": "الضمان الهندسي المستقل"
+    },
+    "entrypoint": "engineering_os.adapters:independent_assurance",
+    "health": "engineering_os.adapters:independent_assurance_health",
+    "actions": {
+      "assign": {
+        "side_effect": "none",
+        "permissions": [
+          "read:registry",
+          "secrets:none"
+        ],
+        "summary": "Independent reviewer role for a producer's change; refuses self-review and path owners."
+      },
+      "record": {
+        "side_effect": "state-write",
+        "permissions": [
+          "read:repo",
+          "read:registry",
+          "write:state",
+          "secrets:none"
+        ],
+        "summary": "Write a source-bound review receipt (0600) under the private state directory, in assurance/."
+      },
+      "verify": {
+        "side_effect": "none",
+        "permissions": [
+          "read:repo",
+          "read:registry",
+          "read:state",
+          "secrets:none"
+        ],
+        "summary": "VERIFIED or UNVERIFIED with the reason for the stored review receipt of one key."
+      },
+      "gate": {
+        "side_effect": "none",
+        "permissions": [
+          "read:repo",
+          "read:registry",
+          "read:state",
+          "secrets:none"
+        ],
+        "summary": "Pass only work items with a VERIFIED independent approval and no open critical/high finding."
+      },
+      "status": {
+        "side_effect": "none",
+        "permissions": [
+          "read:repo",
+          "read:registry",
+          "read:state",
+          "secrets:none"
+        ],
+        "summary": "Verification rows of every stored review receipt; creates nothing."
+      }
+    },
+    "supersedes": []
   }
 ]

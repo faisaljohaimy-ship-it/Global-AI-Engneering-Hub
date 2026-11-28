@@ -177,7 +177,10 @@ class ScenarioBindingTests(unittest.TestCase):
             statuses = {row["id"]: row["status"] for row in layers.status(state_dir=state)}
             self.assertFalse(state.exists())
         report = contracts.scenario_report(self.records, statuses)
-        self.assertEqual({row["status"] for row in report.values()}, {"UNVERIFIED", "UNBOUND"})
+        bound = {letter for letter, row in contracts.scenario_report(self.records).items() if row["status"] == "BOUND"}
+        self.assertTrue(bound)
+        self.assertEqual({report[letter]["status"] for letter in bound}, {"UNVERIFIED"})
+        self.assertEqual({row["status"] for letter, row in report.items() if letter not in bound} - {"UNBOUND"}, set())
 
     def test_assurance_module_state_is_explicit(self):
         pending = {item for item, _, _ in PENDING_ROW.findall(section(spec_text(), "Not yet bound"))}

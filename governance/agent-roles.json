@@ -415,7 +415,11 @@
         "engineering_os/orchestrator.py",
         "tests/test_orchestrator.py",
         "docs/specs/gaie-20-layers/ORCHESTRATION.md",
-        "docs/evidence/gaie-20-layers/scenario-h.json"
+        "docs/evidence/gaie-20-layers/scenario-h.json",
+        "engineering_os/agent_team.py",
+        "governance/policies/agent-team.json",
+        "tests/test_agent_team.py",
+        "docs/specs/gaie-20-layers/AGENT_TEAM.md"
       ],
       "reviewer": false,
       "default_grant": {
@@ -690,6 +694,10 @@
           ],
           "layers": [
             "status"
+          ],
+          "independent-assurance": [
+            "assign",
+            "verify"
           ]
         },
         "paths": [
@@ -711,7 +719,8 @@
       ],
       "owns": [
         "engineering_os/assurance.py",
-        "tests/test_assurance.py"
+        "tests/test_assurance.py",
+        "docs/specs/gaie-20-layers/ASSURANCE.md"
       ],
       "reviewer": true,
       "default_grant": {
@@ -729,6 +738,13 @@
           ],
           "orchestrator": [
             "review-assignment"
+          ],
+          "independent-assurance": [
+            "assign",
+            "record",
+            "verify",
+            "gate",
+            "status"
           ]
         },
         "paths": [],
@@ -753,7 +769,13 @@
         ".github/workflows/*",
         "hublink.py",
         "tests/test_link.py",
-        "sdk/*"
+        "sdk/*",
+        "engineering_os/release_engine.py",
+        "engineering_os/VERSION",
+        "tests/test_release_engine.py",
+        "tests/fixtures/release/*",
+        "docs/specs/gaie-20-layers/RELEASE_ENGINE.md",
+        "docs/evidence/gaie-20-layers/scenario-g.json"
       ],
       "reviewer": false,
       "default_grant": {
@@ -762,6 +784,15 @@
             "spec",
             "provenance",
             "eligibility"
+          ],
+          "independent-assurance": [
+            "gate",
+            "verify"
+          ],
+          "release-engine": [
+            "eligibility",
+            "plan",
+            "verify-record"
           ]
         },
         "paths": [],
@@ -784,7 +815,9 @@
         ".claude/*",
         "CLAUDE.md",
         "scripts/gaie_bootstrap.py",
-        "tests/test_gaie_factory.py"
+        "tests/test_gaie_factory.py",
+        "agents/gaie-verifier.md",
+        "agents/gaie-specialist.md"
       ],
       "reviewer": false,
       "default_grant": {
