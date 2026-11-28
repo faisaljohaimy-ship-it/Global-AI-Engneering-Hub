@@ -1,5 +1,10 @@
 # GAIE OS — resume page for the final integration
 
+> **Safe shutdown, 2026-11-28 14:15Z (owner order).** All work of this session is stopped and saved.
+> The current state (lanes and their pushed heads, PR status, open findings, owner decisions and the
+> exact resume steps) is in [HANDOVER.md](HANDOVER.md). Read it first.
+
+
 This page is the pick-up point for the last stretch of the twenty-layer work. It is
 hand-written and updated at the end of every stage, then pushed. A new session resumes
 from this page and the branch, not from any conversation.
@@ -191,7 +196,8 @@ sec-isolation `bd0dbbb`, sec-findings `2fdbd4c`, isolation-fixes `2541de2`/`af0e
 `fb668d1`, recheck-fixes `dc69949`, heal-fixes-2 `1b0f09f`, sec-fixes-2 `1c441e3`, build-fixes-2
 `990a951`, remote-fixes `2e6dd11`, upgrade-fixes-3 `8dd4fb6`, wave2-install `d1d7e43`,
 concurrency-20 `d45999a`, heal-fixes-3 `48e8a40`, sec-cleanup `5a2d957`, PR #34 `1cba4d1`,
-f5-build-sandbox `c4e22ad`, PR #35 `9cdf90b`, wave2-registry `e5d8d35` (seams to `7bd0667`). In
+f5-build-sandbox `c4e22ad`, PR #35 `9cdf90b`, wave2-registry `e5d8d35` (seams to `7bd0667`),
+install-fixes-2 `3f32717` (re-pin `73fd0b5`), team-fixes `2699904`. In
 flight: remote-fixes-2, sec-fixes-3, build-fixes-3, upgrade-fixes-4, install-fixes-2, team-fixes,
 f5-fixes-2; reviews of PR #32 (third re-check) and PR #37 (Codex delivery that replaces #33, which is
 not merged); then a seams lane for the queued requests (wording "waves no larger than effective", L03
