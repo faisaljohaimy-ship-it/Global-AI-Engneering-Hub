@@ -56,9 +56,15 @@ action that executes code or host tools in child processes (`exec:sandbox`: `bui
 `upgrade`, `heal`, `security-audit.audit`, `cinematic-production.probe/render/qa`) is
 `workspace-write` even when it only writes temporary files, because the router's permission
 floor puts `exec:sandbox` there and the read-only rule of `invoke` refuses anything but read
-permissions on a `none` action. These children run under Python-level guards
-(`detectors.Sandbox`, fixed drivers), not an OS sandbox: governing them adds authorization,
-audit and accounting, not isolation. No registered action pushes, publishes or deploys, so
+permissions on a `none` action. Governing these actions adds authorization, audit and
+accounting; their isolation is what the module provides, and it differs: `upgrade` and `heal` run
+target code through `detectors.Sandbox` in the governor's full OS sandbox (loopback profile) or
+refuse where the host lacks that tier, and their reports record the tier per run (SEC-07 fixed;
+[SELF_HEALING.md](SELF_HEALING.md) §3); `security-audit.audit` probes run through the sandboxes
+they measure and the report records `sandbox_tier`; `build` (the generated application's own
+suites, SEC-16) and `cinematic-production.probe/render/qa` (ffmpeg, ffprobe, node, SEC-17) still
+start their children without the governor's OS sandbox (open in
+[ENTERPRISE_SECURITY.md](ENTERPRISE_SECURITY.md)). No registered action pushes, publishes or deploys, so
 nothing is `repo-write` or above and no action needs an approval token in this revision. The
 release engine decides and records a release and lists the owner's exact commands; it never tags,
 pushes, publishes or deploys (its record says so in `performed`), and its `record` writes only the

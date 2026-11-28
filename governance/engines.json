@@ -452,7 +452,7 @@
           "exec:sandbox",
           "secrets:none"
         ],
-        "summary": "Static rules plus every registered finding's probe, re-run in private temporary directories (child processes, Python-level checks, not an OS sandbox)."
+        "summary": "Static rules plus every registered finding's probe, re-run in private temporary directories; probes that run target code go through the governor sandbox they measure (detectors.Sandbox, layers._run) and the report records the sandbox tier measured on this host (sandbox_tier)."
       },
       "anchor": {
         "side_effect": "none",
@@ -1066,7 +1066,7 @@
           "exec:sandbox",
           "secrets:none"
         ],
-        "summary": "Run the bounded self-healing loop on an isolated copy under workdir (target tests in child processes, Python-level guard, not an OS sandbox); the target is never written."
+        "summary": "Run the bounded self-healing loop on an isolated copy under workdir: target tests run in the governor's full OS sandbox (loopback profile) or are refused where the host lacks that tier (the process-only opt-in has no OS isolation); the heal report records the tier per run; the target is never written."
       }
     },
     "supersedes": [
