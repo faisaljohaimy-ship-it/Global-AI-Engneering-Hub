@@ -419,7 +419,10 @@
         "engineering_os/agent_team.py",
         "governance/policies/agent-team.json",
         "tests/test_agent_team.py",
-        "docs/specs/gaie-20-layers/AGENT_TEAM.md"
+        "docs/specs/gaie-20-layers/AGENT_TEAM.md",
+        "scripts/agent_team_concurrency.py",
+        "docs/evidence/gaie-20-layers/agent-team-concurrency.json",
+        "tests/test_team_seams_agent_team.py"
       ],
       "reviewer": false,
       "default_grant": {
