@@ -98,6 +98,22 @@ class SecretTests(unittest.TestCase):
             with self.subTest(source=source):
                 self.assertEqual(self.rules(source), set())
 
+    def test_one_long_run_of_a_sensitive_word_is_scanned_in_linear_time(self):
+        """review-wave2-install F6: unbounded name runs made QUOTED_VALUE/ENV_VALUE quadratic (4.4 s at 40 kB).
+
+        The bound is generous (a loaded host): the old patterns needed minutes for this 200 kB input."""
+        import time
+        for text in (("pass" + "word") * 25000, ("API_" + "KEY_") * 25000):
+            for path in ("notes.txt", "config.yml"):
+                with self.subTest(text=text[:8], path=path):
+                    started = time.monotonic()
+                    self.assertEqual(self.rules(text, path), set())
+                    self.assertLess(time.monotonic() - started, 10.0)
+        value = "\"" + "Zx9" * 6 + "\""
+        for source in ("MY_SERVICE_API_KEY = " + value, "token: " + value, "X" * 60 + "_API_KEY_" + "Y" * 60 + " = " + value):
+            with self.subTest(source=source[:12]):
+                self.assertIn("literal-secret", self.rules(source))
+
     def test_private_key_markers_cover_encrypted_and_openssh(self):
         for kind in ("", "RSA ", "EC ", "OPENSSH ", "ENCRYPTED ", "PGP "):
             value = "-----BEGIN " + kind + "PRIVATE KEY" + (" BLOCK" if kind == "PGP " else "") + "-----"

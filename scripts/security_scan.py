@@ -42,7 +42,9 @@ SECRET_PATTERNS = (
 )
 CREDENTIAL_URL = re.compile(r"(?<![A-Za-z0-9])(?:https?|postgres(?:ql)?|mysql|rediss?|mongodb(?:\+srv)?)://[^\s/:@]+:(?P<password>[^\s/@]+)@", re.I)
 TOKEN_QUERY = re.compile(r"[?&](?:_vercel_share|x-vercel-protection-bypass|access_token|auth_token|token|api_key|password|x-amz-signature|x-goog-signature)=(?P<value>[^\s&#\"'<>]{16,})", re.I)
-SENSITIVE_NAME = r"(?:[A-Za-z0-9_]*(?:API_KEY|ACCESS_TOKEN|AUTH_TOKEN|CLIENT_SECRET|BYPASS_SECRET|BYPASS_TOKEN|PRIVATE_KEY|PASSWORD|VERCEL_TOKEN|FINN_GITHUB_TOKEN|FINN_VERCEL_TOKEN)[A-Za-z0-9_]*|token|secret)"
+# The name around a sensitive word is bounded ({0,64}): unbounded runs on both sides made QUOTED_VALUE and
+# ENV_VALUE quadratic on one long run of such a word (review-wave2-install F6).
+SENSITIVE_NAME = r"(?:[A-Za-z0-9_]{0,64}(?:API_KEY|ACCESS_TOKEN|AUTH_TOKEN|CLIENT_SECRET|BYPASS_SECRET|BYPASS_TOKEN|PRIVATE_KEY|PASSWORD|VERCEL_TOKEN|FINN_GITHUB_TOKEN|FINN_VERCEL_TOKEN)[A-Za-z0-9_]{0,64}|token|secret)"
 QUOTED_VALUE = re.compile(r"(?<![A-Za-z0-9_])(?:[\"']?" + SENSITIVE_NAME + r"[\"']?)\s*[:=]\s*(?P<quote>[\"'])(?P<value>[^\r\n\"']{16,})(?P=quote)", re.I)
 ENV_VALUE = re.compile(r"^\s*(?:export\s+)?" + SENSITIVE_NAME + r"\s*[:=]\s*(?P<value>[^\s#\"']{16,})", re.I | re.M)
 JWT = re.compile(r"(?<![A-Za-z0-9])eyJ[A-Za-z0-9_-]{8,}\.(?P<body>[A-Za-z0-9_-]{8,})\.[A-Za-z0-9_-]{16,}")
