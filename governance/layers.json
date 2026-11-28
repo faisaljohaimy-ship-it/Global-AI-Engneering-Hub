@@ -1072,7 +1072,8 @@
       "tests/test_build_fixes_recheck_app.py",
       "tests/test_remote_fixes_remote_slug.py",
       "tests/test_sec_cleanup_build_modes.py",
-      "tests/test_sec_cleanup_build_suites.py"
+      "tests/test_sec_cleanup_build_suites.py",
+      "tests/test_f5_build_sandbox.py"
     ],
     "scenarios": [
       {
