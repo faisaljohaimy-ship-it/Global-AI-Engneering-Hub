@@ -18,7 +18,9 @@ The branch remains held until explicit recovery because a lease fences store
 writes while the actual worker can still be running. The standalone orchestration
 run passed 93 tests and skipped one historical experiment check. Eleven WAL
 and snapshot checks passed in an isolated rerun. The governor fixture now uses
-controlled bin and stdlib paths so its mount assertion works on hosted Python.
+an interpreter baseline so its mount assertion works on hosted Python. The
+candidate adopts #35's independently reviewed assertion when reconciling the
+two versions of the fixture.
 
 Python AST symbol retrieval checks source freshness once per selected file per
 request. The memory suite passed 27 tests. A local Python 3.12.14 benchmark used
@@ -43,6 +45,8 @@ failure lines were preserved. Current-model usage and billing were unmeasured.
 
 The candidate carries #32 and #33 through their original ancestry with
 additional review fixes. #32's Scenario I conflict concerned generated evidence.
+Draft [#36](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/36)
+targets the integration branch and keeps the release path through #31.
 Regenerate that receipt with `python3 tests/test_gaie_install_scenario_i.py record`
 after all source commits, and verify the committed receipt with the Scenario I
 suite. The shared MASTER prompts both validate at 1.2.1.
