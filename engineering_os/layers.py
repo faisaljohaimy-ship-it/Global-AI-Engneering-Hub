@@ -559,7 +559,7 @@ PROCESS_ONLY_TESTS = {
         "sha256": "9ed4a1a16cf9a3989cb738f14c23901b2b9a84cd42baa8d04bab9c224f9476dc", "executes": {},
         "reason": "binds --relaunch to a recorded strict launch, which " + _NESTED},
     "tests/test_gaie_memory_journal.py": {
-        "sha256": "d694b7a2e3f2d4f42b20492f528d06e7c3ed5749588485983713e3e8a208cbfb", "executes": {},
+        "sha256": "ae00443d2c11974013832ace1a84052f198dd8dd787ca13f84aef72f21402f9e", "executes": {},
         "reason": ("chowns its memory directories to uid 65534 to prove a foreign owner is refused; the layer "
                    "sandbox's user namespace maps only the caller, so chown gives EINVAL")},
 }

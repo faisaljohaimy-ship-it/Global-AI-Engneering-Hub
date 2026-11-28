@@ -373,11 +373,32 @@ class PortableSecretTests(JournalBase):
                 self.assertIn("credential", str(caught.exception))
         self.assertFalse(self.memory.journal.exists())
 
+    SNAKE_CASE = ["Call token_is_expired() before every refresh", "The password_is_hashed column is a boolean flag",
+                  "secret_is_rotated runs nightly", "api_key_is_present guards the upload"]
+
     def test_ascii_words_and_arabic_prose_stay_storable(self):
         for body in ["disk-usage-monitoring-dashboard-panel-view", "risk_live_dashboard_metrics_view_extra",
-                     "X" + self.AWS + "YZ", "كلمة المرور يجب أن تكون طويلة"]:
+                     "X" + self.AWS + "YZ", "كلمة المرور يجب أن تكون طويلة", *self.SNAKE_CASE]:
             with self.subTest(body=body):
                 self.assertEqual(self.memory.add("lesson", body[:20], body, now=NOW)["status"], "stored")
+
+    def test_snake_case_is_names_are_not_credentials_but_the_prose_separator_is(self):
+        """review-wave2-install F2: the "is" separator let "_" count as a word edge, so token_is_expired was refused."""
+        from engineering_os import memory as engine
+        prose = ["pass" + "word is hunter22", "و" + "pass" + "word is hunter22", "the api_key is " + "Zx9" * 4]
+        for pattern in (gaie_memory.SECRET, engine.BROAD_SECRET):
+            for body in self.SNAKE_CASE:
+                with self.subTest(pattern=pattern is engine.BROAD_SECRET, body=body):
+                    self.assertIsNone(pattern.search(body))
+            for body in prose:
+                with self.subTest(pattern=pattern is engine.BROAD_SECRET, body=body):
+                    self.assertIsNotNone(pattern.search(body))
+        for body in prose:
+            with self.subTest(body=body):
+                with self.assertRaises(gaie_memory.MemoryError_) as caught:
+                    self.memory.add("lesson", "Key", body, now=NOW)
+                self.assertIn("credential", str(caught.exception))
+        self.assertFalse(self.memory.journal.exists())
 
     def test_engine_and_portable_patterns_are_identical(self):
         from engineering_os import memory as engine
