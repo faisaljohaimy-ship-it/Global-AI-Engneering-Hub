@@ -80,6 +80,12 @@ def _repo_id(value):
     Git and libcurl end the authority at ? and #, so the host they contact is not the one after the @.
     A host or port with a % is refused (recheck-release-2 N3): libcurl and Git's own ssh:// and git:// parser
     decode it, so github%2ecom reaches github.com and "not GitHub" cannot be assumed.
+    An authority (URL or scp) with [ or ] is refused, and so is a % anywhere in the authority of a URL whose scheme
+    is not http or https (recheck-remote NEW-1): Git percent-decodes a whole ssh://, git+ssh://, ssh+git:// or git://
+    URL before it splits host from path, and unwraps a leading [..] in the host part, so an ssh:// URL whose user
+    info is evil.example%2f, and the scp form [evil.example]@github.com:<owner>/<repo>, reach evil.example although
+    github.com follows the @.
+    The scp form is not percent-decoded by Git, so a % in its user part keeps its meaning.
     """
     if not isinstance(value, str):
         return None
@@ -93,6 +99,14 @@ def _repo_id(value):
     if authority and "%" in authority[0].split("://", 1)[-1].rpartition("@")[2]:
         raise WorkspacePolicyError("A percent-encoded remote host or port is decoded by Git and libcurl and can name "
                                    "GitHub, so it cannot be ruled out as a registered project; refused.")
+    if authority and ("[" in authority[0] or "]" in authority[0]):
+        raise WorkspacePolicyError("A remote authority with a square bracket is unwrapped by Git's own host parser, "
+                                   "which drops what follows the bracket, so its host is ambiguous; refused.")
+    if authority and "://" in authority[0]:
+        scheme, _, url_authority = authority[0].partition("://")
+        if "%" in url_authority and scheme.translate(ASCII_LOWER) not in ("http", "https"):
+            raise WorkspacePolicyError("Git percent-decodes a whole ssh:// or git:// remote URL before it splits the "
+                                       "host from the path, so a percent sign in its authority makes the host ambiguous; refused.")
     remote = REMOTE.fullmatch(value)
     if remote is None:
         match = REPO.fullmatch(value)
