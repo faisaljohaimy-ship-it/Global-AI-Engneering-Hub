@@ -1561,8 +1561,10 @@ def _git(cwd, *args, moment=None, env=None, check=True):
                     or any(head.startswith("160000 ") or path == ".gitmodules" for head, path in entries)):
                 raise refuse("a repository with submodules is not handled by the engine")
     command = [*flags, *args]
+    # umask 077 in the child: .git is created 0700 with 0600 (objects 0400) files whatever the caller's umask
+    # (measured under umask 0: directories 0777, files 0666), as _write_files does for the scaffold.
     result = subprocess.run(command, capture_output=True, text=True, env={**base, "GIT_ALLOW_PROTOCOL": allowed},
-                            timeout=120)
+                            timeout=120, umask=0o077)
     if check and result.returncode:
         raise BuildError(f"git {args[0]} failed: {result.stderr.strip()[:300]}")
     return result
@@ -1869,27 +1871,79 @@ def _child_env(home):
             "LANG": "C.UTF-8", "LC_ALL": "C.UTF-8", "PYTHONDONTWRITEBYTECODE": "1", "PYTHONHASHSEED": "0"}
 
 
+# How the generated application's suites run (SEC-16). The Python suite runs in the governor's loopback
+# sandbox wherever the full tier exists: the application read-only, a fresh private directory as HOME, TMPDIR
+# and the only writable path, a private loopback for its HTTP tests, nothing else of the host visible, and the
+# whole run (every process it starts) ended at the timeout. Elsewhere it runs, as before, as a child process
+# with the reduced environment of _child_env, and the result says so. The browser E2E still runs that way
+# everywhere: measured in the loopback profile, node aborts under the default address-space limit and, with the
+# largest one, Chromium's page crashes, so a browser profile is an owner decision (SEC-16 stays open for it).
+E2E_ISOLATION = {"mode": "process-only", "launcher": "subprocess", "fs_isolated": False,
+                 "reason": "the browser E2E has no governor sandbox profile yet (SEC-16, owner decision)"}
+
+
+def _python_suite(target, home, report, timeout):
+    """Run `python3 -I manage.py test --report <report>` of the application at `target`; returns
+    (returncode, stderr, isolation), with returncode None after a timeout and "refused" when the full tier
+    exists but the governor did not establish its sandbox (nothing then runs outside it)."""
+    from . import governor
+    try:
+        tier = governor.isolation_probe()["tier"]
+    except Exception as error:  # noqa: BLE001 - a governor that cannot measure its tier provides no sandbox
+        tier = f"unknown ({type(error).__name__})"
+    if tier != "full":
+        isolation = {"mode": "process-only", "launcher": "subprocess", "tier": tier, "fs_isolated": False,
+                     "reason": f"the governor's full OS sandbox is not available on this host (tier {tier})"}
+        try:
+            run = subprocess.run([sys.executable, "-I", "manage.py", "test", "--report", str(report)], cwd=target,
+                                 env=_child_env(home), capture_output=True, text=True, timeout=timeout)
+        except subprocess.TimeoutExpired:
+            return None, "", isolation
+        return run.returncode, run.stderr, isolation
+    isolation = {"mode": "os", "launcher": "governor.sandbox_run", "tier": "full", "profile": "loopback",
+                 "fs_isolated": True, "network": "private-loopback"}
+    launcher = shutil.which("env", path="/usr/bin:/bin") or "/usr/bin/env"
+    argv = [launcher, "-i", *(f"{name}={value}" for name, value in sorted(_child_env(home).items())),
+            sys.executable, "-I", str(pathlib.Path(target) / "manage.py"), "test", "--report", str(report)]
+    try:
+        run = governor.sandbox_run(argv, cwd=str(home), timeout=timeout, network=False, loopback=True,
+                                   allowed_paths=[str(home)], read_paths=[str(target)])
+    except governor.GovernorDenied as error:
+        return "refused", f"governor refused the sandbox: {error.reason}", {**isolation, "fs_isolated": False}
+    if run["fs_isolated"] is not True or run["network_isolated"] is not True:
+        return "refused", "the governor did not establish filesystem and network isolation", \
+            {**isolation, "fs_isolated": False}
+    if run["limit"] in ("timeout", "cpu"):
+        return None, "", isolation
+    return run["returncode"], run["stderr"], isolation
+
+
 def run_suites(target, *, e2e=True, timeout=1200):
-    """Run the generated app's own test suites in child processes (hub not on any path)."""
+    """Run the generated app's own test suites in child processes (hub not on any path); the Python suite in
+    the governor's OS sandbox where the full tier exists (see E2E_ISOLATION above)."""
     results = {"python": {"status": "not-run"}, "e2e": {"status": "not-run"}}
     with tempfile.TemporaryDirectory(prefix="gaie-build-run-") as tmp:
         home = pathlib.Path(tmp)
         report = home / "python-report.json"
-        command = [sys.executable, "-I", "manage.py", "test", "--report", str(report)]
-        try:
-            run = subprocess.run(command, cwd=target, env=_child_env(home), capture_output=True, text=True, timeout=timeout)
-            data = json.loads(report.read_text(encoding="utf-8")) if report.is_file() else None
-            if data and data.get("schema") == "app.test-report/1":
-                results["python"] = {"status": "passed" if run.returncode == 0 else "failed",
-                                     "command": "python3 -I manage.py test", "summary": data["summary"],
-                                     "tests": {row["id"]: row["status"] for row in data["tests"]}}
-                if run.returncode:
-                    results["python"]["error"] = _scrub(run.stderr, target, home)
-            else:
-                results["python"] = {"status": "failed", "command": "python3 -I manage.py test",
-                                     "error": _scrub(run.stderr, target, home)}
-        except subprocess.TimeoutExpired:
+        code, stderr, isolation = _python_suite(target, home, report, timeout)
+        data = None
+        if isinstance(code, int) and report.is_file() and not report.is_symlink():
+            try:
+                data = json.loads(report.read_text(encoding="utf-8"))
+            except (OSError, UnicodeError, ValueError):
+                data = None
+        if code is None:
             results["python"] = {"status": "failed", "error": f"timed out after {timeout} s"}
+        elif isinstance(data, dict) and data.get("schema") == "app.test-report/1":
+            results["python"] = {"status": "passed" if code == 0 else "failed",
+                                 "command": "python3 -I manage.py test", "summary": data["summary"],
+                                 "tests": {row["id"]: row["status"] for row in data["tests"]}}
+            if code:
+                results["python"]["error"] = _scrub(stderr, target, home)
+        else:
+            results["python"] = {"status": "failed", "command": "python3 -I manage.py test",
+                                 "error": _scrub(stderr, target, home)}
+        results["python"]["isolation"] = isolation
         node = shutil.which("node")
         if not e2e:
             results["e2e"] = {"status": "not-run", "reason": "E2E disabled by the caller"}
@@ -1919,6 +1973,7 @@ def run_suites(target, *, e2e=True, timeout=1200):
                     results["e2e"] = {"status": "failed", "error": _scrub(run.stderr or run.stdout, target, home)}
             except subprocess.TimeoutExpired:
                 results["e2e"] = {"status": "failed", "error": f"timed out after {timeout} s"}
+            results["e2e"]["isolation"] = dict(E2E_ISOLATION)
     return results
 
 
@@ -2134,7 +2189,8 @@ def _stage_content(ctx):
 
 def write_factory_evidence(target, ctx):
     root = target / FACTORY_DIR
-    root.mkdir(parents=True, exist_ok=True)
+    root.mkdir(mode=0o700, parents=True, exist_ok=True)
+    os.chmod(root, 0o700)  # directories 0700 and files 0600 whatever the caller's umask, like _write_files
     request = {"schema_version": 1, "project": ctx["spec"]["slug"], "source_revision": ctx["source_commit"],
                "requirements": ctx["requirements"], "targets": TARGETS}
     plan = factory.plan_factory(request)
@@ -2144,8 +2200,16 @@ def write_factory_evidence(target, ctx):
     def write(relative, value):
         data = _json_bytes(value)
         path = root / relative
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(data)
+        directory = root
+        for part in pathlib.PurePosixPath(relative).parts[:-1]:
+            directory = directory / part
+            if not directory.is_dir():
+                directory.mkdir(mode=0o700)
+                os.chmod(directory, 0o700)
+        descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW | os.O_CLOEXEC, 0o600)
+        with os.fdopen(descriptor, "wb") as stream:
+            os.fchmod(stream.fileno(), 0o600)
+            stream.write(data)
         return {"path": relative, "sha256": _sha_bytes(data)}
 
     receipts, by_stage = [], {}
@@ -2213,8 +2277,12 @@ def request_repository(app_dir, *, spec=None, moment=None):
     if moment is not None:
         request["requested_at"] = _iso(moment)
     path = app_dir / REQUEST_FILE
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(_json_bytes(request))
+    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    # 0600 whatever the caller's umask and never through a link at that path, like write_factory_evidence
+    descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW | os.O_CLOEXEC, 0o600)
+    with os.fdopen(descriptor, "wb") as stream:
+        os.fchmod(stream.fileno(), 0o600)
+        stream.write(_json_bytes(request))
     return request
 
 

@@ -492,6 +492,7 @@ ETC_VISIBLE = ("/etc/ld.so.cache", "/etc/alternatives")
 TOOLS = ("node",)  # tools the hub's tests start by name; their bin directory is mounted read-only
 LOOPBACK_TESTS = frozenset({"tests/test_build_fixes_app.py",  # starts generated apps on 127.0.0.1
                             "tests/test_build_fixes_recheck_app.py",  # the same, for the sign-in limits
+                            "tests/test_sec_cleanup_build_suites.py",  # runs the generated application's HTTP tests
                             "tests/test_heal_fixes_2_findings.py"})  # its runtime detectors pick a free loopback port
 # Measured 2026-11-28 (every layer-bound test file and the wave-2 candidates, strict and loopback):
 # all others pass inside the strict profile. These cannot be measured there, so they run in the
@@ -558,7 +559,7 @@ PROCESS_ONLY_TESTS = {
         "sha256": "9ed4a1a16cf9a3989cb738f14c23901b2b9a84cd42baa8d04bab9c224f9476dc", "executes": {},
         "reason": "binds --relaunch to a recorded strict launch, which " + _NESTED},
     "tests/test_gaie_memory_journal.py": {
-        "sha256": "ed9d671fa9a2973a12e1cfe50b404a547ce69579994b6dba8b72eb6e2e582f5d", "executes": {},
+        "sha256": "d694b7a2e3f2d4f42b20492f528d06e7c3ed5749588485983713e3e8a208cbfb", "executes": {},
         "reason": ("chowns its memory directories to uid 65534 to prove a foreign owner is refused; the layer "
                    "sandbox's user namespace maps only the caller, so chown gives EINVAL")},
 }

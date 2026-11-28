@@ -497,7 +497,9 @@ def _number(value, what, low, high):
 # during the run: their allocated size is polled while the run lasts and the whole process group is
 # killed past the cap (limit "disk"); a run that ends between two polls above the cap is recorded the same
 # way. Polls are at least DISK_POLL_SECONDS apart and at most 10% of the time is spent walking; a run
-# can overshoot by what it writes between two polls. A writable tree of more than DISK_WALK_ENTRIES
+# can overshoot by what it writes between two polls. RLIMIT_FSIZE of every process of the run is
+# min(file_mb, disk_mb) as a hard bound beside the poll (sec-cleanup item 7): no single file, stdout and
+# stderr included, can pass the cap, only the sum of several. A writable tree of more than DISK_WALK_ENTRIES
 # entries cannot be measured and is refused before anything starts.
 OUTPUT_TAIL_BYTES = 1 << 20
 DISK_FACTOR = 8
@@ -532,7 +534,8 @@ def _disk_usage(paths):
 
 def _launch(argv, *, cwd, env, timeout, limits, net_in_child, pass_fds=()):
     """Start argv in a process group of its own with cage's limits; returns (proc, out, err, limit).
-    limits["watch"] (the writable paths) may grow by limits["disk_mb"] at most (limit "disk")."""
+    limits["watch"] (the writable paths) may grow by limits["disk_mb"] at most (limit "disk"); with a
+    watch, no single file may grow past that cap either (RLIMIT_FSIZE, inherited by every child)."""
     import time
     cage = _cage()
     watch, cap = tuple(limits.get("watch") or ()), limits.get("disk_mb")
@@ -540,8 +543,9 @@ def _launch(argv, *, cwd, env, timeout, limits, net_in_child, pass_fds=()):
     if baseline is None:
         raise GovernorDenied("invalid-limit", f"the writable paths hold more than {DISK_WALK_ENTRIES} entries; "
                                               "their growth cannot be capped")
+    file_mb = min(limits["file_mb"], cap) if watch and cap else limits["file_mb"]
     out, err = tempfile.TemporaryFile(), tempfile.TemporaryFile()
-    preexec = cage._child(limits["memory_mb"], limits["cpu_seconds"], limits["file_mb"], limits["nofile"],
+    preexec = cage._child(limits["memory_mb"], limits["cpu_seconds"], file_mb, limits["nofile"],
                           32, False, net_in_child, cage.UNPRIVILEGED)
     limit = None
     try:
@@ -965,13 +969,19 @@ def _resolve_program(program, path, cwd):
 
 def _strict_program(program, path, cwd, visible):
     """Resolve cmd[0] on the host for a strict run: (real file to exec, read-only (target, source)
-    mounts for it and for the hub's own interpreter, which is pid 1, from outside `visible`)."""
+    mounts for it and for the hub's own interpreter, which is pid 1, from outside `visible`).
+
+    Only the hub's interpreter file itself is exempt from the ownership rule: another program that is
+    visible only because it lies in a directory mounted for that interpreter (its bin directory) is
+    refused like any other under a home directory or in a directory a non-root user can change."""
     real = _resolve_program(program, path, cwd)
     if real is None:
         raise GovernorDenied("program-not-visible", "the program cannot be resolved to an executable file")
     own = os.path.realpath(sys.executable)
     mounts = _program_mounts(own, visible, own=True)
     if real != own:
+        if not any(_is_inside(real, root) for root in visible):
+            _trusted_source(real)  # shown through the interpreter's own mounts is no exemption (sec-cleanup 5)
         mounts += _program_mounts(real, tuple(visible) + tuple(t for t, s in mounts if t == s), own=False)
     return real, sorted(set(mounts))
 
@@ -1072,7 +1082,8 @@ def sandbox_run(cmd, *, cwd, timeout, network=False, env_allow=(), allowed_paths
 
     Only the last OUTPUT_TAIL_BYTES of stdout and of stderr are read back. allowed_paths may grow
     by disk_mb at most (default DISK_FACTOR * file_mb): past it the run is killed and its limit is
-    "disk"."""
+    "disk". With allowed_paths, every file the run writes (stdout and stderr included) is also held
+    to min(file_mb, disk_mb) by RLIMIT_FSIZE, so a single file cannot pass the cap between two polls."""
     if isinstance(cmd, (str, bytes)) or not isinstance(cmd, (list, tuple)) or not cmd or not all(
             isinstance(a, str) and "\0" not in a for a in cmd) or not cmd[0]:
         raise GovernorDenied("invalid-command", "argv list of text, no shell string")

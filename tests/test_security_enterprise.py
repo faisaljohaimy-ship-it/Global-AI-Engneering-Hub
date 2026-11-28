@@ -965,7 +965,9 @@ EXEC_SANDBOX_EXCEPTIONS = {
                           "(an edited one runs strict), so no payload shows it reaching the sandbox on every host",
     ("context-intelligence", "optimize"): "tools/headroom_context.py runs the local SDK in a plain subprocess with a "
                                          "private environment, not in the governor sandbox",
-    ("master-build", "build"): "SEC-16 open: build_engine.run_suites runs the generated tests without the OS sandbox",
+    ("master-build", "build"): "SEC-16 open: build_engine.run_suites runs the generated browser E2E without the OS "
+                               "sandbox, and the Python suite too where the full tier is missing (on the full tier the "
+                               "Python suite reaches governor.sandbox_run, loopback profile)",
     ("master-upgrade", "upgrade"): "host-dependent (SEC-07 fixed on the full tier): upgrade_engine runs the target's "
                                    "tests through detectors.Sandbox, which reaches governor.sandbox_run on the full tier "
                                    "and refuses elsewhere unless process-only is chosen explicitly (a scrubbed subprocess "

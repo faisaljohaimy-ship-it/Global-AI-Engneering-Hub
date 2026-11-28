@@ -584,7 +584,11 @@
       "tests/test_sec_fixes_2_sweep.py",
       "tests/test_sec_fixes_2_prefix.py",
       "tests/test_remote_fixes_authority.py",
-      "tests/test_remote_fixes_percent_host.py"
+      "tests/test_remote_fixes_percent_host.py",
+      "tests/test_sec_cleanup_owner_uid.py",
+      "tests/test_sec_cleanup_governor_bin.py",
+      "tests/test_sec_cleanup_disk_file.py",
+      "tests/test_sec_cleanup_relaunch_identity.py"
     ],
     "scenarios": [
       {
@@ -720,7 +724,8 @@
       "tests/test_recheck_fixes_release_git.py",
       "tests/test_recheck_fixes_sdk_nested.py",
       "tests/test_recheck_fixes_sdk_promisor.py",
-      "tests/test_remote_fixes_sdk_promisor.py"
+      "tests/test_remote_fixes_sdk_promisor.py",
+      "tests/test_sec_cleanup_release_stamp.py"
     ],
     "scenarios": [],
     "evidence": {
@@ -1065,7 +1070,9 @@
       "tests/test_upgrade_fixes_wal.py",
       "tests/test_sec_fixes_2_build.py",
       "tests/test_build_fixes_recheck_app.py",
-      "tests/test_remote_fixes_remote_slug.py"
+      "tests/test_remote_fixes_remote_slug.py",
+      "tests/test_sec_cleanup_build_modes.py",
+      "tests/test_sec_cleanup_build_suites.py"
     ],
     "scenarios": [
       {
