@@ -440,7 +440,6 @@ SYS_PIVOT_ROOT = {"x86_64": 155, "amd64": 155, "aarch64": 41, "arm64": 41, "risc
                   "loongarch64": 41, "ppc64le": 203, "ppc64": 203, "s390x": 217, "i686": 217,
                   "i386": 217, "armv7l": 218, "armv6l": 218}
 
-
 @functools.lru_cache(maxsize=1)
 def _cage():
     """swarm/phase3/cage.py, loaded by path under a private name (read only, never modified)."""
@@ -507,9 +506,11 @@ def _number(value, what, low, high):
 # on the writable paths' filesystems that the run's processes (the launched process and every descendant,
 # from /proc) hold open after their last name was removed (recheck-security-2: twelve such files held 372 MiB
 # past a 256 MiB cap and the run ended normally): through a descriptor, and through a mapping where this
-# process may read /proc/<pid>/map_files (root). Not counted: a deleted file only mapped when map_files is
-# unreadable (each such mapping is still bounded by RLIMIT_FSIZE and RLIMIT_AS), and, on the plain tier,
-# files held by a process that left the run's process tree (it has no pid namespace).
+# process may read /proc/<pid>/map_files (root); where it may not, a deleted mapping on a watched filesystem that
+# /proc/<pid>/maps names makes the run unmeasurable (review-f5 F5E-3), and so does a directory the walk may not read
+# even inside a user namespace of this user (_disk_usage_as_owner). Not counted: a descriptor in flight in a unix
+# socket's queue (SCM_RIGHTS; each file bounded by RLIMIT_FSIZE, their number by RLIMIT_NOFILE in the full tier),
+# and, on the plain tier, files held by a process that left the run's process tree (it has no pid namespace).
 # The poll's cost is bounded whatever the run does (recheck-security-3 F2: 300 processes holding 1000 descriptors
 # each stretched the polls, which waited 10 x the time the last one took, and 400 MiB of named files sat 12 s past a
 # 32 MiB cap): the run's processes are found through /proc/<pid>/task/<tid>/children, the descriptor scan reads at
@@ -524,29 +525,70 @@ DISK_WALK_ENTRIES = 250000
 DISK_HELD_ENTRIES = 32768
 
 
-def _disk_usage(paths):
-    """Bytes allocated (st_blocks) below `paths`, each inode counted once, links not followed; None when the
-    walk passes DISK_WALK_ENTRIES entries (too large to measure)."""
-    seen, total, count, pending = set(), 0, 0, list(paths)
+# The walk of names, also run by _disk_usage_as_owner inside a user namespace of its own (review-f5 F5E-3).
+_DISK_WALK = r'''
+import errno, os, stat
+def walk(paths, limit):
+    """(bytes allocated below paths, each inode once, or None past `limit` entries; True when a directory or an
+    entry could not be read for lack of permission)."""
+    seen, total, count, pending, denied = set(), 0, 0, list(paths), False
     while pending:
         try:
             with os.scandir(pending.pop()) as entries:
                 for entry in entries:
                     count += 1
-                    if count > DISK_WALK_ENTRIES:
-                        return None
+                    if count > limit:
+                        return None, denied
                     try:
                         info = entry.stat(follow_symlinks=False)
-                    except OSError:
+                    except OSError as exc:
+                        denied = denied or exc.errno in (errno.EACCES, errno.EPERM)
                         continue
                     if stat.S_ISDIR(info.st_mode):
                         pending.append(entry.path)
                     if (info.st_dev, info.st_ino) not in seen:
                         seen.add((info.st_dev, info.st_ino))
                         total += info.st_blocks * 512
-        except OSError:
+        except OSError as exc:
+            denied = denied or exc.errno in (errno.EACCES, errno.EPERM)
             continue
-    return total
+    return total, denied
+'''
+_DISK_WALK_SPACE = {}
+exec(compile(_DISK_WALK, "<governor disk walk>", "exec"), _DISK_WALK_SPACE)
+DISK_OWNER_WALK_SECONDS = 30
+
+
+def _disk_usage(paths):
+    """Bytes allocated (st_blocks) below `paths`, each inode counted once, links not followed; None when the
+    walk passes DISK_WALK_ENTRIES entries (too large to measure). A directory or entry this process may not read
+    (a run made it mode 000, or readable but not searchable: review-f5 F5E-3) is never skipped: the walk is redone by
+    _disk_usage_as_owner, and None when that is not possible either (root, whose permission checks already pass,
+    gets None at once)."""
+    total, denied = _DISK_WALK_SPACE["walk"](paths, DISK_WALK_ENTRIES)
+    if total is None or not denied:
+        return total
+    return None if os.geteuid() == 0 else _disk_usage_as_owner(paths)
+
+
+def _disk_usage_as_owner(paths):
+    """The walk of _disk_usage in a new user namespace whose root is this user (unshare --map-root-user): there it
+    holds CAP_DAC_READ_SEARCH over every inode this user owns, so a mode-000 directory of the run is read without
+    changing it. None when the namespace cannot be made or an entry is still unreadable (owned by another user)."""
+    unshare = shutil.which("unshare", path=_cage().ENV["PATH"])
+    if not unshare:
+        return None
+    code = _DISK_WALK + "import json, sys\ntotal, denied = walk(json.loads(sys.argv[1]), int(sys.argv[2]))\n" \
+        "print(\"none\" if total is None or denied else total)\n"
+    try:
+        done = subprocess.run([unshare, "--user", "--map-root-user", os.path.realpath(sys.executable), "-I", "-S",
+                               "-c", code, json.dumps(list(paths)), str(DISK_WALK_ENTRIES)],
+                              stdin=subprocess.DEVNULL, capture_output=True, timeout=DISK_OWNER_WALK_SECONDS,
+                              env=dict(_cage().ENV), cwd="/")
+    except (OSError, subprocess.SubprocessError):
+        return None
+    answer = done.stdout.decode("ascii", "replace").strip()
+    return int(answer) if done.returncode == 0 and answer.isdigit() else None
 
 
 def _run_tree(root_pid, spend):
@@ -610,7 +652,7 @@ def _held_deleted(root_pid, devices, exclude=(), budget=None):
     tree = _run_tree(root_pid, spend)
     if tree is None:
         return None
-    seen, total = set(exclude), 0
+    seen, total, unread = set(exclude), 0, []
     for pid in tree:
         for folder in ("fd", "map_files"):
             try:
@@ -622,12 +664,37 @@ def _held_deleted(root_pid, devices, exclude=(), budget=None):
             for entry in entries:
                 try:
                     info = os.stat(f"/proc/{pid}/{folder}/{entry}")
-                except OSError:
+                except OSError as exc:
+                    if folder == "map_files" and exc.errno in (errno.EPERM, errno.EACCES) and pid not in unread:
+                        unread.append(pid)  # opening map_files needs CAP_SYS_ADMIN or CAP_CHECKPOINT_RESTORE
                     continue
                 key = (info.st_dev, info.st_ino)
                 if info.st_nlink == 0 and stat.S_ISREG(info.st_mode) and info.st_dev in devices and key not in seen:
                     seen.add(key)
                     total += info.st_blocks * 512
+    # A mapping whose size this process may not read (review-f5 F5E-3: without root, a run that maps a file, removes
+    # its name and closes its descriptor held any number of such files uncounted, each up to RLIMIT_FSIZE): when
+    # /proc/<pid>/maps names a deleted file on a watched filesystem that no descriptor showed, the run cannot be
+    # measured (None).
+    for pid in unread:
+        try:
+            with open(f"/proc/{pid}/maps", "rb") as handle:
+                lines = handle.read().splitlines()
+        except OSError:
+            continue
+        if not spend(len(lines)):
+            return None
+        for line in lines:
+            fields = line.split(None, 5)
+            if len(fields) < 6 or not fields[5].endswith(b" (deleted)") or fields[4] == b"0":
+                continue
+            try:
+                major, minor = (int(part, 16) for part in fields[3].split(b":"))
+                key = (os.makedev(major, minor), int(fields[4]))
+            except ValueError:
+                continue
+            if key[0] in devices and key not in seen:
+                return None
     return total
 
 

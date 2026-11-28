@@ -185,10 +185,23 @@ then were deleted before the run ended normally): the run's processes are found 
 entries (processes, threads, descriptors and mappings together) and a run that holds more cannot be
 measured and is killed (`limit` `"disk"`; measured: that run now ends after 0.4 s, before writing),
 and only the walk of names sets the pace (the next poll waits 10 x the walk, at most
-`DISK_POLL_MAX_SECONDS`, 1 s). Writable paths of more
+`DISK_POLL_MAX_SECONDS`, 1 s). A governor without root (a CI runner) could still be passed by two means
+(review-f5 F5E-3, measured as `nobody`: 12 MiB in a directory the run then made mode 000, and 3 x 3 MiB files
+the run mapped, unlinked and closed, both ran to the end against an 8 MiB cap): the walk skipped what it could
+not read, and `/proc/<pid>/map_files` cannot be opened without CAP_SYS_ADMIN. Now a directory or entry the walk
+may not read is never skipped: the walk is redone in a user namespace whose root is this user
+(`unshare --user --map-root-user`, where it holds CAP_DAC_READ_SEARCH over what this user owns, so nothing is
+changed), and the run is unmeasurable (killed, `limit` `"disk"`) when that namespace cannot be made or an entry
+is still unreadable; root gets that answer at once. A deleted file on a watched filesystem that
+`/proc/<pid>/maps` names and whose size cannot be read makes the run unmeasurable too. Both runs now end with
+`limit` `"disk"`; a mode-000 directory under the cap runs normally (its polls are slower, about one namespace
+start each). Writable paths of more
 than `DISK_WALK_ENTRIES` (250 000) entries cannot be measured and are refused (`invalid-limit`) before
 anything starts. Callers see `"disk"` in `limit`; `detectors.Sandbox` and `layers._run` treat only
-`"timeout"`/`"cpu"` specially, so a killed run reaches them as a crash without a result. Tests:
+`"timeout"`/`"cpu"` specially, so a killed run reaches them as a crash without a result. Not counted (see
+Non-guarantees): a deleted file whose only reference is a descriptor in flight in a unix socket's queue
+(SCM_RIGHTS); on a stacked filesystem (e.g. overlayfs) whose maps entries name another device than `st_dev`
+of the writable path, an unsized deleted mapping may go unmatched (not measured here: this host is ext4). Tests:
 `tests/test_sec_fixes_2_governor.py`, `tests/test_sec_fixes_3_disk.py`.
 
 ### Tiers
@@ -369,6 +382,14 @@ in the environment and on disk, and the integrity of the audit trail.
   Credentials in `/root`, `/home` and `/tmp` are not visible.
 - **Seccomp only in the strict profiles**, and there only for `socket` and `io_uring_setup`.
   Legacy and loopback calls reach the kernel's whole system-call surface; kernel bugs are out of scope.
+- **A descriptor in flight is not counted by the disk cap.** A run can open a file, fill it, unlink it and
+  send its descriptor over a unix socket pair (SCM_RIGHTS) without receiving it; no `/proc` entry shows that
+  reference (measured: 4 x 3 MiB held this way in a strict run against an 8 MiB cap, `limit` `None`). Each such
+  file is bounded by RLIMIT_FSIZE (`min(file_mb, disk_mb)`), and in the full tier the kernel limits a user's
+  descriptors in flight to RLIMIT_NOFILE (`nofile`; measured: with `nofile=64` the 65th fails with
+  ETOOMANYREFS), so at most `nofile x min(file_mb, disk_mb)` beyond the
+  cap; a root caller on the plain tier has no such kernel limit. A quota or a private filesystem for the
+  writable paths would close it; neither is attempted here.
 - **The loopback profile's writable paths are the caller's choice.** A `.git` pointer inside a
   writable workspace stays writable there (measured: `git_pointer_write` not-enforced for that
   launcher); `detectors.Sandbox` keeps the target directory read-only for this reason.
