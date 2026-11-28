@@ -92,8 +92,10 @@ SECRET = re.compile(
     rf"|{_L}xox[baprs]-[A-Za-z0-9-]{{10,}}|{_L}(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{{20,}}|{_L}sk_[a-f0-9]{{48}}{_R}"
     rf"|{_L}eyJ[A-Za-z0-9_-]{{10,}}\.[A-Za-z0-9_-]{{20,}}\.[A-Za-z0-9_-]{{20,}}"
     rf"|{_L}(?:Bearer|Basic)\s+[A-Za-z0-9_./+=-]{{12,}}|://[^\s/@]+:[^\s@]+@|hooks\.slack\.com/services/"
+    # The prose separator "is" is bounded by ASCII letters, digits and "_", so snake_case names such as
+    # token_is_expired stay storable while "password is <value>" does not (review-wave2-install F2).
     r"|(?:password|passwd|pwd|secret|api[\s_-]?key|token|private[\s_-]?key|access[\s_-]?key|role[\s_-]?key|credential)\w*"
-    rf"[\"']?\s*(?:[:=]|{_L}is{_R})\s*[\"']?\S{{4,}}|{_ARABIC_SECRET_LABEL}", re.I)
+    rf"[\"']?\s*(?:[:=]|(?<![A-Za-z0-9_])is(?![A-Za-z0-9_]))\s*[\"']?\S{{4,}}|{_ARABIC_SECRET_LABEL}", re.I)
 
 
 SPLIT = re.compile(r"gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{40,}|sk-(?:proj-|ant-)[A-Za-z0-9_-]{24,}|xox[baprs]-[A-Za-z0-9-]{20,}")
