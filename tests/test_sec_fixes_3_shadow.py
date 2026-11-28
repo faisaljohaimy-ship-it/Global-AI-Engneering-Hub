@@ -175,10 +175,12 @@ class PackageRootShadowTests(Case):
         self.plant("tests/colorsys.py")
         row = self.run_test("tests/test_uses.py")
         self.assertEqual(row["status"], "error")
+        if not FULL:  # refused before it starts (sec-fixes-3 item 2), or recorded under the operator's opt-in
+            self.assertTrue(row["isolation"].get("refused") or "tests/colorsys.py" in row["reason"], row)
+            return
         self.assertIn("tests/colorsys.py", row["reason"])
-        if FULL:
-            self.assertEqual((row["isolation"]["profile"], row["isolation"]["sandboxed"]), ("strict", True))
-            self.assertEqual(self.escaped(), "")
+        self.assertEqual((row["isolation"]["profile"], row["isolation"]["sandboxed"]), ("strict", True))
+        self.assertEqual(self.escaped(), "")
 
     def test_a_file_git_tracks_is_not_a_planted_shadow(self):
         """swarm/phase3/trace.py is a reviewed, tracked module named like a standard one: it is not flagged."""
@@ -202,6 +204,12 @@ class PackageRootShadowTests(Case):
 
 class AuditProbeTests(unittest.TestCase):
     """The SEC-12 probe now also plants the module at the root, so the audit sees this variant come back."""
+
+    def setUp(self):  # the operator's process-only opt-in would run the unlisted plants unsandboxed on a plain host
+        environment = mock.patch.dict(os.environ)
+        environment.start()
+        self.addCleanup(environment.stop)
+        os.environ.pop(layers.PROCESS_ONLY_OPT_IN, None)
 
     def probe(self):
         from engineering_os import security_audit
