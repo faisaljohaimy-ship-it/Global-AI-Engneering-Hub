@@ -838,6 +838,9 @@ class Lifecycle:
         grant_within_default(task["grant"], by_id[task["role"]])
         _need(task["store_role"] == STORE_ROLES[task["role"]], f"{task['id']}: store role changed")
         self.task = copy.deepcopy(task)
+        self._store_specification = {"id": task["id"], "project": task["project"], "branch": task["branch"],
+                                     "paths": self.task["store_paths"], "title": task["title"], "priority": task["priority"],
+                                     "role": task["store_role"], "engine": ENGINE}
         self.clock = clock or time.time
         try:
             directory = _safe_directory(pathlib.Path(state_dir))
@@ -854,8 +857,12 @@ class Lifecycle:
 
     def _row(self):
         snapshot = self.store.snapshot()
-        events = [event for event in snapshot["events"] if event["task"] == self.task["id"]]
-        return snapshot["tasks"].get(self.task["id"]), events
+        task_id = self.task["id"]
+        row = snapshot["tasks"].get(task_id)
+        if row is not None and any(row[key] != value for key, value in self._store_specification.items()):
+            raise LifecycleError(f"{task_id}: a different task with this id is already queued")
+        events = [event for event in snapshot["events"] if event["task"] == task_id]
+        return row, events
 
     def _tag(self):
         tag = f"task-{self.task['id']}"
@@ -938,19 +945,12 @@ class Lifecycle:
         return state
 
     def enqueue(self):
-        row, _ = self._row()
-        if row is not None:
-            _need(row["paths"] == self.task["store_paths"] and row["branch"] == self.task["branch"],
-                  f"{self.task['id']}: a different task with this id is already queued", LifecycleError)
-            return {"state": self.state(), "created": False}
-        spec = {"id": self.task["id"], "project": self.task["project"], "branch": self.task["branch"],
-                "paths": self.task["store_paths"], "title": self.task["title"], "priority": self.task["priority"],
-                "role": self.task["store_role"], "engine": ENGINE}
         try:
-            self.store.create_task(spec, ORCHESTRATOR, self.store.snapshot()["revision"])
+            _, created = self.store.ensure_task(self._store_specification, ORCHESTRATOR)
         except CoordinationError as error:
             raise LifecycleError(f"{self.task['id']}: {error}") from None
-        return {"state": self._note("queued"), "created": True}
+        state = self._note("queued") if created else self.state()
+        return {"state": state, "created": created}
 
     def lease(self, ttl=LEASE_TTL):
         self._expect("queued", "resumed")
