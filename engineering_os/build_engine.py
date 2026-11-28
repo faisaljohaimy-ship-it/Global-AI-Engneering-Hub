@@ -2315,13 +2315,22 @@ def publish(app_dir, *, remote, grant=None, token=None, now=None, environ=None):
 # ---------------------------------------------------------------------------
 # the build pipeline
 
+def _team_record():
+    """The agent-team record every build plan carries (governance/policies/agent-team.json, L03)."""
+    from . import agent_team
+    try:
+        return agent_team.team_record("build")
+    except agent_team.AgentTeamError as error:
+        raise BuildError(f"agent-team policy refused: {error}") from None
+
+
 def plan(spec, *, allow_open_questions=False):
     """Validate and describe what a build would produce; writes nothing."""
     spec = validate_spec(spec, allow_open_questions=allow_open_questions)
     requirements_engine = _requirements()
     if not requirements_engine.is_ready(spec):
         return {"project": spec.get("slug"), "ready": False,
-                "open_questions": [q["id"] for q in spec["open_questions"]]}
+                "open_questions": [q["id"] for q in spec["open_questions"]], "team": _team_record()}
     model = derive_model(spec)
     checks, unmapped = compile_acceptance(spec, model)
     rows, coverage = requirements(spec, model, checks, unmapped)
@@ -2335,7 +2344,8 @@ def plan(spec, *, allow_open_questions=False):
             "acceptance": {"criteria": len(coverage), "executable": len(checks)},
             "unmapped_criteria": {aid: row["reason"] for aid, row in sorted(coverage.items()) if not row["evidence"]},
             "rules": model["rules"], "scoping": model["auth"]["scoping"],
-            "translation_gaps": model["translation_gaps"], "open_items": open_items_for(spec, model)}
+            "translation_gaps": model["translation_gaps"], "open_items": open_items_for(spec, model),
+            "team": _team_record()}
 
 
 def build(spec, *, out_dir, hub_revision, now=None, workspace=None, environ=None, registry=None,

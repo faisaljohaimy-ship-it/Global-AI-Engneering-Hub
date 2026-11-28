@@ -650,20 +650,26 @@ def _team_block(intent):
     No host-specific number goes into the plan: the live wave size is resolved on the host that runs it."""
     if _agent_team is None:
         return {"team_policy": {"status": "not-installed", "file": "agent-team.json"}}
+    admit = ("python3 -m engineering_os.agent_team admit --class lean|heavy --running N" if __package__
+             else "python3 agent_team.py admit --class lean|heavy --running N (beside gaie_router.py)")
     try:
         team = _agent_team.team_for(intent)
     except _agent_team.PolicyNotInstalled:
         return {"team_policy": {"status": "not-installed", "file": "agent-team.json"}}
-    except _agent_team.NoStandingTeam as error:
-        return {"team_policy": {"status": "no-roster", "reason": str(error)}}
+    except _agent_team.NoStandingTeam as error:  # no roster, but every agent of the pass is still admitted per class
+        rules = _agent_team.class_rules()
+        return {"team_policy": {"status": "no-roster", "reason": str(error)},
+                "concurrency": {"session_limit": rules["session_limit"],
+                                "classes": {name: rules[name] for name in ("lean", "heavy", "quota")}, "admit": admit}}
     except _agent_team.AgentTeamError as error:
         raise RouteError(f"agent-team policy refused: {error}") from None
     resolve = (f"python3 -m engineering_os.agent_team show --intent {intent}" if __package__
                else f"python3 agent_team.py show --intent {intent} (beside gaie_router.py)")
+    classes = {name: team["classes"][name] for name in ("lean", "heavy", "quota")}  # policy numbers, no host fact
     return {"team": team["roles"], "omitted": team["omitted"], "mandatory": team["mandatory"],
             "team_policy": {"status": "loaded", "version": team["policy_version"], "sha256": team["policy_sha256"]},
             "concurrency": {"session_limit": team["concurrency"]["session_limit"], "rule": team["concurrency"]["rule"],
-                            "resolve": resolve}}
+                            "classes": classes, "resolve": resolve, "admit": admit}}
 
 
 def _registry_roles():
@@ -688,6 +694,9 @@ def _enforce(plan):
         _guard(set(team) <= _registry_roles(), "a team has only registry roles")
         _guard((agents.get("concurrency") or {}).get("session_limit") == maximum,
                "the team policy and the route maximum agree")
+        lean = ((agents["concurrency"].get("classes") or {}).get("lean") or {}).get("limit")
+        _guard(isinstance(lean, int) and not isinstance(lean, bool) and 0 < lean <= maximum,
+               "lean work never runs more agents than the route maximum")
     _guard(plan["write_allowed"] is False, "a route never authorizes writes")
     templates = [t["grant_template"] for t in plan["targets"] if t["grant_template"] is not None]
     if plan["grant_template"] is not None:
