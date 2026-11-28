@@ -705,8 +705,8 @@ class ApiTests(unittest.TestCase):
         unchanged), and no create or update may point a reference at one (400 not_found)."""
         role = next((r for r, perms in sorted(SCHEMA.auth["roles"].items()) if "*" not in perms
                      and model.allowed(perms, "read") and model.allowed(perms, "write")), None)
-        if role is None:
-            return
+        if role is None:  # the read side above was proven; the write side has no role to prove it with
+            self.skipTest("write scoping not exercised: no role without '*' may both read and write")
         permissions = frozenset(SCHEMA.auth["roles"][role])
         principal = SCHEMA.auth.get("principal") or {}
         session, account_id, me = self._role_account(role)

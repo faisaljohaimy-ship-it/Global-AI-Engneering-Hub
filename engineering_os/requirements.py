@@ -790,12 +790,20 @@ def _analyse(text, index, control):
     """
     sentences = []
     for raw_sentence in _SENTENCES.split(text):
-        hits, words, spans = [], [], []
+        hits, words, spans, possessive = [], [], [], set()
         for raw_clause in _CLAUSES.split(raw_sentence):
             tokens = _words(raw_clause)
             if not tokens:
                 continue
             offset, clause = len(words), (len(sentences), len(words))
+            # tokens that carried a possessive 's ("the manager role's approval"): the router folds it away
+            pieces = [(chunk, _words(chunk)) for chunk in raw_clause.split()]
+            if [token for _, piece in pieces for token in piece] == tokens:
+                at = offset
+                for chunk, piece in pieces:
+                    at += len(piece)
+                    if piece and router._POSSESSIVE.search(chunk):
+                        possessive.add(at - 1)
             words.extend(tokens)
             spans.append((offset, offset + len(tokens)))
             candidates = sorted(_scan(tokens, index), key=lambda h: (-h[1], h[2]["rank"], h[0], h[2]["order"]))
@@ -826,7 +834,7 @@ def _analyse(text, index, control):
                              "negated": negated, "mode": mode, "owner_only": owner_only, "clause": clause})
             hits.extend({"cat": "signal:" + cat, "key": cat, "pos": offset + s, "end": offset + s + n, "negated": False,
                          "mode": "add", "owner_only": True, "clause": clause} for s, n, cat in signals)
-        sentences.append({"hits": hits, "raw": words, "clauses": spans})
+        sentences.append({"hits": hits, "raw": words, "clauses": spans, "possessive": possessive})
     return sentences
 
 
@@ -849,7 +857,12 @@ _EXTRA_SIGNALS = {"remove": ("stop supporting", "stop", "discontinue", "eliminat
                              "switch off", "exclude", "purge", "ألغي", "ألغوا", "استبعد", "استبعاد", "تخلص من", "التخلص من",
                              "شيل", "عطل", "تعطيل", "أسقط"),
                   "negations": ("من غير", "بغير", "مش", "ما نحتاج", "ما نريد", "ما نبي", "ما نبغى", "ما نبغي",
-                                "ما أحتاج", "ما أريد", "ما أبي", "ما أبغى")}
+                                "ما أحتاج", "ما أريد", "ما أبي", "ما أبغى", "لم نعد", "ما عدنا", "لم يعد", "nobody",
+                                "no one"),
+                  # loose remove wordings ("kill english", «نشيل الإنجليزي», «الاستغناء عن الإنجليزية»): read at
+                  # any position, only by the fail-closed pass, so they are always asked about
+                  "unsure": ("kill", "ditch", "scrap", "axe", "نشيل", "يشيل", "تشيل", "الاستغناء عن", "استغناء عن",
+                             "نستغني عن", "استغن عن")}
 # Words allowed only between the remove/negation word and the name ("we dont need english",
 # «لا نريد اللغة العربية», «لا حاجة للإنجليزية», «لا داعي للإنجليزية», "no longer support english").
 _LEAD_WORDS = ("we", "i", "you", "do", "does", "need", "needs", "want", "wants", "require", "requires", "longer", "more",
@@ -866,11 +879,16 @@ _TRAILING_WORDS = ("anymore", "please", "too", "either", "entirely", "completely
 _COPULA = ("is", "are", "be", "been", "being", "get", "gets", "isnt", "arent", "should", "must", "will", "shall", "can",
            "could", "may", "to", "need", "needs", "has", "have", "يجب", "ينبغي", "سوف", "أن")
 _POST_NEGATORS = ("not", "no", "غير", "ليست", "ليس", "isnt", "arent", "wasnt", "werent", "shouldnt", "mustnt", "wont",
-                  "لا", "مو", "مش")
+                  "لا", "مو", "مش", "ما", "لم")
 _NOT_NEEDED = ("needed", "required", "wanted", "necessary", "supported", "مطلوب", "مطلوبة", "ضروري", "ضرورية", "لازم",
                "لازمة", "مدعوم", "مدعومة")
 _REMOVED = ("removed", "deleted", "dropped", "eliminated", "disabled", "excluded", "discontinued", "محذوف", "محذوفة",
-            "ملغى", "ملغاة", "ملغية", "مستبعد", "مستبعدة", "معطل", "معطلة", "تحذف", "يحذف", "تلغى", "يلغى", "تزال", "يزال")
+            "ملغى", "ملغي", "ملغاة", "ملغية", "مزال", "مزالة", "مستبعد", "مستبعدة", "معطل", "معطلة")
+# Predicates that may or may not mean a removal: an unvocalised Arabic imperfect verb («والمدير يحذف» is
+# also "the manager deletes"; ى/ي are folded, so «يلغى» is «يلغي»), "english must go", "english is
+# unnecessary". After a name they are always asked about (how "unresolved"), never applied.
+_UNSURE_REMOVED = ("تحذف", "يحذف", "تلغى", "يلغى", "تزال", "يزال", "تمسح", "يمسح", "تستبعد", "يستبعد", "تشال", "يشال",
+                   "go", "gone", "unnecessary", "needless", "redundant", "superfluous")
 _PRONOUN_SUFFIXES = ("ها", "هم", "ه")
 _PRONOUN_OBJECTS = ("it", "them", "لها", "له", "لهم")
 # Fail-closed scan (an unresolved removal cue becomes an open question): a remove verb after a want or
@@ -878,7 +896,16 @@ _PRONOUN_OBJECTS = ("it", "them", "لها", "له", "لهم")
 # after an unknown word these prepositions end the scan ("remove the export permission from the
 # manager role", «واحذف الأخطاء الإملائية في الإنجليزية»).
 _WANT_WORDS = ("should", "must", "need", "needs", "want", "wants", "have", "has", "يجب", "ينبغي", "لازم", "يلزم", "نريد",
-               "أريد", "نحتاج", "أحتاج", "نرغب", "أرغب", "نود", "أود", "نبي", "أبي", "نبغى", "أبغى", "المطلوب")
+               "أريد", "نحتاج", "أحتاج", "نرغب", "أرغب", "نود", "أود", "نبي", "أبي", "نبغى", "أبغى", "المطلوب", "time",
+               "الضروري", "ضروري")
+# Words that may precede a remove verb at a command position without being its subject ("can you remove
+# english", «وفيما بعد احذف الإنجليزية»): such a cue is read by the fail-closed pass, so it is asked about.
+_PREAMBLE_WORDS = ("can", "could", "would", "will", "you", "please", "kindly", "lets", "let", "us", "فيما", "بعد", "لاحقا",
+                   "بعدين", "ممكن", "رجاء", "هل")
+# Words after a name that leave it unclear whether the name itself is removed ("remove english as well",
+# "remove english from the interface", "english should be removed later"): the removal is asked about.
+_LOOSE_TAIL = ("later", "soon", "eventually", "afterwards", "first", "as", "well", "from", "in", "on", "interface", "ui",
+               "app", "application", "system", "لاحقا", "بعدين", "قريبا", "من", "في")
 _INFINITIVE_WORDS = ("to", "أن")
 _PREPOSITIONS = ("from", "of", "in", "on", "at", "with", "by", "for", "into", "than", "to", "about", "من", "في", "على",
                  "مع", "عن", "عند", "لدى", "إلى", "حول", "ضمن", "بين")
@@ -897,6 +924,8 @@ _TRAILING_TOKENS = _normalized(_TRAILING_WORDS)
 _COPULA_TOKENS, _POST_NEGATOR_TOKENS, _NOT_NEEDED_TOKENS = (_normalized(_COPULA), _normalized(_POST_NEGATORS),
                                                             _normalized(_NOT_NEEDED))
 _REMOVED_TOKENS, _PRONOUN_OBJECT_TOKENS = _normalized(_REMOVED), _normalized(_PRONOUN_OBJECTS)
+_UNSURE_REMOVED_TOKENS = _normalized(_UNSURE_REMOVED)
+_PREAMBLE_TOKENS, _LOOSE_TAIL_TOKENS = _normalized(_PREAMBLE_WORDS), _normalized(_LOOSE_TAIL)
 _WANT_TOKENS, _INFINITIVE_TOKENS = _normalized(_WANT_WORDS), _normalized(_INFINITIVE_WORDS)
 _PREPOSITION_TOKENS = _normalized(_PREPOSITIONS)
 _EXTRA_INDEX = {}
@@ -1461,9 +1490,47 @@ class _Builder:
                     signals += [(start + k, start + k + n, row["cat"])
                                 for k, n, row in _scan(words[start:end], table, variants[start:end])]
 
-            def free(k, end):  # the name ending before k modifies nothing after it
-                return k >= end or bool(variants[k] & (_FILLER_TOKENS | _ROLE_TOKENS | _TRAILING_TOKENS)) or any(
-                    variants[k] & tokens for tokens in _LANGUAGE_TOKENS.values())
+            possessive = sentence.get("possessive", set())
+            coordinator_at = {s for s, e, cat in signals if cat == "coordinators"}
+            command_at = {s for s, e, cat in signals if cat in ("add", "remove", "change", "new", "negations")}
+
+            def free(k, end):
+                """The name ending before k modifies nothing after it: no possessive 's on it, and up to the
+                clause end, a coordinator or another name only filler, role and trailing words follow (then a
+                command word may start the next request: "remove english then add french"); "remove the
+                manager role's approval step" and "remove the english version of the reports" name no removal."""
+                if k - 1 in possessive:
+                    return False
+                walked = False
+                while k < end and k not in coordinator_at:
+                    if any(variants[k] & tokens for tokens in _LANGUAGE_TOKENS.values()) or (walked and k in command_at):
+                        return True
+                    if k in possessive or not variants[k] & (_FILLER_TOKENS | _ROLE_TOKENS | _TRAILING_TOKENS):
+                        return False
+                    walked, k = True, k + 1
+                return True
+
+            def loose(k, end):
+                """After the name only filler, trailing and loose words ("as well", "from the interface",
+                "later"), with no possessive: whether the name itself is removed is unclear, so it is asked."""
+                if k - 1 in possessive:
+                    return False
+                while k < end and k not in coordinator_at:
+                    if k in possessive or not variants[k] & (_FILLER_TOKENS | _ROLE_TOKENS | _TRAILING_TOKENS
+                                                             | _LOOSE_TAIL_TOKENS | _PRONOUN_OBJECT_TOKENS):
+                        return False
+                    k += 1
+                return True
+
+            def preamble(s, start):
+                """Only preamble words ("can you", «وفيما بعد») stand between the clause start, a coordinator
+                or a conjunction و/ف (on the first preamble word) and the cue at s."""
+                k = s - 1
+                while k >= start and k not in coordinator_at and variants[k] & _PREAMBLE_TOKENS:
+                    if words[k][:1] in "وف":
+                        return True
+                    k -= 1
+                return k < s - 1 and (k < start or k in coordinator_at)
 
             def language_at(q):
                 return next((key for key, tokens in _LANGUAGE_TOKENS.items() if variants[q] & tokens), None)
@@ -1562,7 +1629,7 @@ class _Builder:
                         negator = negator or bool(variants[k] & _POST_NEGATOR_TOKENS)
                         weak = weak or bool(variants[k] & {"can", "could", "may"})
                         k += 2 if negator and k + 1 < end and "longer" in variants[k + 1] else 1  # "no longer needed"
-                    if k >= end or not all(variants[j] & (_TRAILING_TOKENS | _PRONOUN_OBJECT_TOKENS) for j in range(k + 1, end)):
+                    if k >= end:
                         continue
                     bare = {form[:-len(suffix)] for form in variants[k] for suffix in _PRONOUN_SUFFIXES
                             if form.endswith(suffix) and len(form) - len(suffix) >= 3}
@@ -1570,8 +1637,14 @@ class _Builder:
                         how = "negated"
                     elif not negator and variants[k] & _REMOVED_TOKENS:
                         how = "unresolved" if weak else "remove"
+                    elif not negator and variants[k] & _UNSURE_REMOVED_TOKENS:  # «والمدير يحذف», "english must go"
+                        how = "unresolved"
                     else:
                         continue
+                    if not all(variants[j] & (_TRAILING_TOKENS | _PRONOUN_OBJECT_TOKENS) for j in range(k + 1, end)):
+                        if not loose(k + 1, end):  # "english should be removed later" is asked about
+                            continue
+                        how = "unresolved"
                     if language is not None:
                         removals["locale"].append((language, how))
                     else:
@@ -1582,10 +1655,10 @@ class _Builder:
             for start, end in sentence.get("clauses", []):
                 coordinators = {s for s, e, cat in signals if cat == "coordinators" and start <= s < end}
                 stops = {s for s, e, cat in signals if cat in ("remove", "negations", "add", "change") and start <= s < end}
-                for s, signal_end, cat in sorted({row for row in signals if row[2] in ("remove", "negations")
+                for s, signal_end, cat in sorted({row for row in signals if row[2] in ("remove", "negations", "unsure")
                                                   and start <= row[0] < end}):
                     if cat == "remove" and not (s == start or (s - 1) in coordinators or words[s][:1] in "وف"
-                                                or wanted(s, start)):
+                                                or wanted(s, start) or preamble(s, start)):
                         continue
                     q, role_word, unknown, lead, previous = signal_end, False, 0, False, "cue"
                     while q < end and q not in stops:
@@ -1603,7 +1676,8 @@ class _Builder:
                         if language is not None or found is not None:
                             after = q + 1 if language is not None else found[1]
                             possessor = previous == "unknown" and bool(_ARABIC.search(words[q]))  # «موافقة المدير»
-                            if free(after, end) and not possessor and (cat == "remove" or lead or not unknown):
+                            if (free(after, end) or loose(after, end)) and not possessor and \
+                                    (cat in ("remove", "unsure") or lead or not unknown):
                                 if language is not None:
                                     late.append(("locale", language, None))
                                 else:

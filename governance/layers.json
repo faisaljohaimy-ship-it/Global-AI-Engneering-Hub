@@ -968,6 +968,7 @@
       "tests/test_requirements.py",
       "tests/test_build_fixes_requirements.py",
       "tests/test_build_fixes_recheck_requirements.py",
+      "tests/test_build_fixes_recheck3_requirements.py",
       "tests/test_remote_fixes_remote_slug.py"
     ],
     "scenarios": [],
@@ -1064,6 +1065,7 @@
       "tests/test_upgrade_fixes_wal.py",
       "tests/test_sec_fixes_2_build.py",
       "tests/test_build_fixes_recheck_app.py",
+      "tests/test_build_fixes_recheck3_app.py",
       "tests/test_remote_fixes_remote_slug.py"
     ],
     "scenarios": [

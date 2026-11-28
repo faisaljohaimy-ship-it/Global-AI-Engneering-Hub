@@ -96,6 +96,16 @@ owner text ──► gaie_router.route()           (which engine? build / upgrad
    manager role") and an Arabic name right after an unknown word (a possessor: «بدون موافقة
    المدير»); a name followed by a non-filler word names something else ("remove the english
    typos"). Negated verbs keep the name ("don't remove english", «لا نريد حذف الإنجليزية»).
+   A name counts as removed only when, up to the clause end, a coordinator or another name, nothing
+   but filler, role and trailing words follow it and it carries no possessive 's ("remove the
+   manager role's approval step", "remove the english version of the reports" remove nothing).
+   Only a participle after a name applies («ودور المدير محذوف», «الإنجليزية ملغاة»); an
+   unvocalised Arabic imperfect verb («والمدير يحذف» is also "the manager deletes", «يلغي»,
+   «تزال»), "english must go" and "english is unnecessary" are always asked about. So are looser
+   wordings (`_EXTRA_SIGNALS["unsure"]`: "kill", "ditch", «نشيل», «الاستغناء عن»; "nobody needs",
+   «لم نعد نحتاج», «الإنجليزية ما نحتاجها»), a remove verb after a preamble ("can you", "it's time
+   to", «وفيما بعد», «ومن الضروري») and a name followed only by loose words ("remove english as
+   well", "... from the interface", "english should be removed later").
    A field or feature attaches to the entity named right after it when a linking word joins
    them ("add priority **to** tasks", «أولوية **المهام**», «**للمهام**»), or to the entity
    before it when that entity "has" it ("tasks **with** priority", «المهام **مع** الأولوية»,
