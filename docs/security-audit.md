@@ -39,9 +39,17 @@ are refused. Oversized media needs a separately reviewed policy rather than an
 unbounded scan or silent exclusion.
 
 Rules cover private key markers; known OpenAI/Anthropic, GitHub, AWS, Google,
-Stripe, Slack, Supabase, ElevenLabs and Resend key shapes; literal credential URLs;
-long sensitive-name assignments and authentication/share query values; and JWTs
-whose decoded role is `service_role` or `supabase_admin`. Real environment/key
+Stripe, Slack, Supabase, ElevenLabs and Resend key shapes, plus GitLab (`glpat-`),
+npm (`npm_`), webhook signing (`whsec_`), Supabase access (`sbp_`) and Google OAuth
+(`ya29.`) tokens; literal credential URLs, including a driver suffix
+(`postgresql+psycopg://`, `mysql+pymysql://`) and an empty user (`redis://:<password>@host`);
+long sensitive-name assignments and authentication/share query values; an `x-api-key`
+header value; and JWTs whose decoded role is `service_role` or `supabase_admin`.
+A sensitive name is matched whole and compared with case, `_` and `-` ignored, so
+`API_KEY`, `apiKey` and `api-key` are one name; it covers API keys, access/auth
+tokens, client and bypass secrets, private keys, passwords, `SECRET_KEY`,
+`AWS_SECRET_ACCESS_KEY`, `JWT_SECRET`, `GITHUB_TOKEN` and a bare `token`/`secret`, at any
+name length. Name, URL and JWT rules are linear in the input size. Real environment/key
 files are forbidden, except explicitly named example/sample/template environment
 files whose contents are still scanned. Explicit placeholder/runtime references
 are allowed. Ordinary commit hashes, SHA-256 values and lockfile integrity hashes
@@ -61,6 +69,17 @@ unknown key formats and private-data classification are outside this bounded
 coverage. The hub's intentional pinned motion compiler execution remains subject
 to its existing provenance checks and review, rather than a blanket claim that
 all dynamic execution is safe.
+
+## Governor audit-log anchor
+
+`python3 hub.py audit-anchor --state-dir DIR --out FILE` writes an anchor of the
+governor audit log to a new file outside the state directory; `--verify FILE` checks
+the log against it and so detects records removed from the end, or the whole log
+removed. A missing state directory is refused. A 0-record anchor is refused by both
+`--out` and `--verify` unless `--allow-empty` is given: any log, even one truncated
+to nothing, satisfies it, so it proves nothing about truncation. Pass
+`--allow-empty` only for a new, empty log. The command prints one JSON line and
+exits 0 or 1.
 
 ## Exact lock dependency audit
 

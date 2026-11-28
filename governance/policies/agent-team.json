@@ -1,0 +1,231 @@
+{
+  "schema_version": 1,
+  "policy_version": "2.1.0",
+  "implementation": "engineering_os/agent_team.py",
+  "authority": "Owner order of 2026-11-28: every build and every upgrade is staffed by a standing team of up to twenty specialist roles that work in parallel within the security and resource policy. This file is the one place to change that team: edit it, raise policy_version, and run python3 -m unittest tests.test_agent_team. A team listed here is a staffing plan; it does not start an agent. Version 2.0.0 (owner order of 2026-11-28, second lane) replaces the single CPU-based concurrency number with admission by work class, a load gate, memory floors and a quota back-off. Version 2.1.0 (independent review of 2026-11-28) fails closed where 2.0.0 did not: a task with no acceptance, commands or declared class is heavy, and more full-suite and browser-build commands mark heavy work, including unittest and pytest run without a test id.",
+  "registry": "governance/agent-roles.json",
+  "roles": [
+    "chief-engineering-architect",
+    "twenty-layer-architecture-engineer",
+    "control-plane-integration-engineer",
+    "engineering-reasoning-engineer",
+    "persistent-memory-engineer",
+    "knowledge-intelligence-integration-engineer",
+    "master-build-engine-engineer",
+    "master-upgrade-engine-engineer",
+    "nl-router-project-registry-engineer",
+    "adaptive-agent-orchestration-engineer",
+    "context-token-economics-engineer",
+    "cinematic-production-engineer",
+    "motion-sdk-animation-engineer",
+    "gpu-3d-digital-twin-engineer",
+    "agent-isolation-security-engineer",
+    "enterprise-security-privacy-engineer",
+    "testing-self-healing-engineer",
+    "independent-assurance-engineer",
+    "github-integration-release-engineer",
+    "claude-code-integration-engineer"
+  ],
+  "rosters": {
+    "build": [
+      "chief-engineering-architect",
+      "twenty-layer-architecture-engineer",
+      "control-plane-integration-engineer",
+      "engineering-reasoning-engineer",
+      "persistent-memory-engineer",
+      "knowledge-intelligence-integration-engineer",
+      "master-build-engine-engineer",
+      "master-upgrade-engine-engineer",
+      "nl-router-project-registry-engineer",
+      "adaptive-agent-orchestration-engineer",
+      "context-token-economics-engineer",
+      "cinematic-production-engineer",
+      "motion-sdk-animation-engineer",
+      "gpu-3d-digital-twin-engineer",
+      "agent-isolation-security-engineer",
+      "enterprise-security-privacy-engineer",
+      "testing-self-healing-engineer",
+      "independent-assurance-engineer",
+      "github-integration-release-engineer",
+      "claude-code-integration-engineer"
+    ],
+    "upgrade": [
+      "chief-engineering-architect",
+      "twenty-layer-architecture-engineer",
+      "control-plane-integration-engineer",
+      "engineering-reasoning-engineer",
+      "persistent-memory-engineer",
+      "knowledge-intelligence-integration-engineer",
+      "master-build-engine-engineer",
+      "master-upgrade-engine-engineer",
+      "nl-router-project-registry-engineer",
+      "adaptive-agent-orchestration-engineer",
+      "context-token-economics-engineer",
+      "cinematic-production-engineer",
+      "motion-sdk-animation-engineer",
+      "gpu-3d-digital-twin-engineer",
+      "agent-isolation-security-engineer",
+      "enterprise-security-privacy-engineer",
+      "testing-self-healing-engineer",
+      "independent-assurance-engineer",
+      "github-integration-release-engineer",
+      "claude-code-integration-engineer"
+    ]
+  },
+  "intents_without_roster": {
+    "audit": "Read-only review by the gaie-verifier agent; no implementer team.",
+    "accelerate": "Scoped pass: staffed from the route's workstreams, at most session_limit, until the owner adds a roster here.",
+    "repair": "Scoped pass: staffed from the route's workstreams, at most session_limit, until the owner adds a roster here.",
+    "cinematic": "Media pass: staffed from the route's workstreams, at most session_limit, until the owner adds a roster here.",
+    "release": "Gated release under a separate owner approval; no implementer team."
+  },
+  "mandatory_roles": ["independent-assurance-engineer"],
+  "session_limit": 20,
+  "concurrency": {
+    "agents_per_cpu": 2,
+    "start": 4,
+    "workflow_runner": {
+      "cap": 16,
+      "reserved_cpus": 2
+    },
+    "classes": {
+      "lean": {
+        "work": "Reading, reviewing, editing, and targeted tests run one at a time.",
+        "limit": "session_limit",
+        "gates": ["memory"]
+      },
+      "heavy": {
+        "work": "Full local suites, builds with browsers, and renders. A task with no acceptance, no commands and no declared class is heavy too: its work is unknown.",
+        "limit": "min(session_limit, agents_per_cpu x cpus)",
+        "gates": ["load", "memory"],
+        "markers": ["unittest discover", "full suite", "full local suite", "whole suite", "npm test", "npm run test", "npm run build", "yarn test", "pnpm test", "make test", "tox", "cargo test", "go test", "vite build", "next build", "playwright", "puppeteer", "chromium", "headless browser", "lighthouse", "render", "ffmpeg", "blender"],
+        "suite_runners": ["unittest", "pytest"]
+      }
+    },
+    "load_gate": {
+      "max_load1_per_cpu": 1.5,
+      "measure": "os.getloadavg()[0], the 1-minute load average, divided by os.cpu_count()"
+    },
+    "memory_gate": {
+      "min_available_mib": {
+        "lean": 1024,
+        "heavy": 2048
+      },
+      "measure": "MemAvailable in /proc/meminfo; where that file is absent, free physical pages from os.sysconf (SC_AVPHYS_PAGES x SC_PAGE_SIZE), a lower bound. With neither, memory is unknown and the gate is closed for every class."
+    },
+    "quota": {
+      "signals": ["HTTP 429", "rate limit", "usage limit", "You've hit your"],
+      "on_signal": "Stop launching agents of every class. Let the running agents finish; do not cancel them and do not retry at once.",
+      "resume": "After the limit resets, resume at half the concurrency that was running when the signal arrived (at least resume_minimum). A further signal halves again.",
+      "resume_divisor": 2,
+      "resume_minimum": 1
+    },
+    "measurement": "Concurrency is measured from host facts (CPU count, load average, MemAvailable) and from agents already running for real work. Never start a model-backed agent to test concurrency.",
+    "rule": "Every agent has a work class. lean agents (reading, reviewing, editing, targeted tests one at a time) may run up to session_limit at once. heavy agents (full suites, builds with browsers, renders) run at most min(session_limit, agents_per_cpu x cpus) at once, and a new one is admitted only while the 1-minute load average is below load_gate.max_load1_per_cpu x cpus. A task whose acceptance, commands and class are all missing is admitted as heavy. Every admission needs MemAvailable at or above its class floor. All classes together never exceed session_limit or the runner's own limit (workflow runner: min(cap, cpus - reserved_cpus)). On a quota signal: stop launching, let running agents finish, resume at half. The orchestrator's development lanes run full suites and carry no acceptance text, so plan_waves admits them as heavy and their wave cap (effective) is the heavy cap; the first wave uses min(start, effective).",
+    "labels": {
+      "session_limit": "measured: the Agent tool accepted 20 concurrent agents and refused calls past the twentieth; 15-20 lean agents ran at once without a host failure",
+      "agents_per_cpu": "policy, not a measured optimum: heavy work at 11 and 16 agents on 4 CPUs failed or lost efficiency",
+      "start": "policy: the first-wave size the economics recommender starts from",
+      "workflow_runner": "documented by the host and observed at 2 on a 4-CPU machine",
+      "load_gate": "policy: below the lowest load average (8.5 on 4 CPUs) at which full-suite failures were recorded",
+      "memory_gate": "policy floors, not a measured per-agent footprint: no memory failure was observed at 19 agents on a 15.7 GB host",
+      "quota": "observed: the binding limit at 19 agents was the model quota; stop then halve follows the economics recommender"
+    },
+    "observed": [
+      {"id": "agent-tool-20", "source": "orchestrator-observed-2026-11-28", "at": "2026-11-28T08:16Z/2026-11-28T11:50Z", "fact": "On a host with 4 CPUs and 15 GiB RAM the Claude Code Agent tool accepted up to 20 concurrent background agents; the workflow runner allowed only min(16, CPUs - 2) = 2 at once.", "values": {"cpus": 4, "agent_tool_concurrent": 20, "workflow_runner_concurrent": 2}},
+      {"id": "quota-stop-19", "source": "orchestrator-observed-2026-11-28", "at": "2026-11-28T08:16Z/2026-11-28T08:36Z", "fact": "19 agents (scouts, reviewers, implementers) ran concurrently. At 08:36Z all of them stopped at once on a model usage limit (HTTP 429 \"You've hit your ... limit\"). The binding constraint was the subscription's model quota, not CPU or memory.", "values": {"concurrent": 19, "stopped_at_once": 19}},
+      {"id": "batch-18", "source": "orchestrator-observed-2026-11-28", "at": "2026-11-28T08:57Z/2026-11-28T11:50Z", "fact": "18 agents launched in one batch at 08:57Z ran concurrently; over the following three hours 15 to 19 agents ran at a time with no fork EAGAIN and no memory failure.", "values": {"batch": 18, "min_concurrent": 15, "max_concurrent": 19, "fork_or_memory_failures": 0}},
+      {"id": "load-0837", "source": "orchestrator-observed-2026-11-28", "at": "2026-11-28T08:37Z", "fact": "1-minute load average 1.76 on 4 CPUs, one minute after the quota stop.", "values": {"load1": 1.76, "cpus": 4}},
+      {"id": "load-1150", "source": "orchestrator-observed-2026-11-28", "at": "2026-11-28T11:50Z", "fact": "1-minute load average 1.79 on 4 CPUs with 11 agents running. Lean agents spend most of their time waiting on model calls; CPU load comes from the tests they run.", "values": {"load1": 1.79, "agents": 11, "cpus": 4}}
+    ],
+    "evidence": [
+      {"supports": "session_limit", "kind": "measured", "file": "swarm/evidence/host-limits.json", "pointer": ["agent_tool", "peak_concurrent_measured"], "value": 20},
+      {"supports": "session_limit", "kind": "measured", "file": "swarm/phase2/README.md", "contains": "The host runs at most 20 agents at once"},
+      {"supports": "session_limit", "kind": "measured", "file": "swarm/phase3/evidence/team.json", "pointer": ["totals", "ran_at_once"], "value": 20},
+      {"supports": "session_limit", "kind": "measured", "file": "swarm/phase3/capacity.py", "contains": "SESSION = 20"},
+      {"supports": "session_limit", "kind": "policy", "file": "docs/evidence/gaie-20-layers/scenario-h.json", "pointer": ["host_cap_policy", "session_limit"], "value": 20},
+      {"supports": "agents_per_cpu", "kind": "policy", "file": "docs/evidence/gaie-20-layers/scenario-h.json", "pointer": ["host_cap_policy", "agents_per_cpu"], "value": 2},
+      {"supports": "agents_per_cpu", "kind": "policy", "file": "docs/evidence/gaie-20-layers/scenario-h.json", "pointer": ["host_cap_policy", "cap"], "value": 8},
+      {"supports": "agents_per_cpu", "kind": "measured", "file": "docs/evidence/gaie-20-layers/scenario-h.json", "pointer": ["results", "agents_started_together"], "value": 11},
+      {"supports": "agents_per_cpu", "kind": "measured", "file": "docs/evidence/gaie-20-layers/scenario-h.json", "pointer": ["host_pressure", 2, "note"], "contains": "fork EAGAIN"},
+      {"supports": "agents_per_cpu", "kind": "measured", "file": "swarm/phase3/evidence/team2.json", "pointer": ["totals", "ran_at_once"], "value": 16},
+      {"supports": "agents_per_cpu", "kind": "measured", "file": "swarm/phase3/evidence/team2.json", "pointer": ["suite_after_joining", "passed"], "value": false},
+      {"supports": "agents_per_cpu", "kind": "measured", "file": "docs/specs/gaie-20-layers/ECONOMICS.md", "contains": "shrink to 8 (`conflict-shrink`)"},
+      {"supports": "start", "kind": "policy", "file": "docs/evidence/gaie-20-layers/scenario-h.json", "pointer": ["results", "next_wave", "limits", "start"], "value": 4},
+      {"supports": "start", "kind": "policy", "file": "docs/evidence/gaie-20-layers/scenario-h.json", "pointer": ["simulated_20_agent_schedule", "first_wave", "recommended_agents"], "value": 4},
+      {"supports": "workflow_runner", "kind": "documented", "file": "swarm/evidence/host-limits.json", "pointer": ["workflow_tool", "documented_cap"], "contains": "min(16, cores - 2)"},
+      {"supports": "workflow_runner", "kind": "measured", "file": "swarm/evidence/host-limits.json", "pointer": ["workflow_tool", "peak_concurrent_measured"], "value": 2},
+      {"supports": "workflow_runner", "kind": "measured", "file": "swarm/evidence/host-limits.json", "pointer": ["machine", "cores"], "value": 4},
+      {"supports": "session_limit", "kind": "observed", "observation": "agent-tool-20", "key": "agent_tool_concurrent", "value": 20},
+      {"supports": "session_limit", "kind": "observed", "observation": "batch-18", "key": "fork_or_memory_failures", "value": 0},
+      {"supports": "session_limit", "kind": "measured", "file": "swarm/phase3/evidence/team.json", "pointer": ["totals", "agents_that_met_a_limit"], "value": 0},
+      {"supports": "session_limit", "kind": "measured", "file": "swarm/phase3/evidence/team.json", "pointer": ["suite_after_joining", "passed"], "value": true},
+      {"supports": "workflow_runner", "kind": "observed", "observation": "agent-tool-20", "key": "workflow_runner_concurrent", "value": 2},
+      {"supports": "agents_per_cpu", "kind": "measured", "file": "docs/specs/gaie-20-layers/ECONOMICS.md", "contains": "4.97 to 2.23, 1 conflict, 2 failures"},
+      {"supports": "load_gate", "kind": "measured", "file": "docs/evidence/gaie-20-layers/scenario-h.json", "pointer": ["host_pressure", 2, "note"], "contains": "load avg ~8.5 on 4 shared CPUs"},
+      {"supports": "load_gate", "kind": "measured", "file": "docs/evidence/gaie-20-layers/scenario-h.json", "pointer": ["host_pressure", 0, "note"], "contains": "load average ~29 on 4 shared CPUs"},
+      {"supports": "load_gate", "kind": "observed", "observation": "load-0837", "key": "load1", "value": 1.76},
+      {"supports": "load_gate", "kind": "observed", "observation": "load-1150", "key": "load1", "value": 1.79},
+      {"supports": "memory_gate", "kind": "measured", "file": "swarm/evidence/host-limits.json", "pointer": ["machine", "memory_gb"], "value": 15.7},
+      {"supports": "memory_gate", "kind": "observed", "observation": "batch-18", "key": "max_concurrent", "value": 19},
+      {"supports": "quota", "kind": "observed", "observation": "quota-stop-19", "key": "stopped_at_once", "value": 19},
+      {"supports": "quota", "kind": "observed", "observation": "quota-stop-19", "contains": "model usage limit (HTTP 429"},
+      {"supports": "quota", "kind": "documented", "file": "docs/specs/gaie-20-layers/ECONOMICS.md", "contains": "Any limit error in the last wave: stop."},
+      {"supports": "quota", "kind": "documented", "file": "docs/specs/gaie-20-layers/ECONOMICS.md", "contains": "halve the agents (to at least 1)"}
+    ]
+  },
+  "waves": {
+    "order": "Dependency waves of engineering_os.orchestrator.plan: team A first, teams B to F in parallel, then G, then H.",
+    "size": "A wave holds at most session_limit agents, of which at most the heavy cap run heavy work, one task per agent, and every launch passes admit(). A ready set larger than that runs as successive waves: 12 heavy and 10 lean ready tasks on a 4-CPU host run 8 heavy + 10 lean, then 4 heavy; 13 ready full-suite development lanes run 8+5 at the heavy cap or 4+4+4+1 at the start size.",
+    "next": "engineering_os.economics.recommend_concurrency over the measured waves: stop on a limit error, halve on any conflict, grow only when verified tasks per million tokens improved, never above the class limit.",
+    "implementation": "engineering_os/agent_team.py plan_waves and admit; engineering_os/orchestrator.py schedule"
+  },
+  "omission": {
+    "rule": "Every roster role is either staffed with at least one work item or listed in omitted with a reason. A role is never dropped silently, and a team never has more than session_limit roles.",
+    "default_reason": "no work item in this plan is assigned to this role",
+    "implementation": "engineering_os/agent_team.py check_staffing"
+  },
+  "review": {
+    "rule": "The reviewer of a work item is never its producer. The first role with the registry's reviewer flag reviews; when that role produced the item, the first other testing reviewer does.",
+    "testing_reviewers": ["independent-assurance-engineer", "testing-self-healing-engineer"],
+    "approvals": ["testing", "security", "release"],
+    "implementation": "engineering_os/orchestrator.py review_assignment and engineering_os/orchestration.py TaskStore.review"
+  },
+  "consumers": [
+    {"file": "engineering_os/orchestrator.py", "reads": ["session_limit", "concurrency.agents_per_cpu", "concurrency.start"]},
+    {"file": "engineering_os/gaie_router.py", "reads": ["rosters", "mandatory_roles", "session_limit", "concurrency.classes"]},
+    {"file": "engineering_os/build_engine.py", "reads": ["team_record"]},
+    {"file": "engineering_os/upgrade_engine.py", "reads": ["team_record"]}
+  ],
+  "declared_vs_enforced": {
+    "enforced_in_ci": [
+      {"claim": "The policy loads only as strict JSON without duplicate keys and with schema_version, policy_version and implementation.", "tests": ["tests.test_agent_team.LoadTests.test_duplicate_keys_and_bad_json_are_refused", "tests.test_agent_team.LoadTests.test_schema_and_bounds"]},
+      {"claim": "The role list equals governance/agent-roles.json and layers.ROLE_IDS, in order; the build and upgrade rosters are the full twenty.", "tests": ["tests.test_agent_team.PolicyTests.test_roles_equal_the_registry", "tests.test_agent_team.PolicyTests.test_build_and_upgrade_staff_all_twenty"]},
+      {"claim": "No roster has more than session_limit roles, session_limit is never above 20, and an unknown, duplicate or missing mandatory role is refused.", "tests": ["tests.test_agent_team.NegativeTests.test_policies_that_break_the_bounds_are_refused"]},
+      {"claim": "Every concurrency number, including the load gate, the memory floors and the quota rule, equals the file or the orchestrator observation it cites.", "tests": ["tests.test_agent_team.EvidenceTests.test_numbers_equal_the_cited_evidence", "tests.test_agent_team.EvidenceTests.test_observations_are_the_orchestrator_facts_of_this_run"]},
+      {"claim": "The orchestrator's session limit, agents per CPU and start come from this policy, and the router's maximum equals session_limit.", "tests": ["tests.test_agent_team.DriftTests.test_orchestrator_constants_come_from_the_policy", "tests.test_agent_team.DriftTests.test_router_maximum_equals_the_session_limit"]},
+      {"claim": "A staffing check refuses more than session_limit agents or an unknown role and lists every unstaffed roster role with a reason.", "tests": ["tests.test_agent_team.StaffingTests.test_twenty_role_plan_staffs_everyone", "tests.test_agent_team.StaffingTests.test_spec_plan_lists_omitted_roles_with_reasons", "tests.test_agent_team.StaffingTests.test_staffing_fails_closed"]},
+      {"claim": "A development-lane wave of the orchestrator never exceeds the heavy cap min(20, CPUs x 2).", "tests": ["tests.test_orchestrator.ScheduleTests.test_start_and_host_cap", "tests.test_agent_team.ConcurrencyTests.test_effective_start_and_runner"]},
+      {"claim": "The reviewer of a work item is never its producer.", "tests": ["tests.test_orchestrator.ReviewTests.test_reviewer_is_never_the_implementer_for_any_role", "tests.test_agent_team.DriftTests.test_reviewer_rule_matches_the_orchestrator"]},
+      {"claim": "The specialist agent definition and its .claude mirror are identical, name this policy, and cannot start agents.", "tests": ["tests.test_agent_team.SpecialistTests.test_definition_and_mirror"]},
+      {"claim": "admit() lets lean work run up to session_limit and heavy work up to agents_per_cpu x CPUs, heavy only below the load gate, every class only above its memory floor, never more than 20 or the runner's own limit.", "tests": ["tests.test_agent_team.AdmissionTests.test_limits_per_class_on_4_8_16_64_cpus", "tests.test_agent_team.AdmissionTests.test_load_gate_holds_heavy_work_only", "tests.test_agent_team.AdmissionTests.test_memory_gate_has_a_floor_per_class", "tests.test_agent_team.AdmissionTests.test_never_more_than_twenty_or_the_tools_own_limit"]},
+      {"claim": "On a quota signal admit() refuses every class; after the reset it allows half of the concurrency at the signal, at least 1.", "tests": ["tests.test_agent_team.AdmissionTests.test_quota_signal_stops_launching_and_resumes_at_half"]},
+      {"claim": "An unknown work class, a bad count, a bad host fact, duplicate policy keys or an unmeasurable gate is refused.", "tests": ["tests.test_agent_team.AdmissionTests.test_unknown_classes_and_bad_input_fail_closed", "tests.test_agent_team.LoadTests.test_duplicate_keys_and_bad_json_are_refused"]},
+      {"claim": "plan_waves() classifies each task from its acceptance and returns waves that admit() allows, in dependency order.", "tests": ["tests.test_agent_team.WaveTests.test_work_classes_come_from_the_acceptance", "tests.test_agent_team.WaveTests.test_waves_respect_admission_on_four_cpus", "tests.test_agent_team.WaveTests.test_gates_and_quota_block_waves_with_a_reason", "tests.test_agent_team.WaveTests.test_dependencies_order_the_waves"]},
+      {"claim": "Every build and upgrade route plan carries a team block: roles, omitted roles with reasons, each staffed role's reviewer, the policy version and digest, the work-class rules and the admit command; a route with more than 20 roles or an unknown role is refused.", "tests": ["tests.test_agent_team.TeamRecordTests.test_every_build_and_upgrade_route_plan_carries_the_team"]},
+      {"claim": "Every build plan (plan, plan-app) and every upgrade plan, audit and upgrade report carries a team record valid against this policy; a record with more than 20 roles, an unknown role, a self-review or a reviewer the review rule does not name is refused.", "tests": ["tests.test_agent_team.TeamRecordTests.test_team_record_per_intent", "tests.test_agent_team.TeamRecordTests.test_records_that_break_the_rules_are_refused", "tests.test_agent_team.TeamRecordTests.test_every_engine_plan_result_carries_the_team", "tests.test_agent_team.TeamRecordTests.test_engines_refuse_a_broken_policy"]},
+      {"claim": "The gaie-build and gaie-upgrade skills carry one Team step: staffed roles start as gaie-specialist agents, each role's reviewer after it, admit before every start, stop on a quota signal, resume at half.", "tests": ["tests.test_agent_team.WiringTests.test_build_and_upgrade_skills_carry_the_team_step", "tests.test_agent_team.TeamRecordTests.test_passes_without_a_roster_still_carry_the_admission_rule"]},
+      {"claim": "docs/evidence/gaie-20-layers/agent-team-concurrency.json is bound to its sources and the policy's observations, and every derived figure is recomputed in CI from the host facts it records.", "tests": ["tests.test_agent_team.ConcurrencyEvidenceTests.test_bound_to_its_sources_and_reproduced_from_its_host_facts", "tests.test_agent_team.ConcurrencyEvidenceTests.test_labelled_measured_and_public_safe", "tests.test_agent_team.ConcurrencyEvidenceTests.test_a_drifted_file_is_reported_and_record_writes_a_checkable_file", "tests.test_agent_team.ConcurrencyEvidenceTests.test_ci_claims_the_recomputation_only_and_declares_the_host_facts"]}
+    ],
+    "declared_only": [
+      {"claim": "A live session starts the team this policy names.", "why": "The lead session decides which agents to start; no code in this repository starts an agent."},
+      {"claim": "An agent is the role it claims.", "why": "Roles are caller assertions (governance/policies/orchestration.json authority); no identity provider authenticates them."},
+      {"claim": "Live concurrency stays within the work-class limits, and each agent's class is the honest one.", "why": "A session-level count guard needs a PreToolUse hook in .claude/settings.json, which is frozen (swarm/phase3/FREEZE.json), so none is installed and nothing counts live agents or reads their class. The skills tell the lead to run admit before each launch. The host itself refuses agent calls past the twentieth (swarm/phase2/README.md finding 2)."},
+      {"claim": "A specialist writes only inside its work item's paths.", "why": "agents/gaie-specialist.md instructs it and gives it no Agent tool; no hook confines its writes (docs/specs/gaie-20-layers/ORCHESTRATION.md section 9)."},
+      {"claim": "Sessions outside this repository follow this policy.", "why": "An installed or vendored project carries the policy only once the bootstrap and the pack ship it with the router."},
+      {"claim": "The quota back-off happens when a limit signal arrives.", "why": "The host reports a usage limit to the session as an error message (observed at 08:36Z on 2026-11-28); no code in this repository sees it. The lead passes --quota-stopped, then --resume-from N, to admit."},
+      {"claim": "The memory floors are enough for the work they admit.", "why": "They are policy floors. No per-agent memory footprint was measured; no memory failure was observed at 19 agents on a 15.7 GB host."},
+      {"claim": "The host facts in docs/evidence/gaie-20-layers/agent-team-concurrency.json were measured on the recording host at recorded_at.", "why": "They are as python3 scripts/agent_team_concurrency.py record measured them on the host that ran it. CI cannot re-measure a past snapshot: it recomputes the derived figures from the recorded facts, so a file with invented facts and the same label passes that check."}
+    ]
+  }
+}
