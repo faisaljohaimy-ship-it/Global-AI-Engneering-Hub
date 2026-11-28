@@ -591,7 +591,7 @@ Responsibilities:
 - **Tools:** `python3`, `node`, `ffmpeg`, `ffprobe`
 - **Skills:** `skills/gaie-cinematic/SKILL.md`, `skills/cinematic-production/SKILL.md`
 - **Agents:** `cinematic-production-engineer`, `gpu-3d-digital-twin-engineer`
-- **Tests:** `tests/test_cinematic_intelligence.py`, `tests/test_engine_motion_link.py`, `tests/test_nextgen_camera.mjs`, `tests/test_video_pipeline.py`, `tests/test_digital_show.py`, `tests/test_render_options.mjs`
+- **Tests:** `tests/test_cinematic_intelligence.py`, `tests/test_engine_motion_link.py`, `tests/test_nextgen_camera.mjs`, `tests/test_video_pipeline.py`, `tests/test_digital_show.py`, `tests/test_render_options.mjs`, `tests/test_sec17_video_children.py`
 - **Scenarios:** C — `tests/test_video_pipeline.py` `ScenarioCTests`
 - **Evidence boundary:** Source-bound inventory and engine-motion resolution; every render needs its own browser receipt
 - **Evidence status:** VERIFIED — 6/6 test files, 93 test cases passed, 9 skipped; 16 sources bound (`source_sha256` edcefade62e7e2a2…).

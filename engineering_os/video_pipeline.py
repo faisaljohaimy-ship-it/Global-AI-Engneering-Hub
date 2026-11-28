@@ -252,9 +252,50 @@ def _tool(name):
     return found
 
 
+# SEC-17: the media children (ffmpeg, ffprobe, the node renderer and its Chromium) receive exactly this environment,
+# built from an allowlist, never the caller's: a variable the pipeline does not name here (LD_PRELOAD, NODE_OPTIONS,
+# a credential, a proxy setting) cannot reach them. PATH keeps only the caller's absolute entries (it selects the
+# tools, as shutil.which does in _tool); HOME and TMPDIR are a private, mode 0700 directory removed afterwards.
+CHILD_FIXED_ENV = {"LANG": "C.UTF-8", "LC_ALL": "C.UTF-8"}
+# What the node renderer needs to find Playwright (require through NODE_PATH) and its browsers, nothing else.
+NODE_PASSTHROUGH_ENV = ("NODE_PATH", "PLAYWRIGHT_BROWSERS_PATH")
+
+
+def _child_path():
+    entries = [entry for entry in os.environ.get("PATH", "").split(os.pathsep) if os.path.isabs(entry)]
+    return os.pathsep.join(dict.fromkeys(entries)) or os.defpath
+
+
+def child_env(private, *, node=False):
+    """The exact environment of a media child: fixed names plus, for the node renderer, NODE_PASSTHROUGH_ENV."""
+    private = pathlib.Path(private)
+    env = {"PATH": _child_path(), "HOME": str(private), "TMPDIR": str(private), **CHILD_FIXED_ENV}
+    if node:
+        env.update({name: os.environ[name] for name in NODE_PASSTHROUGH_ENV if os.environ.get(name)})
+    return env
+
+
+class _ChildEnv:
+    """A private mode 0700 HOME/TMPDIR for one child (or one node | ffmpeg pair) and its exact environment."""
+
+    def __init__(self, *, node=False):
+        self.node = node
+
+    def __enter__(self):
+        self._temp = tempfile.TemporaryDirectory(prefix="gaie-media-child-")
+        os.chmod(self._temp.name, 0o700)
+        return child_env(self._temp.name, node=self.node)
+
+    def __exit__(self, *exc):
+        self._temp.cleanup()
+        return False
+
+
 def _run(command, *, timeout=600, stdin=None, binary=False):
     try:
-        done = subprocess.run(command, input=stdin, capture_output=True, timeout=timeout, check=False)
+        with _ChildEnv() as env:
+            done = subprocess.run(command, input=stdin, capture_output=True, timeout=timeout, check=False, env=env,
+                                  stdin=None if stdin is not None else subprocess.DEVNULL)
     except FileNotFoundError as error:
         raise ToolMissing(str(error)) from error
     except subprocess.TimeoutExpired as error:
@@ -2151,7 +2192,9 @@ def _node(work, command, job_path, *, timeout=600):
     _tool("node")
     job = json.loads(pathlib.Path(job_path).read_text("utf-8"))
     _, _, renderer = _browser_files(work, job.get("edition", 1))
-    done = subprocess.run(["node", str(renderer), command, str(job_path)], cwd=str(work), capture_output=True, timeout=timeout)
+    with _ChildEnv(node=True) as env:
+        done = subprocess.run(["node", str(renderer), command, str(job_path)], cwd=str(work), capture_output=True,
+                              timeout=timeout, env=env, stdin=subprocess.DEVNULL)
     result_path = pathlib.Path(job["result_path"])
     if done.returncode != 0:
         message = done.stderr.decode("utf-8", "replace")[-1500:]
@@ -2243,10 +2286,13 @@ def _render_frames(work, job_path, command, *, frames, timeout):
     """node (PNG frames on stdout) | ffmpeg (grade + encode); returns the renderer's result."""
     _tool("ffmpeg")
     _, _, renderer = _browser_files(work, json.loads(pathlib.Path(job_path).read_text("utf-8")).get("edition", 1))
-    with open(work / "node.log", "wb") as node_log, open(work / "ffmpeg.log", "wb") as ffmpeg_log:
-        node = subprocess.Popen(["node", str(renderer), "render", str(job_path)], cwd=str(work), stdout=subprocess.PIPE, stderr=node_log)
+    with open(work / "node.log", "wb") as node_log, open(work / "ffmpeg.log", "wb") as ffmpeg_log, \
+            _ChildEnv(node=True) as node_env, _ChildEnv() as encoder_env:
+        node = subprocess.Popen(["node", str(renderer), "render", str(job_path)], cwd=str(work), stdin=subprocess.DEVNULL,
+                                stdout=subprocess.PIPE, stderr=node_log, env=node_env)
         try:
-            encoder = subprocess.Popen(command, cwd=str(work), stdin=node.stdout, stdout=subprocess.DEVNULL, stderr=ffmpeg_log)
+            encoder = subprocess.Popen(command, cwd=str(work), stdin=node.stdout, stdout=subprocess.DEVNULL, stderr=ffmpeg_log,
+                                       env=encoder_env)
         except FileNotFoundError as error:
             node.kill()
             raise ToolMissing(str(error)) from error

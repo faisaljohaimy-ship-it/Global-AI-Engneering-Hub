@@ -1268,7 +1268,8 @@
       "tests/test_nextgen_camera.mjs",
       "tests/test_video_pipeline.py",
       "tests/test_digital_show.py",
-      "tests/test_render_options.mjs"
+      "tests/test_render_options.mjs",
+      "tests/test_sec17_video_children.py"
     ],
     "scenarios": [
       {
