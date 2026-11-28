@@ -6,3 +6,5 @@
 /.github/workflows/ @faisaljohaimy-ship-it
 /.github/CODEOWNERS @faisaljohaimy-ship-it
 /SECURITY.md @faisaljohaimy-ship-it
+/scripts/check_component_ownership.py @faisaljohaimy-ship-it
+/AGENTS.md @faisaljohaimy-ship-it
