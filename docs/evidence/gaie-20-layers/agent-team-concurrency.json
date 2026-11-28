@@ -9,10 +9,10 @@
  "network": "none",
  "produced_by": "python3 scripts/agent_team_concurrency.py record",
  "checked_by": "python3 -m unittest tests.test_agent_team.ConcurrencyEvidenceTests",
- "recorded_at": "2026-11-28T13:21:30Z",
+ "recorded_at": "2026-11-28T14:36:55Z",
  "sources": {
   "governance/policies/agent-team.json": "e99185999f9b9b3a3895cc99b1d388e7c5aa55749e1aa06f68c3ec1930b2362e",
-  "engineering_os/agent_team.py": "94b5031dbc81b9a7de950023717b58af1fcb4a431066f8853272d42cd7b10ffb",
+  "engineering_os/agent_team.py": "0e3344e93c514b6e4d7ed37d4c1013ddaaddd3d2d9573e04bf3609ca33d411ea",
   "scripts/agent_team_concurrency.py": "e1c3475554263a8896aa777810f672db17f50c7da3ac513f742d2bf647473c35"
  },
  "policy": {
@@ -22,8 +22,8 @@
  },
  "host": {
   "cpus": 4,
-  "load1": 2.46,
-  "mem_available_mib": 14706,
+  "load1": 7.24,
+  "mem_available_mib": 14672,
   "how": "measured by this command: os.cpu_count(), os.getloadavg()[0] rounded to 2 decimals, MemAvailable in /proc/meminfo in MiB"
  },
  "admission_on_this_host": {
@@ -33,9 +33,9 @@
    "reason": "lean: 0 running of 20, gates open"
   },
   "heavy_first": {
-   "admit": true,
+   "admit": false,
    "limit": 8,
-   "reason": "heavy: 0 running of 20, 0 heavy of 8, gates open"
+   "reason": "load gate: 1-minute load 7.24 is at or above 6.0 (1.5 x 4 CPUs)"
   },
   "lean_at_session_limit": {
    "admit": false,
