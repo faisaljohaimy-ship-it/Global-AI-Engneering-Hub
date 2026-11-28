@@ -709,7 +709,8 @@
       "engineering_os.release_engine:plan",
       "engineering_os.release_engine:record",
       "engineering_os.release_engine:verify_record",
-      "engineering_os.release_engine:hub_record"
+      "engineering_os.release_engine:hub_record",
+      "engineering_os.release_engine:review_gate_from_assurance"
     ],
     "inputs": [
       "workflow run documents",
@@ -756,7 +757,8 @@
       "tests/test_recheck_fixes_sdk_promisor.py",
       "tests/test_remote_fixes_sdk_promisor.py",
       "tests/test_sec_cleanup_release_stamp.py",
-      "tests/test_release_engine.py"
+      "tests/test_release_engine.py",
+      "tests/test_registry_lows.py"
     ],
     "scenarios": [
       {
@@ -1115,7 +1117,8 @@
       "tests/test_sec_cleanup_build_suites.py",
       "tests/test_f5_build_sandbox.py",
       "tests/test_master_docs.py",
-      "tests/test_gaie_install_scenario_i.py"
+      "tests/test_gaie_install_scenario_i.py",
+      "tests/test_registry_lows.py"
     ],
     "scenarios": [
       {
@@ -1412,7 +1415,8 @@
       "tests/test_layer_scenarios.py",
       "tests/test_evidence.py",
       "tests/test_assurance.py",
-      "tests/test_status_docs.py"
+      "tests/test_status_docs.py",
+      "tests/test_registry_lows.py"
     ],
     "scenarios": [],
     "evidence": {

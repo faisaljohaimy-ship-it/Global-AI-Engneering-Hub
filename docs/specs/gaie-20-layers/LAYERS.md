@@ -441,7 +441,7 @@ Responsibilities:
 - Check deployment identity per project; never deploy across project boundaries.
 - Never tag, push, publish or deploy: record an eligible release and list the owner's exact commands.
 
-- **Contracts (interfaces):** `scripts.verify_release:approved_runs`, `scripts.verify_release:approved_jobs`, `sdk.engineering_sdk:release`, `sdk.engineering_sdk:target`, `engineering_os.release_engine:engine`, `engineering_os.release_engine:plan`, `engineering_os.release_engine:record`, `engineering_os.release_engine:verify_record`, `engineering_os.release_engine:hub_record`
+- **Contracts (interfaces):** `scripts.verify_release:approved_runs`, `scripts.verify_release:approved_jobs`, `sdk.engineering_sdk:release`, `sdk.engineering_sdk:target`, `engineering_os.release_engine:engine`, `engineering_os.release_engine:plan`, `engineering_os.release_engine:record`, `engineering_os.release_engine:verify_record`, `engineering_os.release_engine:hub_record`, `engineering_os.release_engine:review_gate_from_assurance`
 - **Inputs:** workflow run documents; release evidence; project identity; CI job receipts (gaie.ci-receipts/1); owner authorization record; independent review gate result
 - **Outputs:** release eligibility decision; blocking reasons; source-bound release record (recorded, tag pending); owner release commands
 - **Depends on:** L09, L10
@@ -449,7 +449,7 @@ Responsibilities:
 - **Tools:** `python3`, `git`
 - **Skills:** `skills/release-engineering/SKILL.md`, `skills/gaie-release/SKILL.md`
 - **Agents:** `github-integration-release-engineer`
-- **Tests:** `tests/test_release_provenance.py`, `tests/test_sdk.py`, `tests/test_review_fixes_sdk_submodules.py`, `tests/test_recheck_fixes_release_git.py`, `tests/test_recheck_fixes_sdk_nested.py`, `tests/test_recheck_fixes_sdk_promisor.py`, `tests/test_remote_fixes_sdk_promisor.py`, `tests/test_sec_cleanup_release_stamp.py`, `tests/test_release_engine.py`
+- **Tests:** `tests/test_release_provenance.py`, `tests/test_sdk.py`, `tests/test_review_fixes_sdk_submodules.py`, `tests/test_recheck_fixes_release_git.py`, `tests/test_recheck_fixes_sdk_nested.py`, `tests/test_recheck_fixes_sdk_promisor.py`, `tests/test_remote_fixes_sdk_promisor.py`, `tests/test_sec_cleanup_release_stamp.py`, `tests/test_release_engine.py`, `tests/test_registry_lows.py`
 - **Scenarios:** G — `tests/test_release_engine.py` `ScenarioG`
 - **Evidence boundary:** Existing provider projects preserved; incomplete permissions block relinking
 - **Evidence status:** VERIFIED — 7/7 test files, 75 test cases passed; 19 sources bound (`source_sha256` 0c610c86a8ae9e63…).
@@ -551,7 +551,7 @@ Responsibilities:
 - **Tools:** `python3`, `node`, `git`
 - **Skills:** `skills/gaie-master-router/SKILL.md`, `skills/gaie-build/SKILL.md`, `skills/gaie-upgrade/SKILL.md`, `skills/gaie-audit/SKILL.md`
 - **Agents:** `master-build-engine-engineer`, `master-upgrade-engine-engineer`, `nl-router-project-registry-engineer`
-- **Tests:** `tests/test_factory.py`, `tests/test_gaie_router.py`, `tests/test_gaie_factory.py`, `tests/test_build_engine.py`, `tests/test_build_engine_e2e.py`, `tests/test_upgrade_engine.py`, `tests/test_review_fixes_upgrade_scope.py`, `tests/test_build_fixes_app.py`, `tests/test_upgrade_fixes_clauses.py`, `tests/test_upgrade_fixes_journal.py`, `tests/test_upgrade_fixes_linked_db.py`, `tests/test_upgrade_fixes_origin.py`, `tests/test_upgrade_fixes_original.py`, `tests/test_upgrade_fixes_requests.py`, `tests/test_upgrade_fixes_schema_memory.py`, `tests/test_upgrade_fixes_schema_modules.py`, `tests/test_upgrade_fixes_sql.py`, `tests/test_upgrade_fixes_wal.py`, `tests/test_sec_fixes_2_build.py`, `tests/test_build_fixes_recheck_app.py`, `tests/test_remote_fixes_remote_slug.py`, `tests/test_sec_cleanup_build_modes.py`, `tests/test_sec_cleanup_build_suites.py`, `tests/test_f5_build_sandbox.py`, `tests/test_master_docs.py`, `tests/test_gaie_install_scenario_i.py`
+- **Tests:** `tests/test_factory.py`, `tests/test_gaie_router.py`, `tests/test_gaie_factory.py`, `tests/test_build_engine.py`, `tests/test_build_engine_e2e.py`, `tests/test_upgrade_engine.py`, `tests/test_review_fixes_upgrade_scope.py`, `tests/test_build_fixes_app.py`, `tests/test_upgrade_fixes_clauses.py`, `tests/test_upgrade_fixes_journal.py`, `tests/test_upgrade_fixes_linked_db.py`, `tests/test_upgrade_fixes_origin.py`, `tests/test_upgrade_fixes_original.py`, `tests/test_upgrade_fixes_requests.py`, `tests/test_upgrade_fixes_schema_memory.py`, `tests/test_upgrade_fixes_schema_modules.py`, `tests/test_upgrade_fixes_sql.py`, `tests/test_upgrade_fixes_wal.py`, `tests/test_sec_fixes_2_build.py`, `tests/test_build_fixes_recheck_app.py`, `tests/test_remote_fixes_remote_slug.py`, `tests/test_sec_cleanup_build_modes.py`, `tests/test_sec_cleanup_build_suites.py`, `tests/test_f5_build_sandbox.py`, `tests/test_master_docs.py`, `tests/test_gaie_install_scenario_i.py`, `tests/test_registry_lows.py`
 - **Scenarios:** A — `tests/test_build_engine_e2e.py` `ScenarioATests`; B — `tests/test_upgrade_engine.py` `ScenarioB`; I — `tests/test_gaie_install_scenario_i.py` `ScenarioI`
 - **Evidence boundary:** Generates, tests and evidences independent applications in a private workspace; publishing is approval-gated and nothing is deployed
 - **Evidence status:** FAILED — 18/22 test files passed, 326 test cases passed, 6 skipped; 50 sources bound (`source_sha256` 48ad4a85b0f52cc3…); see 'Evidence status' below for the cause.
@@ -632,7 +632,7 @@ Responsibilities:
 - **Tools:** `python3`, `node`
 - **Skills:** `skills/gaie-audit/SKILL.md`, `skills/security-review/SKILL.md`
 - **Agents:** `independent-assurance-engineer`, `twenty-layer-architecture-engineer`
-- **Tests:** `tests/test_layers.py`, `tests/test_os_control.py`, `tests/test_reasoning.py`, `tests/test_release_provenance.py`, `tests/test_layer_scenarios.py`, `tests/test_evidence.py`, `tests/test_assurance.py`, `tests/test_status_docs.py`
+- **Tests:** `tests/test_layers.py`, `tests/test_os_control.py`, `tests/test_reasoning.py`, `tests/test_release_provenance.py`, `tests/test_layer_scenarios.py`, `tests/test_evidence.py`, `tests/test_assurance.py`, `tests/test_status_docs.py`, `tests/test_registry_lows.py`
 - **Scenarios:** none bound
 - **Evidence boundary:** Source-bound test, scenario and review receipts; a reviewer never reviews its own work or its owned paths; hashes do not authenticate reviewers
 - **Evidence status:** VERIFIED — 8/8 test files, 159 test cases passed; 53 sources bound (`source_sha256` 84f8f188db7bd738…).
