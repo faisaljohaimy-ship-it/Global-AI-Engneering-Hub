@@ -1,6 +1,47 @@
 {
   "schema_version": "gaie.v10-recovery/1",
   "observed_date_utc": "2026-11-28",
+  "architectural_checkpoint": {
+    "integration_head": "78cdf847ef51f8ab3eccd09b27d12f86a9bb1dad",
+    "codex_head": "268bbb548e6919dabd0ec4e5e30a72c8f91c0414",
+    "clean_merge_tree": "ce5e1a5e6986646460a6b5d47ec0e665cd348582",
+    "registered_engines": 24,
+    "healthy_engines": 24,
+    "governed_actions": 127,
+    "layer_contracts": 20,
+    "resolved_layer_interfaces": 135,
+    "focused_registry_tests_passed": 13,
+    "ci_recovery_source": "132da46",
+    "original_ci_failures": 6,
+    "independent_workflow_and_release_checks_passed": 32,
+    "workflow_and_live_security_audit_checks_passed": 11,
+    "integrated_ci_and_security_checks": {"passed": 94, "skipped": 1, "total": 95},
+    "tracked_audit_evidence_changed": false,
+    "bootstrap_source": "028080c",
+    "bootstrap_pr": 38,
+    "bootstrap_status": "Prepared for trusted-base manual review. Workflow activation is a protected owner step.",
+    "integration_checks": {
+      "tested_merge_commit": "9225be184223182b76afcfb5a9819323b43496c1",
+      "required_workflows_passed": 7,
+      "verify_run": 46151522436,
+      "operating_system_run": 46151522370,
+      "python_cases_per_run": 2389,
+      "unexpected_python_failures": 0,
+      "locked_headroom_tests_passed": 31
+    },
+    "codex_delivery_checks": {
+      "head": "645ac8934a48f93daeacbfa5b6cebf703a9f5216",
+      "tested_tree": "64c25912008fead5b43239b00d1aecdaa53c38db",
+      "ownership_run": 46152231968,
+      "synthetic_trusted_base_tree": "fe95c8302eddbc5f04790abef7ecd551b9391081",
+      "synthetic_trusted_base_check_passed": true
+    },
+    "build_engine_tests_passed": 39,
+    "master_and_router_tests_passed": 53,
+    "native_sdk_checks_passed": 1,
+    "local_strict_f5_execution_verified": false,
+    "portable_and_release_acceptance_checks_passed": 90
+  },
   "release_snapshot": {
     "integration_pr": 31,
     "integration_head": "e5d8d35b95289584204d7fdafc391656649ed8b4",

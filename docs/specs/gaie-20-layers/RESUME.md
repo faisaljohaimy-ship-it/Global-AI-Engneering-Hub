@@ -4,26 +4,28 @@ This page is the pick-up point for the last stretch of the twenty-layer work. It
 hand-written and updated at the end of every stage, then pushed. A new session resumes
 from this page and the branch, not from any conversation.
 
-Last updated: 2026-11-28. The V10 recovery checkpoint below supersedes the earlier
-CI and coordination snapshot. The stage records preserve their original scope.
+Last updated: 2026-11-28, stage 4 (lanes landing, all five reviews in).
 
-## V10 recovery checkpoint
+## V10 architectural recovery checkpoint
 
-* #31 remains the integration route. At `9cdf90b` it contains the reviewed
-  journal pin `3484298`, SQLite test portability from #34, F5 build suite
-  sandboxing and the governor portability fix from #35.
-  The integration coordinator advanced #31 to `e5d8d35` with the wave-2
-  control-plane and registry merge. Its exact check set supersedes `9cdf90b`.
-* Follow the exact-head checks and independent review on #31. The candidate
-  requires green release gates and the owner publication step in
-  [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md).
-* #32 remains under Claude Code's recorded Context7 ownership lock. Independent
-  verification, reconciliation of Scenario I and the final receipt belong to
-  that handoff. #37 is the independent delivery that supersedes #33. Keep #25
-  outside this release under the MASTER architecture decision.
-* [HANDOVER.md](HANDOVER.md) records the next checks and evidence locations.
-  [V10 recovery evidence](../../evidence/gaie-20-layers/v10-recovery.json) records
-  the source and limits of the local measurements.
+The independent Codex delivery from #37 at `268bbb5` combines cleanly with
+#31 at `78cdf84`. The #31-owned files remain at the integration revision.
+The combined registry resolves 24 engines, 127 governed actions, and all
+20 existing layer contracts. Layer execution evidence follows its own gates.
+
+The #37 workflow and Git audit fixes are in `132da46`. The workflow requires
+the policy and checker on its exact trusted base. The bootstrap branch contains
+those files for review. A Claude-authorized branch must install the protected
+workflow after that review.
+
+#31 at `78cdf84` passed all seven workflows, including fresh Chromium and Motion
+Studio proofs and the locked Headroom suite. The #37 delivery at `645ac89`
+matches the GitHub merge-test tree. Its ownership check requires the approved
+#38 bootstrap and the protected workflow install before attesting.
+
+The [handover](HANDOVER.md) records verification and remaining release gates.
+The [evidence record](../../evidence/gaie-20-layers/v10-recovery.json) names
+the precise source used for each check.
 
 ## Where the work lives
 
@@ -164,17 +166,18 @@ concept are in the session scratchpad (`reviews/recheck-*.json`).
 | recheck-upgrade-3 | running | upgrade-fixes-3 |
 | review-context7 (#32) | block, then approve-with-fixes at `8b2c512` | F1, F3, F5, F6, F7 fixed by the #32 author; F2 (registry still says discovered and unreviewed while MASTER 1.2.0 tells agents to use it) and F4 (no hook limits what is sent) wait for the owner; N1–N3 low sent to the author |
 
-## Release blockers (status at 2026-11-28 12:45Z)
+## Release blockers (status at 2026-11-28 13:45Z)
 
 | Blocker | Status |
 |---|---|
 | H1 self-healing reports "repaired" for a patch that adds a defect | closed, re-checked |
 | W2-UP-01 read-only audit executes target SQL | closed, re-checked |
 | W2-BU-01 generated app link routes ignore ownership | closed, re-checked (recheck-build-2) |
-| W2-UP-02 WAL corruption → new super-journal deletion | fixed (upgrade-fixes-2/3), re-check running |
-| Release engine runs a planted program during read-only checks | fixed for promisor and nested submodules; empty filter driver name still open (remote-fixes-2) |
-| Strict mode mounts whole install folders (secret readable) | layers/governor fixed; QA run-tests path open (wave2-registry); new venv and root-shadow paths (sec-fixes-3) |
-| Context7 (#32) capability not approved in the registry | owner decision |
+| W2-UP-02 WAL corruption → new super-journal deletion | closed, re-checked (recheck-upgrade-3); new schema-loader crash and memory findings in lane upgrade-fixes-4 |
+| Release engine runs a planted program during read-only checks | fixed for promisor and nested submodules; empty filter driver name in lane remote-fixes-2 |
+| Strict mode mounts whole install folders (secret readable) | QA run-tests path fixed (`d988aaa`, merged `e5d8d35`, held in review); venv and root-shadow paths in lane sec-fixes-3 |
+| Generated suites run outside the sandbox (SEC-16) | Python suite sandboxed (merged `c4e22ad`); browser suite refused by default, host run only by explicit recorded opt-in; shared-copy medium in lane f5-fixes-2; sandboxed browser run is an owner decision (governor memory ceiling) |
+| Context7 (#32) | owner approval recorded by the #32 session (confirm with the owner); guard and surface re-checked, third re-check running |
 
 ## CI milestone
 
@@ -192,10 +195,12 @@ sec-isolation `bd0dbbb`, sec-findings `2fdbd4c`, isolation-fixes `2541de2`/`af0e
 `8800176`, status-docs `2c0667f`, motion-port `41bf3d9`, upgrade-fixes `1e5e20d`, build-fixes
 `fb668d1`, recheck-fixes `dc69949`, heal-fixes-2 `1b0f09f`, sec-fixes-2 `1c441e3`, build-fixes-2
 `990a951`, remote-fixes `2e6dd11`, upgrade-fixes-3 `8dd4fb6`, wave2-install `d1d7e43`,
-concurrency-20 `d45999a`, heal-fixes-3 `48e8a40`. In flight: wave2-registry, f5-build-sandbox,
-sec-cleanup, remote-fixes-2, sec-fixes-3, build-fixes-3; then a seams lane for the queued
-requests (wording "waves no larger than effective", L03 binding of the agent-team tests,
-role owned paths, CHANGELOG).
+concurrency-20 `d45999a`, heal-fixes-3 `48e8a40`, sec-cleanup `5a2d957`, PR #34 `1cba4d1`,
+f5-build-sandbox `c4e22ad`, PR #35 `9cdf90b`, wave2-registry `e5d8d35` (seams to `7bd0667`). In
+flight: remote-fixes-2, sec-fixes-3, build-fixes-3, upgrade-fixes-4, install-fixes-2, team-fixes,
+f5-fixes-2; reviews of PR #32 (third re-check) and PR #37 (Codex delivery that replaces #33, which is
+not merged); then a seams lane for the queued requests (wording "waves no larger than effective", L03
+binding of the agent-team tests, role owned paths, CHANGELOG, LAYERS.md wording, route read:repo).
 
 ## Acceptance scenarios
 
