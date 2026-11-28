@@ -103,7 +103,13 @@ ROUTE → BASELINE → AUDIT → PLAN → APPLY (one receipt per step) → REGRE
    (`SQLITE_LIMIT_LENGTH`), one statement at most 1 MB (`SQLITE_LIMIT_SQL_LENGTH`), the main
    and temp databases 4096 pages each (temp kept in memory), and each script 20 million
    instructions, 5 seconds and 64 MiB of resident growth of the loader process, measured
-   (`/proc/self/statm`) by the progress handler every 100 instructions. That measured bound is
+   (`/proc/self/statm`) by the progress handler every 100 instructions and again after every
+   statement (one of fewer than 100 instructions never reaches the handler). The loader keeps no
+   statement cache, so a prepared statement is freed when its cursor closes (with Python's
+   128-entry cache, 50 statements of a 0.9 MB schema of nested views held 1.4 GB, and so did 50
+   SQL literals of a `.py` file: recheck-upgrade-3 N1; now about 60 MB), and its whole address
+   space is capped at its size once started plus 256 MiB (`detectors.SQL_LOADER_ADDRESS`), so
+   no sum of statements or scripts passes it. That measured bound is
    what stops `DISTINCT`, a recursive `UNION`, `ORDER BY` or `GROUP BY` over large strings:
    SQLite keeps those tables and its sorter in memory, outside the page limit. SQLite checks
    its progress handler only on jumps, so every statement also runs under an address-space

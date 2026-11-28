@@ -809,6 +809,7 @@ SQL_STATEMENT_LIMIT = 1_000_000  # SQLITE_LIMIT_SQL_LENGTH: bytes in one stateme
 SQL_PAGE_LIMIT = 4096  # max_page_count of the main and the temp database (16 MiB each with 4 KiB pages)
 SQL_MEMORY_LIMIT = 64 << 20  # measured resident-memory growth of the loader process while one schema script runs
 SQL_ADDRESS_HEADROOM = 128 << 20  # the loader's RLIMIT_AS soft limit = its current size + this, while one statement runs
+SQL_LOADER_ADDRESS = 256 << 20  # the loader's whole address space: its size once started + this, for its whole life
 SQL_LOADER_TIMEOUT_S = 60.0  # wall-clock backstop for one answer of the loader process (its own bound: SQL_TIME_LIMIT_S)
 SQL_LOADER_FRAME = 64 << 20  # largest answer the engine reads from the loader process
 SQL_FETCH_BYTES = 1 << 20  # string and blob bytes the loader sends per batch of result rows (at least one row)
@@ -901,7 +902,9 @@ def unwire(value):
 
 
 setup = receive()
-conn = sqlite3.connect(":memory:", isolation_level=None)  # autocommit, as executescript
+# autocommit, as executescript; no statement cache: a prepared statement is freed when its cursor closes, so programs
+# cannot pile up across statements (recheck-upgrade-3 N1: 50 statements of a 0.9 MB schema held 1.4 GB)
+conn = sqlite3.connect(":memory:", isolation_level=None, cached_statements=0)
 conn.setlimit(sqlite3.SQLITE_LIMIT_ATTACHED, 0)
 conn.setlimit(sqlite3.SQLITE_LIMIT_LENGTH, setup["value"])
 conn.setlimit(sqlite3.SQLITE_LIMIT_SQL_LENGTH, setup["statement"])
@@ -978,6 +981,15 @@ def bounded(call, *args):
         raise SqlMemoryLimit("memory limit: an allocation passed the address-space bound") from None
 
 
+def grown():
+    """Refuse once the measured resident growth since the budget started passes its bound (checked after every
+    statement too: one that runs fewer than STEP instructions never reaches the progress handler)."""
+    state["grown"] = max(state["grown"], memory()[0] - state["resident"])
+    if state["grown"] > state["bounds"]["memory"]:
+        refused.append("memory limit")
+        raise SqlMemoryLimit("memory limit: the measured growth passed its bound")
+
+
 def failure(error):
     if isinstance(error, MemoryError):
         error = SqlMemoryLimit("memory limit: an allocation passed the address-space bound")
@@ -995,6 +1007,12 @@ try:
 except OSError:
     pass
 base = status("VmRSS:")
+size = memory()[1]
+if size is not None:  # the whole life of the loader: no sum of statements or scripts passes this
+    soft, hard = resource.getrlimit(resource.RLIMIT_AS)
+    cap = size + setup["lifetime"]
+    cap = cap if hard == resource.RLIM_INFINITY else min(cap, hard)
+    resource.setrlimit(resource.RLIMIT_AS, (cap if soft == resource.RLIM_INFINITY else min(cap, soft), cap))
 for which in (resource.RLIMIT_CORE, resource.RLIMIT_FSIZE):
     resource.setrlimit(which, (0, 0))  # a crash leaves no core file, and no statement writes a file
 send({})
@@ -1011,6 +1029,7 @@ while True:
                 state["running"] = state["uses_module"] = False
                 try:
                     bounded(conn.execute, statement).close()  # to its first row; rows are never read
+                    grown()  # the growth of the whole script so far
                 except Exception as error:
                     reply = failure(error)
                     break
@@ -1028,6 +1047,11 @@ while True:
                       else tuple(unwire(value) for value in message["params"]))
             try:
                 cursor = bounded(conn.execute, message["sql"], params)
+                try:
+                    grown()
+                except SqlMemoryLimit:
+                    cursor.close()
+                    raise
             except Exception as error:
                 reply = failure(error)
             else:
@@ -1217,7 +1241,8 @@ class _LoaderConnection:
         self._poll.register(self._process.stdout.fileno(), select.POLLIN)
         try:
             self._call({"value": SQL_VALUE_LIMIT, "statement": SQL_STATEMENT_LIMIT, "pages": SQL_PAGE_LIMIT,
-                        "step": SQL_PROGRESS_STEP, "fetch_bytes": SQL_FETCH_BYTES, "pragmas": sorted(SQL_PRAGMAS_ALLOWED),
+                        "step": SQL_PROGRESS_STEP, "fetch_bytes": SQL_FETCH_BYTES, "lifetime": SQL_LOADER_ADDRESS,
+                        "pragmas": sorted(SQL_PRAGMAS_ALLOWED),
                         "functions": sorted(SQL_FUNCTIONS_REFUSED), "module_pragmas": sorted(SQL_MODULE_PRAGMAS),
                         "modules": sorted(SQL_MODULES)})
         except _LoaderStopped as stop:
@@ -1334,9 +1359,12 @@ def schema_memory(root, schemas):
     statement ``SQL_STATEMENT_LIMIT``, the main and temp databases ``SQL_PAGE_LIMIT`` pages each (temp kept in
     memory), and each script ``SQL_WORK_LIMIT`` instructions, ``SQL_TIME_LIMIT_S`` seconds and
     ``SQL_MEMORY_LIMIT`` bytes of the loader's measured resident growth (the progress handler runs every
-    ``SQL_PROGRESS_STEP`` instructions); every statement runs under an address-space limit (the loader's size +
-    ``SQL_ADDRESS_HEADROOM``), so the sorter and the DISTINCT, UNION and recursive tables SQLite keeps in memory
-    stay bounded too; a loader that gives no answer within ``SQL_LOADER_TIMEOUT_S`` is stopped (``time limit``).
+    ``SQL_PROGRESS_STEP`` instructions, and the growth is checked again after every statement); every statement
+    runs under an address-space limit (the loader's size + ``SQL_ADDRESS_HEADROOM``), so the sorter and the
+    DISTINCT, UNION and recursive tables SQLite keeps in memory stay bounded too. The loader keeps no statement
+    cache (a prepared statement is freed when its cursor closes) and its whole address space is capped at its
+    size once started + ``SQL_LOADER_ADDRESS``, so statements cannot pile up past the per-statement bounds; a
+    loader that gives no answer within ``SQL_LOADER_TIMEOUT_S`` is stopped (``time limit``).
     A statement runs to its first result row and its rows are never read: a schema needs only the statements'
     effects (a DML statement with RETURNING makes all its changes in that first step), and reading rows is what
     let a SELECT in a schema file hold gigabytes. Returns ``(connection, problems)``: one problem per schema that

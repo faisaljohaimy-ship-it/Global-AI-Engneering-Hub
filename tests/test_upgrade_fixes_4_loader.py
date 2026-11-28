@@ -7,6 +7,13 @@ process of its own (``detectors.SCHEMA_LOADER``): every statement of a target sc
 there, and a statement that exhausts the loader ends only the loader, which the engine reports as the refusal
 ``memory limit``. Every form a resource exhaustion takes (MemoryError, SQLITE_NOMEM by name or code, an
 "out of memory" message, a killed loader) is that refusal on every platform, never a ``schema-error``.
+
+N1: the schema connection kept Python's 128-entry statement cache, so every prepared statement stayed in memory
+while each one stayed under its own bound: a 0.9 MB schema (nested views over a 900 KB literal, then 50
+``SELECT ... LIMIT 0``) held 1.4 GB, and so did 50 SQL literals in a ``.py`` file that the detectors EXPLAIN. The
+loader now has no statement cache, checks the measured growth after every statement as well (a statement of
+fewer than 100 instructions never reaches the progress handler), and its whole address space is capped at its
+start size + ``SQL_LOADER_ADDRESS``.
 """
 
 import errno
@@ -245,6 +252,85 @@ class ExhaustionIsMemoryLimit(_Base):
                 conn.close()
                 self.assertEqual([(p["kind"], p["refused"]) for p in problems], [("unsafe-schema-sql", ["memory limit"])])
                 self.assertLess(conn.peak_growth_kib or 0, BUDGET_KIB)
+
+
+VIEWS = ("CREATE VIEW v0 AS SELECT '" + "x" * 900_000 + "' AS c;\n"
+         + "".join(f"CREATE VIEW v{k} AS SELECT * FROM v{k - 1} UNION ALL SELECT * FROM v{k - 1};\n" for k in range(1, 8)))
+PEAK_KIB = 256 << 10  # the brief's bound for the loader's peak growth on the reviewer's N1 schemas (they held 1.4 GB)
+AUDIT_PEAKS = """
+import json, pathlib, resource, sys
+cap = int(sys.argv[3]) << 20
+resource.setrlimit(resource.RLIMIT_AS, (cap, cap))
+sys.path.insert(0, sys.argv[2])
+from engineering_os import detectors
+from engineering_os.upgrade_engine import upgrade
+peaks, close = [], detectors._LoaderConnection.close
+def recording(self):
+    close(self)
+    peaks.append(self.peak_growth_kib)
+detectors._LoaderConnection.close = recording
+base = pathlib.Path(sys.argv[1])
+result = upgrade(base / "target", command="Audit the task management system", workdir=base / "wd", now=1800000000,
+                 environ={"GAIE_HOME": str(base / "home")})
+print(json.dumps({"status": result["status"], "peaks": peaks}))
+"""
+
+
+class NoStatementPileUp(_Base):
+    def test_the_reviewers_nested_views_and_50_statements_stay_bounded(self):
+        name = self.write("cache.sql", VIEWS + "".join(f"SELECT {i} AS n, * FROM v5 LIMIT 0;\n" for i in range(50)))
+        result = self.child([name])  # 1 GiB cap inherited by the loader: without the fix it held about 1.4 GB
+        self.assertIsInstance(result["problems"], list)
+        self.assertTrue(all((p["kind"], p["refused"]) == ("unsafe-schema-sql", ["memory limit"]) for p in result["problems"]),
+                        result["problems"])  # it loads here; a refusal at the bound is acceptable, more memory is not
+        self.assertIsNotNone(result["peak_kib"], result)
+        self.assertLess(result["peak_kib"], PEAK_KIB)
+
+    def test_sql_literals_in_a_python_file_stay_bounded_in_the_read_only_audit(self):
+        target = self.base / "target"
+        shutil.copytree(FIXTURE, target)
+        with open(target / "schema.sql", "a", encoding="utf-8") as stream:
+            stream.write("\n" + VIEWS)
+        (target / "reports.py").write_text('"""Report queries."""\n' + "".join(f'Q{i} = "SELECT {i} AS n, * FROM v5"\n' for i in range(50)),
+                                           encoding="utf-8")
+        (self.base / "home").mkdir(mode=0o700)
+        done = subprocess.run([sys.executable, "-I", "-c", AUDIT_PEAKS, str(self.base), str(ROOT), str(CAP_MIB + 512)],
+                              capture_output=True, text=True, timeout=600)
+        self.assertEqual(done.returncode, 0, done.stderr[-2000:])
+        result = json.loads(done.stdout)
+        self.assertEqual(result["status"], "audited")
+        self.assertTrue(result["peaks"], result)  # the detectors and the query audit each loaded the schema
+        self.assertLess(max(peak or 0 for peak in result["peaks"]), PEAK_KIB, result)
+
+    def test_growth_is_checked_after_every_statement(self):
+        name = self.write("views.sql", "".join(f"CREATE VIEW w{i} AS SELECT '" + "x" * 300_000 + f"' AS c{i};\n" for i in range(3)))
+        with mock.patch.object(detectors, "SQL_PROGRESS_STEP", 10 ** 9), mock.patch.object(detectors, "SQL_MEMORY_LIMIT", 256 << 10):
+            conn, problems = detectors.schema_memory(self.base, [name])  # the progress handler never runs here
+        try:
+            self.assertEqual([(p["kind"], p["refused"]) for p in problems], [("unsafe-schema-sql", ["memory limit"])])
+            self.assertIn("measured growth", problems[0]["error"])
+        finally:
+            conn.close()
+        conn, problems = detectors.schema_memory(self.base, [name])
+        conn.close()
+        self.assertEqual(problems, [])  # the same views load within the documented 64 MiB
+
+    @unittest.skipUnless(detectors._process_memory()[1] is not None, "the address-space caps need /proc/self/statm")
+    def test_the_loaders_whole_address_space_is_capped(self):
+        name = self.write("wide.sql", "CREATE TABLE t(x); INSERT INTO t SELECT length(max("
+                          + ", ".join(WIDE.format(i=i % 10) for i in range(20)) + "));")
+        with mock.patch.object(detectors, "SQL_LOADER_ADDRESS", 4 << 20):
+            conn, problems = detectors.schema_memory(self.base, [name])  # 20 MB of values; the window alone allows 128 MiB
+            try:
+                limits = pathlib.Path(f"/proc/{conn._process.pid}/limits").read_text(encoding="ascii")
+            finally:
+                conn.close()
+        self.assertEqual([(p["kind"], p["refused"]) for p in problems], [("unsafe-schema-sql", ["memory limit"])])
+        hard = next(line.split()[4] for line in limits.splitlines() if line.startswith("Max address space"))
+        self.assertNotEqual(hard, "unlimited")
+        conn, problems = detectors.schema_memory(self.base, [name])
+        conn.close()
+        self.assertEqual(problems, [])  # within the documented 256 MiB it loads
 
 
 class Connection(_Base):
