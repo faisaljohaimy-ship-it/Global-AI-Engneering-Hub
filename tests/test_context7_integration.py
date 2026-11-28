@@ -219,6 +219,43 @@ class OutboundGuard(unittest.TestCase):
         for case in self.REFUSED:
             self.assertTrue(guard.check(case), case)
 
+    def test_separator_case_and_lookalike_variants_of_names_are_refused(self):
+        guard = load_guard()
+        names = {guard.compact(n) for n in ("acme-erp", "acme-billing-secret", "biz-pulse", "sadeed")}
+        slugs = {guard.compact("example-owner") + "/" + guard.compact("acme-billing-secret")}
+        for query in ("upgrade acme erp", "AcmeErp", "acme_erp", "acme.erp", "upgrade biz-pulse", "upgrade biz pulse",
+                      "ꜱᴀᴅᴇᴇᴅ", "sadeеd", "ſadeed", "ı" + "acme-erp"):
+            self.assertTrue(guard.check({"libraryName": "x", "query": query}, names, slugs), query)
+        for library_id in ("/example_owner/acme_billing_secret", "/example.owner/acme.billing.secret", "/example-owner/acme-billing-secret"):
+            self.assertIn("libraryId: names a private repository", guard.check({"libraryId": library_id, "query": "q"}, names, slugs), library_id)
+        self.assertIn("بلتكس", guard.compact("بلتکس"))
+
+    def test_every_argument_gets_the_content_checks_whatever_its_format(self):
+        guard = load_guard()
+        names = {guard.compact("acme-erp")}
+        for version in ("acme-erp", AWS_DOC_EXAMPLE, "10.0.0.12", "localhost", "main", "1.2.3; rm"):
+            self.assertTrue(guard.check({"libraryId": "/vercel/next.js", "query": "q", "version": version}, names, set()), version)
+        for version in ("15", "^15.4.3", "v2.1.x", ">=1.0.0", "1.0.0-rc.1", "latest", "lts"):
+            self.assertEqual(guard.check({"libraryId": "/vercel/next.js", "query": "q", "version": version}, names, set()), [], version)
+        for library_id in ("/10.0.0.12/5432", "/db.prod.acme.io/admin", "/billing.acme.internal/v2", "/localhost/8000", "/acme-erp/docs"):
+            self.assertTrue(guard.check({"libraryId": library_id, "query": "q"}, names, set()), library_id)
+
+    def test_tool_names_need_exactly_three_parts(self):
+        guard = load_guard()
+        self.assertIsNone(guard.tool_reason("mcp__context7__query-docs"))
+        self.assertIsNone(guard.tool_reason("mcp__plugin_gaie_context7__resolve-library-id"))
+        for name in ("mcp__context7__upload__query-docs", "mcp__context7__query-docs-v2", "mcp__github__query-docs", "query-docs"):
+            self.assertIsNotNone(guard.tool_reason(name), name)
+
+    def test_skill_tool_loads_only_reviewed_context7_skills(self):
+        uri = json.loads((ROOT / "integrations/context7/reviewed-surface.json").read_text())["resources"][0]["uri"]
+        for skill, code in (("context7:" + uri, 0), ("plugin:gaie:context7:" + uri, 0), ("plugin:gaie:context7:skill://other/SKILL.md", 2),
+                            ("context7:skill://other/SKILL.md", 2), ("Context7:notes", 2),
+                            ("gaie:gaie-build", 0), ("security-review", 0)):
+            done = self.run_hook(json.dumps({"tool_name": "Skill", "tool_input": {"skill": skill}}), "--skills")
+            self.assertEqual(done.returncode, code, skill)
+        self.assertEqual(self.run_hook(json.dumps({"tool_name": "Skill", "tool_input": {}}), "--skills").returncode, 2)
+
     def test_private_registry_names_and_slugs_and_an_unreadable_registry(self):
         guard = load_guard()
         with tempfile.TemporaryDirectory() as home:
@@ -262,14 +299,16 @@ class OutboundGuard(unittest.TestCase):
 
     def test_plugin_hooks_cover_every_context7_spelling_and_fail_closed(self):
         entries = json.loads((ROOT / "hooks/hooks.json").read_text())["hooks"]["PreToolUse"]
-        tools, resources = entries
+        tools, resources, skills = entries
+        self.assertEqual(skills["matcher"], "Skill")
+        self.assertTrue(all(hook["onFailure"] == "block" for entry in entries for hook in entry["hooks"]))
         for name in ("mcp__context7__query-docs", "mcp__plugin_gaie_context7__resolve-library-id",
                      "mcp__Context7__query-docs", "mcp__claude_ai_Context7__resolve-library-id", "mcp__CONTEXT7__x"):
             self.assertTrue(re.search(tools["matcher"], name), name)
         self.assertIsNone(re.search(tools["matcher"], "mcp__github__get_me"))
         for tool in ("ReadMcpResourceTool", "ReadMcpResourceDirTool", "ListMcpResourcesTool"):
             self.assertTrue(re.search(resources["matcher"], tool), tool)
-        for entry, mode in ((tools, ""), (resources, " --resources")):
+        for entry, mode in ((tools, ""), (resources, " --resources"), (skills, " --skills")):
             command = entry["hooks"][0]["command"]
             self.assertTrue(command.startswith("python3 -I "), command)
             self.assertTrue(command.endswith(mode + " || exit 2"), command)

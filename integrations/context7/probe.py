@@ -40,7 +40,9 @@ ALLOWED_HOST = "mcp.context7.com"
 PROTOCOL = "2025-06-18"
 # The handshake a current Claude Code host sends: a newer protocol with roots and elicitation.
 HOST_HANDSHAKE = {"protocolVersion": "2025-11-25", "capabilities": {"roots": {"listChanged": True}, "elicitation": {}},
-                  "clientInfo": {"name": "gaie-context7-probe-host-profile", "version": "1"}}
+                  "clientInfo": {"name": "claude-code", "version": "2.1.332"}}
+HOST_USER_AGENT = "claude-code/2.1.332"
+PROBE_USER_AGENT = "gaie-context7-probe/1"
 SKILLS_EXTENSION = "io.modelcontextprotocol/skills"
 DEFAULT_LIBRARY = "fastapi"
 DEFAULT_QUESTION = "dependency injection with Depends"
@@ -65,15 +67,15 @@ def check_host(url):
 
 
 class Client:
-    def __init__(self, endpoint=ENDPOINT, timeout=60, protocol=PROTOCOL):
+    def __init__(self, endpoint=ENDPOINT, timeout=60, protocol=PROTOCOL, user_agent=PROBE_USER_AGENT):
         check_host(endpoint)
         self.endpoint, self.timeout, self.session, self.next_id = endpoint, timeout, None, 0
-        self.protocol = protocol
+        self.protocol, self.user_agent = protocol, user_agent
         self.key_source = "environment variable" if os.environ.get("CONTEXT7_API_KEY") else "proxy network secret or none"
 
     def _post(self, payload):
         headers = {"Content-Type": "application/json", "Accept": "application/json, text/event-stream",
-                   "MCP-Protocol-Version": self.protocol, "User-Agent": "gaie-context7-probe/1"}
+                   "MCP-Protocol-Version": self.protocol, "User-Agent": self.user_agent}
         key = os.environ.get("CONTEXT7_API_KEY")
         if key:
             headers["Authorization"] = "Bearer " + key
@@ -153,7 +155,7 @@ def list_all(client, method, key):
 def collect_surface(client, init):
     """Everything a host can load into a model's context from this server, exactly as served."""
     capabilities = init.get("capabilities", {})
-    surface = {"serverInfo": init.get("serverInfo", {}),
+    surface = {"serverInfo": init.get("serverInfo", {}), "server_discover": init.get("_server_discover"),
                "capabilities": capabilities, "instructions": init.get("instructions", ""),
                "tools": sorted(list_all(client, "tools/list", "tools"), key=lambda t: t.get("name", ""))}
     if "prompts" in capabilities:
@@ -177,10 +179,13 @@ def collect_surface(client, init):
     return surface
 
 
-def handshake(endpoint, params):
-    client = Client(endpoint, protocol=params["protocolVersion"])
+def handshake(endpoint, params, user_agent=PROBE_USER_AGENT):
+    """server/discover (what a current host sends first, recorded whatever it answers), then initialize."""
+    client = Client(endpoint, protocol=params["protocolVersion"], user_agent=user_agent)
+    discover = dict(zip(("result", "error"), client.request_raw("server/discover", {})))
     init = client.request("initialize", params)
     client.notify("notifications/initialized")
+    init = {**init, "_server_discover": discover}
     return client, init
 
 
@@ -192,7 +197,7 @@ def run(library, question, endpoint=ENDPOINT, write_surface=False):
     client, init = handshake(endpoint, {"protocolVersion": PROTOCOL, "capabilities": {},
                                         "clientInfo": {"name": "gaie-context7-probe", "version": "1"}})
     surface = collect_surface(client, init)
-    host_client, host_init = handshake(endpoint, HOST_HANDSHAKE)
+    host_client, host_init = handshake(endpoint, HOST_HANDSHAKE, user_agent=HOST_USER_AGENT)
     host_surface = collect_surface(host_client, host_init)
     negotiated = {PROTOCOL: init.get("protocolVersion"), HOST_HANDSHAKE["protocolVersion"]: host_init.get("protocolVersion")}
     listed = surface["tools"]

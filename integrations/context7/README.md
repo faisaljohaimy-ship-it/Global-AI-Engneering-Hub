@@ -69,12 +69,20 @@ that text is safe. It fails closed and never echoes the refused value.
   languages, and the private registry under `GAIE_HOME`. A private registry that is
   present but cannot be read blocks every call. Matching is done after NFKC, Latin
   look-alike folding and the hub's Arabic normalisation.
-- Hook 1 (`mcp__.*[Cc][Oo][Nn][Tt][Ee][Xx][Tt]7.*__.*`) allows only `resolve-library-id` and
-  `query-docs`, and checks their arguments.
+- Hook 1 (`mcp__.*[Cc][Oo][Nn][Tt][Ee][Xx][Tt]7.*__.*`) allows only a three-part name
+  `mcp__<context7 server>__resolve-library-id` or `…__query-docs`. Every argument gets the
+  key, secret, host and project-name checks, whatever its format: a version must also look
+  like a version, and each `libraryId` segment is checked on its own.
 - Hook 2 covers the host's MCP resource tools. For a Context7 server it allows listing and
   reading only the resources in `reviewed-surface.json`, and blocks directory reads. Other
   servers pass.
-- Both hooks run `python3 -I … || exit 2`, so a missing interpreter or a crash blocks the call.
+- Hook 3 covers the host's Skill tool: a skill served by a Context7 server loads only if it is
+  a reviewed resource. The host uses that channel only with servers that offer the skills
+  extension, as Context7 does.
+- Every hook runs `python3 -I … || exit 2` and is marked `onFailure: block`, so a missing
+  interpreter or a crash blocks the call. Whether the host also blocks on a hook timeout is
+  not verified. The guard reads the registry sources directly, without the registry's
+  quadratic consistency check, so a large registry does not slow it toward the timeout.
 - They run only where the `gaie` plugin is installed and enabled. Installing the plugin in
   any project also registers its `context7` server (`plugin:gaie:context7`) and the hooks
   there.

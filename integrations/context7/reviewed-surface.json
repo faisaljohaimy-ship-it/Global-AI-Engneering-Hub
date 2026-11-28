@@ -65,6 +65,13 @@
   "version": "4.9.1",
   "websiteUrl": "https://context7.com"
  },
+ "server_discover": {
+  "error": {
+   "code": -32601,
+   "message": "Method not found"
+  },
+  "result": null
+ },
  "skill_directory_reads": {
   "skill://context7-mcp": {
    "error": {

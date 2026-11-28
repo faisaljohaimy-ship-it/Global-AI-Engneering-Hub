@@ -1,5 +1,5 @@
 {
-  "description": "GAIE outbound guard for Context7 (integrations/context7/guard.py): a heuristic filter on Context7 tool arguments, and a reviewed-resources-only rule for the host's MCP resource tools. Active only where the gaie plugin is installed and enabled.",
+  "description": "GAIE outbound guard for Context7 (integrations/context7/guard.py): a heuristic filter on Context7 tool arguments, a reviewed-resources-only rule for the host's MCP resource tools, and a reviewed-skills-only rule for the Skill tool. Active only where the gaie plugin is installed and enabled.",
   "hooks": {
     "PreToolUse": [
       {
@@ -8,7 +8,8 @@
           {
             "type": "command",
             "command": "python3 -I \"${CLAUDE_PLUGIN_ROOT}/integrations/context7/guard.py\" || exit 2",
-            "timeout": 10
+            "timeout": 10,
+            "onFailure": "block"
           }
         ]
       },
@@ -18,7 +19,19 @@
           {
             "type": "command",
             "command": "python3 -I \"${CLAUDE_PLUGIN_ROOT}/integrations/context7/guard.py\" --resources || exit 2",
-            "timeout": 10
+            "timeout": 10,
+            "onFailure": "block"
+          }
+        ]
+      },
+      {
+        "matcher": "Skill",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I \"${CLAUDE_PLUGIN_ROOT}/integrations/context7/guard.py\" --skills || exit 2",
+            "timeout": 10,
+            "onFailure": "block"
           }
         ]
       }
