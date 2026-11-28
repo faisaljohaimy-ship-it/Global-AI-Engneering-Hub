@@ -2,11 +2,14 @@
 
 ## Integration
 
-The recovery snapshot uses #31 `9cdf90b773576771cbca24c7061c905f492811be`
-and `main` `65c84fe784489f0b6dd77eaabbe11afd4bfaf13d`. The journal digest,
-SQLite fixture and governor fixture repairs are ancestors of that #31 head.
-The governor fixture compares bindings with an interpreter-only baseline and
-still requires the trusted interpreter bin binding.
+The latest observed integration head is `e5d8d35b95289584204d7fdafc391656649ed8b4`.
+It adds the wave-2 registry to #31 `9cdf90b773576771cbca24c7061c905f492811be`.
+`main` was `65c84fe784489f0b6dd77eaabbe11afd4bfaf13d`. The journal digest,
+SQLite fixture and governor fixture repairs are in #31. The governor fixture
+compares bindings with an interpreter-only baseline and still requires the
+trusted interpreter bin binding. All seven #35 workflows passed. The peer
+merge superseded the two in-flight broad checks at `9cdf90b` through the
+repository's Actions concurrency policy.
 
 1. Observe the current #31 Actions runs to completion. Match the head SHA
    and independently review the F5 and concurrent lane deltas before approval.

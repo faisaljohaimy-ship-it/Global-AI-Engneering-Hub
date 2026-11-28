@@ -3,13 +3,25 @@
   "observed_date_utc": "2026-11-28",
   "release_snapshot": {
     "integration_pr": 31,
-    "integration_head": "9cdf90b773576771cbca24c7061c905f492811be",
+    "integration_head": "e5d8d35b95289584204d7fdafc391656649ed8b4",
+    "prior_integration_checkpoint": "9cdf90b773576771cbca24c7061c905f492811be",
+    "head_verify_run": 46150561516,
+    "head_operating_system_run": 46150561501,
     "main_head": "65c84fe784489f0b6dd77eaabbe11afd4bfaf13d",
     "released": false,
     "final_review_and_ci_complete": false
   },
   "repair_checks": {
     "governor_fixture": "6e9dde138efcba4f674ba4999474b9304b156e12",
+    "governor_fixture_pr35_workflows_passed": 7,
+    "governor_fixture_pr35_operating_system_run": 46149391874,
+    "governor_fixture_pr35_verify_run": 46149391751,
+    "independent_wave2_control_plane_and_registry_passes": 101,
+    "wave2_control_plane_router_master_and_layers": {
+      "passed": 151,
+      "skipped": 1,
+      "total": 152
+    },
     "journal_pin": "34842982",
     "sqlite_fixture": "26c502a",
     "sqlite_tested_head": "1cba4d101477c8eaf86fbce7afd43c78d446d96f",
@@ -38,6 +50,10 @@
     "master_team_upgrade_requirements_tests_at_9cdf90b": {
       "passed": 191,
       "total": 191
+    },
+    "build_engine_tests_at_9cdf90b": {
+      "passed": 39,
+      "total": 39
     },
     "context_wrapper_tests_at_9cdf90b": {
       "passed": 26,
@@ -77,20 +93,23 @@
     "status": "Historical local rehearsal before the ownership lock. Final combined source and Scenario I evidence remain with Claude Code."
   },
   "headroom": {
-    "source": "15eace6bd47fca4630935d5b04b4c91b2211a52a",
+    "source": "9cdf90b773576771cbca24c7061c905f492811be",
     "sdk": "0.45.0",
     "sample": "python3 hub.py capabilities",
-    "input_bytes": 63212,
-    "output_bytes": 16981,
-    "compression_latency_ms": 295.69,
+    "input_bytes": 63173,
+    "output_bytes": 16945,
+    "trials": 5,
+    "cold_cli_median_ms": 465.03,
+    "warm_reuse_cli_median_ms": 58.28,
     "verified_full_retrieval": true,
-    "original_sha256": "877622fb4210a305f36b9d83650ed77c0c703700d1fe75d3f7d08278318c8c15",
+    "original_sha256": "a09098b6b7c632425d39303f88ed32f3c945b597b7a4c6132297b59e177165fc",
+    "output_sha256": "355977f3dc084386030edeb559742bac7630e2bb0b290425687b28ec5ec36936",
     "network_boundary": "linux-seccomp-no-ip",
     "tokenizer": "Legacy Anthropic tokenizer distributed by the locked litellm 1.111.0 package",
     "tokenizer_sha256": "c241737df24b4e7f7c9af4fdcee29a0ca903dcb288a8b753bc346a3092911767",
-    "sample_input_tokens": 18657,
-    "sample_output_tokens": 7435,
-    "sample_token_reduction_percent": 60.15,
+    "sample_input_tokens": 18637,
+    "sample_output_tokens": 7415,
+    "sample_token_reduction_percent": 60.21,
     "provider_token_savings": null,
     "credit_savings": null
   },

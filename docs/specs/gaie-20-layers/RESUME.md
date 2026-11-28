@@ -12,6 +12,8 @@ CI and coordination snapshot. The stage records preserve their original scope.
 * #31 remains the integration route. At `9cdf90b` it contains the reviewed
   journal pin `3484298`, SQLite test portability from #34, F5 build suite
   sandboxing and the governor portability fix from #35.
+  The integration coordinator advanced #31 to `e5d8d35` with the wave-2
+  control-plane and registry merge. Its exact check set supersedes `9cdf90b`.
 * Follow the exact-head checks and independent review on #31. The candidate
   requires green release gates and the owner publication step in
   [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md).
