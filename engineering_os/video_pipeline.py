@@ -2220,10 +2220,12 @@ def encode_command(sb, plan, audio_path, outputs, frames_input="pipe:0"):
     grade = GRADES[sb["grade"]]
     rgb = ",".join(["format=gbrp", *grade["rgb"]])
     graph = [f"[0:v]{rgb},split={len(outputs)}" + "".join(f"[g{i}]" for i in range(len(outputs)))]
+    # Tag frames after scaling and grading so the encoder receives the same metadata as the stream options.
+    color_tags = "setparams=range=limited:color_primaries=bt709:color_trc=bt709:colorspace=bt709"
     for i, out in enumerate(outputs):
         yuv = "".join("," + f for f in grade["yuv"])
         graph.append(f"[g{i}]scale={out['width']}:{out['height']}:flags=lanczos:out_color_matrix=bt709:out_range=tv,"
-                     f"format=yuv420p{yuv},setsar=1[v{i}]")
+                     f"format=yuv420p{yuv},setsar=1,{color_tags}[v{i}]")
     keys = ",".join(f"{c['ms'] / 1000:.6f}" for c in plan["cuts"]) or "0"
     command = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-nostats", "-y", "-f", "image2pipe", "-framerate", str(fps),
                "-c:v", "png", "-i", frames_input, "-i", str(audio_path), "-filter_complex", ";".join(graph)]

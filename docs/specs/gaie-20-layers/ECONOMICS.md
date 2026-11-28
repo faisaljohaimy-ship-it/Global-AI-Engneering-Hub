@@ -188,7 +188,14 @@ or `ctx["root"]`.
 
 CLI: `python3 -m engineering_os.economics baseline --date YYYY-MM-DD --out
 docs/evidence/gaie-20-layers/economics-baseline.json [--check]`. `--check` exits 1 when
-the file is stale. `python3 -m engineering_os.economics footprint` prints the footprint.
+the file is stale. `python3 -m engineering_os.economics footprint --host codex`
+estimates the repository-root Codex footprint from `AGENTS.override.md` or
+`AGENTS.md`, `.agents/skills/`, and `.codex/agents/`. The governed
+`context-footprint` action accepts `{"host": "codex"}` in its payload.
+Both entry points default to the historical Claude layout. The Codex estimate covers
+declared repository sources. Host-controlled context and actual loading remain
+unknown. Take the measurement from a trusted, stable checkout. It checks for
+symbolic links in the root path and the selected declaration paths before reading.
 
 ## 8. Limits
 
