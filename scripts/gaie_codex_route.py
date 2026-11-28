@@ -1,14 +1,23 @@
 """Render a canonical GAIE plan with Codex-owned branch suggestions.
 
-Run from the GAIE hub checkout with `python3 -B -m scripts.gaie_codex_route`.
+Run from the GAIE hub checkout with `python3 -B -m scripts.gaie_codex_route`,
+or run this script beside the canonical router in a portable installation.
 This adapter plans only. SPDX-License-Identifier: MIT.
 """
 
 import argparse
 import json
+from pathlib import Path
 import sys
 
-from engineering_os import gaie_router
+if __package__:
+    from engineering_os import gaie_router
+else:
+    engine = Path(__file__).resolve().parent
+    if not (engine / "gaie_router.py").is_file():
+        raise ImportError("Portable Codex routing requires the canonical router beside this adapter.")
+    sys.path.insert(0, str(engine))
+    import gaie_router
 
 
 def route(text, *, environ=None, workspace_path=None):

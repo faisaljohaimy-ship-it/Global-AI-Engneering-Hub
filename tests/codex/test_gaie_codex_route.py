@@ -3,14 +3,15 @@
 import json
 import os
 import pathlib
+import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
 from unittest import mock
 
-from engineering_os import gaie_router
-from scripts import gaie_codex_route
+from engineering_os import gaie_router, master_docs
+from scripts import gaie_bootstrap, gaie_codex_route
 
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -66,6 +67,33 @@ class CodexRouteTests(unittest.TestCase):
         )
         self.assertEqual(result.returncode, 0, result.stderr.decode())
         self.assertEqual(json.loads(result.stdout), self.codex(text))
+
+    def test_portable_cli_uses_the_canonical_sibling_without_the_hub_on_its_path(self):
+        project = self.lab / "portable"
+        layout = project / ".agents"
+        hub_master = master_docs.LAYOUTS["hub"]
+        portable_master = master_docs.LAYOUTS["claude"]
+        router = gaie_bootstrap.ENGINE_DIR + "gaie_codex_route.py"
+        files = gaie_bootstrap.plan() | {
+            router: "scripts/gaie_codex_route.py",
+            portable_master["loader"]: hub_master["loader"],
+            portable_master["manifest"]: hub_master["manifest"],
+        }
+        for relative, source in files.items():
+            destination = layout / relative
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(ROOT / source, destination)
+        result = subprocess.run(
+            [sys.executable, "-B", str(layout / router), "--", "طور سديد بالكامل"],
+            cwd=project, env={"PATH": os.defpath, "PYTHONSAFEPATH": "1", **self.env},
+            capture_output=True, timeout=30,
+        )
+        self.assertEqual(result.returncode, 0, result.stdout.decode())
+        plan = json.loads(result.stdout)
+        self.assertEqual(plan["execution_scope"]["branch"], "codex/gaie-upgrade-biz-pulse-ar")
+        self.assertEqual(plan["execution_scope"], plan["targets"][0]["execution_scope"])
+        self.assertEqual(plan["prompt_sha256"], self.codex("طور سديد بالكامل")["prompt_sha256"])
+        self.assertFalse(plan["write_allowed"])
 
     def test_verified_workspace_requires_codex_branch_only_for_write_plan(self):
         source = self.lab / "source"
