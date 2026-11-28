@@ -59,5 +59,33 @@ class BareRunnerTests(unittest.TestCase):
                 self.assertEqual(classify({"id": "t", "acceptance": text}), ("lean", lean))
 
 
+class ResumeBoundTests(unittest.TestCase):
+    """RT-2: the count at the signal is bounded by the runner's own limit, not only the session limit."""
+
+    def test_workflow_runner_refuses_a_count_it_could_not_have_run(self):
+        # 4 CPUs: the workflow runner's limit is min(16, 4 - 2) = 2
+        for count in (3, 20):
+            with self.subTest(count=count), self.assertRaisesRegex(AgentTeamError, "from 0 to 2"):
+                agent_team.class_limits(4, runner="workflow", quota={"state": "resumed", "running_at_signal": count})
+        limits = agent_team.class_limits(4, runner="workflow", quota={"state": "resumed", "running_at_signal": 2})
+        self.assertEqual((limits["total"], limits["quota"]["limit"]), (1, 1))
+
+    def test_agent_runner_keeps_the_session_bound(self):
+        limits = agent_team.class_limits(4, quota={"state": "resumed", "running_at_signal": 20})
+        self.assertEqual(limits["total"], 10)
+        with self.assertRaisesRegex(AgentTeamError, "from 0 to 20"):
+            agent_team.class_limits(4, quota={"state": "resumed", "running_at_signal": 21})
+
+    def test_admit_cli_refuses_the_workflow_overcount_as_json(self):
+        out, err = io.StringIO(), io.StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            code = agent_team.main(["admit", "--class", "lean", "--running", "0", "--runner", "workflow",
+                                    "--resume-from", "20", "--json"])
+        self.assertEqual((code, json.loads(out.getvalue())["admit"]), (2, False))
+        self.assertIn("quota.running_at_signal: an integer from 0 to", err.getvalue())
+        decision = agent_team.admit("lean", 0, IDLE, runner="workflow", quota={"state": "resumed", "running_at_signal": 2})
+        self.assertTrue(decision["admit"])
+
+
 if __name__ == "__main__":
     unittest.main()

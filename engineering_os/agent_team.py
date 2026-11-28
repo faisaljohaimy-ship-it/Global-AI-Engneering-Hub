@@ -390,8 +390,11 @@ def _policy(policy):
 
 # ---------------------------------------------------------------- team and concurrency
 
-def _quota(quota, policy):
-    """None (no signal), {"state": "stopped"} or {"state": "resumed", "running_at_signal": n}."""
+def _quota(quota, policy, bound=None):
+    """None (no signal), {"state": "stopped"} or {"state": "resumed", "running_at_signal": n}.
+
+    `bound` is the most agents that could run together on this runner (the session limit, or the
+    workflow runner's own limit when it is lower): a larger count at the signal is bad input."""
     if quota is None:
         return None
     _need(isinstance(quota, dict) and quota.get("state") in ("stopped", "resumed"),
@@ -400,8 +403,10 @@ def _quota(quota, policy):
         _need(set(quota) == {"state"}, "quota: a stopped state has no other field")
         return {"state": "stopped"}
     _need(set(quota) == {"state", "running_at_signal"}, "quota: a resumed state names running_at_signal")
-    # no session runs more than session_limit agents, so a larger count at the signal is bad input, not "resume at 20"
-    at = _int(quota["running_at_signal"], "quota.running_at_signal", 0, policy["session_limit"])
+    # no session runs more than session_limit agents, and no runner more than its own limit, so a larger count
+    # at the signal is bad input, not "resume at half of it" (review RT-2: the workflow runner took 20 on 4 CPUs)
+    limit = policy["session_limit"] if bound is None else min(bound, policy["session_limit"])
+    at = _int(quota["running_at_signal"], "quota.running_at_signal", 0, limit)
     rules = policy["concurrency"]["quota"]
     return {"state": "resumed", "running_at_signal": at,
             "limit": max(rules["resume_minimum"], at // rules["resume_divisor"])}
@@ -421,7 +426,7 @@ def class_limits(cpus, *, runner="agent", quota=None, policy=None):
         tool = limit  # the Agent tool accepted 20 and refused calls past the twentieth
     total = min(limit, tool)
     heavy = min(total, cpus * rules["agents_per_cpu"])
-    state = _quota(quota, policy)
+    state = _quota(quota, policy, total)
     if state is not None:
         total = 0 if state["state"] == "stopped" else min(total, state["limit"])
         heavy = min(heavy, total)
