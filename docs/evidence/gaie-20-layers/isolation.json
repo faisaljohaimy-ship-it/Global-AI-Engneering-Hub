@@ -691,9 +691,9 @@
         ],
         "sources": {
           "engineering_os/detectors.py:DRIVER,Sandbox,_interpreter,_tail,_output_limit,_sweep,_stop": "3a157ebde04489d0f126413a293c8da41ed99d3aeb7d333c191ede4c42286dcc",
-          "engineering_os/governor.py:sandbox_run,_run_full,_run_plain,_launch,_environment,_strict_paths,_inspect_scope,_exec_prefix,_disable_socket_creation,_loopback_up,_sandbox_init,isolation_probe,_probe_sandbox,isolation_report": "be9235845df3eaa4130a8f1ae30a2842a6d1fe37d1beede44d24d2c59ab1bc2d",
+          "engineering_os/governor.py:sandbox_run,_run_full,_run_plain,_launch,_environment,_strict_paths,_inspect_scope,_exec_prefix,_disable_socket_creation,_loopback_up,_sandbox_init,isolation_probe,_probe_sandbox,isolation_report,_socket_filter,_socket_filter_installer": "589892012aeba5817a6993d1fbaaefaff3632e11ba3a613977c9dd81ea368c6a",
           "engineering_os/layers.py:_python,_outside_system,_workspace,_git_metadata,_scrubbed_env,_profile,_run": "3a71e1fde4154d2c15a09c418de525915c6cb27d28b3423564627e92cc785b79",
-          "scripts/isolation_evidence.py": "36d9766123a345233fa9497e613943b394de541272fc4138d1f24d29e29fda3d"
+          "scripts/isolation_evidence.py": "8744aae543fffa8546b496cbd1f9f61d97a9929359f78cbf99507d1bf2e7fc5b"
         },
         "statuses": [
           "enforced",
