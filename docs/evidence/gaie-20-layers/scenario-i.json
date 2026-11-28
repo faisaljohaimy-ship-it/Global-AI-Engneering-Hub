@@ -9,7 +9,7 @@
  "produced_by": "python3 tests/test_gaie_install_scenario_i.py record",
  "checked_by": "python3 -m unittest tests.test_gaie_install_scenario_i",
  "recorded_on": "2026-11-28",
- "hub_revision": "8dabf906d6a971d144a5d06828caa9d34bc08627",
+ "hub_revision": "06b113802a2dfaf56804c24880dadd91ef2c0376",
  "hub_worktree_clean": true,
  "sources": {
   "digest": "421bbfca32cb0ed28c60221d73911a05decba73aa6431fed0810b60d16b81489",
@@ -1329,8 +1329,8 @@
    "stderr": null
   },
   "cli.cache": {
-   "files": 903,
-   "bytes": 15233679,
+   "files": 904,
+   "bytes": 15290977,
    "has_pycache": true
   },
   "cli.home": [
