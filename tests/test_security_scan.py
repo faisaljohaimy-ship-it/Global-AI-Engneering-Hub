@@ -79,13 +79,21 @@ class SecretTests(unittest.TestCase):
             ("مفتاح" + key("sb_" + "secret_"), "supabase-secret"),
             ("رمز" + privileged_jwt(), "privileged-jwt"),
         ]
+        # review-wave2-install F1: the credential URL and quoted-literal rules kept `\b` / `(?<![\w])`.
+        urls = ["postgres://admin:" + "s3cretPassw0rd" + "@db.example.com/app",
+                "https://deploy:" + "hunter2hunter2" + "@example.com/x"]
+        for url in urls:
+            samples += [("و" + url, "credential-url"), ("DB_" + url, "credential-url")]
+        samples.append(("و" + "API_KEY = \"" + "Zx9" * 6 + "\"", "literal-secret"))
         for value, expected in samples:
             with self.subTest(expected=expected, value=value[:8]):
                 self.assertIn(expected, self.rules(value))
         ascii_words = ["disk-usage-monitoring-dashboard-panel-view-0123456789",
                        "X" + aws + "YZ",
                        "risk_live_dashboard_metrics_view_extra_columns",
-                       "task_" + "a" * 48]
+                       "task_" + "a" * 48,
+                       "xpostgres://a:" + "b" + "@h",
+                       "mytoken = \"" + "Zx9" * 6 + "\""]
         for source in ascii_words:
             with self.subTest(source=source):
                 self.assertEqual(self.rules(source), set())
