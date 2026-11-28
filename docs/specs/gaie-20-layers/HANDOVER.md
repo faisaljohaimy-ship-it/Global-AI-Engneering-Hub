@@ -14,14 +14,16 @@ still requires the trusted interpreter bin binding.
    Code owns the reconciliation, the guarded host path and the Scenario I
    evidence after combining the approved code. The free entitlement, credential
    binding and live safety check remain release gates for hosted activation.
-3. Bring the approved native Codex delivery through #31. The clean-home CLI
+3. Bring the approved native Codex delivery from #37 through #31. The clean-home CLI
    receipt and reciprocal synthetic checkpoint describe local host integration.
    A model-backed fresh session and exact integrated CI remain open.
-   At #33 `2e992d5`, the new component-ownership workflow uses
-   `pull_request_target`. The existing workflow safety test rejects that event.
-   Resolve this gate with the owner of the protected workflow before importing
-   #33. The focused portable installer fix and nested coverage are available
-   on `codex/gaie-v10-native-recovery`.
+   At #37 `268bbb5`, the component-ownership workflow uses
+   `pull_request_target`, which the existing workflow safety test rejects.
+   The protected workflow owner must reconcile the event and trusted-base
+   bootstrap. The #37-based branch `codex/gaie-v10-pr37-recovery` carries the
+   independently reviewed portable installer fix and nested coverage. The
+   native SDK acceptance passed on that branch.
+   #36 is a separate combined draft that predates the current ownership split.
 4. Keep #25 separate under the decision in [MASTER_DOCS.md](MASTER_DOCS.md).
    Its parallel MASTER gate conflicts with the canonical manifest, and its
    earlier passing checks describe only its own head.

@@ -50,9 +50,12 @@
     }
   },
   "native_codex_repair": {
-    "tested_delta_commit": "8c98b475611e1f54b36c8ce4cd75f4ad614af516",
-    "independent_portable_test_passes": 22,
-    "staged_head": "c372ac3",
+    "base_pr": 37,
+    "base_head": "268bbb548e6919dabd0ec4e5e30a72c8f91c0414",
+    "tested_delta_commit": "acd00d20f8461fb93d74fa23c19ac160751f03d8",
+    "independent_portable_test_passes": 27,
+    "staged_head": "2a561ec",
+    "native_sdk_and_layer_coverage_passes": 15,
     "scope": "Portable installer concurrent saves and interrupted recovery, nested test coverage."
   },
   "historical_local_candidate": {

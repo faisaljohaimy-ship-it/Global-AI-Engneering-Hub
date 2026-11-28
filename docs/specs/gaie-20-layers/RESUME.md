@@ -17,8 +17,8 @@ CI and coordination snapshot. The stage records preserve their original scope.
   [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md).
 * #32 remains under Claude Code's recorded Context7 ownership lock. Independent
   verification, reconciliation of Scenario I and the final receipt belong to
-  that handoff. #33 awaits an approved delivery that respects the ownership
-  policy. Keep #25 outside this release under the MASTER architecture decision.
+  that handoff. #37 is the independent delivery that supersedes #33. Keep #25
+  outside this release under the MASTER architecture decision.
 * [HANDOVER.md](HANDOVER.md) records the next checks and evidence locations.
   [V10 recovery evidence](../../evidence/gaie-20-layers/v10-recovery.json) records
   the source and limits of the local measurements.
