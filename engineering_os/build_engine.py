@@ -1871,27 +1871,79 @@ def _child_env(home):
             "LANG": "C.UTF-8", "LC_ALL": "C.UTF-8", "PYTHONDONTWRITEBYTECODE": "1", "PYTHONHASHSEED": "0"}
 
 
+# How the generated application's suites run (SEC-16). The Python suite runs in the governor's loopback
+# sandbox wherever the full tier exists: the application read-only, a fresh private directory as HOME, TMPDIR
+# and the only writable path, a private loopback for its HTTP tests, nothing else of the host visible, and the
+# whole run (every process it starts) ended at the timeout. Elsewhere it runs, as before, as a child process
+# with the reduced environment of _child_env, and the result says so. The browser E2E still runs that way
+# everywhere: measured in the loopback profile, node aborts under the default address-space limit and, with the
+# largest one, Chromium's page crashes, so a browser profile is an owner decision (SEC-16 stays open for it).
+E2E_ISOLATION = {"mode": "process-only", "launcher": "subprocess", "fs_isolated": False,
+                 "reason": "the browser E2E has no governor sandbox profile yet (SEC-16, owner decision)"}
+
+
+def _python_suite(target, home, report, timeout):
+    """Run `python3 -I manage.py test --report <report>` of the application at `target`; returns
+    (returncode, stderr, isolation), with returncode None after a timeout and "refused" when the full tier
+    exists but the governor did not establish its sandbox (nothing then runs outside it)."""
+    from . import governor
+    try:
+        tier = governor.isolation_probe()["tier"]
+    except Exception as error:  # noqa: BLE001 - a governor that cannot measure its tier provides no sandbox
+        tier = f"unknown ({type(error).__name__})"
+    if tier != "full":
+        isolation = {"mode": "process-only", "launcher": "subprocess", "tier": tier, "fs_isolated": False,
+                     "reason": f"the governor's full OS sandbox is not available on this host (tier {tier})"}
+        try:
+            run = subprocess.run([sys.executable, "-I", "manage.py", "test", "--report", str(report)], cwd=target,
+                                 env=_child_env(home), capture_output=True, text=True, timeout=timeout)
+        except subprocess.TimeoutExpired:
+            return None, "", isolation
+        return run.returncode, run.stderr, isolation
+    isolation = {"mode": "os", "launcher": "governor.sandbox_run", "tier": "full", "profile": "loopback",
+                 "fs_isolated": True, "network": "private-loopback"}
+    launcher = shutil.which("env", path="/usr/bin:/bin") or "/usr/bin/env"
+    argv = [launcher, "-i", *(f"{name}={value}" for name, value in sorted(_child_env(home).items())),
+            sys.executable, "-I", str(pathlib.Path(target) / "manage.py"), "test", "--report", str(report)]
+    try:
+        run = governor.sandbox_run(argv, cwd=str(home), timeout=timeout, network=False, loopback=True,
+                                   allowed_paths=[str(home)], read_paths=[str(target)])
+    except governor.GovernorDenied as error:
+        return "refused", f"governor refused the sandbox: {error.reason}", {**isolation, "fs_isolated": False}
+    if run["fs_isolated"] is not True or run["network_isolated"] is not True:
+        return "refused", "the governor did not establish filesystem and network isolation", \
+            {**isolation, "fs_isolated": False}
+    if run["limit"] in ("timeout", "cpu"):
+        return None, "", isolation
+    return run["returncode"], run["stderr"], isolation
+
+
 def run_suites(target, *, e2e=True, timeout=1200):
-    """Run the generated app's own test suites in child processes (hub not on any path)."""
+    """Run the generated app's own test suites in child processes (hub not on any path); the Python suite in
+    the governor's OS sandbox where the full tier exists (see E2E_ISOLATION above)."""
     results = {"python": {"status": "not-run"}, "e2e": {"status": "not-run"}}
     with tempfile.TemporaryDirectory(prefix="gaie-build-run-") as tmp:
         home = pathlib.Path(tmp)
         report = home / "python-report.json"
-        command = [sys.executable, "-I", "manage.py", "test", "--report", str(report)]
-        try:
-            run = subprocess.run(command, cwd=target, env=_child_env(home), capture_output=True, text=True, timeout=timeout)
-            data = json.loads(report.read_text(encoding="utf-8")) if report.is_file() else None
-            if data and data.get("schema") == "app.test-report/1":
-                results["python"] = {"status": "passed" if run.returncode == 0 else "failed",
-                                     "command": "python3 -I manage.py test", "summary": data["summary"],
-                                     "tests": {row["id"]: row["status"] for row in data["tests"]}}
-                if run.returncode:
-                    results["python"]["error"] = _scrub(run.stderr, target, home)
-            else:
-                results["python"] = {"status": "failed", "command": "python3 -I manage.py test",
-                                     "error": _scrub(run.stderr, target, home)}
-        except subprocess.TimeoutExpired:
+        code, stderr, isolation = _python_suite(target, home, report, timeout)
+        data = None
+        if isinstance(code, int) and report.is_file() and not report.is_symlink():
+            try:
+                data = json.loads(report.read_text(encoding="utf-8"))
+            except (OSError, UnicodeError, ValueError):
+                data = None
+        if code is None:
             results["python"] = {"status": "failed", "error": f"timed out after {timeout} s"}
+        elif isinstance(data, dict) and data.get("schema") == "app.test-report/1":
+            results["python"] = {"status": "passed" if code == 0 else "failed",
+                                 "command": "python3 -I manage.py test", "summary": data["summary"],
+                                 "tests": {row["id"]: row["status"] for row in data["tests"]}}
+            if code:
+                results["python"]["error"] = _scrub(stderr, target, home)
+        else:
+            results["python"] = {"status": "failed", "command": "python3 -I manage.py test",
+                                 "error": _scrub(stderr, target, home)}
+        results["python"]["isolation"] = isolation
         node = shutil.which("node")
         if not e2e:
             results["e2e"] = {"status": "not-run", "reason": "E2E disabled by the caller"}
@@ -1921,6 +1973,7 @@ def run_suites(target, *, e2e=True, timeout=1200):
                     results["e2e"] = {"status": "failed", "error": _scrub(run.stderr or run.stdout, target, home)}
             except subprocess.TimeoutExpired:
                 results["e2e"] = {"status": "failed", "error": f"timed out after {timeout} s"}
+            results["e2e"]["isolation"] = dict(E2E_ISOLATION)
     return results
 
 
