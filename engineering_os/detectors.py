@@ -805,6 +805,7 @@ SQL_PROGRESS_STEP = 100  # virtual-machine instructions between two progress-han
 SQL_WORK_LIMIT = 20_000_000  # virtual-machine instructions per schema script (and per caller statement)
 SQL_TIME_LIMIT_S = 5.0  # wall-clock bound per schema script (and per caller statement): the handler and after every statement
 SQL_SCRIPTS_TIME_S = 4 * SQL_TIME_LIMIT_S  # all target scripts of one schema_memory call together, their splitting included
+SQL_SPLIT_SCAN_LIMIT = 64 * MAX_FILE_BYTES  # total characters presented to SQLite's completeness check per script
 SQL_VALUE_LIMIT = 1_000_000  # SQLITE_LIMIT_LENGTH: bytes in one string or blob (and one row)
 SQL_STATEMENT_LIMIT = 1_000_000  # SQLITE_LIMIT_SQL_LENGTH: bytes in one statement
 SQL_LIKE_PATTERN_LIMIT = 1_000  # SQLITE_LIMIT_LIKE_PATTERN_LENGTH: one LIKE/GLOB match is one opcode (about 1 s at this bound)
@@ -1140,6 +1141,12 @@ class _LoaderStopped(Exception):
         self.reason = reason
 
 
+class _SqlSplitLimit(Exception):
+    def __init__(self, reason):
+        super().__init__(f"schema statement splitting reached its {reason}")
+        self.reason = reason
+
+
 _SQL_ERRORS = {name: getattr(sqlite3, name) for name in ("Error", "DatabaseError", "OperationalError", "ProgrammingError",
                                                          "IntegrityError", "DataError", "NotSupportedError", "InterfaceError",
                                                          "InternalError", "Warning")}
@@ -1344,10 +1351,16 @@ class _LoaderConnection:
         bounds = _sql_bounds()
         if budget is not None:
             bounds["time"] = min(bounds["time"], budget)
+        deadline = time.monotonic() + bounds["time"]
         try:
-            reply = self._call({"op": "script", "statements": list(_sql_statements(text)), "bounds": bounds},
-                               max(bounds["time"], 0.0) + SQL_LOADER_MARGIN_S)
-        except _LoaderStopped as stop:
+            statements = list(_sql_statements(text, deadline))
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise _SqlSplitLimit("time limit")
+            loader_bounds = {**bounds, "time": remaining}
+            reply = self._call({"op": "script", "statements": statements, "bounds": loader_bounds},
+                               remaining + SQL_LOADER_MARGIN_S)
+        except (_LoaderStopped, _SqlSplitLimit) as stop:
             return _schema_problem(rel, {"stopped": stop.reason, "error": {"class": "", "message": str(stop)}}, bounds)
         return _schema_problem(rel, reply, bounds) if "error" in reply else None
 
@@ -1385,7 +1398,9 @@ def schema_memory(root, schemas):
     ``SQL_PAGE_LIMIT`` pages each (temp kept in memory), and each script ``SQL_WORK_LIMIT`` instructions,
     ``SQL_TIME_LIMIT_S`` seconds and ``SQL_MEMORY_LIMIT`` bytes of the loader's measured resident growth (the
     progress handler runs every ``SQL_PROGRESS_STEP`` instructions, and the growth, work and time are checked again
-    after every statement); all scripts of one call together get ``SQL_SCRIPTS_TIME_S`` seconds (the scripts after
+    after every statement); statement splitting shares those time bounds and caps repeated SQLite completeness checks
+    at ``SQL_SPLIT_SCAN_LIMIT`` cumulative characters (``work limit``). All scripts of one call together get
+    ``SQL_SCRIPTS_TIME_S`` seconds (the scripts after
     that are not loaded: ``time limit``); every statement runs under an address-space limit (the loader's size +
     ``SQL_ADDRESS_HEADROOM``), so the sorter and the DISTINCT, UNION and recursive tables SQLite keeps in memory
     stay bounded too. The loader keeps no statement cache (a prepared statement is freed when its cursor closes)
@@ -1402,35 +1417,63 @@ def schema_memory(root, schemas):
     per statement.
     """
     connection = _LoaderConnection()
-    problems, budget = [], SQL_SCRIPTS_TIME_S
+    problems = []
+    deadline = time.monotonic() + SQL_SCRIPTS_TIME_S
     for rel in schemas:
         if connection.stopped:
             problems.append({"path": rel, "kind": "unsafe-schema-sql", "refused": [connection.stop_reason],
                              "error": _redact(f"not loaded: {connection.stopped}", 200)})
             continue
-        if budget <= 0:  # recheck-upgrade-4 R1: k scripts never multiply the per-script bound
+        if time.monotonic() >= deadline:  # recheck-upgrade-4 R1: k scripts never multiply the per-script bound
             problems.append({"path": rel, "kind": "unsafe-schema-sql", "refused": ["time limit"],
                              "error": f"not loaded: the schema scripts together reached their time bound ({SQL_SCRIPTS_TIME_S:g} s)"})
             continue
-        began = time.monotonic()
-        problem = connection._script(rel, read_text(root, rel) or "", budget)
-        budget -= time.monotonic() - began
+        text = read_text(root, rel) or ""
+        problem = connection._script(rel, text, deadline - time.monotonic())
         if problem:
             problems.append(problem)
     return connection, problems
 
 
-def _sql_statements(script):
-    """The statements of ``script`` one at a time, at the boundaries ``sqlite3.complete_statement`` gives (comments kept)."""
-    buffer = ""
-    for piece in script.split(";"):
-        buffer += piece + ";"
-        if sqlite3.complete_statement(buffer):
-            if re.sub(r"--[^\n]*|/\*.*?\*/|\s|;", "", buffer, flags=re.S):
-                yield buffer
-            buffer = ""
-    if re.sub(r"--[^\n]*|/\*.*?\*/|\s|;", "", buffer, flags=re.S):
-        yield buffer  # an incomplete last statement: SQLite reports it
+def _sql_has_content(text):
+    """Skip leading empty statements and complete comments, including a final line comment."""
+    start = 0
+    while start < len(text):
+        if text[start] == ";" or text[start].isspace():
+            start += 1
+        elif text.startswith("--", start):
+            end = text.find("\n", start + 2)
+            if end < 0:
+                return False
+            start = end + 1
+        elif text.startswith("/*", start):
+            end = text.find("*/", start + 2)
+            if end < 0:
+                return True  # preserve an incomplete statement for SQLite to classify
+            start = end + 2
+        else:
+            return True
+    return False
+
+
+def _sql_statements(script, deadline):
+    """Keep SQLite's boundaries and comments, with bounded total work even for incomplete prefixes."""
+    text, start, scanned = script + ";", 0, 0
+    for match in re.finditer(";", text):
+        if time.monotonic() >= deadline:
+            raise _SqlSplitLimit("time limit")
+        end = match.end()
+        scanned += end - start
+        if scanned > SQL_SPLIT_SCAN_LIMIT:
+            raise _SqlSplitLimit("work limit")
+        statement = text[start:end]
+        if sqlite3.complete_statement(statement):
+            if _sql_has_content(statement):
+                yield statement
+            start = end
+    tail = text[start:]
+    if _sql_has_content(tail):
+        yield tail  # an incomplete last statement: SQLite reports it
 
 
 def sql_fingerprint(query, error):

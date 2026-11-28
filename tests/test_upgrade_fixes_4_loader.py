@@ -433,6 +433,62 @@ class Connection(_Base):
         conn.close()  # idempotent
 
 
+class SplitterBounds(_Base):
+    def test_sqlite_statement_boundaries_keep_strings_comments_and_triggers(self):
+        table = "/* create; table */ CREATE TABLE t(x);"
+        trigger = "\n-- the trigger; next\nCREATE TRIGGER t_change AFTER INSERT ON t BEGIN UPDATE t SET x = x || ';'; END;"
+        insert = "\nINSERT INTO t VALUES ('one;two')"
+        script = table + trigger + insert
+        deadline = float("inf")
+        self.assertEqual(list(detectors._sql_statements(script, deadline)), [table, trigger, insert + ";"])
+        self.assertEqual(list(detectors._sql_statements("; -- ;\n/* ; */ \n", deadline)), [])
+        self.assertEqual(list(detectors._sql_statements("/* unclosed", deadline)), ["/* unclosed;"])
+        conn, problems = detectors.schema_memory(self.base, [self.write("schema.sql", script)])
+        try:
+            self.assertEqual(problems, [])
+            self.assertEqual(conn.execute("SELECT x FROM t").fetchall(), [("one;two;",)])
+        finally:
+            conn.close()
+
+    def test_split_scan_budget_refuses_only_the_script_that_exceeds_it(self):
+        names = [self.write("first.sql", "CREATE TABLE first(x);"),
+                 self.write("bounded.sql", "SELECT 'a;b;c;d;e;f';"),
+                 self.write("last.sql", "CREATE TABLE last(x);")]
+        with mock.patch.object(detectors, "SQL_SPLIT_SCAN_LIMIT", 32):
+            conn, problems = detectors.schema_memory(self.base, names)
+        try:
+            self.assertEqual([(p["path"], p["kind"], p["refused"]) for p in problems],
+                             [("bounded.sql", "unsafe-schema-sql", ["work limit"])])
+            self.assertEqual(conn.execute("SELECT name FROM sqlite_master WHERE type='table' ORDER BY 1").fetchall(),
+                             [("first",), ("last",)])
+        finally:
+            conn.close()
+
+    def test_parsing_uses_the_same_deadline_as_the_loader(self):
+        conn = detectors._LoaderConnection()
+        clock = [10.0]
+        complete = detectors.sqlite3.complete_statement
+
+        def charge_split_time(statement):
+            clock[0] += 0.25
+            return complete(statement)
+
+        try:
+            with (mock.patch.object(detectors.time, "monotonic", side_effect=lambda: clock[0]),
+                  mock.patch.object(detectors.sqlite3, "complete_statement", side_effect=charge_split_time),
+                  mock.patch.object(conn, "_call", return_value={}) as call):
+                self.assertIsNone(conn._script("schema.sql", "SELECT 1", budget=1.0))
+                request, timeout = call.call_args.args
+                self.assertEqual(request["bounds"]["time"], 0.75)
+                self.assertEqual(timeout, 0.75 + detectors.SQL_LOADER_MARGIN_S)
+                call.reset_mock()
+                problem = conn._script("schema.sql", "SELECT 1", budget=0.1)
+                self.assertEqual((problem["kind"], problem["refused"]), ("unsafe-schema-sql", ["time limit"]))
+                call.assert_not_called()
+        finally:
+            conn.close()
+
+
 
 # --------------------------------------------------------------------------- re-check 4 (recheck-upgrade-4 resources)
 SLOW = "WITH RECURSIVE c(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM c LIMIT 1000000000000) SELECT count(*) FROM c;"
