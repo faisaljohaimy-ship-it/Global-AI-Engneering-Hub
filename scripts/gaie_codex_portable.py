@@ -37,6 +37,7 @@ JOURNAL = "gaie-codex-apply.json"
 LIMIT = 1024 * 1024
 DIR_FLAGS = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
 TEMP_NAME = re.compile(r"\.gaie-[a-f0-9]{32}\.tmp")
+BACKUP_NAME = re.compile(r"\.gaie-[a-f0-9]{32}\.backup")
 PROTECTED_AUDIT = (
     "Use the governed master-audit result or a host with independently enforced "
     "read-only tools and approved path scope. Stop and report the blocker if "
@@ -302,11 +303,17 @@ def _record_ownership(root_fd, owned, previous):
     return None
 
 
+def _valid_identity(identity):
+    return (isinstance(identity, list) and len(identity) == 2
+            and all(type(value) is int and value >= 0 for value in identity))
+
+
 def _journal_record(raw, desired, owned):
     record = json.loads(raw, object_pairs_hook=master_docs._pairs)
+    fields = {"schema_version", "path", "before", "after", "stage", "identity"}
     if (not isinstance(record, dict)
-            or record.keys() != {"schema_version", "path", "before", "after", "stage", "identity"}
-            or type(record["schema_version"]) is not int or record["schema_version"] != 1
+            or type(record.get("schema_version")) is not int or record["schema_version"] not in (1, 2)
+            or record.keys() != (fields | {"backup", "backup_identity"} if record["schema_version"] == 2 else fields)
             or not isinstance(record["path"], str) or record["path"] not in desired):
         raise ValueError("invalid Codex apply journal")
     before, after = record["before"], record["after"]
@@ -316,18 +323,21 @@ def _journal_record(raw, desired, owned):
         raise ValueError("invalid Codex apply journal digests")
     if before is not None and owned.get(record["path"]) not in (before, after):
         raise ValueError("Codex apply journal disagrees with installation ownership")
+    if record["schema_version"] == 2:
+        backup, backup_identity = record["backup"], record["backup_identity"]
+        if (before is None and (backup is not None or backup_identity is not None) or before is not None
+                and (not isinstance(backup, str) or not BACKUP_NAME.fullmatch(backup) or not _valid_identity(backup_identity))):
+            raise ValueError("invalid Codex backup journal")
     stage, identity = record["stage"], record["identity"]
     if after is None:
         if stage is not None or identity is not None:
             raise ValueError("invalid Codex removal journal")
-    elif (not isinstance(stage, str) or not TEMP_NAME.fullmatch(stage)
-          or not isinstance(identity, list) or len(identity) != 2
-          or any(type(value) is not int or value < 0 for value in identity)):
+    elif not isinstance(stage, str) or not TEMP_NAME.fullmatch(stage) or not _valid_identity(identity):
         raise ValueError("invalid Codex staging journal")
     return record
 
 
-def _is_staged(info, identity):
+def _matches_identity(info, identity):
     return info is not None and [info.st_dev, info.st_ino] == identity
 
 
@@ -335,10 +345,10 @@ def _reconcile_install(root_fd, path, after, stage, identity):
     try:
         with parent_at(root_fd, path) as (directory, name):
             _, stage_info = _file_at(directory, stage, links=(1, 2))
-            if stage_info is not None and not _is_staged(stage_info, identity):
+            if stage_info is not None and not _matches_identity(stage_info, identity):
                 raise ValueError(f"staged installation file was replaced: {path}")
             content, info = _file_at(directory, name, links=(1, 2))
-            same_stage = _is_staged(info, identity)
+            same_stage = _matches_identity(info, identity)
             linked = any(entry is not None and entry.st_nlink == 2 for entry in (info, stage_info))
             if linked and not (same_stage and stage_info is not None):
                 raise ValueError(f"unexpected hard link during installation recovery: {path}")
@@ -351,6 +361,34 @@ def _reconcile_install(root_fd, path, after, stage, identity):
         return False
 
 
+def _link_at(directory, source, destination):
+    os.link(source, destination, src_dir_fd=directory, dst_dir_fd=directory, follow_symlinks=False)
+
+
+def _reconcile_backup(directory, name, record):
+    path, backup = record["path"], record["backup"]
+    saved, saved_info = _file_at(directory, backup, links=(1, 2))
+    if saved_info is None:
+        return False
+    _, present_info = _file_at(directory, name, links=(1, 2))
+    restored = present_info is not None and os.path.samestat(saved_info, present_info)
+    if saved_info.st_nlink != (2 if restored else 1):
+        raise ValueError(f"unexpected hard link during installation recovery: {path}")
+    changed = not _matches_identity(saved_info, record["backup_identity"]) or gaie_bootstrap.sha(saved) != record["before"]
+    if not restored and (changed or (record["after"] is not None and present_info is None)):
+        try:
+            _link_at(directory, backup, name)
+        except FileExistsError:
+            if changed:
+                sibling = pathlib.PurePosixPath(path).with_name(backup)
+                raise ValueError(f"concurrent installation edits preserved at {path} and {sibling}") from None
+        else:
+            os.fsync(directory)
+    os.unlink(backup, dir_fd=directory)
+    os.fsync(directory)
+    return changed
+
+
 def _recover(root_fd, desired, owned, previous, *, write):
     raw = _read_at(root_fd, JOURNAL)
     if raw is None:
@@ -359,6 +397,14 @@ def _recover(root_fd, desired, owned, previous, *, write):
         raise ValueError("Codex installation recovery is pending; rerun install or uninstall with --apply")
     pending = _journal_record(raw, desired, owned)
     path, after, stage, identity = (pending[key] for key in ("path", "after", "stage", "identity"))
+    restored_conflict = False
+    if pending.get("backup"):
+        try:
+            with parent_at(root_fd, path) as (directory, name):
+                restored_conflict = _reconcile_backup(directory, name, pending)
+        except FileNotFoundError:
+            # The operator may have removed the containing directory after interruption.
+            pass
     if after is None:
         if _read_at(root_fd, path) is None:
             owned.pop(path, None)
@@ -369,46 +415,53 @@ def _recover(root_fd, desired, owned, previous, *, write):
         raise ValueError("Codex apply journal was modified")
     os.unlink(JOURNAL, dir_fd=root_fd)
     os.fsync(root_fd)
+    if restored_conflict:
+        raise ValueError(f"concurrent installation edit restored at {path}")
     return data
-
-
-def _publish_install(directory, name, stage, before):
-    if before is None:
-        os.link(stage, name, src_dir_fd=directory, dst_dir_fd=directory, follow_symlinks=False)
-    else:
-        os.replace(stage, name, src_dir_fd=directory, dst_dir_fd=directory)
 
 
 def _apply_change(root_fd, path, before, after):
     with parent_at(root_fd, path, create=after is not None) as (directory, name):
+        current, original = _file_at(directory, name)
+        if current != before:
+            raise ValueError(f"file was modified during installation: {path}")
         stage, identity = _stage_at(directory, after) if after is not None else (None, None)
+        backup = f".gaie-{uuid4().hex}.backup" if original is not None else None
         sha = gaie_bootstrap.sha
-        journal = _encoded({
-            "schema_version": 1,
+        record = {
+            "schema_version": 2,
             "path": path,
             "before": None if before is None else sha(before),
             "after": None if after is None else sha(after),
             "stage": stage,
             "identity": identity,
-        })
+            "backup": backup,
+            "backup_identity": [original.st_dev, original.st_ino] if original is not None else None,
+        }
         try:
-            _write_at(root_fd, JOURNAL, journal, None)
+            _write_at(root_fd, JOURNAL, _encoded(record), None)
         except (OSError, ValueError, KeyboardInterrupt):
             # When publication may have succeeded, leave the stage to recovery.
             try:
                 if stage is not None and _read_at(root_fd, JOURNAL) is None:
-                    if _is_staged(_file_at(directory, stage)[1], identity):
+                    if _matches_identity(_file_at(directory, stage)[1], identity):
                         os.unlink(stage, dir_fd=directory)
                         os.fsync(directory)
             except (OSError, ValueError):
                 pass
             raise
-        if _file_at(directory, name)[0] != before:
+        current, present = _file_at(directory, name)
+        if current != before or original is not None and not _matches_identity(present, record["backup_identity"]):
             raise ValueError(f"file was modified during installation: {path}")
-        if after is None:
-            os.unlink(name, dir_fd=directory)
-        else:
-            _publish_install(directory, name, stage, before)
+        if backup is not None:
+            os.rename(name, backup, src_dir_fd=directory, dst_dir_fd=directory)
+            os.fsync(directory)
+            saved, saved_info = _file_at(directory, backup)
+            if saved != before or not _matches_identity(saved_info, record["backup_identity"]):
+                _reconcile_backup(directory, name, record)
+                raise ValueError(f"file was modified during installation: {path}")
+        if stage is not None:
+            _link_at(directory, stage, name)
         os.fsync(directory)
 
 
@@ -446,6 +499,9 @@ def _operation(root_fd, desired, command, write):
                 if write:
                     _apply_change(root_fd, path, present, None)
                     raw = _recover(root_fd, desired, owned, raw, write=True)
+                    if path in owned:
+                        result[path] = "preserved: locally modified"
+                        continue
             if write:
                 owned.pop(path, None)
         elif present == desired[path]:
