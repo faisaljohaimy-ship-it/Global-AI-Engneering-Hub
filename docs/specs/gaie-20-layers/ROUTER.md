@@ -60,12 +60,14 @@ Grant templates name the control plane's engine actions (`governance/engines.jso
 
 | Intent | Engines and actions in the base grant | Gated steps (approval) |
 |---|---|---|
-| build | `master-build`: spec, plan, evaluate · `quality-assurance`: run-tests · `memory`: put, checkpoint | `master-build:create-repository` (external-write), outside the base grant |
-| upgrade, accelerate | `master-upgrade`: spec, plan, evaluate · `quality-assurance`: run-tests · `memory`: put, checkpoint | none |
-| repair | `self-healing`: analyze, verify-repair · `quality-assurance`: run-tests · `memory`: put, checkpoint | none |
-| cinematic | `master-cinematic`: spec, audit · `motion-sdk`: catalog, components · `quality-assurance`: run-tests · `memory`: put, checkpoint | none |
+| build | `master-build`: spec, plan, evaluate, plan-app, build, evaluate-app, request-repository · `requirements`: parse, refine, validate, acceptance · `quality-assurance`: run-tests · `memory`: put, checkpoint | `master-build:publish` (external-write), outside the base grant |
+| upgrade, accelerate | `master-upgrade`: spec, plan, evaluate, audit, upgrade · `quality-assurance`: run-tests · `memory`: put, checkpoint | none |
+| repair | `self-healing`: analyze, verify-repair, detect, heal · `quality-assurance`: run-tests · `memory`: put, checkpoint | none |
+| cinematic | `master-cinematic`: spec, audit · `motion-sdk`: catalog, components · `cinematic-production`: inventory, validate, direct, subtitles, probe, render, qa · `quality-assurance`: run-tests · `memory`: put, checkpoint | none |
 | audit | `master-audit`: spec, inventory, health, hub-audit | none |
-| release | `master-release`: spec, provenance, eligibility, preview, promote | `preview` (external-write), `promote` (production), inside the approval-gated release grant |
+| release | `master-release`: spec, provenance, eligibility, preview, promote · `release-engine`: eligibility, plan, record, verify-record | `preview` (external-write), `promote` (production), inside the approval-gated release grant |
+
+A writing template is a plan: `grant_from_template` fills only the read-only audit template.
 
 ## 3. Hard rules (code, not text)
 
