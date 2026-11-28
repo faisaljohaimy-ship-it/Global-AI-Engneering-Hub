@@ -25,6 +25,22 @@ The exact production encoder at `d3a7acc` then passed Scenario C's preview QA
 with two 420-frame MP4s and four bilingual caption files. #41 at `6e8e6bd`
 retains those production bytes and corrects a synthetic fixture. Its targeted
 codec regression and six adjacent media checks passed.
+All eight hosted workflows passed on exact merge checkout `cab398c`, and
+the post-ready ownership gate passed. Hosted broad Python skips the codec
+regression when FFmpeg is absent. The actual render and focused FFmpeg
+tests provide its independent runtime proof.
+The recorded render used verified kernel IP denial in the verification
+harness. SEC-17 still requires production filesystem and network isolation,
+the approved browser profile and a full-tier measurement.
+The independently reviewed `codex/v10-cinematic-sec17-env` branch contains
+the environment scrub and an audit check against premature closure. The
+four launch paths dropped the synthetic caller marker. A new real preview
+passed all QA and produced the same two MP4s byte for byte. The audit
+reports the environment measurement and keeps SEC-17 open. The branch is
+separate from the verified #41 candidate.
+In a separate offline memory probe, Chromium 159 crashed opening a page at
+the existing 65,536 MiB address-space ceiling. The probe records the sampled
+peak, carries no full-tier attestation and establishes no replacement limit.
 
 #39 is the separate reviewed predecessor for `main`. Its adoption and the
 formal #37 and #40 approvals are still pending. The rehearsal records two
@@ -33,6 +49,7 @@ refuse an untrusted head. The integration record and locked component are
 preserved. The candidate remains ineligible to publish `0.2.0` pending
 the final main-push evidence, owner authorization and independent review.
 [Operational evidence](../../evidence/gaie-20-layers/v10-recovery.json)
+[Operational handoff](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/31#issuecomment-7242917582)
 
 ## Continuity checkpoint
 

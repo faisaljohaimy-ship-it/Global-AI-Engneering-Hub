@@ -23,15 +23,28 @@ file choices have local tree results. The ownership gate refused both
 simulated untrusted heads. Preserve the coordinator's HANDOVER and leave the
 protected reconciliation to the approved integration path.
 
-Scenario A's generated browser application still needs its full-tier runner.
+Scenario A's generated browser application still needs a full-tier runner
+with the locked Playwright installation. The broad hosted jobs skipped its
+four cases because Node could not resolve Playwright.
 The local factory proved reproducible generation and refused test execution
 when its required boundary could not be established. The Scenario C preview
 passed strict two-variant QA once the encoder's BT.709 frame tags were fixed.
-The separate #41 follow-up targets #40. Scenario H's recorded
+The separate #41 follow-up targets #40 and passed all eight workflows at
+`6e8e6bd` on `cab398c`. Scenario H's recorded
 live cohort remains historical. The new local proof covers lease exclusivity
 and checkpoint replay. Scenario I remains with Claude Code. The release engine
 refused the current candidate without final-head CI, owner authorization and a
-whole-release review gate. The repository's declared version is `0.2.0`.
+whole-release review gate. The owner selected `0.2.0` and requires SEC-17's
+media process isolation to be addressed in addition to the functional fix.
+Independent branch `codex/v10-cinematic-sec17-env` at `2f2229c` blocks ambient
+session variables on all four media child paths and preserves both preview
+MP4s byte for byte. The live audit keeps SEC-17 open until production
+filesystem and network isolation are measured on the approved browser profile.
+[Owner decision](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/31#issuecomment-7240696056)
+
+#31 was marked ready for review at existing head `8a2660b`. Its composed
+final head still needs the receiving-base check and formal review.
+[Operational handoff](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/31#issuecomment-7242917582)
 
 ## Codex continuity checkpoint
 
@@ -87,7 +100,7 @@ the precise source used for each check.
 | Item | Value |
 |---|---|
 | Single final integration branch | `claude/eager-feynman-kztjo4` |
-| Pull request | #31 (draft), base `main` |
+| Pull request | #31 (open for review), base `main` |
 | Supersedes | #27 (`claude/gaie-20-layer-integration`) and #30 (`codex/master-security-hardening-20261128`) |
 | Base | `main` at `65c84fe` |
 
