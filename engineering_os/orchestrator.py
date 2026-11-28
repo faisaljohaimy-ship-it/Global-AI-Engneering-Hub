@@ -820,7 +820,10 @@ class Lifecycle:
         by_id = _by_id(document)
         required = {"id", "title", "role", "paths", "agent", "branch", "store_paths", "store_role", "project", "priority",
                     "grant", "review"}
-        _need(isinstance(task, dict) and required <= set(task) and task["role"] in by_id, "lifecycle: a plan task")
+        # The role is checked to be a string before the lookup: an unhashable one (a list or a dict) would
+        # otherwise raise a bare TypeError from the membership test instead of OrchestratorError.
+        _need(isinstance(task, dict) and required <= set(task) and isinstance(task["role"], str) and task["role"] in by_id,
+              "lifecycle: a plan task")
         # A task can reach here without verify_plan (the documented lifecycle() API), so its scope is
         # rechecked exactly as plan() checks it: canonical paths, the store scope derived from them, no
         # path another role owns in the role registry and none inside a frozen area the caller names.
