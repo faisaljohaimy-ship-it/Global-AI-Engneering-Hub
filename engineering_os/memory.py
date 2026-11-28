@@ -1041,6 +1041,7 @@ class MemoryStore:
         def use(state, rows):
             superseded = {item["target"] for _, row in rows if row["record"]["kind"] in STRUCTURED
                           for item in row["record"].get("relations", ()) if item["relation"] == "supersedes"}
+            symbol_files = state["symbols"].get(project, {})
             found = []
             for identifier, row in rows:
                 record = row["record"]
@@ -1067,23 +1068,30 @@ class MemoryStore:
                               "verification_status": _verification_status(row, source_root) if record["kind"] in VERIFIABLE else None,
                               "evidence_status": _evidence_status(record, source_root)["status"]})
             if wanted and include_symbols and (kinds is None or "symbol" in kinds) and tags is None:
-                for relative, entry in sorted(state["symbols"].get(project, {}).items()):
+                for relative, entry in sorted(symbol_files.items()):
+                    module_score = len(wanted & _folded(entry["module"]))
                     for item in entry["definitions"]:
                         own = _folded(item["qualname"])
-                        score = (4 * len(wanted & own) + len(wanted & _folded(entry["module"])) + len(wanted & _folded(item["signature"]))
+                        score = (4 * len(wanted & own) + module_score + len(wanted & _folded(item["signature"]))
                                  + 12 * (exact in {item["qualname"].casefold(), f"{entry['module']}.{item['qualname']}".casefold()}))
                         if score:
                             found.append({"type": "symbol", "id": f"symbol:{relative}#{item['qualname']}", "seq": 0, "score": score,
-                                          "path": relative, "module": entry["module"], **item, "superseded": False,
-                                          "source_status": _source_state(source_root, relative, entry["sha256"])})
+                                          "path": relative, "module": entry["module"], **item, "superseded": False})
             if wanted:
                 found.sort(key=lambda item: (-item["score"], item["superseded"], -item["seq"], item["id"]))
             else:
                 found.sort(key=lambda item: (item["superseded"], -item["seq"]))
-            for item in found:
+            selected = found[:limit]
+            source_status = {}
+            for item in selected:
+                if item["type"] == "symbol":
+                    relative = item["path"]
+                    if relative not in source_status:
+                        source_status[relative] = _source_state(source_root, relative, symbol_files[relative]["sha256"])
+                    item["source_status"] = source_status[relative]
                 del item["seq"]
                 item["retrieval"] = "lexical-concept; no embeddings"
-            return found[:limit]
+            return selected
         return self._view(project, use)
 
     # -- knowledge graph ---------------------------------------------------

@@ -13,6 +13,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from engineering_os import contracts, gaie_memory, memory
 from engineering_os.memory import (IntegrityError, IsolationError, MemoryError, MemoryStore, MissingMemory, SecretRefused,
@@ -496,6 +497,24 @@ class SymbolIndexTests(Base):
 
 
 class RetrievalDedupEvidenceTests(Base):
+    def test_symbol_source_verification_reads_only_selected_files_once_per_query(self):
+        store = self.store()
+        source = self.repo / "shopcart/lookup.py"
+        source.write_text("def lookup_alpha(): pass\ndef lookup_beta(): pass\n")
+        (self.repo / "shopcart/zlookup.py").write_text("def lookup_gamma(): pass\n")
+        store.index_repository("shop", self.repo, paths=["shopcart/lookup.py", "shopcart/zlookup.py"])
+
+        with patch.object(memory, "_file_sha256", wraps=memory._file_sha256) as digest:
+            hits = store.retrieve("shop", "lookup", limit=2, source_root=self.repo)
+            self.assertEqual([hit["qualname"] for hit in hits], ["lookup_alpha", "lookup_beta"])
+            self.assertEqual([hit["source_status"] for hit in hits], ["fresh", "fresh"])
+            digest.assert_called_once_with(self.repo, "shopcart/lookup.py")
+
+        source.write_text("def lookup_alpha(): return 1\n")
+        self.assertEqual(store.retrieve("shop", "lookup_alpha", limit=1, source_root=self.repo)[0]["source_status"], "stale")
+        source.unlink()
+        self.assertEqual(store.retrieve("shop", "lookup_alpha", limit=1, source_root=self.repo)[0]["source_status"], "missing")
+
     def test_ranked_concept_retrieval_over_entries_and_symbols(self):
         store = self.store()
         store.index_repository("shop", self.repo)
