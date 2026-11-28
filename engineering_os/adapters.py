@@ -38,17 +38,20 @@ SOURCES = {
                       "projects/registry.json", "projects/aliases.json", "skills/gaie-master-router/SKILL.md"),
     "master-build": ("engineering_os/factory.py", "engineering_os/gaie_router.py",
                      "governance/policies/gaie-routes.json", "skills/gaie-build/SKILL.md", "prompts/MASTER_BUILD.md",
+                     "engineering_os/master_docs.py", "governance/policies/master-prompts.json",
                      "engineering_os/build_engine.py", "engineering_os/requirements.py",
                      "templates/app-stdlib/manifest.json"),
     "master-upgrade": ("engineering_os/factory.py", "engineering_os/gaie_router.py",
                        "governance/policies/gaie-routes.json", "skills/gaie-upgrade/SKILL.md", "prompts/MASTER_UPGRADE.md",
+                       "engineering_os/master_docs.py", "governance/policies/master-prompts.json",
                        "engineering_os/upgrade_engine.py", "engineering_os/detectors.py", "engineering_os/healing.py",
                        "engineering_os/workspace_policy.py"),
     "master-audit": ("engineering_os/gaie_inventory.py", "engineering_os/control.py", "hub.py", "hublink.py",
                      "engineering_os/gaie_router.py", "governance/policies/gaie-routes.json", "skills/gaie-audit/SKILL.md"),
     "master-cinematic": ("engineering_os/cinematic.py", "engineering_os/gaie_router.py",
                          "governance/policies/gaie-routes.json", "skills/gaie-cinematic/SKILL.md",
-                         "docs/evidence/nextgen-cinematic-inventory.json"),
+                         "docs/evidence/nextgen-cinematic-inventory.json", "prompts/MASTER_UPGRADE.md",
+                         "engineering_os/master_docs.py", "governance/policies/master-prompts.json"),
     "master-release": ("scripts/verify_release.py", "sdk/engineering_sdk.py", "engineering_os/gaie_router.py",
                        "governance/policies/gaie-routes.json", "skills/gaie-release/SKILL.md"),
     "reasoning": ("engineering_os/reasoning.py",),
@@ -79,6 +82,12 @@ SOURCES = {
                      *sorted(f"governance/domains/{p.name}" for p in (ROOT / "governance/domains").glob("*.json"))),
     "cinematic-production": ("engineering_os/video_pipeline.py", "engineering_os/cinematic.py",
                              "packages/motion-engines/registry.json"),
+    # Engines registered after the wave-2 integration.
+    "release-engine": ("engineering_os/release_engine.py", "engineering_os/VERSION", "engineering_os/contracts.py",
+                       "scripts/verify_release.py", "sdk/engineering_sdk.py"),
+    "independent-assurance": ("engineering_os/assurance.py", "engineering_os/orchestrator.py",
+                              "engineering_os/orchestration.py", "engineering_os/layers.py",
+                              "engineering_os/contracts.py", "governance/agent-roles.json"),
 }
 
 # Payload fields that name a filesystem location; the governor checks each one
@@ -115,6 +124,19 @@ CANONICAL_PATH_FIELDS = {
        ("retrieve", "adr-get", "why", "solutions", "failure-recall", "brief", "where", "evidence-status")},
 }
 PATH_FIELDS.update(CANONICAL_PATH_FIELDS)
+# Canonical location fields of the engines registered after the wave-2 integration, checked exactly like
+# CANONICAL_PATH_FIELDS (tests/test_control_plane.py covers them; the wave-2 tables of
+# tests/test_engine_registry_w2.py stay limited to what that integration registered). The governed release
+# record has no output field: it is written only under the private state directory, in releases/.
+# independent-assurance names no location: its `paths` are relative to the trusted Hub checkout.
+LATER_CANONICAL_PATH_FIELDS = {
+    ("release-engine", "eligibility"): ("root",),
+    ("release-engine", "plan"): ("root",),
+    ("release-engine", "record"): ("root",),
+    ("release-engine", "verify-record"): ("root", "record_path"),
+}
+PATH_FIELDS.update(LATER_CANONICAL_PATH_FIELDS)
+CANONICAL_ACTIONS = frozenset(CANONICAL_PATH_FIELDS) | frozenset(LATER_CANONICAL_PATH_FIELDS)
 # Actions that always read the trusted Hub checkout: the grant must cover it.
 HUB_READERS = frozenset({("quality-assurance", "run-tests"), ("security-audit", "audit")})
 
@@ -231,7 +253,7 @@ def request_paths(engine, action, payload):
         if payload.get(field) is not None:
             if engine == "master-audit":
                 paths.append(_audit_directory(payload[field], field))
-            elif (engine, action) in CANONICAL_PATH_FIELDS:
+            elif (engine, action) in CANONICAL_ACTIONS:
                 paths.append(_location(payload[field], field))
             else:
                 paths.append(_string(payload[field], field))
@@ -252,6 +274,21 @@ def source_digests(engine):
     return result
 
 
+def _pinned_prompt(prompt):
+    """The manifest record of a route's MASTER document; AdapterError unless its bytes are current."""
+    if not prompt:
+        return None
+    from . import master_docs
+    try:
+        documents = master_docs.load_manifest(ROOT)["documents"]
+        names = [name for name, record in documents.items() if record["path"] == prompt]
+        if not names:
+            raise AdapterError(f"route prompt {prompt} is not pinned in governance/policies/master-prompts.json")
+        return master_docs.load(names[0], ROOT)[1]
+    except master_docs.MasterDocsError as error:
+        raise AdapterError(f"MASTER document refused: {error}") from error
+
+
 def _route_spec(intent):
     """The registered GAIE route for one intent, bound to its skill/prompt bytes."""
     from . import gaie_router
@@ -266,8 +303,13 @@ def _route_spec(intent):
         if path.is_symlink() or not path.is_file():
             raise AdapterError(f"route source missing: {relative}")
         files[relative] = hashlib.sha256(path.read_bytes()).hexdigest()
+    pinned = _pinned_prompt(engine.get("prompt"))
+    if pinned and files[engine["prompt"]] != pinned["sha256"]:
+        raise AdapterError(f"MASTER document changed while it was read: {engine['prompt']}")
     gates = [*rules["gates"]["all"], *rules["gates"].get(intent, [])]
     return {"intent": intent, "engine": engine["engine"], "skill": engine["skill"], "prompt": engine.get("prompt"),
+            "prompt_version": pinned["version"] if pinned else None,
+            "prompt_sha256": pinned["sha256"] if pinned else None,
             "scope": engine.get("scope"), "write": bool(engine["write"]), "workstreams": rules["workstreams"][intent],
             "hub_commands": rules["hub_commands"][intent], "gates": gates, "source_sha256": files,
             "execution": ("instructions for an agent host; this spec action plans and generates nothing (code is generated only "
@@ -1036,15 +1078,16 @@ def quality_assurance(action, payload, ctx):
         timeout = _integer(payload.get("timeout", 600), "timeout", 1, 1800)
         governor = _governor()
         interpreter = pathlib.Path(sys.executable).resolve()
-        runtime = pathlib.Path(sys.base_prefix).resolve()
-        readable = [str(ROOT)]
-        if not any(runtime.is_relative_to(path) for path in governor.SYSTEM_DIRS):
-            readable.append(str(runtime))
+        # Only the hub checkout is passed as a read path. The interpreter is never shown as its whole install
+        # prefix (share/, etc/ and anything else under it, e.g. a keyring under ~/.local): in a strict run the
+        # governor mounts the hub interpreter's bin directory, standard library and linked libraries itself
+        # (governor._program_mounts; recheck-security-2).
+        readable = (str(ROOT),)
         runner = "import sys, unittest; sys.path.insert(0, sys.argv.pop(1)); unittest.main(module=None)"
         with tempfile.TemporaryDirectory(prefix="gaie-qa-", dir="/tmp") as workspace:
             run = governor.sandbox_run([str(interpreter), "-I", "-B", "-c", runner, str(ROOT), *modules],
                                        cwd=workspace, timeout=timeout, allowed_paths=(workspace,),
-                                       read_paths=tuple(readable), require_fs_isolation=True)
+                                       read_paths=readable, require_fs_isolation=True)
         if run.get("fs_isolated") is not True or run.get("network_isolated") is not True:
             raise AdapterError("test runner did not establish filesystem and network isolation")
         output = f"{run.get('stdout', '')}\n{run.get('stderr', '')}"
@@ -1216,4 +1259,64 @@ def cinematic_production_health():
         tools = module.health()
         return (f"storyboard validation and planning importable ({plan['frames']} frames for the sample); "
                 f"{native} native motions in the registry; render/qa/probe tools: {tools['detail']}")
+    return _healthy(check)
+
+
+# ---------------------------------------------------------------- engines registered after wave 2
+# ---------------------------------------------------------------- L11 release-engine
+
+RELEASE_ACTIONS = ("eligibility", "plan", "record", "verify-record")
+
+
+def release_engine(action, payload, ctx):
+    """Eligibility, plan and a source-bound record of releasing one exact commit (engineering_os.release_engine).
+    Git is only read; nothing is tagged, pushed, published or deployed. Through the control plane the record
+    is written only under the private state directory, in releases/: a payload-named output is refused."""
+    from . import release_engine as module
+    if action not in RELEASE_ACTIONS:
+        return _unknown("release-engine", action)
+    if not isinstance(payload, dict):
+        raise AdapterError("payload must be an object")
+    if action == "record" and "out" in payload:
+        raise AdapterError("record: no output location is accepted; the record is written under the private state "
+                           "directory, in releases/")
+    located = {field: (_directory if field == "root" else _location)(payload[field], field)
+               for field in ("root", "record_path") if field in payload}
+    try:
+        return module.engine(action, {**payload, **located}, {"state_dir": str(_state(ctx))} if action == "record" else {})
+    except module.ReleaseError as error:
+        raise AdapterError(str(error)) from None
+
+
+def release_engine_health():
+    def check():
+        from . import release_engine as module
+        probe = module.health()
+        if probe["ok"] is not True:
+            raise AdapterError(probe["detail"])
+        return probe["detail"]
+    return _healthy(check)
+
+
+# ---------------------------------------------------------------- L20 independent-assurance
+
+def independent_assurance(action, payload, ctx):
+    """Independent review receipts (engineering_os.assurance). Files are read in the trusted Hub checkout;
+    receipts live under the control plane's private state directory, in assurance/."""
+    from . import assurance as module
+    if action not in module.ENGINE_ACTIONS:
+        return _unknown("independent-assurance", action)
+    try:
+        return module.engine(action, payload, {"state_dir": str(_state(ctx)), "root": ROOT})["result"]
+    except module.AssuranceError as error:
+        raise AdapterError(str(error)) from None
+
+
+def independent_assurance_health():
+    def check():
+        from . import assurance as module
+        report = module.health()
+        if report["ok"] is not True:
+            raise AdapterError(report["detail"])
+        return report["detail"]
     return _healthy(check)

@@ -1,7 +1,8 @@
 # GAIE OS — Engineering Control Plane (layer L04)
 
 Status: implemented (wave 1 on `gaie/w1-control-plane`; the wave-2 engines and actions were
-registered by the control-plane integration lane). Contracts: [CONTRACTS.md](CONTRACTS.md) §2, §4, §5.
+registered by the control-plane integration lane; `release-engine` and `independent-assurance` by the
+registry pass of wiring wave 2). Contracts: [CONTRACTS.md](CONTRACTS.md) §2, §4, §5.
 Code: `governance/engines.json`, `engineering_os/control_plane.py`, `engineering_os/adapters.py`,
 `hub.py engines | engine-health | invoke`, tests in `tests/test_control_plane.py` and
 `tests/test_engine_registry_w2.py`.
@@ -13,11 +14,12 @@ logic only; there is no AI-model reasoning anywhere on this path.
 
 ## 1. Engine map
 
-22 engines with 118 actions, on 16 owning layers; the table equals `python3 hub.py engines`.
-L05, L07, L10 and L20 own no engine. Each engine's layer is the one `governance/layers.json`
+24 engines with 127 actions, on 17 owning layers; the table equals `python3 hub.py engines`.
+L05, L07 and L10 own no engine. Each engine's layer is the one `governance/layers.json`
 gives its module; the wave-2 engines are `orchestrator` (L03), `security-audit` (L09),
-`requirements` (L15) and `cinematic-production` (L18). The L20 assurance engine and a release
-engine are written by other lanes and are registered later (section 6).
+`requirements` (L15) and `cinematic-production` (L18). Registered after them, by the steps of
+section 6: `release-engine` (L11, acceptance Scenario G, [RELEASE_ENGINE.md](RELEASE_ENGINE.md))
+and `independent-assurance` (L20, [ASSURANCE.md](ASSURANCE.md)).
 
 | Engine | Layer | Module(s) | Actions → side effect |
 |---|---|---|---|
@@ -34,6 +36,7 @@ engine are written by other lanes and are registered later (section 6).
 | `quality-assurance` | L09 | `governor.sandbox_run` + `unittest`; `contracts.validate_engines`/`validate_layers` | `run-tests` workspace-write, `contracts` none |
 | `security-audit` | L09 | `engineering_os/security_audit.py` (`run`, `audit_anchor`, `verify_audit_anchor`) | `scan` none, `audit` workspace-write, `anchor` none, `verify-anchor` none |
 | `master-release` | L11 | `scripts/verify_release.py` (`approved_runs`, `approved_jobs`), `sdk/engineering_sdk.release`, `skills/gaie-release` | `spec` none, `provenance` none, `eligibility` none |
+| `release-engine` | L11 | `engineering_os/release_engine.py` (`engine`: evaluate, plan, record, verify_record; read-only Git only) | `eligibility` none, `plan` none, `record` state-write, `verify-record` none |
 | `master-audit` | L12 | `engineering_os/gaie_inventory.py`, `control.health`, `hub.audit`, `skills/gaie-audit` | `spec` none, `inventory` none, `health` none, `hub-audit` none |
 | `reasoning` | L13 | `engineering_os/reasoning.py` (`plan`, `review_decision`, `root_causes`; the rest through `reasoning.engine`) | `plan` none, `review` none, `root-causes` none, `strategy` none, `decompose` none, `plan-goal` none, `constraints` none, `dependencies` none, `rca` none, `counterfactual` none, `uncertainty` none, `perspectives` none, `validate-decision` none, `trade-off` none, `route-model` none |
 | `memory` | L14 | `engineering_os/memory.py` (`MemoryStore`, via `adapters.memory_store`; one store, reads never create it) | `put` state-write, `search` none, `graph` none, `index` state-write, `checkpoint` state-write, `restore` state-write, `verify` state-write, `retrieve` none, `neighbours` none, `path` none, `adr-get` none, `why` none, `solutions` none, `failure-recall` none, `next-steps` none, `brief` none, `where` none, `evidence-status` none, `adr-add` state-write, `adr-status` state-write, `failure-record` state-write, `task-progress` state-write |
@@ -43,6 +46,7 @@ engine are written by other lanes and are registered later (section 6).
 | `master-cinematic` | L18 | `engineering_os/cinematic.py` + route `cinematic`, `skills/gaie-cinematic` | `spec` none, `audit` none |
 | `cinematic-production` | L18 | `engineering_os/video_pipeline.py` (imported, not edited: `inventory`, `validate_storyboard`, `direct`, subtitles, `browser_probe`, `render`, `qa_media`) | `inventory` none, `validate` none, `direct` none, `subtitles` none, `probe` workspace-write, `render` workspace-write, `qa` workspace-write |
 | `economics` | L19 | `engineering_os/economics.py` (+ `model_router.select_model` via `recommend_model`; the rest through `economics.engine`), control-plane ledger | `summarize` none, `recommend-model` none, `ledger` none, `assess` none, `recommend-concurrency` none, `estimate-scope` none, `estimate-infrastructure` none, `estimate-maintenance` none, `estimate-rework` none, `context-footprint` none, `measured-baseline` none |
+| `independent-assurance` | L20 | `engineering_os/assurance.py` (`engine`: assign, record, verify, gate, status; reads the trusted hub checkout) | `assign` none, `record` state-write, `verify` none, `gate` none, `status` none |
 
 Side-effect classes are honest: an action is `none` only when it writes nothing (a read of
 an absent memory store returns empty instead of creating it); `verify-repair` and
@@ -52,10 +56,19 @@ action that executes code or host tools in child processes (`exec:sandbox`: `bui
 `upgrade`, `heal`, `security-audit.audit`, `cinematic-production.probe/render/qa`) is
 `workspace-write` even when it only writes temporary files, because the router's permission
 floor puts `exec:sandbox` there and the read-only rule of `invoke` refuses anything but read
-permissions on a `none` action. These children run under Python-level guards
-(`detectors.Sandbox`, fixed drivers), not an OS sandbox: governing them adds authorization,
-audit and accounting, not isolation. No registered action pushes, publishes or deploys, so
-nothing is `repo-write` or above and no action needs an approval token in this revision.
+permissions on a `none` action. Governing these actions adds authorization, audit and
+accounting; their isolation is what the module provides, and it differs: `upgrade` and `heal` run
+target code through `detectors.Sandbox` in the governor's full OS sandbox (loopback profile) or
+refuse where the host lacks that tier, and their reports record the tier per run (SEC-07 fixed;
+[SELF_HEALING.md](SELF_HEALING.md) §3); `security-audit.audit` probes run through the sandboxes
+they measure and the report records `sandbox_tier`; `build` (the generated application's own
+suites, SEC-16) and `cinematic-production.probe/render/qa` (ffmpeg, ffprobe, node, SEC-17) still
+start their children without the governor's OS sandbox (open in
+[ENTERPRISE_SECURITY.md](ENTERPRISE_SECURITY.md)). No registered action pushes, publishes or deploys, so
+nothing is `repo-write` or above and no action needs an approval token in this revision. The
+release engine decides and records a release and lists the owner's exact commands; it never tags,
+pushes, publishes or deploys (its record says so in `performed`), and its `record` writes only the
+private state directory.
 Tests enforce that `none` ⇔ no `write:*` permission and that every action is at most
 `workspace-write`. Engine ids are stable; the real build/upgrade/heal generators of wave 2
 are actions of `master-build`, `master-upgrade` and `self-healing`, not new engines.
@@ -78,6 +91,12 @@ component; refused as a malformed request otherwise): `worktree-plan.repo/base_d
 `render.out_dir/voiceover_dir/music_file`, `qa.path`, `build.out_dir/workspace`,
 `evaluate-app.app_dir`, `request-repository.app_dir`, master-upgrade `audit/upgrade.target/workdir`,
 `detect.target`, `heal.target/workdir`, and the optional `source_root` of the memory reads.
+The location fields of the engines registered after wave 2 (`adapters.LATER_CANONICAL_PATH_FIELDS`)
+follow the same canonical rule: `release-engine` `eligibility/plan/record.root` and
+`verify-record.root/record_path`. The governed `record` accepts no output location (`out` is refused):
+it writes `<state>/releases/release-<version>-<commit12>.json`, 0600, exclusive. `independent-assurance`
+names no location: its `paths` and `deleted` are relative to the trusted hub checkout and resolved by
+the engine (`..`, `.git`, globs and symbolic links refused); receipts go to `<state>/assurance/`.
 `quality-assurance.run-tests` and `security-audit.audit` always read the hub checkout, so their
 grant must cover it. The governed `build` takes an explicit `workspace` (no fallback to
 `$GAIE_HOME`), and `render` an explicit `out_dir` (no fallback to the private state directory).
@@ -185,15 +204,16 @@ Example grant (deny by default; one engine, one action, no writes):
 
 ## 6. Adding an engine
 
-A new engine (for example the L20 assurance engine or a release engine) is one record and
-one adapter, in one commit:
+A new engine is one record and one adapter, in one commit (`release-engine` and
+`independent-assurance` were added this way):
 
 1. Module: `engine(action, payload, ctx)` and `health()` in its own file (the module owner).
 2. `engineering_os/adapters.py`: `def <id>(action, payload, ctx)` that raises `AdapterError`
    for an unknown action (`_unknown`), checks exact payload fields (`_fields`) and passes
    locations through `_location`/`_directory`; `def <id>_health()` through `_healthy`, side
    effect free. Add `SOURCES["<id>"]` (the files whose bytes define its behaviour) and, for
-   every location field, `CANONICAL_PATH_FIELDS[(<id>, <action>)]`.
+   every location field, an entry in `LATER_CANONICAL_PATH_FIELDS[(<id>, <action>)]`
+   (`CANONICAL_PATH_FIELDS` is the wave-2 table that `tests/test_engine_registry_w2.py` pins).
 3. `governance/engines.json`: the record (`id`, `layer`, `title` en/ar, `entrypoint`
    `engineering_os.adapters:<id>`, `health`, `actions` with an honest side effect and the
    permissions it needs, `supersedes`). `none` needs read-only permissions; `exec:sandbox`
@@ -201,8 +221,8 @@ one adapter, in one commit:
    the owner's approval (tests enforce both).
 4. Tests: the engine id and layer in `EXPECTED` of `tests/test_control_plane.py`; an invoke
    case per action, unknown-action and bad-payload cases and the escaping/symlink cases of
-   its location fields (the tables in `tests/test_engine_registry_w2.py` are data-driven:
-   add the engine to `NEW_ENGINES` or the actions to `NEW_ACTIONS`).
+   its location fields (`LaterEngineTests` in `tests/test_control_plane.py`; the wave-2 tables in
+   `tests/test_engine_registry_w2.py` cover what that integration registered).
 5. Pins: `docs/evidence/gaie-20-layers/scenario-h.json` binds a plan digest over
    `governance/engines.json` and `governance/agent-roles.json`; refresh only its
    `simulated_20_agent_schedule` block with `orchestrator.scenario_h_evidence` in the same commit.

@@ -47,9 +47,11 @@ The candidate carries #32 and #33 through their original ancestry with
 additional review fixes. #32's Scenario I conflict concerned generated evidence.
 Draft [#36](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/36)
 targets the integration branch and keeps the release path through #31.
-The candidate was refreshed over #31 at `9cdf90b773576771cbca24c7061c905f492811be`
-after the build sandbox fixes and #35 landed there. The refresh required only
-the generated Scenario I receipt to be reconciled.
+The candidate first picked up #31's build sandbox fixes and merged #35 at
+`9cdf90b773576771cbca24c7061c905f492811be`. The next refresh at
+`e5d8d35b95289584204d7fdafc391656649ed8b4` picked up the wave-2 registry lane,
+preserved the expanded L05 evidence boundary, and regenerated Scenario I
+against the updated routing policy.
 Regenerate that receipt with `python3 tests/test_gaie_install_scenario_i.py record`
 after all source commits, and verify the committed receipt with the Scenario I
 suite. The shared MASTER prompts both validate at 1.2.1.
