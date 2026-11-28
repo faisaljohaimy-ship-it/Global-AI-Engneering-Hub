@@ -42,6 +42,38 @@ class HubTests(unittest.TestCase):
    with self.subTest(error=type(error).__name__),tempfile.TemporaryDirectory() as t,mock.patch('hub.hublink.register',side_effect=error):
     code,out=self.register_main(t,'--revision',revision)
     self.assertEqual((code,json.loads(out)['status'],len(out.strip().splitlines())),(1,'error',1))
+ def test_register_refuses_deep_json_and_non_regular_files_without_blocking(self):
+  """scan-hardening F3-rest/N6: a deeply nested manifest raised RecursionError (a traceback); a FIFO at a managed
+  destination blocked the write on --apply, and a FIFO or directory manifest read as "no manifest"."""
+  import os,subprocess,sys
+  revision=hub.hublink.head()
+  with tempfile.TemporaryDirectory() as t:
+   project=pathlib.Path(t);(project/'.engineering').mkdir()
+   (project/'.engineering/capabilities.json').write_text('['*100000+']'*100000)
+   code,out=self.register_main(str(project),'--revision',revision,'--capability','skill:gaie-master-router')
+   self.assertEqual((code,len(out.strip().splitlines())),(1,1));self.assertIn('nested too deeply',json.loads(out)['error'])
+  for make in (os.mkfifo,os.mkdir):
+   with self.subTest(manifest=make.__name__),tempfile.TemporaryDirectory() as t:
+    project=pathlib.Path(t);(project/'.engineering').mkdir();make(project/'.engineering/capabilities.json')
+    code,out=self.register_main(str(project),'--revision',revision,'--capability','skill:gaie-master-router','--apply')
+    self.assertEqual(code,1);self.assertIn('not a regular file',json.loads(out)['error'])
+    self.assertEqual(sorted(p.name for p in project.rglob('*')),['.engineering','capabilities.json'])
+  with tempfile.TemporaryDirectory() as t:
+   project=pathlib.Path(t)
+   hub.hublink.register(project,revision,capabilities=['skill:gaie-master-router'],apply=True)
+   manifest=json.loads((project/'.engineering/capabilities.json').read_text())
+   managed=project/manifest['capabilities'][0]['files'][0]['path']
+   managed.unlink();os.mkfifo(managed)
+   for argv in (['--apply'],[]):
+    with self.subTest(argv=argv):
+     # A child process: a hang shows up as the timeout, not as a stuck test run.
+     run=subprocess.run([sys.executable,'-c','import sys,hub,hublink;hublink.reviewed_commit=lambda r:True;sys.argv=sys.argv[1:];hub.main()',
+                         'hub.py','register',str(project),'--revision',revision,*argv],cwd=hub.ROOT,capture_output=True,text=True,timeout=120)
+     self.assertEqual(run.returncode,1,run.stdout+run.stderr);self.assertEqual(run.stderr,'')
+     self.assertIn('is not a regular file; refused without opening it',json.loads(run.stdout)['error'])
+   import stat;self.assertTrue(stat.S_ISFIFO(managed.lstat().st_mode))
+   result=hub.hublink.register(project,revision,remove=['skill:gaie-master-router'])
+   self.assertEqual(result['files'][manifest['capabilities'][0]['files'][0]['path']],'kept: not a regular file')
  def test_bad_revision(self):
   with tempfile.TemporaryDirectory() as t:
    with self.assertRaises(ValueError):hub.onboard(t,'main',True)

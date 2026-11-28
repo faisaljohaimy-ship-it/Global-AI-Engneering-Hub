@@ -7,8 +7,10 @@ byte from that commit. A manifest on its own is a declaration, not evidence.
 
 import hashlib
 import json
+import os
 import pathlib
 import re
+import stat
 import subprocess
 import tempfile
 import types
@@ -43,13 +45,48 @@ def _no_duplicates(pairs):
 
 
 def load_json_bytes(data):
-    return json.loads(
-        data,
-        object_pairs_hook=_no_duplicates,
-        parse_constant=lambda value: (_ for _ in ()).throw(
-            ValueError(f"Invalid JSON number: {value}")
-        ),
-    )
+    try:
+        return json.loads(
+            data,
+            object_pairs_hook=_no_duplicates,
+            parse_constant=lambda value: (_ for _ in ()).throw(
+                ValueError(f"Invalid JSON number: {value}")
+            ),
+        )
+    except RecursionError:  # deeply nested arrays or objects: one refusal, not a traceback (scan-hardening F3)
+        raise ValueError("JSON is nested too deeply") from None
+
+
+def _write_regular(path, data, label):
+    """Write a regular file without following a symlink or blocking on a FIFO swapped in after the plan."""
+    descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_NONBLOCK | getattr(os, "O_NOFOLLOW", 0)
+                         | getattr(os, "O_CLOEXEC", 0), 0o644)
+    with os.fdopen(descriptor, "wb") as stream:
+        if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
+            raise ValueError(f"{label} is not a regular file; refused without writing it")
+        stream.truncate(0)
+        stream.write(data)
+
+
+def _regular_bytes(path, label):
+    """The bytes of the regular file at path, or None when nothing is there.
+
+    A FIFO, directory, socket or device is refused without being opened for reading or writing: lstat first,
+    then a non-blocking, no-follow open checked with fstat, so a FIFO swapped in afterwards cannot block the
+    read either (scan-hardening N6)."""
+    try:
+        mode = os.lstat(path).st_mode
+    except (FileNotFoundError, NotADirectoryError):
+        return None
+    if stat.S_ISLNK(mode):
+        raise ValueError(f"Symlink refused: {label}")
+    if not stat.S_ISREG(mode):
+        raise ValueError(f"{label} is not a regular file; refused without opening it")
+    descriptor = os.open(path, os.O_RDONLY | os.O_NONBLOCK | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_CLOEXEC", 0))
+    with os.fdopen(descriptor, "rb") as stream:
+        if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
+            raise ValueError(f"{label} is not a regular file; refused without opening it")
+        return stream.read()
 
 
 def head():
@@ -284,7 +321,8 @@ def load_manifest(target):
     path = pathlib.Path(target) / MANIFEST
     if path.is_symlink() or path.parent.is_symlink():
         raise ValueError("Symlink refused")
-    return load_json_bytes(path.read_bytes()) if path.is_file() else None
+    data = _regular_bytes(path, MANIFEST)
+    return None if data is None else load_json_bytes(data)
 
 
 def validate_existing_claims(manifest):
@@ -354,9 +392,10 @@ def register(
             digest = sha256(row["data"])
             if contents.setdefault(row["path"], row["data"]) != row["data"]:
                 raise ValueError(f"Two capabilities provide different content for {row['path']}")
-            if not destination.exists():
+            existing = _regular_bytes(destination, row["path"])
+            if existing is None:
                 plan[row["path"]] = "create"
-            elif destination.is_file() and sha256(destination.read_bytes()) == digest:
+            elif sha256(existing) == digest:
                 plan[row["path"]] = "unchanged"
             else:
                 plan[row["path"]] = "update" if row["path"] in managed else "conflict"
@@ -370,9 +409,14 @@ def register(
             if row["path"] in plan:
                 continue
             destination = _destination(target, row["path"])
-            if not destination.is_file():
+            try:
+                existing = _regular_bytes(destination, row["path"])
+            except ValueError:
+                plan[row["path"]] = "kept: not a regular file"
+                continue
+            if existing is None:
                 plan[row["path"]] = "already absent"
-            elif sha256(destination.read_bytes()) == row["sha256"]:
+            elif sha256(existing) == row["sha256"]:
                 plan[row["path"]] = "delete"
             else:
                 plan[row["path"]] = "kept: edited in the project"
@@ -392,7 +436,8 @@ def register(
         raise ValueError("; ".join(problems))
     text = json.dumps(manifest, indent=2, ensure_ascii=False) + "\n"
     manifest_path = _destination(target, MANIFEST)
-    current = manifest_path.read_text(encoding="utf-8") if manifest_path.is_file() else None
+    current = _regular_bytes(manifest_path, MANIFEST)
+    current = None if current is None else current.decode("utf-8")
     stale = sorted(managed - set(plan))
     plan[MANIFEST] = "unchanged" if current == text else ("update" if current else "create")
     if apply:
@@ -412,7 +457,7 @@ def register(
                 if plan[path] in ("create", "update"):
                     destination = _destination(target, path)
                     destination.parent.mkdir(parents=True, exist_ok=True)
-                    destination.write_bytes(data)
+                    _write_regular(destination, data, path)
             for path, state in plan.items():
                 if state == "delete":
                     destination = _destination(target, path)
