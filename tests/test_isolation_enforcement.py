@@ -140,9 +140,9 @@ class PropertyMatrixTests(unittest.TestCase):
 
     def test_a_host_without_the_full_tier_refuses_and_runs_nothing(self):
         rows = self.matrix["plain_tier_behaviour"]
-        for name in ("governor.sandbox_run strict", "governor.sandbox_run loopback", "detectors.Sandbox (default os)"):
+        for name in ("governor.sandbox_run strict", "governor.sandbox_run loopback", "detectors.Sandbox (default os)",
+                     "layers._run (verify)"):  # layers: refused since sec-fixes-3 item 2 (process-only only by opt-in)
             self.assertEqual(rows[name]["status"], "refused", name)
-        self.assertIn("process-only", rows["layers._run (verify)"]["observed"])
         self.assertEqual(rows["nothing executed by a refusing launcher"]["status"], "enforced")
 
 
@@ -420,8 +420,10 @@ class Sec12Tests(Case):
         self.assertIn("differs from its review", row["isolation"]["reason"])
 
     def test_a_plain_host_falls_back_and_records_it(self):
+        """Only by the operator's explicit opt-in (sec-fixes-3 item 2; without it the run is refused)."""
         root = self.build("GAIE_FAKE_SECRET")
         with mock.patch.object(governor, "isolation_probe", return_value=PLAIN), \
+                mock.patch.dict(os.environ, {layers.PROCESS_ONLY_OPT_IN: "1"}), \
                 mock.patch.object(governor, "sandbox_run", side_effect=AssertionError("no sandbox on a plain host")):
             report = self.verify(root, ["L01"], "GAIE_FAKE_SECRET")
         self.assertEqual(report["layers"][0]["status"], "VERIFIED")

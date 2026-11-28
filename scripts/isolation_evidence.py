@@ -408,9 +408,13 @@ def _refusals(fixture):
                                                   "observed": result.get("reason", result["status"])}
         scratch = fixture.base / "plain-layers"
         scratch.mkdir(mode=0o700)
-        _, _, _, _, isolation = layers._run(["true"], root=ROOT, timeout=10, workspace=layers._workspace(scratch, "x"))
-        rows["layers._run (verify)"] = {"status": "not-enforced", "observed": "runs as %s with the scrubbed environment; "
-                                        "recorded: %s" % (isolation["profile"], isolation["reason"])}
+        with mock.patch.dict(os.environ):  # sec-fixes-3 item 2: refused unless the operator opts in (not here)
+            os.environ.pop(layers.PROCESS_ONLY_OPT_IN, None)
+            _, _, _, _, isolation = layers._run(["sh", "-c", "echo ran > " + str(flag)], root=ROOT, timeout=10,
+                                                workspace=layers._workspace(scratch, "x"))
+        rows["layers._run (verify)"] = ({"status": "refused", "observed": isolation["refused"]} if isolation.get("refused")
+                                        else {"status": "not-enforced", "observed": "runs as %s with the scrubbed "
+                                              "environment; recorded: %s" % (isolation["profile"], isolation["reason"])})
     for row in rows.values():
         row["observed"] = _scrub(row["observed"], fixture)
     rows["nothing executed by a refusing launcher"] = {"status": "enforced" if not flag.exists() else "not-enforced",

@@ -189,7 +189,9 @@ class ReviewedExceptionTests(Case):
         """Without the pinned runner (an unlisted test outside the sandbox) the planted module is what runs."""
         self.write("tests/test_reviewed.py", REVIEWED)
         self.write("tests/colorsys.py", PLANTED.format(escape=str(self.escape)))
-        with mock.patch.object(governor, "isolation_probe", return_value={"tier": "plain"}):
+        # sec-fixes-3 item 2: a plain host refuses an unlisted test unless the operator opts into process-only
+        with mock.patch.object(governor, "isolation_probe", return_value={"tier": "plain"}), \
+                mock.patch.dict(os.environ, {layers.PROCESS_ONLY_OPT_IN: "1"}):
             row = self.run_test("tests/test_reviewed.py", {})
         self.assertEqual(row["isolation"]["profile"], "process-only")
         self.assertEqual(self.escape.read_text(), "escaped colorsys")

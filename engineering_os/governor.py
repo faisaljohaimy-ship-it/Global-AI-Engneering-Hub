@@ -1421,7 +1421,10 @@ def _probe_sandbox():
         listener.setblocking(False)
         env = _environment((), allowed)
         limits = {"cpu_seconds": 10, "memory_mb": 1024, "file_mb": 4, "nofile": 64}
-        cmd = [sys.executable, "-I", "-S", "-c", _PROBE_CODE, outside, str(listener.getsockname()[1]), str(os.getpid())]
+        # the interpreter file itself: a virtual environment's launcher lies outside every mount of this sandbox, so
+        # probing with it measured "plain" on a full host (recheck-security-2) and every strict caller then ran plain
+        cmd = [os.path.realpath(sys.executable), "-I", "-S", "-c", _PROBE_CODE, outside, str(listener.getsockname()[1]),
+               str(os.getpid())]
         result = _run_full(cmd, cwd=allowed, timeout=20, network=False, env=env, allowed=[allowed],
                            readable=[], limits=limits)
         seen = json.loads(result["stdout"].strip().splitlines()[-1])

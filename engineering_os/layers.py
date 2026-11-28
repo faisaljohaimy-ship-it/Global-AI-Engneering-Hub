@@ -576,6 +576,11 @@ def _now():
 # A test on PROCESS_ONLY_TESTS runs as a plain subprocess with the same scrubbed environment, but only
 # while its bytes (and the fixture trees it executes) still match the digests reviewed below.
 SANDBOX_MEMORY_MB = 16384  # RLIMIT_AS; V8 reserves far more address space than it uses
+# A strict or loopback run where the governor's full tier is missing is refused, so its layer is not VERIFIED
+# (recheck-security-2 item 2: a hub started from a virtual environment measured "plain" on a full host and ran
+# every strict test unsandboxed). An operator who accepts the scrubbed process-only fallback on such a host sets
+# this variable to 1 in the hub's own environment (never passed to a test); every row that used it says so.
+PROCESS_ONLY_OPT_IN = "GAIE_LAYERS_PROCESS_ONLY"
 SANDBOX_FILE_MB = 256
 SANDBOX_NOFILE = 1024
 ETC_VISIBLE = ("/etc/ld.so.cache", "/etc/alternatives")
@@ -615,7 +620,7 @@ PROCESS_ONLY_TESTS = {
         "sha256": "dc13ac40601b45cfa85ad78444915738ea5b06c64ba87291cfcc95946cabfdf8", "executes": {},
         "reason": "tests the strict workspace supervisor, which " + _NESTED},
     "tests/test_isolation_enforcement.py": {
-        "sha256": "af6e81e816d029794ea308902b29109c33bb365f2d90414590f24edd3de02363", "executes": {},
+        "sha256": "2fc40eebbaba7ac02ba76cee5b4c6592d4f199bf64eeaf6450542d171141f512", "executes": {},
         "reason": "measures the isolation walls, which " + _NESTED},
     "tests/test_healing.py": {
         "sha256": "c9db68edb535053202065cb05db121adef0e85f1df77326cc7ee784b652a3fea", "executes": _HEALING_FIXTURE,
@@ -656,9 +661,10 @@ _SHA256 = re.compile(r"^[0-9a-f]{64}$")
 
 
 def _python():
-    """The interpreter file itself (/etc is hidden in the sandbox, so a link through
-    /etc/alternatives would dangle); a virtual environment keeps its own launcher."""
-    return sys.executable if sys.prefix != sys.base_prefix else os.path.realpath(sys.executable)
+    """The interpreter file itself (/etc is hidden in the sandbox, so a link through /etc/alternatives would
+    dangle), also for a hub started from a virtual environment: its launcher and tree are never mounted, and the
+    tests use the standard library only (recheck-security-2 item 2: nothing of the environment is needed)."""
+    return os.path.realpath(sys.executable)
 
 
 def _trusted_dir(real):
@@ -817,15 +823,23 @@ def _run(argv, *, root, timeout, workspace, profile="strict", reason=None, read=
     """Run argv with an exact minimal environment; kill everything it started on timeout.
 
     profile "strict"/"loopback" runs it in the governor sandbox (cwd = workspace, the only
-    writable path; root and `read` read-only). Where the full tier is missing it runs as a
-    plain subprocess instead and the returned isolation says so. Returns
+    writable path; root and `read` read-only). Where the full tier is missing it is refused (returncode
+    None, isolation "refused"): nothing that was asked to run in the sandbox runs as a plain subprocess
+    unless the operator set PROCESS_ONLY_OPT_IN=1, and the returned isolation then says so. Returns
     (returncode, output, elapsed_ms, timed_out, isolation)."""
     started = time.monotonic()
     work = pathlib.Path(workspace)
     env = _scrubbed_env(work)
     tier = governor.isolation_probe()["tier"]
     if profile != "process-only" and tier != "full":
-        profile, reason = "process-only", f"governor full sandbox unavailable on this host (tier {tier})"
+        if os.environ.get(PROCESS_ONLY_OPT_IN) != "1":
+            isolation = {"profile": profile, "sandboxed": False, "tier": tier, "environment": "scrubbed",
+                         "reason": reason, "refused": "filesystem-isolation-unavailable"}
+            return None, (f"governor full sandbox unavailable on this host (tier {tier}): the {profile} run is refused, "
+                          f"never run as a plain subprocess ({PROCESS_ONLY_OPT_IN}=1 opts into that, recorded)"), \
+                int((time.monotonic() - started) * 1000), False, isolation
+        profile, reason = "process-only", (f"governor full sandbox unavailable on this host (tier {tier}); process-only "
+                                           f"by operator opt-in {PROCESS_ONLY_OPT_IN}=1")
     if profile == "process-only":
         # the host's temp directory, as before: a test may drop to another uid (the swarm cage
         # chowns its workspace to 65534), which cannot traverse the private per-run directory
@@ -860,11 +874,10 @@ def _run(argv, *, root, timeout, workspace, profile="strict", reason=None, read=
                *(f"{name}={value}" for name, value in sorted(env.items())), *argv]
     # No whole install prefix (recheck-isolation-2 item 4): the governor mounts the hub's interpreter itself
     # (in strict runs only its bin directory, standard library and linked libraries); a tool the tests start
-    # by name contributes its bin directory only, and a virtual environment (the launcher _python names) its
-    # own tree; each only from a place no non-root user can change and outside every home directory.
+    # by name contributes its bin directory only, from a place no non-root user can change and outside every
+    # home directory. Nothing of a virtual environment is mounted (_python names the interpreter file).
     tools = [os.path.dirname(os.path.realpath(found)) for found in map(shutil.which, TOOLS) if found]
-    venv = [sys.prefix] if sys.prefix != sys.base_prefix else []
-    readable = sorted({str(root), *_outside_system([*venv, *read, *tools]), *_git_metadata(root)})
+    readable = sorted({str(root), *_outside_system([*read, *tools]), *_git_metadata(root)})
     if profile == "strict":  # the linker's index and the alternatives links (no secret), for tools such as ffmpeg
         readable += [path for path in ETC_VISIBLE if os.path.exists(path)]
 
@@ -977,8 +990,9 @@ def _run_python_test(root, test, scratch, timeout):
         return _result(test, "python-unittest", "error", reason=f"timeout after {timeout}s", duration_ms=elapsed,
                        returncode=code, output=output, isolation=isolation), []
     if not out.is_file() or out.is_symlink():
-        return _result(test, "python-unittest", "error", reason=f"runner exited {code} without a result",
-                       duration_ms=elapsed, returncode=code, output=output, isolation=isolation), []
+        return _result(test, "python-unittest", "error", reason=output[:300] if isolation.get("refused") else
+                       f"runner exited {code} without a result", duration_ms=elapsed, returncode=code, output=output,
+                       isolation=isolation), []
     doc = json.loads(out.read_text(encoding="utf-8"))
     files = sorted({rel for rel in (_relative(root, name) for name in doc["files"]) if rel})
     bad = doc["failures"] + doc["errors"] + doc["unexpected_successes"]
@@ -1020,6 +1034,8 @@ def _run_node_test(root, test, scratch, timeout, node):
                    returncode=code, output=output, isolation=isolation)
     if timed_out:
         return _result(test, "node-test", "error", reason=f"timeout after {timeout}s", **counted), files
+    if isolation.get("refused"):  # nothing ran
+        return _result(test, "node-test", "error", reason=output[:300], **counted), files
     if code != 0 or failed or cancelled:
         return _result(test, "node-test", "failed", reason=f"exit {code}, {failed + cancelled} failing test(s)", **counted), files
     if passed <= 0:

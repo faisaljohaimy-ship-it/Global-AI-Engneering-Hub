@@ -131,7 +131,9 @@ class ReadPathTests(Case):
         venv.mkdir()
         with mock.patch.object(sys, "base_prefix", str(fake)), mock.patch.object(sys, "prefix", str(venv)), \
                 mock.patch.object(layers, "_trusted_dir", return_value=True, create=True):
-            self.assertIn(str(venv), self.read_paths())  # the launcher _python() names lives there
+            # sec-fixes-3 item 2: nothing of a virtual environment is mounted; _python() names the interpreter file
+            self.assertFalse([path for path in self.read_paths() if path == str(venv) or path.startswith(str(venv) + os.sep)])
+            self.assertEqual(layers._python(), os.path.realpath(sys.executable))
 
     def test_untrusted_places_are_refused(self):
         writable = self.tmp / "shared"

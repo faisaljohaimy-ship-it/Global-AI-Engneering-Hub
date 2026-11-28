@@ -214,13 +214,10 @@ class AuditProbeTests(unittest.TestCase):
         with mock.patch.object(layers, "_PINNED_UNITTEST", old), mock.patch.object(layers, "_standard_shadows",
                                                                                    return_value=[]):
             self.assertTrue(self.probe())
-        if FULL:  # elsewhere an unlisted test is not sandboxed at all and the probe reads open for that reason
-            self.assertFalse(self.probe())
+        self.assertFalse(self.probe())  # without the full tier the unlisted plants are refused (sec-fixes-3 item 2)
 
     def test_either_wall_alone_keeps_the_root_plant_contained(self):
         """No pre-run refusal: the guard and the appended root hold; no guard: the pre-run refusal holds."""
-        if not FULL:
-            self.skipTest("the strict profile is needed for the other plants of the probe")
         unguarded = layers._PINNED_UNITTEST.replace(layers._STANDARD_ONLY, "").replace("sys.path.append(ROOT)",
                                                                                        "sys.path.insert(0, ROOT)")
         with mock.patch.object(layers, "_standard_shadows", return_value=[]):
