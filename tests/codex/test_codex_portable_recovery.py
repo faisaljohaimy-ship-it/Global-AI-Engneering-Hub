@@ -1,6 +1,7 @@
 """Defensive regression tests for scoped install and storage interruption."""
 
 import errno
+import json
 import os
 from pathlib import Path
 import tempfile
@@ -15,6 +16,10 @@ class CodexPortableRecoveryTests(unittest.TestCase):
         temporary = tempfile.TemporaryDirectory(prefix="gaie-portable-recovery-")
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name)
+
+    def single_file(self, directory, command, content=b"installed version"):
+        with patch.object(installer, "plan", return_value={"example.md": content}):
+            return installer.apply(directory, command, True)
 
     def test_apply_rejects_a_target_root_writable_by_others(self):
         for writable_mode in (0o770, 0o707):
@@ -81,6 +86,136 @@ class CodexPortableRecoveryTests(unittest.TestCase):
         self.assertEqual(foreign.read_bytes(), content[foreign_path])
         self.assertFalse((directory / installer.MANIFEST).exists())
         self.assertFalse(journal.exists())
+
+    def test_save_after_initial_check_survives_owned_update_and_removal(self):
+        rename = os.rename
+
+        def editor_save(source, backup, *, src_dir_fd, dst_dir_fd):
+            change = self.root / "editor-save"
+            change.write_bytes(b"operator change")
+            os.replace(change, source, dst_dir_fd=src_dir_fd)
+            return rename(source, backup, src_dir_fd=src_dir_fd, dst_dir_fd=dst_dir_fd)
+
+        for command in ("install", "uninstall"):
+            with self.subTest(command=command):
+                project = self.root / command
+                project.mkdir(mode=0o700)
+                directory = project / ".agents"
+                self.single_file(directory, "install")
+                with patch.object(installer.os, "rename", editor_save):
+                    with self.assertRaisesRegex(ValueError, "file was modified during installation"):
+                        self.single_file(directory, command, b"updated version")
+                file = directory / "example.md"
+                self.assertEqual(file.read_bytes(), b"operator change")
+                self.assertIn("preserved", self.single_file(directory, command, b"updated version")[file.name])
+                self.assertEqual(file.read_bytes(), b"operator change")
+                self.assertFalse(list(directory.glob(".gaie-*")))
+                self.assertFalse((directory / installer.JOURNAL).exists())
+
+    def test_save_after_move_cannot_be_overwritten_by_update(self):
+        directory = self.root / ".agents"
+        self.single_file(directory, "install")
+        link = installer._link_at
+
+        def editor_save(descriptor, source, destination):
+            self.assertTrue(source.endswith(".tmp"))
+            file = directory / destination
+            self.assertFalse(file.exists())
+            file.write_bytes(b"operator change")
+            link(descriptor, source, destination)
+
+        with patch.object(installer, "_link_at", editor_save):
+            with self.assertRaises(FileExistsError):
+                self.single_file(directory, "install", b"updated version")
+        self.assertEqual(self.single_file(directory, "install", b"updated version"), {
+            "example.md": "preserved: unowned or locally modified",
+        })
+        self.assertEqual((directory / "example.md").read_bytes(), b"operator change")
+        self.assertFalse(list(directory.glob(".gaie-*")))
+
+    def test_save_after_move_survives_removal_and_keeps_original_ownership(self):
+        directory = self.root / ".agents"
+        self.single_file(directory, "install")
+        rename = os.rename
+
+        def editor_save(source, backup, *, src_dir_fd, dst_dir_fd):
+            rename(source, backup, src_dir_fd=src_dir_fd, dst_dir_fd=dst_dir_fd)
+            (directory / source).write_bytes(b"operator change")
+
+        with patch.object(installer.os, "rename", editor_save):
+            self.assertEqual(self.single_file(directory, "uninstall"), {"example.md": "preserved: locally modified"})
+        file = directory / "example.md"
+        self.assertEqual(file.read_bytes(), b"operator change")
+        file.write_bytes(b"installed version")
+        self.assertEqual(self.single_file(directory, "uninstall"), {"example.md": "removed"})
+        self.assertFalse(list(directory.iterdir()))
+
+    def test_two_saves_keep_visible_and_displaced_operator_bytes(self):
+        directory = self.root / ".agents"
+        self.single_file(directory, "install")
+        rename = os.rename
+
+        def editor_saves(source, backup, *, src_dir_fd, dst_dir_fd):
+            change = self.root / "editor-save"
+            change.write_bytes(b"first operator change")
+            os.replace(change, source, dst_dir_fd=src_dir_fd)
+            rename(source, backup, src_dir_fd=src_dir_fd, dst_dir_fd=dst_dir_fd)
+            (directory / source).write_bytes(b"second operator change")
+
+        with patch.object(installer.os, "rename", editor_saves):
+            with self.assertRaisesRegex(ValueError, r"concurrent installation edits preserved at example\.md and \.gaie-"):
+                self.single_file(directory, "install", b"updated version")
+        with self.assertRaisesRegex(ValueError, "concurrent installation edits preserved"):
+            self.single_file(directory, "install", b"updated version")
+        self.assertEqual((directory / "example.md").read_bytes(), b"second operator change")
+        backups = list(directory.glob(".gaie-*.backup"))
+        self.assertEqual(len(backups), 1)
+        self.assertEqual(backups[0].read_bytes(), b"first operator change")
+
+    def test_recovery_checks_displaced_file_identity_even_when_the_bytes_match(self):
+        directory = self.root / ".agents"
+        self.single_file(directory, "install")
+        with patch.object(installer, "_link_at", side_effect=OSError(errno.ENOSPC, "storage interruption")):
+            with self.assertRaises(OSError):
+                self.single_file(directory, "install", b"updated version")
+        backup, = directory.glob(".gaie-*.backup")
+        replacement = self.root / "replacement"
+        replacement.write_bytes(backup.read_bytes())
+        replacement_inode = replacement.stat()
+        os.replace(replacement, backup)
+        with self.assertRaisesRegex(ValueError, "concurrent installation edit restored at example.md"):
+            self.single_file(directory, "install", b"updated version")
+        file = directory / "example.md"
+        self.assertTrue(os.path.samestat(file.stat(), replacement_inode))
+        self.assertEqual(file.read_bytes(), b"installed version")
+        self.assertFalse((directory / installer.JOURNAL).exists())
+
+    def test_interrupted_update_recovers_and_remains_uninstallable(self):
+        directory = self.root / ".agents"
+        self.single_file(directory, "install")
+        with patch.object(installer, "_link_at", side_effect=OSError(errno.ENOSPC, "storage interruption")):
+            with self.assertRaises(OSError) as failure:
+                self.single_file(directory, "install", b"updated version")
+        self.assertEqual(failure.exception.errno, errno.ENOSPC)
+        self.assertFalse((directory / "example.md").exists())
+        self.assertEqual(self.single_file(directory, "install", b"updated version"), {"example.md": "updated"})
+        self.assertEqual((directory / "example.md").read_bytes(), b"updated version")
+        self.assertEqual(self.single_file(directory, "uninstall"), {"example.md": "removed"})
+        self.assertFalse(list(directory.iterdir()))
+
+    def test_previous_version_pending_journal_is_still_recoverable(self):
+        directory = self.root / ".agents"
+        with patch.object(installer, "_record_ownership", side_effect=OSError(errno.ENOSPC, "storage interruption")):
+            with self.assertRaises(OSError):
+                self.single_file(directory, "install")
+        journal = directory / installer.JOURNAL
+        pending = json.loads(journal.read_bytes())
+        self.assertIsNone(pending.pop("backup"))
+        self.assertIsNone(pending.pop("backup_identity"))
+        pending["schema_version"] = 1
+        journal.write_bytes(installer._encoded(pending))
+        self.assertEqual(self.single_file(directory, "uninstall"), {"example.md": "removed"})
+        self.assertFalse(list(directory.iterdir()))
 
 
 if __name__ == "__main__":
