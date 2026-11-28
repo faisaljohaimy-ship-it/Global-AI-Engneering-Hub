@@ -18,6 +18,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 from engineering_os import agent_team, orchestrator
 from engineering_os.agent_team import (AgentTeamError, NoStandingTeam, PolicyNotInstalled, admit, check_staffing,
@@ -531,6 +532,165 @@ class WaveTests(unittest.TestCase):
                           ("not a list", {"id": "a"})):
             with self.subTest(name), self.assertRaises(AgentTeamError):
                 plan_waves(bad, IDLE)
+
+
+BUILD_COMMANDS = ("build a new system", "ابنِ نظامًا جديدًا", "create a new platform", "أنشئ منصة جديدة",
+                  "build a new SaaS platform for clinics", "ابنِ نظامًا جديدًا لإدارة المشاريع")
+UPGRADE_COMMANDS = ("upgrade Sadeed", "طور سديد", "develop Sadeed comprehensively", "improve the security of Sadeed",
+                    "طور واجهة سديد", "upgrade all my projects", "طور جميع مشاريعي")
+HOST_WORDS = ("effective", "load1", "mem_available_mib", "host_cap", "cpu_count")
+
+
+def build_spec():
+    try:
+        from tests.test_build_engine import scenario_a_spec
+    except ImportError:  # imported from the tests directory (discover -s tests, layers.verify)
+        from test_build_engine import scenario_a_spec
+    return scenario_a_spec()
+
+
+class TeamRecordTests(unittest.TestCase):
+    """Every build and upgrade route plan and every engine plan result carries a valid team record."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory(prefix="gaie-at-", dir="/tmp" if os.path.isdir("/tmp") else None)
+        cls.base = pathlib.Path(cls.tmp.name)
+        (cls.base / "home").mkdir(mode=0o700)
+        cls.env = {"GAIE_HOME": str(cls.base / "home")}
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def assertValidRecord(self, record, intent, status):
+        self.assertIs(agent_team.check_team_record(record), record)
+        self.assertEqual((record["intent"], record["status"]), (intent, status))
+        self.assertEqual((record["policy_version"], record["policy_sha256"]), (POLICY["policy_version"], digest(POLICY)))
+        self.assertEqual(record["concurrency"], agent_team.class_rules())
+        self.assertEqual(len(record["roles"]) + len(record["omitted"]), 20)
+        self.assertLessEqual(len(record["roles"]), 20)
+        self.assertTrue(all(row["reason"].strip() for row in record["omitted"]))
+        for word in HOST_WORDS:  # deterministic: a plan holds policy numbers, never a host fact
+            self.assertNotIn(f'"{word}"', json.dumps(record))
+
+    def test_team_record_per_intent(self):
+        for intent in POLICY["rosters"]:
+            with self.subTest(intent=intent):
+                record = agent_team.team_record(intent)
+                self.assertValidRecord(record, intent, "staffed")
+                self.assertEqual(record["roles"], POLICY["rosters"][intent])
+                self.assertEqual(record["reviewers"], {rid: reviewer_for(rid) for rid in record["roles"]})
+                self.assertEqual(record["spawn"]["agent_type"], "gaie-specialist")
+                self.assertEqual(record["spawn"]["admit"], "python3 -m engineering_os.agent_team admit --class lean|heavy --running N")
+                self.assertEqual(record, agent_team.team_record(intent))
+        for intent, reason in POLICY["intents_without_roster"].items():
+            with self.subTest(intent=intent):
+                record = agent_team.team_record(intent)
+                self.assertValidRecord(record, intent, "no-roster")
+                self.assertEqual((record["roles"], record["reviewers"]), ([], {}))
+                self.assertTrue(all(reason in row["reason"] for row in record["omitted"]))
+        with self.assertRaisesRegex(AgentTeamError, "not in the agent-team policy"):
+            agent_team.team_record("deploy")
+
+    def test_records_that_break_the_rules_are_refused(self):
+        good = agent_team.team_record("build")
+        twenty = list(ROLE_IDS)
+        def changed(**fields):
+            return dict(copy.deepcopy(good), **fields)
+        cases = {
+            "21 agents": changed(roles=twenty + ["extra-engineer"]),
+            "unknown role": changed(roles=twenty[:19] + ["nobody"]),
+            "repeated role": changed(roles=twenty[:19] + [twenty[0]]),
+            "a role neither staffed nor omitted": changed(roles=twenty[:19],
+                                                          reviewers={r: v for r, v in good["reviewers"].items() if r in twenty[:19]}),
+            "omitted without a reason": changed(roles=twenty[:19], omitted=[{"role": twenty[19], "reason": " "}],
+                                                reviewers={r: v for r, v in good["reviewers"].items() if r in twenty[:19]}),
+            "self review": changed(reviewers=dict(good["reviewers"], **{twenty[6]: twenty[6]})),
+            "missing reviewer": changed(reviewers={r: v for r, v in good["reviewers"].items() if r != twenty[0]}),
+            "old policy version": changed(policy_version="1.0.0"),
+            "other digest": changed(policy_sha256="0" * 64),
+            "edited concurrency": changed(concurrency=dict(good["concurrency"], session_limit=25)),
+            "host fact in the plan": changed(concurrency=dict(good["concurrency"], effective=8)),
+            "unknown field": changed(extra=1),
+            "unknown intent": changed(intent="deploy"),
+            "no-roster intent with roles": changed(intent="audit", status="no-roster"),
+            "staffed record without the reviewer role": changed(mandatory=[]),
+            "other agent type": changed(spawn=dict(good["spawn"], agent_type="general-purpose")),
+            "session limit 21": changed(session_limit=21),
+            "not a record": [],
+        }
+        for name, record in cases.items():
+            with self.subTest(name), self.assertRaises(AgentTeamError):
+                agent_team.check_team_record(record)
+        trimmed = mutated(rosters__build=[r for r in twenty if r != "gpu-3d-digital-twin-engineer"])
+        with self.assertRaisesRegex(AgentTeamError, "not in the build roster"):
+            agent_team.check_team_record(good, policy=trimmed)
+        self.assertEqual(len(agent_team.team_record("build", policy=trimmed)["roles"]), 19)
+
+    def test_every_build_and_upgrade_route_plan_carries_the_team(self):
+        from engineering_os import gaie_router
+        expected = {name: agent_team.class_rules()[name] for name in ("lean", "heavy", "quota")}
+        for intent, commands in (("build", BUILD_COMMANDS), ("upgrade", UPGRADE_COMMANDS)):
+            for command in commands:
+                with self.subTest(command=command):
+                    plan = gaie_router.route(command, environ=self.env)
+                    self.assertEqual((plan["status"], plan["intent"]), ("routed", intent))
+                    agents = plan["agents"]
+                    self.assertEqual(agents["team"], POLICY["rosters"][intent])
+                    self.assertEqual(agents["team_policy"]["version"], POLICY["policy_version"])
+                    self.assertEqual(agents["concurrency"]["classes"], expected)
+                    self.assertEqual(agents["concurrency"]["admit"],
+                                     "python3 -m engineering_os.agent_team admit --class lean|heavy --running N")
+                    self.assertLessEqual(len(agents["team"]), agents["maximum"])
+                    self.assertEqual(check_staffing({"intent": intent, "roles": agents["team"]})["counts"]["staffed"], 20)
+                    for word in HOST_WORDS:
+                        self.assertNotIn(f'"{word}"', json.dumps(agents))
+        plan = gaie_router.route("build a new system", environ=self.env)
+        for name, edit in (("21 roles", lambda a: a["team"].append("extra-engineer")),
+                           ("unknown role", lambda a: a["team"].__setitem__(0, "nobody")),
+                           ("lean above the maximum", lambda a: a["concurrency"]["classes"]["lean"].__setitem__("limit", 21)),
+                           ("no work classes", lambda a: a["concurrency"].pop("classes"))):
+            broken = copy.deepcopy(plan)
+            edit(broken["agents"])
+            with self.subTest(name), self.assertRaises(gaie_router.RouteError):
+                gaie_router._enforce(broken)
+        self.assertFalse((self.base / "home" / "projects").exists())
+
+    def test_every_engine_plan_result_carries_the_team(self):
+        from engineering_os import build_engine, requirements, upgrade_engine
+        spec = build_spec()
+        planned = build_engine.plan(spec)
+        self.assertValidRecord(planned["team"], "build", "staffed")
+        self.assertEqual(build_engine.engine("plan-app", {"spec": spec}, {})["team"], planned["team"])
+        unready = build_engine.plan(requirements.parse("ابن نظاما جديدا"), allow_open_questions=True)
+        self.assertEqual((unready["ready"], unready["team"]), (False, planned["team"]))
+        fixture = ROOT / "tests" / "fixtures" / "upgrade" / "taskapp"
+        audit = upgrade_engine.upgrade(fixture, command="Audit the task management system", workdir=self.base / "audit",
+                                       now=1_800_000_000, environ=self.env)
+        self.assertEqual(audit["status"], "audited")
+        self.assertValidRecord(audit["team"], "audit", "no-roster")
+        self.assertEqual(audit["plan"]["team"], audit["team"])
+        target = self.base / "tool"
+        target.mkdir()
+        (target / "tool.py").write_text("def run():\n    return 1\n", encoding="utf-8")
+        for command, intent, status in (("Upgrade the tool", "upgrade", "staffed"), ("speed up the tool", "accelerate", "no-roster")):
+            with self.subTest(command=command):
+                report = upgrade_engine.upgrade(target, command=command, workdir=self.base / intent, now=1_800_000_000,
+                                                environ=self.env)
+                self.assertEqual((report["status"], report["route"]["intent"]), ("blocked", intent))  # no test suite
+                self.assertValidRecord(report["team"], intent, status)
+                self.assertEqual(report["plan"]["team"], report["team"])
+                saved = json.loads((pathlib.Path(report["run_dir"]) / "report.json").read_text(encoding="utf-8"))
+                self.assertEqual(saved["team"], report["team"])
+
+    def test_engines_refuse_a_broken_policy(self):
+        from engineering_os import build_engine, upgrade_engine
+        with mock.patch.object(agent_team, "load_policy", side_effect=AgentTeamError("session_limit: 25")):
+            with self.assertRaisesRegex(build_engine.BuildError, "agent-team policy refused: session_limit"):
+                build_engine.plan(build_spec())
+            with self.assertRaisesRegex(upgrade_engine.UpgradeError, "agent-team policy refused: session_limit"):
+                upgrade_engine._team_record("upgrade")
 
 
 class DriftTests(unittest.TestCase):

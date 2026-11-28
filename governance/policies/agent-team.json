@@ -192,7 +192,9 @@
   },
   "consumers": [
     {"file": "engineering_os/orchestrator.py", "reads": ["session_limit", "concurrency.agents_per_cpu", "concurrency.start"]},
-    {"file": "engineering_os/gaie_router.py", "reads": ["rosters", "mandatory_roles", "session_limit", "concurrency.classes"]}
+    {"file": "engineering_os/gaie_router.py", "reads": ["rosters", "mandatory_roles", "session_limit", "concurrency.classes"]},
+    {"file": "engineering_os/build_engine.py", "reads": ["team_record"]},
+    {"file": "engineering_os/upgrade_engine.py", "reads": ["team_record"]}
   ],
   "declared_vs_enforced": {
     "enforced_in_ci": [
@@ -208,7 +210,8 @@
       {"claim": "admit() lets lean work run up to session_limit and heavy work up to agents_per_cpu x CPUs, heavy only below the load gate, every class only above its memory floor, never more than 20 or the runner's own limit.", "tests": ["tests.test_agent_team.AdmissionTests.test_limits_per_class_on_4_8_16_64_cpus", "tests.test_agent_team.AdmissionTests.test_load_gate_holds_heavy_work_only", "tests.test_agent_team.AdmissionTests.test_memory_gate_has_a_floor_per_class", "tests.test_agent_team.AdmissionTests.test_never_more_than_twenty_or_the_tools_own_limit"]},
       {"claim": "On a quota signal admit() refuses every class; after the reset it allows half of the concurrency at the signal, at least 1.", "tests": ["tests.test_agent_team.AdmissionTests.test_quota_signal_stops_launching_and_resumes_at_half"]},
       {"claim": "An unknown work class, a bad count, a bad host fact, duplicate policy keys or an unmeasurable gate is refused.", "tests": ["tests.test_agent_team.AdmissionTests.test_unknown_classes_and_bad_input_fail_closed", "tests.test_agent_team.LoadTests.test_duplicate_keys_and_bad_json_are_refused"]},
-      {"claim": "plan_waves() classifies each task from its acceptance and returns waves that admit() allows, in dependency order.", "tests": ["tests.test_agent_team.WaveTests.test_work_classes_come_from_the_acceptance", "tests.test_agent_team.WaveTests.test_waves_respect_admission_on_four_cpus", "tests.test_agent_team.WaveTests.test_gates_and_quota_block_waves_with_a_reason", "tests.test_agent_team.WaveTests.test_dependencies_order_the_waves"]}
+      {"claim": "plan_waves() classifies each task from its acceptance and returns waves that admit() allows, in dependency order.", "tests": ["tests.test_agent_team.WaveTests.test_work_classes_come_from_the_acceptance", "tests.test_agent_team.WaveTests.test_waves_respect_admission_on_four_cpus", "tests.test_agent_team.WaveTests.test_gates_and_quota_block_waves_with_a_reason", "tests.test_agent_team.WaveTests.test_dependencies_order_the_waves"]},
+      {"claim": "Every build and upgrade route plan, every build plan (plan, plan-app) and every upgrade plan, audit and upgrade report carries a team record valid against this policy; a record or route with more than 20 roles, an unknown role or a self-review is refused.", "tests": ["tests.test_agent_team.TeamRecordTests.test_team_record_per_intent", "tests.test_agent_team.TeamRecordTests.test_records_that_break_the_rules_are_refused", "tests.test_agent_team.TeamRecordTests.test_every_build_and_upgrade_route_plan_carries_the_team", "tests.test_agent_team.TeamRecordTests.test_every_engine_plan_result_carries_the_team", "tests.test_agent_team.TeamRecordTests.test_engines_refuse_a_broken_policy"]}
     ],
     "declared_only": [
       {"claim": "A live session starts the team this policy names.", "why": "The lead session decides which agents to start; no code in this repository starts an agent."},
