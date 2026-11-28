@@ -59,7 +59,8 @@
       "tests/test_layers.py",
       "tests/test_hub.py",
       "tests/test_governor.py",
-      "tests/test_layer_scenarios.py"
+      "tests/test_layer_scenarios.py",
+      "tests/test_component_ownership.py"
     ],
     "scenarios": [
       {

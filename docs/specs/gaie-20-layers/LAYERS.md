@@ -247,7 +247,7 @@ Responsibilities:
 - **Tools:** `python3`
 - **Skills:** `skills/priority-capability-selection/SKILL.md`, `skills/hub-capabilities/SKILL.md`
 - **Agents:** `chief-engineering-architect`, `twenty-layer-architecture-engineer`, `enterprise-security-privacy-engineer`
-- **Tests:** `tests/test_contracts.py`, `tests/test_layers.py`, `tests/test_hub.py`, `tests/test_governor.py`, `tests/test_layer_scenarios.py`
+- **Tests:** `tests/test_contracts.py`, `tests/test_layers.py`, `tests/test_hub.py`, `tests/test_governor.py`, `tests/test_layer_scenarios.py`, `tests/test_component_ownership.py`
 - **Scenarios:** E — `tests/test_governor.py` `CheckTests`, `PayloadTests`, `AuditTests`
 - **Evidence boundary:** Local policy/receipt validators; provider administration is separate
 - **Evidence status:** VERIFIED — 5/5 test files, 120 test cases passed, 1 skipped; 50 sources bound (`source_sha256` 131bbf18994e4181…).
