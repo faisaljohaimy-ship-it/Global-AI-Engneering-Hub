@@ -6,6 +6,10 @@ children read /opt/otherapp/token and /srv/secrets/token. layers._outside_system
 (governor._mountable_prefix: never a whole top-level directory, never one that holds a scratch root or a home
 directory) before the ownership check. The end-to-end cases bind a scratch directory over /srv and /opt inside a
 private mount namespace (`unshare --mount`, root only); the host's /srv and /opt are never written.
+
+recheck-security-3 F1: layers._git_metadata trusted the work tree's untracked .git pointer, so 'gitdir: ~/.ssh' (or a
+commondir naming /srv/secrets) mounted that directory read-only into every strict and loopback run. The pointer is now
+honoured only for a real linked worktree (GitPointerTests), checked against scratch repositories only.
 """
 import json
 import os
@@ -120,6 +124,109 @@ class NamespaceTests(unittest.TestCase):
 
     def test_node_directly_in_opt_exposes_nothing_of_opt(self):
         self.assert_hidden(self.run_in_namespace("/opt"), "/opt")
+
+
+GIT = shutil.which("git")
+
+
+@unittest.skipUnless(GIT, "needs git")
+class GitPointerTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = pathlib.Path(tempfile.mkdtemp(prefix="gaie-sf3g-", dir="/tmp")).resolve()
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+        self.secret = "planted-" + os.urandom(8).hex()
+        self.secrets = self.tmp / "secrets"
+        self.secrets.mkdir()
+        (self.secrets / "token").write_text(self.secret, encoding="utf-8")
+        self.tree = self.tmp / "tree"
+        self.tree.mkdir()
+
+    def git(self, *args, cwd):
+        env = {"PATH": os.environ.get("PATH", os.defpath), "HOME": str(self.tmp), "GIT_CONFIG_NOSYSTEM": "1",
+               "GIT_CONFIG_GLOBAL": os.devnull}
+        subprocess.run([GIT, *args], cwd=cwd, env=env, check=True, capture_output=True, timeout=60)
+
+    def linked(self, parent):
+        """A real repository under `parent` and a linked worktree of it at <tmp>/wt; returns (worktree, common)."""
+        main = parent / "main"
+        main.mkdir(parents=True)
+        self.git("init", "-q", cwd=main)
+        (main / "a.txt").write_text("a", encoding="utf-8")
+        self.git("add", "a.txt", cwd=main)
+        self.git("-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "-m", "a", cwd=main)
+        self.git("worktree", "add", "-q", str(self.tmp / "wt"), cwd=main)
+        return self.tmp / "wt", str(main / ".git")
+
+    def metadata(self, root):
+        refusals = []
+        return layers._git_metadata(str(root), refusals), refusals
+
+    def plant(self, text):
+        (self.tree / ".git").write_text(text, encoding="utf-8")
+
+    def test_a_real_linked_worktree_mounts_its_git_directory_and_the_common_one(self):
+        worktree, common = self.linked(self.tmp / "repo")
+        found, refusals = self.metadata(worktree)
+        self.assertEqual(found, [os.path.join(common, "worktrees", "wt"), common])
+        self.assertEqual(refusals, [])
+
+    def test_a_pointer_to_any_other_directory_mounts_nothing(self):
+        for text in (f"gitdir: {self.secrets}\n", "gitdir: /\n", "gitdir: /etc\n", "not a pointer\n"):
+            with self.subTest(text=text):
+                self.plant(text)
+                found, refusals = self.metadata(self.tree)
+                self.assertEqual(found, [])
+                self.assertEqual(len(refusals), 1)
+                self.assertTrue(refusals[0].startswith("git metadata not mounted"))
+
+    def test_a_commondir_indirection_mounts_nothing(self):
+        (self.tree / ".gd").mkdir()
+        (self.tree / ".gd" / "commondir").write_text(str(self.secrets) + "\n", encoding="utf-8")
+        self.plant("gitdir: .gd\n")
+        self.assertEqual(self.metadata(self.tree), ([], ["git metadata not mounted: the .git pointer does not name "
+                                                         "<common>/worktrees/<name>"]))
+
+    def test_a_forged_worktree_entry_is_checked_against_this_work_tree_and_a_real_common_directory(self):
+        entry = self.secrets / "worktrees" / "x"
+        entry.mkdir(parents=True)
+        (entry / "commondir").write_text("../..\n", encoding="utf-8")
+        (entry / "gitdir").write_text(str(self.tree / ".git") + "\n", encoding="utf-8")
+        self.plant(f"gitdir: {entry}\n")
+        found, refusals = self.metadata(self.tree)
+        self.assertEqual(found, [])
+        self.assertIn("not a git directory", refusals[0])  # no HEAD, objects/, refs/ in the secrets directory
+        worktree, common = self.linked(self.tmp / "repo")  # a real entry of another work tree
+        self.plant(f"gitdir: {common}/worktrees/wt\n")
+        found, refusals = self.metadata(self.tree)
+        self.assertEqual(found, [])
+        self.assertIn("another work tree", refusals[0])
+        (pathlib.Path(common) / "worktrees" / "wt" / "commondir").write_text(str(self.secrets) + "\n")
+        self.assertIn("commondir is not its <common>", self.metadata(worktree)[1][0])
+
+    def test_a_repository_in_a_hidden_directory_of_a_home_directory_is_not_mounted(self):
+        home = self.tmp / "home"
+        worktree, common = self.linked(home / ".config" / "repos")
+        with mock.patch.object(governor, "_home_roots", return_value=[str(home)]):
+            found, refusals = self.metadata(worktree)
+        self.assertEqual(found, [])
+        self.assertIn("hidden directory of a home directory", refusals[0])
+        with mock.patch.object(governor, "_home_roots", return_value=[os.path.join(common, "worktrees")]):
+            self.assertIn("holds one", self.metadata(worktree)[1][0])  # the common directory holds a home directory
+        with mock.patch.object(governor, "_home_roots", return_value=[str(home / ".config")]):
+            self.assertEqual(self.metadata(worktree)[0], [os.path.join(common, "worktrees", "wt"), common])
+
+    @unittest.skipUnless(FULL, "the strict profile needs the governor's full tier")
+    def test_a_strict_child_cannot_read_what_a_planted_pointer_names(self):
+        self.plant(f"gitdir: {self.secrets}\n")
+        for path in (self.tmp, self.secrets):
+            path.chmod(0o755)
+        scratch = pathlib.Path(tempfile.mkdtemp(prefix="sf3g-", dir="/tmp"))
+        self.addCleanup(shutil.rmtree, scratch, True)
+        code, output, _, _, isolation = layers._run(["/bin/sh", "-c", f"cat {self.secrets}/token 2>&1"], root=self.tree,
+                                                    timeout=60, workspace=layers._workspace(scratch, "t"))
+        self.assertTrue(isolation["sandboxed"], output)
+        self.assertNotIn(self.secret, output)
+        self.assertIn("does not name <common>/worktrees/<name>", isolation["git_metadata"])
 
 
 if __name__ == "__main__":

@@ -732,9 +732,22 @@ def _workspace(scratch, label):
     return work
 
 
-def _git_metadata(root):
+def _git_metadata(root, refusals=None):
     """A linked worktree's .git is a pointer: its git directory and the common one must be
-    readable for read-only git commands inside the sandbox (never writable)."""
+    readable for read-only git commands inside the sandbox (never writable).
+
+    The pointer is an untracked file of the checkout, so it is trusted only when it names a real linked
+    worktree of a real repository (recheck-security-3 F1: 'gitdir: ~/.ssh', or a commondir naming /srv/secrets,
+    mounted that directory into every strict and loopback run): the real git directory is <common>/worktrees/<name>,
+    its commondir file resolves to that same <common>, its gitdir file points back to this work tree's .git, and
+    <common> holds HEAD, objects/ and refs/. Neither directory may be a home directory, contain one, or lie in a
+    hidden directory of one (~/.ssh, ~/.config). Otherwise nothing is mounted (git commands inside the sandbox then
+    fail closed) and the reason is appended to `refusals`."""
+    def refuse(why):
+        if refusals is not None:
+            refusals.append("git metadata not mounted: the .git pointer " + why)
+        return []
+
     pointer = pathlib.Path(root) / ".git"
     try:
         if not pointer.is_file() or pointer.is_symlink():
@@ -743,15 +756,30 @@ def _git_metadata(root):
     except OSError:
         return []
     if not text.startswith("gitdir:"):
-        return []
-    gitdir = (pathlib.Path(root) / text[len("gitdir:"):].strip()).resolve()
-    found = [gitdir]
+        return refuse("is not a gitdir line")
+    gitdir = os.path.realpath(os.path.join(root, text[len("gitdir:"):].strip()))
+    common = os.path.dirname(os.path.dirname(gitdir))
+    if os.path.basename(os.path.dirname(gitdir)) != "worktrees" or not os.path.isdir(gitdir):
+        return refuse("does not name <common>/worktrees/<name>")
     try:
-        common = (gitdir / "commondir").read_text(encoding="utf-8").strip()
-        found.append((gitdir / common).resolve())
-    except OSError:
-        pass
-    return [str(path) for path in found if path.is_dir()]
+        named = (pathlib.Path(gitdir) / "commondir").read_text(encoding="utf-8").strip()
+        back = (pathlib.Path(gitdir) / "gitdir").read_text(encoding="utf-8").strip()
+    except (OSError, UnicodeDecodeError):
+        return refuse("names a directory without commondir and gitdir files")
+    if not named or os.path.realpath(os.path.join(gitdir, named)) != common:
+        return refuse("names a directory whose commondir is not its <common>")
+    if not back or os.path.realpath(os.path.join(gitdir, back)) != os.path.realpath(pointer):
+        return refuse("names a worktree entry of another work tree")
+    if not (os.path.isfile(os.path.join(common, "HEAD")) and os.path.isdir(os.path.join(common, "objects"))
+            and os.path.isdir(os.path.join(common, "refs"))):
+        return refuse("names a common directory that is not a git directory")
+    for path in (gitdir, common):
+        for home in governor._home_roots():
+            if governor._is_inside(home, path):
+                return refuse("names a home directory or a directory that holds one")
+            if governor._is_inside(path, home) and os.path.relpath(path, home).split(os.sep)[0].startswith("."):
+                return refuse("names a hidden directory of a home directory")
+    return [gitdir, common]
 
 
 def _scrubbed_env(work):
@@ -889,11 +917,14 @@ def _run(argv, *, root, timeout, workspace, profile="strict", reason=None, read=
     # by name contributes its bin directory only, from a place no non-root user can change and outside every
     # home directory. Nothing of a virtual environment is mounted (_python names the interpreter file).
     tools = [os.path.dirname(os.path.realpath(found)) for found in map(shutil.which, TOOLS) if found]
-    readable = sorted({str(root), *_outside_system([*read, *tools]), *_git_metadata(root)})
+    refusals = []
+    readable = sorted({str(root), *_outside_system([*read, *tools]), *_git_metadata(root, refusals)})
     if profile == "strict":  # the linker's index and the alternatives links (no secret), for tools such as ffmpeg
         readable += [path for path in ETC_VISIBLE if os.path.exists(path)]
 
     isolation = {"profile": profile, "sandboxed": True, "tier": tier, "environment": "scrubbed", "reason": reason}
+    if refusals:
+        isolation["git_metadata"] = refusals[0]
     try:
         run = governor.sandbox_run(command, cwd=str(work), timeout=timeout, allowed_paths=[str(work)], read_paths=readable,
                                    require_fs_isolation=profile == "strict", loopback=profile == "loopback",
