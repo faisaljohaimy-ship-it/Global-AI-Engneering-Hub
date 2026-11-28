@@ -16,13 +16,20 @@ explicit browser mode inside a loopback-only network namespace.
 L01 and L20 have separate source-bound receipts on the full host. L01 records
 one expected skip in aggregate mode and one reviewed process-only test file.
 The designated 92-case Governor job ran without skips. Exact plain-host
-receipts also cover L02, L05, L13 and L15.
+receipts also cover L02, L05, L07, L10, L13 and L15.
 [L01 and L20 receipts](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46176159688)
+
+L08 passed all 152 cases with 15 strict profiles and zero skips after its
+proof runner selected the hash-verified Node binary on an admitted system
+path. The source remained `ddad1f5`. Together these checks account for nine
+exact layer receipts. The evidence record gives the scope of the other eleven.
+[L08 full-tier receipt](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46177884655)
 
 The exact isolated QA call passed nine contract tests with filesystem and
 network isolation. The separate synthetic healing action repaired an isolated
 copy, preserved the source and verified its 25-entry receipt chain.
 [Governed QA and healing run](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46176568118)
+[Integration handoff](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/43#issuecomment-7243916579)
 
 Keep `codex/v12-final-integration` as the only final merge path. Use the
 [coordination ledger](V12_COORDINATION.md) for the second session's isolated
