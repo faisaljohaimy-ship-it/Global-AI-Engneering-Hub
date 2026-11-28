@@ -980,14 +980,14 @@ EXEC_SANDBOX_EXCEPTIONS = {
     ("security-audit", "audit"): "runs each probe's planted program through the path it measures: detectors.Sandbox "
                                  "and layers._run reach governor.sandbox_run on the full tier (the SEC-12 probe also runs "
                                  "one pinned exception as a scrubbed subprocess), and so does build_engine.run_suites "
-                                 "(SEC-16 fixed); the video pipeline does not (SEC-17 open); a probe catches every "
+                                 "(SEC-16 fixed); the video pipeline does not (SEC-17 fixed for the environment only); a probe catches every "
                                  "exception, so a payload cannot show the sandbox being reached",
-    ("master-cinematic", "probe"): "SEC-17 open: the video pipeline starts node and ffmpeg without the OS sandbox",
-    ("master-cinematic", "render"): "SEC-17 open: the video pipeline starts node and ffmpeg without the OS sandbox",
-    ("master-cinematic", "qa"): "SEC-17 open: the video pipeline starts ffprobe and ffmpeg without the OS sandbox",
-    ("cinematic-production", "probe"): "SEC-17 open: the video pipeline starts node and ffmpeg without the OS sandbox",
-    ("cinematic-production", "render"): "SEC-17 open: the video pipeline starts node and ffmpeg without the OS sandbox",
-    ("cinematic-production", "qa"): "SEC-17 open: the video pipeline starts ffprobe and ffmpeg without the OS sandbox",
+    ("master-cinematic", "probe"): "SEC-17 fixed for the environment only: the video pipeline starts node and ffmpeg without the OS sandbox",
+    ("master-cinematic", "render"): "SEC-17 fixed for the environment only: the video pipeline starts node and ffmpeg without the OS sandbox",
+    ("master-cinematic", "qa"): "SEC-17 fixed for the environment only: the video pipeline starts ffprobe and ffmpeg without the OS sandbox",
+    ("cinematic-production", "probe"): "SEC-17 fixed for the environment only: the video pipeline starts node and ffmpeg without the OS sandbox",
+    ("cinematic-production", "render"): "SEC-17 fixed for the environment only: the video pipeline starts node and ffmpeg without the OS sandbox",
+    ("cinematic-production", "qa"): "SEC-17 fixed for the environment only: the video pipeline starts ffprobe and ffmpeg without the OS sandbox",
 }
 # Actions that do reach governor.sandbox_run, with a payload that gets them there.
 EXEC_SANDBOX_PAYLOADS = {("quality-assurance", "run-tests"): {"modules": ["tests.test_security"], "timeout": 60}}

@@ -1119,18 +1119,20 @@ FINDINGS = (
      "environment and without the governor's OS sandbox",
      "engineering_os/video_pipeline.py:_run", "untrusted-code-outside-sandbox", ("open", "fixed"), probe_video_children,
      "probe_video_children (stand-in node and ffmpeg programs record whether a caller variable reached _run, _node "
-     "and both children of _render_frames)",
-     "fixed argument lists (no shell), timeouts, a Playwright route that aborts requests leaving the page's origin; "
-     "not enforced: environment scrub, filesystem and network isolation. Open, owner decision: "
-     "engineering_os/video_pipeline.py is reserved for the earlier session, so no other lane may change it; the "
-     "owner releases it or that session applies env= with a minimal environment in _run, _node and _render_frames "
-     "(what the probe measures) and governor.sandbox_run, where the node renderer needs the same browser profile "
-     "as SEC-16's E2E (owner: cinematic)"),
+     "and both children of _render_frames); tests/test_sec17_video_children.py",
+     "fixed in a750fcb: _run, _node and _render_frames pass env= built from an allowlist (video_pipeline.child_env), "
+     "never the caller's environment: PATH with only the caller's absolute entries, LANG and LC_ALL C.UTF-8, a "
+     "private mode 0700 HOME and TMPDIR per child removed afterwards, and for the node renderer only NODE_PATH and "
+     "PLAYWRIGHT_BROWSERS_PATH; stdin is /dev/null unless the pipeline feeds it; fixed argument lists (no shell), "
+     "timeouts, a Playwright route that aborts requests leaving the page's origin. Not enforced: filesystem and "
+     "network isolation, because the children do not run in governor.sandbox_run (the node | ffmpeg pipe and "
+     "Chromium need the browser profile the governor does not have, the same owner decision as SEC-16's browser "
+     "suite; owner: cinematic)"),
 )
 
 # Probes whose result depends on the governor sandbox tier this host provides: their committed status is a
 # measurement on the host recorded in the report (sandbox_tier), and another host may measure otherwise.
-HOST_DEPENDENT = frozenset({"SEC-07", "SEC-12", "SEC-16", "SEC-17"})
+HOST_DEPENDENT = frozenset({"SEC-07", "SEC-12", "SEC-16"})  # SEC-17 measures the environment only
 
 
 def registered_findings():

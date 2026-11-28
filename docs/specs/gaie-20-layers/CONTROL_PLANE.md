@@ -62,8 +62,8 @@ target code through `detectors.Sandbox` in the governor's full OS sandbox (loopb
 refuse where the host lacks that tier, and their reports record the tier per run (SEC-07 fixed;
 [SELF_HEALING.md](SELF_HEALING.md) §3); `security-audit.audit` probes run through the sandboxes
 they measure and the report records `sandbox_tier`; `build` (the generated application's own
-suites, SEC-16) and `cinematic-production.probe/render/qa` (ffmpeg, ffprobe, node, SEC-17) still
-start their children without the governor's OS sandbox (open in
+suites, SEC-16) and `cinematic-production.probe/render/qa` (ffmpeg, ffprobe, node; SEC-17 fixed
+for the environment) still start their children without the governor's OS sandbox (see
 [ENTERPRISE_SECURITY.md](ENTERPRISE_SECURITY.md)). No registered action pushes, publishes or deploys, so
 nothing is `repo-write` or above and no action needs an approval token in this revision. The
 release engine decides and records a release and lists the owner's exact commands; it never tags,

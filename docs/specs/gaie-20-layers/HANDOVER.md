@@ -57,7 +57,7 @@ Not started (no commits; worktrees were at `2699904`):
 
 ## 4. Release blockers and open security items
 
-- No critical or high finding is open on the integration branch. The security findings register reads open 1 (SEC-17, low, reserved video pipeline).
+- No critical or high finding is open on the integration branch. The security findings register reads open 0: SEC-17 (low) fixed in `a750fcb` on `gaie/r-sec17` after the owner released `engineering_os/video_pipeline.py` (exact child environment; the OS sandbox for the node renderer waits on decision 3).
 - Fixed in lanes, not merged yet: the empty filter driver name (remote-fixes-2) and the venv tier / root-shadow paths (sec-fixes-3).
 - Medium items still open:
   - f5-fixes-2 R2-1 and R2-2;
@@ -70,7 +70,7 @@ Not started (no commits; worktrees were at `2699904`):
 1. Release version: 0.2.0 or 1.0.0.
 2. Confirm yes/no the Context7 decisions F2 (approve with an exception for an unpinnable remote service) and F4 (outbound guard hook, active only where the gaie plugin is installed; this repository's own sessions are not guarded, because `.claude/settings.json` is frozen).
 3. The browser suite inside the sandbox: raise the governor `memory_mb` ceiling from 65536 to 131072, or add a browser profile. Chromium needs more than 80 GiB of address space. Until then the browser suite is refused by default and runs on the host only by an explicit, recorded opt-in. L16 and scenarios A and C depend on this.
-4. SEC-17: release the reserved `engineering_os/video_pipeline.py`, or have its owner session fix it.
+4. SEC-17: done. The owner released `engineering_os/video_pipeline.py`; fixed in `a750fcb` (`gaie/r-sec17`), merge pending.
 5. #37/#38: authorize the narrow governance bootstrap (#38 `028080c` plus the one-file workflow `fbb4a4b`) on the integration branch. Codex reports the workflow now uses `pull_request`, so no exception to the trigger policy is requested; the review must confirm this.
 6. Legacy motions: 37 legacy and 65 not ported.
 7. CODEOWNERS and branch protection (#37 touches CODEOWNERS).

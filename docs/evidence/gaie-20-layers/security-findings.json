@@ -182,15 +182,14 @@
       "title": "The build engine ran the generated application's own tests (python3 -I manage.py test, node tests/e2e/ui.e2e.mjs) without the governor's OS sandbox: files the user can read stayed readable and writable"
     },
     {
-      "control": "fixed argument lists (no shell), timeouts, a Playwright route that aborts requests leaving the page's origin; not enforced: environment scrub, filesystem and network isolation. Open, owner decision: engineering_os/video_pipeline.py is reserved for the earlier session, so no other lane may change it; the owner releases it or that session applies env= with a minimal environment in _run, _node and _render_frames (what the probe measures) and governor.sandbox_run, where the node renderer needs the same browser profile as SEC-16's E2E (owner: cinematic)",
-      "evidence": "probe_video_children (stand-in node and ffmpeg programs record whether a caller variable reached _run, _node and both children of _render_frames)",
-      "host_dependent": true,
+      "control": "fixed in a750fcb: _run, _node and _render_frames pass env= built from an allowlist (video_pipeline.child_env), never the caller's environment: PATH with only the caller's absolute entries, LANG and LC_ALL C.UTF-8, a private mode 0700 HOME and TMPDIR per child removed afterwards, and for the node renderer only NODE_PATH and PLAYWRIGHT_BROWSERS_PATH; stdin is /dev/null unless the pipeline feeds it; fixed argument lists (no shell), timeouts, a Playwright route that aborts requests leaving the page's origin. Not enforced: filesystem and network isolation, because the children do not run in governor.sandbox_run (the node | ffmpeg pipe and Chromium need the browser profile the governor does not have, the same owner decision as SEC-16's browser suite; owner: cinematic)",
+      "evidence": "probe_video_children (stand-in node and ffmpeg programs record whether a caller variable reached _run, _node and both children of _render_frames); tests/test_sec17_video_children.py",
       "id": "SEC-17",
       "kind": "registered",
       "location": "engineering_os/video_pipeline.py:_run",
       "rule": "untrusted-code-outside-sandbox",
       "severity": "low",
-      "status": "open",
+      "status": "fixed",
       "title": "The video pipeline starts ffmpeg, ffprobe and the node renderer with the caller's whole environment and without the governor's OS sandbox"
     },
     {
@@ -292,10 +291,10 @@
     },
     "by_status": {
       "accepted": 7,
-      "fixed": 10,
+      "fixed": 11,
       "held": 4,
       "mitigated": 2,
-      "open": 1
+      "open": 0
     },
     "open_critical_or_high": []
   },
