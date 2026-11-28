@@ -88,7 +88,10 @@ ROUTE → BASELINE → AUDIT → PLAN → APPLY (one receipt per step) → REGRE
    `lang`/`dir`, viewport or labels, filtered SQL literals whose `EXPLAIN QUERY PLAN` is a full
    `SCAN`, assets with no internal reference, and the requested change (`requested_changes`).
    The target's schema SQL is data: it runs only in a throwaway `:memory:` database
-   (`detectors.schema_memory`) whose authorizer denies `ATTACH` and `VACUUM` (`VACUUM INTO`
+   (`detectors.schema_memory`) held by a loader process of its own (`detectors.SCHEMA_LOADER`,
+   started as `python -I -S -B`, no core file, no file writes): every statement of a target
+   script, and every statement the engine runs on the returned connection, runs there and never
+   in the engine process. Its authorizer denies `ATTACH` and `VACUUM` (`VACUUM INTO`
    writes a file), `DETACH`, `load_extension` and every `PRAGMA` except schema introspection,
    `foreign_keys` and `user_version`; the attached-database limit is 0 and extension loading
    is off. A script runs one statement at a time; the fts3/fts4/fts5/rtree/geopoly modules may
@@ -99,26 +102,35 @@ ROUTE → BASELINE → AUDIT → PLAN → APPLY (one receipt per step) → REGRE
    table, which touches no file). Memory and time are bounded: one string, blob or row at most 1 MB
    (`SQLITE_LIMIT_LENGTH`), one statement at most 1 MB (`SQLITE_LIMIT_SQL_LENGTH`), the main
    and temp databases 4096 pages each (temp kept in memory), and each script 20 million
-   instructions, 5 seconds and 64 MiB of resident growth of the engine process, measured
+   instructions, 5 seconds and 64 MiB of resident growth of the loader process, measured
    (`/proc/self/statm`) by the progress handler every 100 instructions. That measured bound is
    what stops `DISTINCT`, a recursive `UNION`, `ORDER BY` or `GROUP BY` over large strings:
    SQLite keeps those tables and its sorter in memory, outside the page limit. SQLite checks
    its progress handler only on jumps, so every statement also runs under an address-space
-   limit (`RLIMIT_AS` lowered to the process's size plus 128 MiB, process-wide, one statement
-   at a time under a lock, restored after): straight-line code such as a function with 999
-   one-megabyte arguments, a 2000-column row or a nested view expanded while it is prepared
-   fails with `memory limit` instead of allocating gigabytes. A statement runs to its first
+   limit (the loader's `RLIMIT_AS` lowered to its size plus 128 MiB, restored after; the engine's
+   own limit is never changed): straight-line code such as a function with 999 one-megabyte
+   arguments, a 2000-column row or a nested view expanded while it is prepared fails with
+   `memory limit` instead of allocating gigabytes. A statement that exhausts the loader's address
+   space, by an allocation or by the loader's stack failing to grow (SIGSEGV), ends only the
+   loader: that script is refused with `memory limit`, every later script is reported not loaded,
+   and a later statement on the connection raises `detectors.SqlMemoryLimit` (recheck-upgrade-3
+   N2: in the engine process the same statement killed the read-only audit, rc 139). A loader
+   that gives no answer within 60 seconds is stopped (`time limit`); one that cannot start makes
+   every schema `loader unavailable`, never a pass. Every form an exhaustion takes on some
+   platform (Python's `MemoryError`, `SQLITE_NOMEM` by name or code, an "out of memory" message,
+   a killed loader) is `memory limit`, never `schema-error`. A statement runs to its first
    result row and its rows are never read: a schema needs only the statements' effects (an
    `INSERT ... RETURNING` makes all its changes in that first step), and reading the rows of a
    `SELECT` in a schema file is what held 2.4 GB. A refused statement or a script past a bound
    stops that script and is reported as `unsafe-schema-sql` (severity high, `refused` names
    the bound: `size limit`, `work limit`, `time limit` or `memory limit`), by the detectors
    and by the query audit. The caller's own statements on that connection (`EXPLAIN` of the
-   target's SQL literals, the probe index of the query audit) get the same bounds, each from
-   its own start, and a `memory limit` there is an `sqlite3.OperationalError`
-   (`detectors.SqlMemoryLimit`). Where `/proc/self/statm` is missing the address-space limit
-   is not applied and the resident bound uses the peak resident size (a limitation, recorded
-   here).
+   target's SQL literals, the probe index of the query audit) run in the loader too, with the
+   same bounds, each from its own start; their errors keep their `sqlite3` class, a `memory
+   limit` there is an `sqlite3.OperationalError` (`detectors.SqlMemoryLimit`), and one cursor is
+   open at a time (a new statement closes the previous one). Where `/proc/self/statm` is missing
+   the address-space limit is not applied and the resident bound uses the peak resident size (a
+   limitation, recorded here).
 4. **PLAN** — one step per area from a bounded generator catalogue (§3), filtered by the
    command's scope (by primary area), ordered with `reasoning.decompose` (areas in the order
    `code, architecture, database, performance, security, ui, assets, tests, docs`, the notes

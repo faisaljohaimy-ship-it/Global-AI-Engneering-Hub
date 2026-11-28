@@ -1,0 +1,285 @@
+"""Re-check 3 of the schema loader (recheck-upgrade-3 N2, N1, N3).
+
+N2: the address-space window of the earlier fix was lowered inside the engine process, so one statement
+(133 one-megabyte ``randomblob`` values, then a ``LIKE`` with 24,990 ``%``) left the main thread's stack no
+room to grow and the read-only audit died with SIGSEGV (rc 139). The throwaway database now lives in a loader
+process of its own (``detectors.SCHEMA_LOADER``): every statement of a target script and of the caller runs
+there, and a statement that exhausts the loader ends only the loader, which the engine reports as the refusal
+``memory limit``. Every form a resource exhaustion takes (MemoryError, SQLITE_NOMEM by name or code, an
+"out of memory" message, a killed loader) is that refusal on every platform, never a ``schema-error``.
+"""
+
+import errno
+import json
+import pathlib
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest import mock
+
+from engineering_os import detectors
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+FIXTURE = ROOT / "tests" / "fixtures" / "upgrade" / "taskapp"
+CAP_MIB = 1024  # each hostile case runs in a child under this RLIMIT_AS, which the loader inherits
+BUDGET_KIB = ((detectors.SQL_ADDRESS_HEADROOM >> 20) + 32) << 10  # the loader's peak growth for one refused statement
+REFUSED = {"memory limit", "time limit"}  # a slow host can reach the time bound first; either is a clean refusal
+WIDE = "printf('%.*c', 999000, '{i}')"
+
+
+def blobs_then_like(count):
+    """The reviewer's statement (work/recheck-upgrade-3/scripts/gen_v3.py): blobs fill the window, LIKE recurses."""
+    like = "printf('%.*c', 24995 + (random() & 0), 'a') LIKE '" + "%a" * 24990 + "'"
+    return "SELECT " + ", ".join(["randomblob(999000)"] * count) + f", {like};\n"
+
+
+def nested_arguments():
+    """999 one-megabyte arguments in one expression, at most 100 per function: valid where SQLite allows only 127."""
+    inner = ("max(" + ", ".join(WIDE.format(i=(k + i) % 10) for i in range(100)) + ")" for k in range(10))
+    return "CREATE TABLE t(x); INSERT INTO t SELECT length(max(" + ", ".join(inner) + "));"
+
+
+LOAD = """
+import json, pathlib, resource, sys
+cap = int(sys.argv[3]) << 20
+resource.setrlimit(resource.RLIMIT_AS, (cap, cap))
+sys.path.insert(0, sys.argv[2])
+from engineering_os import detectors
+limit = resource.getrlimit(resource.RLIMIT_AS)
+conn, problems = detectors.schema_memory(pathlib.Path(sys.argv[1]), sys.argv[4:])
+stopped = conn.stopped
+conn.close()
+print(json.dumps({"problems": problems, "stopped": stopped, "peak_kib": conn.peak_growth_kib,
+                  "limit_unchanged": resource.getrlimit(resource.RLIMIT_AS) == limit}))
+"""
+AUDIT = """
+import json, pathlib, resource, sys
+cap = int(sys.argv[3]) << 20
+resource.setrlimit(resource.RLIMIT_AS, (cap, cap))
+sys.path.insert(0, sys.argv[2])
+from engineering_os.upgrade_engine import upgrade
+base = pathlib.Path(sys.argv[1])
+result = upgrade(base / "target", command="Audit the task management system", workdir=base / "wd", now=1800000000,
+                 environ={"GAIE_HOME": str(base / "home")})
+rows = [row for row in result["audit"]["findings"] + result["audit"]["opportunities"] if row["kind"] == "unsafe-schema-sql"]
+print(json.dumps({"status": result["status"], "refused": sorted({r for row in rows for r in row["evidence"]["refused"]}),
+                  "paths": sorted({row.get("path") or row["location"]["path"] for row in rows})}))
+"""
+# A loader that ends itself, or hangs, on a marker: the engine's side of a crash, made deterministic.
+CRASH, HANG = "gaie-test-crash", "gaie-test-hang"
+SCRIPT_LINE = "                    bounded(conn.execute, statement).close()  # to its first row; rows are never read\n"
+CALLER_LINE = "                cursor = bounded(conn.execute, message[\"sql\"], params)\n"
+
+
+def hostile_loader():
+    marker = (f"if {CRASH!r} in {{}}:\n    os.kill(os.getpid(), 11)\nif {HANG!r} in {{}}:\n    time.sleep(3600)\n")
+    loader = detectors.SCHEMA_LOADER
+    assert loader.count(SCRIPT_LINE) == 1 and loader.count(CALLER_LINE) == 1, "the loader's statement lines moved"
+    script = "".join(" " * 20 + line + "\n" for line in marker.format("statement", "statement").splitlines())
+    caller = "".join(" " * 16 + line + "\n" for line in marker.format('message["sql"]', 'message["sql"]').splitlines())
+    return loader.replace(SCRIPT_LINE, script + SCRIPT_LINE).replace(CALLER_LINE, caller + CALLER_LINE)
+
+
+class _Base(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory(prefix="gaie-f4-", dir="/tmp")
+        self.base = pathlib.Path(self.tmp.name)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def write(self, name, text):
+        (self.base / name).write_text(text, encoding="utf-8")
+        return name
+
+    def child(self, names, cap=CAP_MIB):
+        done = subprocess.run([sys.executable, "-I", "-c", LOAD, str(self.base), str(ROOT), str(cap), *names],
+                              capture_output=True, text=True, timeout=300)
+        self.assertEqual(done.returncode, 0, done.stderr[-2000:])  # the engine's process never dies
+        return json.loads(done.stdout)
+
+
+class CrashIsARefusal(_Base):
+    @unittest.skipUnless(detectors._process_memory()[1] is not None, "the address-space window needs /proc/self/statm")
+    def test_the_reviewers_statement_at_132_to_134_blobs_is_refused_never_a_crash(self):
+        for count in (132, 133, 134):
+            with self.subTest(blobs=count):
+                result = self.child([self.write(f"s{count}.sql", blobs_then_like(count))])
+                self.assertEqual([(p["path"], p["kind"]) for p in result["problems"]], [(f"s{count}.sql", "unsafe-schema-sql")])
+                refused = set(result["problems"][0]["refused"])
+                self.assertTrue(refused and refused <= REFUSED, result["problems"])
+                self.assertIn("MiB", result["problems"][0]["error"])  # the bounds are stated
+                self.assertTrue(result["limit_unchanged"])  # the engine's own RLIMIT_AS is never lowered
+
+    @unittest.skipUnless(detectors._process_memory()[1] is not None, "the address-space window needs /proc/self/statm")
+    def test_the_read_only_audit_of_such_a_target_ends_audited(self):
+        target = self.base / "target"
+        shutil.copytree(FIXTURE, target)
+        with open(target / "schema.sql", "a", encoding="utf-8") as stream:
+            stream.write("\n" + blobs_then_like(133))
+        (self.base / "home").mkdir(mode=0o700)
+        done = subprocess.run([sys.executable, "-I", "-c", AUDIT, str(self.base), str(ROOT), str(CAP_MIB + 512)],
+                              capture_output=True, text=True, timeout=600)  # audit mode runs no target code
+        self.assertEqual(done.returncode, 0, done.stderr[-2000:])
+        result = json.loads(done.stdout)
+        self.assertEqual(result["status"], "audited")
+        self.assertEqual(result["paths"], ["schema.sql"])
+        self.assertTrue(result["refused"] and set(result["refused"]) <= REFUSED, result)
+
+    def test_a_loader_that_dies_is_a_refusal_and_later_scripts_are_not_loaded(self):
+        names = [self.write("a.sql", "CREATE TABLE a(x);"), self.write("crash.sql", f"CREATE TABLE b(x); SELECT '{CRASH}';"),
+                 self.write("c.sql", "CREATE TABLE c(x);")]
+        with mock.patch.object(detectors, "SCHEMA_LOADER", hostile_loader()):
+            conn, problems = detectors.schema_memory(self.base, names)
+        try:
+            self.assertEqual([(p["path"], p["kind"], p["refused"]) for p in problems],
+                             [("crash.sql", "unsafe-schema-sql", ["memory limit"]), ("c.sql", "unsafe-schema-sql", ["memory limit"])])
+            self.assertIn("killed by SIGSEGV", problems[0]["error"])
+            self.assertIn("not loaded", problems[1]["error"])
+            with self.assertRaises(detectors.SqlMemoryLimit):  # an sqlite3.OperationalError: what callers handle
+                conn.execute("SELECT name FROM sqlite_master")
+        finally:
+            conn.close()
+        self.assertIsNotNone(conn._process.returncode)  # reaped
+
+    def test_a_loader_that_dies_on_a_callers_statement_raises_memory_limit(self):
+        with mock.patch.object(detectors, "SCHEMA_LOADER", hostile_loader()):
+            conn, problems = detectors.schema_memory(FIXTURE, ["schema.sql"])
+        try:
+            self.assertEqual(problems, [])
+            self.assertEqual(conn.execute("SELECT count(*) FROM sqlite_master WHERE name = 'tasks'").fetchone(), (1,))
+            with self.assertRaises(detectors.SqlMemoryLimit) as caught:
+                conn.execute(f"EXPLAIN SELECT '{CRASH}'")
+            self.assertIn("SIGSEGV", str(caught.exception))
+            with self.assertRaises(detectors.sqlite3.OperationalError):
+                conn.execute("SELECT 1")
+        finally:
+            conn.close()
+
+    def test_a_loader_that_never_answers_is_stopped_as_a_time_limit(self):
+        name = self.write("hang.sql", f"SELECT '{HANG}';")
+        with mock.patch.object(detectors, "SCHEMA_LOADER", hostile_loader()), mock.patch.object(detectors, "SQL_LOADER_TIMEOUT_S", 5.0):
+            conn, problems = detectors.schema_memory(self.base, [name])
+        conn.close()
+        self.assertEqual([(p["kind"], p["refused"]) for p in problems], [("unsafe-schema-sql", ["time limit"])])
+        self.assertIn("no answer within 5 s", problems[0]["error"])
+
+    def test_a_loader_that_cannot_start_fails_closed(self):
+        name = self.write("schema.sql", (FIXTURE / "schema.sql").read_text(encoding="utf-8"))
+        with mock.patch.object(detectors.subprocess, "Popen", side_effect=OSError(errno.EPERM, "Operation not permitted")):
+            conn, problems = detectors.schema_memory(self.base, [name])
+            report = detectors.detect_database(self.base, [name])
+            error = detectors.explain_query(self.base, [name], "SELECT 1")
+        try:
+            self.assertEqual([(p["kind"], p["refused"]) for p in problems], [("unsafe-schema-sql", ["loader unavailable"])])
+            self.assertIn("could not start", problems[0]["error"])
+            with self.assertRaises(detectors.SqlMemoryLimit):
+                conn.execute("SELECT 1")
+        finally:
+            conn.close()
+        self.assertEqual([f["kind"] for f in report["findings"]], ["unsafe-schema-sql"])  # never read as a pass
+        self.assertIn("unsafe-schema-sql", error)
+
+    def test_a_refused_fork_is_retried(self):
+        real = subprocess.Popen
+        calls = []
+
+        def popen(*args, **kwargs):
+            calls.append(args)
+            if len(calls) == 1:
+                raise OSError(errno.EAGAIN, "Resource temporarily unavailable")
+            return real(*args, **kwargs)
+
+        with mock.patch.object(detectors.subprocess, "Popen", side_effect=popen), mock.patch.object(detectors.time, "sleep"):
+            conn, problems = detectors.schema_memory(FIXTURE, ["schema.sql"])
+        conn.close()
+        self.assertEqual((len(calls), problems), (2, []))
+
+
+class ExhaustionIsMemoryLimit(_Base):
+    BOUNDS = {"memory": 64 << 20, "headroom": 128 << 20}
+
+    def problem(self, error, **reply):
+        return detectors._schema_problem("s.sql", {"error": error, "refused": [], "grown": 0, **reply}, self.BOUNDS)
+
+    def test_every_form_of_exhaustion_is_the_memory_limit_refusal(self):
+        forms = {
+            "MemoryError": {"class": "MemoryError", "message": ""},
+            "SqlMemoryLimit": {"class": "SqlMemoryLimit", "message": "memory limit: an allocation passed the address-space bound"},
+            "SQLITE_NOMEM by name": {"class": "OperationalError", "message": "x", "errorname": "SQLITE_NOMEM", "errorcode": None},
+            "SQLITE_NOMEM by code": {"class": "OperationalError", "message": "x", "errorname": None, "errorcode": 7},
+            "an extended NOMEM code": {"class": "DatabaseError", "message": "x", "errorname": None, "errorcode": 7 | (1 << 8)},
+            "the message alone": {"class": "OperationalError", "message": "out of memory"},
+        }
+        for label, error in forms.items():
+            with self.subTest(label):
+                problem = self.problem(error)
+                self.assertEqual((problem["kind"], problem["refused"]), ("unsafe-schema-sql", ["memory limit"]))
+                self.assertIn("MiB", problem["error"])
+        stopped = detectors._schema_problem("s.sql", {"stopped": "memory limit", "error": {"class": "", "message": "killed by SIGKILL"}},
+                                            self.BOUNDS)
+        self.assertEqual((stopped["kind"], stopped["refused"]), ("unsafe-schema-sql", ["memory limit"]))
+
+    def test_bounds_on_size_stay_size_limit_and_only_sql_errors_are_schema_errors(self):
+        for error in ({"class": "DataError", "message": "string or blob too big"},
+                      {"class": "OperationalError", "message": "x", "errorname": "SQLITE_TOOBIG"},
+                      {"class": "OperationalError", "message": "database or disk is full", "errorname": "SQLITE_FULL"},
+                      {"class": "OperationalError", "message": "x", "errorcode": 13}):
+            with self.subTest(error):
+                self.assertEqual(self.problem(error)["refused"], ["size limit"])
+        broken = self.problem({"class": "OperationalError", "message": "no such table: t", "errorname": "SQLITE_ERROR", "errorcode": 1})
+        self.assertEqual((broken["kind"], broken["refused"]), ("schema-error", []))
+
+    @unittest.skipUnless(detectors._process_memory()[1] is not None, "the address-space window needs /proc/self/statm")
+    def test_straight_line_arguments_are_refused_where_sqlite_allows_only_127(self):
+        name = self.write("args.sql", nested_arguments())
+        limited = detectors.SCHEMA_LOADER.replace("conn.setlimit(sqlite3.SQLITE_LIMIT_ATTACHED, 0)\n",
+                                                  "conn.setlimit(sqlite3.SQLITE_LIMIT_ATTACHED, 0)\n"
+                                                  "conn.setlimit(sqlite3.SQLITE_LIMIT_FUNCTION_ARG, 127)\n")
+        self.assertNotEqual(limited, detectors.SCHEMA_LOADER)
+        for label, loader in (("this build", detectors.SCHEMA_LOADER), ("a 127-argument build", limited)):
+            with self.subTest(label), mock.patch.object(detectors, "SCHEMA_LOADER", loader):
+                conn, problems = detectors.schema_memory(self.base, [name])
+                conn.close()
+                self.assertEqual([(p["kind"], p["refused"]) for p in problems], [("unsafe-schema-sql", ["memory limit"])])
+                self.assertLess(conn.peak_growth_kib or 0, BUDGET_KIB)
+
+
+class Connection(_Base):
+    def test_rows_errors_and_cursors_behave_as_sqlite3(self):
+        conn, problems = detectors.schema_memory(FIXTURE, ["schema.sql"])
+        try:
+            self.assertEqual(problems, [])
+            self.assertEqual(conn.execute("SELECT x'00ff', 1.5, NULL, 'é', 7").fetchall(), [(b"\x00\xff", 1.5, None, "é", 7)])
+            self.assertEqual(conn.execute("SELECT :a, :b", {"a": b"\x01", "b": 2}).fetchone(), (b"\x01", 2))
+            rows = conn.execute("WITH RECURSIVE c(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM c WHERE i < 1000) SELECT i FROM c")
+            self.assertEqual(rows.description[0][0], "i")
+            self.assertEqual(rows.fetchmany(3), [(1,), (2,), (3,)])
+            self.assertEqual(sum(row[0] for row in rows), sum(range(4, 1001)))  # iteration continues where it was
+            stale = conn.execute("SELECT 1 UNION ALL SELECT 2")
+            self.assertEqual(conn.execute("SELECT 3").fetchone(), (3,))
+            with self.assertRaises(detectors.sqlite3.ProgrammingError):  # one cursor at a time: a new execute closed it
+                stale.fetchall()
+            for sql, error, name in (("SELECT * FROM nope", detectors.sqlite3.OperationalError, "SQLITE_ERROR"),
+                                     ("PRAGMA main.page_size", detectors.sqlite3.DatabaseError, "SQLITE_AUTH")):
+                with self.subTest(sql), self.assertRaises(error) as caught:
+                    conn.execute(sql).fetchall()
+                self.assertEqual(getattr(caught.exception, "sqlite_errorname", None), name)
+            with self.assertRaises(detectors.sqlite3.ProgrammingError):
+                conn.execute("SELECT ?", (1, 2))
+            with self.assertRaises(UnicodeEncodeError):  # as sqlite3 itself raises for a str it cannot encode
+                conn.execute("SELECT '\ud800'")
+            self.assertEqual(conn.execute("CREATE INDEX probe ON tasks (title)").fetchall(), [])
+        finally:
+            conn.close()
+        if detectors._process_memory()[1] is not None:
+            self.assertIsInstance(conn.peak_growth_kib, int)  # the loader's own measured peak
+        with self.assertRaises(detectors.sqlite3.ProgrammingError):
+            conn.execute("SELECT 1")
+        conn.close()  # idempotent
+
+
+if __name__ == "__main__":
+    unittest.main()
