@@ -170,6 +170,11 @@ class ProbeTests(unittest.TestCase):
 
 class GeneratedApplicationTests(unittest.TestCase):
     def test_the_generated_suite_passes_where_it_runs(self):
+        import socket
+        try:
+            socket.socket(socket.AF_INET, socket.SOCK_STREAM).close()
+        except OSError:  # the strict layer profile denies socket(); the generated HTTP tests need the loopback
+            self.skipTest("socket creation is denied here, so the generated HTTP tests cannot run")
         folder = tempfile.mkdtemp(prefix="gaie-scs-", dir="/tmp" if os.path.isdir("/tmp") else None)
         self.addCleanup(shutil.rmtree, folder, True)
         base = pathlib.Path(folder)

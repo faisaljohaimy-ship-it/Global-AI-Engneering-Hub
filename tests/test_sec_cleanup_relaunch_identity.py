@@ -45,6 +45,13 @@ class RelaunchIdentityTests(unittest.TestCase):
         self.build = self.private("build")
         self.assignments = {"builder": {"path": str(self.build), "intent": "build"}}
         self.state = self.base / "assignments.json.launches"
+        info = self.build.stat()
+        identity = workspace_policy._recreation_identity(self.build, (info.st_dev, info.st_ino))
+        self.reported = identity["generation"] is not None or identity["birth_ns"] is not None
+
+    def need_identity(self):
+        if not self.reported:
+            self.skipTest("this filesystem reports neither identity; the refusal test covers it")
 
     def private(self, name):
         path = self.base / name
@@ -88,6 +95,7 @@ class RelaunchIdentityTests(unittest.TestCase):
         self.assertEqual(self.document()["identities"]["builder"], identity)  # a relaunch keeps the record
 
     def test_a_recreated_directory_that_reuses_the_inode_number_is_refused(self):
+        self.need_identity()
         self.launch()
         self.recreate()
         info = self.build.stat()
@@ -98,6 +106,7 @@ class RelaunchIdentityTests(unittest.TestCase):
         self.assertEqual((self.build / "authorized_keys").read_text(encoding="utf-8"), "ssh-ed25519 AAAA operator\n")
 
     def test_a_real_delete_and_recreate_is_refused_whether_or_not_the_inode_is_reused(self):
+        self.need_identity()
         self.launch()
         recorded = self.document()["launches"]["builder"]["inode"]
         for attempt in range(200):
@@ -107,6 +116,7 @@ class RelaunchIdentityTests(unittest.TestCase):
         self.refused("recorded fresh launch")
 
     def test_a_record_without_the_recreation_identity_is_refused(self):
+        self.need_identity()
         self.launch()
         (self.build / "work.txt").write_text("own work", encoding="utf-8")
         document = self.document()
