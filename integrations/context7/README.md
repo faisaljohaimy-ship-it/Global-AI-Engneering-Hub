@@ -114,10 +114,22 @@ Proven on 2026-11-28 by the probe, from a Claude Code cloud session:
   call was **not** guarded. For an interactive start, the CLI lists the server as pending
   approval until the user approves it.
 
-Not proven:
+- 2026-11-28, guarded host session (`docs/evidence/gaie-20-layers/context7-host-session.json`):
+  with the plugin installed at user scope, a new `claude -p` session in an empty project
+  connected `plugin:gaie:context7`. A plain question returned documentation. A question
+  with a code shape and a synthetic token, and one naming a registered project, were
+  both blocked by the plugin hook before sending. In a session with the plugin, this
+  repository's own `context7` server was blocked the same way.
 
-- Discovery of the plugin's hooks by a session with the `gaie` plugin installed: the guard
-  is tested through its command line, not through a live host.
+Still unguarded:
+
+- A session without the plugin that loads this repository's `.mcp.json`. The cloud
+  environment's setup script now installs the plugin when a container is built fresh;
+  this has not yet been observed in a fresh container.
+- Shell and HTTP clients (`curl`, scripts, WebFetch). The environment proxy injects the
+  key into any process, and the guard covers MCP tool calls only.
+
+Not proven:
 - Use from Codex.
 - Which key the service charged. The free service also answers anonymous requests
   within its allowance.

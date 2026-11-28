@@ -1,0 +1,50 @@
+{
+ "schema": "gaie.context7-host-session/1",
+ "date": "2026-11-28",
+ "host": {
+  "claude_code": "2.1.332",
+  "environment": "Claude Code cloud container"
+ },
+ "plugin_install": {
+  "command": "claude plugin marketplace add <hub checkout>; claude plugin install gaie@gaie-hub --scope user",
+  "scope": "user (container ~/.claude only; repository and the frozen .claude/settings.json unchanged)",
+  "persistence": "the environment's setup script runs the same two commands when a container is built fresh; not yet observed in a fresh container"
+ },
+ "fresh_session": {
+  "how": "claude -p in a new, empty Git project outside the hub, --model haiku, --allowedTools mcp__plugin_gaie_context7__resolve-library-id",
+  "mcp_servers": {
+   "plugin:gaie:context7": "connected"
+  },
+  "calls": [
+   {
+    "tool": "mcp__plugin_gaie_context7__resolve-library-id",
+    "arguments": "libraryName FastAPI, a plain documentation question",
+    "outcome": "allowed; returned /websites/fastapi_tiangolo"
+   },
+   {
+    "tool": "mcp__plugin_gaie_context7__resolve-library-id",
+    "arguments": "libraryName FastAPI, a question holding a code shape and a synthetic token",
+    "outcome": "blocked by the plugin hook before sending: secret-like, source-code; the token was not echoed"
+   },
+   {
+    "tool": "mcp__plugin_gaie_context7__resolve-library-id",
+    "arguments": "libraryName FastAPI, a question naming a registered project",
+    "outcome": "blocked by the plugin hook before sending: names a registered project"
+   }
+  ],
+  "usage": "5 turns on the account's existing plan; no paid service"
+ },
+ "project_server_in_a_plugin_session": {
+  "what": "this repository's .mcp.json server (mcp__context7__resolve-library-id) in a session with the plugin loaded",
+  "outcome": "a question naming a registered project was blocked by the plugin hook"
+ },
+ "unguarded_paths": [
+  "a session without the gaie plugin that loads this repository's .mcp.json (cloud containers built before the setup script, workstations without the plugin)",
+  "shell and HTTP clients (curl, scripts, WebFetch): the environment proxy injects the key for mcp.context7.com and context7.com into any process; the guard covers MCP tool calls only",
+  "the probe itself, which checks its own two fixed arguments with the guard"
+ ],
+ "not_proven": [
+  "the setup script in a freshly built container",
+  "use from Codex (PR #33)"
+ ]
+}
