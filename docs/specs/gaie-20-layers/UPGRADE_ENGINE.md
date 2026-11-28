@@ -264,8 +264,15 @@ and malformed steps are refused before anything is created.
   or a pronoun is never a function word: "remove unused code and fields", «واحذف الكود الميت
   والحقول», "remove dead code, fields and columns" or "remove dead code and the whole app" is
   a removal the diff must reflect, so it stops the run. After a link word the same nouns say
-  where to remove from ("remove dead code from the system", «من النظام»); a conjunct after
-  such a phrase is an object again. Arabic wording with «غير» (for example «غير المستخدمة») is refused by the router as
+  where to remove from ("remove dead code from the system", «من النظام»); a conjunct or a
+  comma item after such a phrase is an object again ("from the app, fields, columns", «في
+  التطبيق، الحقول»). "new" inside a removal is an adjective ("and new fields"), not its end. A
+  removal still open where its sentence ends goes on into the next one when that starts as its
+  continuation, with a coordinator or an attached و/ف ("remove dead code. And the fields.",
+  «. والحقول.», "; also fields", a new line "and the fields"). A conjunct of function words
+  alone ("and all", «والكل») names nothing the parser can decide, so the request is unsettled
+  rather than met (recheck-upgrade-3: these 13 phrasings had ended `upgraded` with
+  `requested-changes-met` true). Arabic wording with «غير» (for example «غير المستخدمة») is refused by the router as
   a negation before this check; «المهملة» is accepted.
 - Asset non-use is a static proof over internal references; external links to a served file
   cannot be ruled out (hence the backup); directory listings in code make it unprovable.

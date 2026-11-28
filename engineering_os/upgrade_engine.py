@@ -470,9 +470,12 @@ def _account(command, spec, names=()):
     A request is an ``ENGINE_REQUESTS`` phrase; a remove verb in front of one is that request,
     not an exclusion. A removal runs on over coordinated conjuncts and comma-separated items
     whose verb is elided ("remove dead code and fields"); inside it the words of
-    ``_REMOVAL_OBJECTS`` are never function words (before a link word), so such a conjunct makes
-    the removal an exclusion. ``unaccounted`` lists the clause text of every word that nothing accounts
-    for: not the router's own vocabulary (command verbs, focus, fillers, coordinators), not a
+    ``_REMOVAL_OBJECTS`` are never function words (before a link word; every conjunct and comma
+    item starts outside one), so such a conjunct makes the removal an exclusion, and so does a
+    conjunct of function words alone ("and all": nothing decidable). A removal still open at the
+    end of its sentence goes on into a next sentence that starts with a coordinator or an attached
+    و/ف ("remove dead code. And the fields."). ``unaccounted`` lists the clause text of every word
+    that nothing accounts for: not the router's own vocabulary (command verbs, focus, fillers, coordinators), not a
     function word, not the target's name (the specification's title and slug, ``names``), not a
     requirements-lexicon phrase (what the specification diff is computed from) and not an engine
     request. Without a specification the target's name is unknown, so a run of up to three
@@ -495,11 +498,14 @@ def _account(command, spec, names=()):
 
     out = {"exclusions": set(), "changes": set(), "requests": {}, "unaccounted": []}
     later, named = False, spec is not None  # later: past the router's own command verb; named: the target's name was seen
+    carried = False  # a removal was still open where the previous sentence ended
     for sentence in sentences:
         words, hits = sentence["raw"], sentence["hits"]
         starts = {h["clause"][1] for h in hits} | {0}
         coordinators = {h["pos"] for h in hits if h["cat"] == "signal:coordinators"}
         signals = {h["pos"] for h in hits if h["cat"].startswith("signal:")}
+        news = {h["pos"] for h in hits if h["cat"] == "signal:new"}
+        items = {first for first, _ in sentence["clauses"]}  # every comma-separated item, with or without a hit
         verbs_at = [k for k, word in enumerate(words) if verb(word)]
         # a segment ends at the next clause, coordinator, control verb or command verb
         bounds = sorted(starts | coordinators | signals | set(verbs_at))
@@ -519,41 +525,60 @@ def _account(command, spec, names=()):
             return min([b for b in bounds if b > start] + [len(words), start + 12])
 
         def removal(start):
-            """Where a removal ends and the words it removes. It runs on over coordinated conjuncts with an elided verb
-            ("remove dead code, fields and columns", «واحذف الكود الميت والحقول») up to the next verb, clause break or
-            other signal; a word is removed unless it is a function word (the narrower set before a link word)."""
+            """Where a removal ends, the words it removes, and whether a conjunct of it names nothing decidable.
+
+            It runs on over coordinated conjuncts and comma-separated items with an elided verb ("remove dead code,
+            fields and columns", «واحذف الكود الميت والحقول», "from the app, fields") up to the next verb, clause break
+            or other signal; "new" is an adjective inside it ("and new fields"), not its end. A word is removed unless
+            it is a function word (the narrower set before a link word; every conjunct starts outside a location). A
+            conjunct of function words alone ("and all", «والكل») names nothing the parser can decide: undecided."""
+            own = sorted(set(bounds) - news)
+
             def goes_on(b):  # a coordinator, or a comma-separated item, that does not start a clause of its own
                 if b in coordinators:
                     return b + 1 not in verbs_at
                 return b in starts and b not in verbs_at and b not in signals
 
-            stop = min([b for b in bounds if b > start] + [len(words)])
+            stop = min([b for b in own if b > start] + [len(words)])
             while stop < len(words) and goes_on(stop):
-                stop = min([b for b in bounds if b > stop] + [len(words)])
-            objects, location = [], False
-            for k in range(start + 1, stop):
-                if k in coordinators:
-                    location = False
-                    continue
-                if gaie_router._conjoined(words[k])[1]:
-                    location = False  # و/ف attached: the next conjunct of the list
+                stop = min([b for b in own if b > stop] + [len(words)])
+            objects, location, conjunct, undecided = [], False, [], False
+            for k in range(start + 1, stop + 1):
+                if k == stop or k in coordinators or (k > start + 1 and (k in items or gaie_router._conjoined(words[k])[1])):
+                    undecided |= bool(conjunct) and not any(j in objects or covered[j] for j in conjunct)
+                    conjunct, location = [], False  # the next conjunct of the list
+                    if k == stop or k in coordinators:
+                        continue
+                conjunct.append(k)
                 if _known(words[k], _LINK_WORDS):
                     location = True
                 if not _known(words[k], _FUNCTION_WORDS if location else _REMOVAL_FUNCTION_WORDS):
                     objects.append(k)
-            return stop, objects
+            return stop, objects, undecided
 
         first_verb = None
         if not later and verbs_at:
             first_verb, later = verbs_at[0], True
+
+        def settled(objects, undecided):  # "remove unused assets" (and "... dead code and slow queries"): engine requests
+            return bool(objects) and not undecided and all(any(a <= k < b for a, b in engine) for k in objects)
+
+        continued = carried and words and (0 in coordinators or (gaie_router._conjoined(words[0])[1] and not verb(words[0])))
+        carried = False
+        if continued:  # "remove dead code. And the fields." / "; also fields" / a new line: the removal goes on here
+            stop, objects, undecided = removal(-1)
+            if any(k not in coordinators for k in range(stop)):
+                if not settled(objects, undecided):
+                    out["exclusions"].add(" ".join(words[:stop]))
+                carried = stop == len(words)
         for hit in sorted(hits, key=lambda h: h["pos"]):
             start = hit["pos"]
             commanding = start in starts or start - 1 in coordinators or words[start][:1] in "وف"
             if hit["cat"] == "signal:remove" and commanding:
-                stop, objects = removal(start)
-                if not (objects and all(any(a <= k < b for a, b in engine) for k in objects)):
+                stop, objects, undecided = removal(start)
+                if not settled(objects, undecided):
                     out["exclusions"].add(" ".join(words[start:stop]))
-                # else "remove unused assets" (and "remove dead code and slow queries"): engine requests, not an exclusion
+                carried = stop == len(words)  # still open at the end of the sentence
             elif hit["cat"] == "signal:negations":
                 out["exclusions"].add(" ".join(words[start:end(start)]))
             elif hit["cat"] == "signal:change" and commanding and start != first_verb \
