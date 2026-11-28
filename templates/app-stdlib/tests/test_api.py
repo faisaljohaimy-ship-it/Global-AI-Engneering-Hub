@@ -4,6 +4,7 @@ import pathlib
 import re
 import secrets
 import tempfile
+import threading
 import time
 import unittest
 
@@ -15,6 +16,11 @@ METHOD_NEED = (("GET", "read"), ("POST", "write"), ("DELETE", "delete"))
 # "rate limit on sign-in (5 failures per 15 minutes)": the numbers test_login_lockout proves
 # (the build engine maps that statement to the test only with these numbers)
 STATED_SIGNIN_LIMIT = (5, 15 * 60)
+# the ceilings README.md and docs/API.md state: per client address (any e-mails) and per e-mail (all addresses)
+STATED_SIGNIN_CEILINGS = (20, 20)
+# client-supplied address headers the sign-in route must not trust (it keys on the socket address)
+SPOOFED_ADDRESS_HEADERS = ("X-Forwarded-For", "X-Real-IP", "X-Client-IP", "True-Client-IP", "CF-Connecting-IP",
+                           "X-Originating-IP", "X-Remote-Addr", "Client-IP", "X-Cluster-Client-IP")
 
 
 class ApiTests(unittest.TestCase):
@@ -468,6 +474,8 @@ class ApiTests(unittest.TestCase):
         self.assertEqual((status, error["error"]["code"]), (429, "too_many_attempts"))
         self.assertRegex(headers.get("retry-after", ""), r"^[1-9][0-9]*$")
         self.assertLessEqual(int(headers["retry-after"]), window)
+        self.assertEqual((auth.ADDRESS_FAILURES, auth.ACCOUNT_FAILURES), STATED_SIGNIN_CEILINGS)
+        self._signin_route_limits(failures)
         sessions, now = auth.Sessions(SCHEMA), [1000.0]
         sessions.clock = lambda: now[0]
         calls, original = [], auth.hash_password
@@ -485,6 +493,7 @@ class ApiTests(unittest.TestCase):
                 return error.status, len(calls), error.retry_after
         email, password = self.server.account(ADMIN)
         target, secret = self.server.account(ADMIN)
+        spread, spread_secret = self.server.account(ADMIN)
         try:
             with db.session(self.server.db_path) as connection:
                 # one wrong password per second for 30 minutes: exactly `failures` are checked in each window
@@ -523,6 +532,24 @@ class ApiTests(unittest.TestCase):
                     self.assertEqual(attempt(f"spray.{n}@example.invalid", password, "192.0.2.1")[:2], (401, 1), n)
                 self.assertEqual(attempt("spray.next@example.invalid", password, "192.0.2.1")[:2], (429, 0))
                 self.assertEqual(attempt(email, "wrong-" + password, "192.0.2.2")[0], 401)
+                # a correct sign-in takes back only its own attempt: it does not reopen the address window
+                # or the e-mail window for the failures before it
+                for n in range(auth.ADDRESS_FAILURES - 1):
+                    self.assertEqual(attempt(f"spray.b{n}@example.invalid", password, "192.0.2.3")[0], 401, n)
+                auth.hash_password = original
+                self.assertEqual(attempt(email, password, "192.0.2.3")[0], 200)
+                auth.hash_password = lambda *args, **kwargs: calls.append(args[1]) or ("", "")
+                self.assertEqual(attempt("spray.b-last@example.invalid", password, "192.0.2.3")[0], 401)
+                self.assertEqual(attempt("spray.b-next@example.invalid", password, "192.0.2.3")[:2], (429, 0),
+                                 "a success between sprays does not admit more of them")
+                for n in range(auth.ACCOUNT_FAILURES - 1):
+                    self.assertEqual(attempt(spread, "wrong-" + spread_secret, f"198.51.{n}.9")[0], 401, n)
+                auth.hash_password = original
+                self.assertEqual(attempt(spread, spread_secret, "198.51.200.9")[0], 200)
+                auth.hash_password = lambda *args, **kwargs: calls.append(args[1]) or ("", "")
+                self.assertEqual(attempt(spread, "wrong-" + spread_secret, "198.51.201.9")[0], 401)
+                self.assertEqual(attempt(spread, "wrong-" + spread_secret, "198.51.202.9")[:2], (429, 0),
+                                 "a success does not reopen the e-mail window for other addresses")
                 # one e-mail from many addresses: ACCOUNT_FAILURES failures in all, then every address waits
                 # except one that signed in to it before (it keeps its own pair and address limits)
                 auth.hash_password = original
@@ -542,6 +569,58 @@ class ApiTests(unittest.TestCase):
         for n in range(auth.MAX_TRACKED + 5):
             sessions._admit(sessions._keys(f"user{n}@example.invalid", f"10.{n // 65536}.{n // 256 % 256}.{n % 256}"))
         self.assertTrue(all(len(table) <= auth.MAX_TRACKED for table in sessions._failures.values()))
+
+    def _signin_route_limits(self, failures):
+        """Over HTTP, on fresh counters (so these attempts leave the suite's per-address ceiling alone):
+        parallel attempts are counted when they are admitted, before the password check, so one e-mail
+        from one address gets exactly `failures` checks however many requests race; the route keys on
+        the socket address and ignores client-supplied address headers."""
+        from app import auth
+        app, shared = self.server.app, self.server.app.sessions
+        app.sessions, original = auth.Sessions(SCHEMA), auth.hash_password
+        gate, inside, answered, threads = threading.Event(), [], [], []
+
+        def held(*args, **kwargs):  # a password check waits until every request is admitted or refused
+            inside.append(args[1])
+            gate.wait(30)
+            return original(*args, **kwargs)
+
+        racer, secret = self.server.account(ADMIN)
+        body = {"email": racer, "password": "wrong-" + secret}
+        try:
+            auth.hash_password = held
+            for n in range(3 * failures):
+                thread = threading.Thread(target=lambda: answered.append(self.call("POST", "/api/login", body, role=None)[0]))
+                thread.start()
+                threads.append(thread)
+                for _ in range(3000):  # start the next request once this one is checked or answered (no backlog)
+                    if len(inside) + len(answered) > n:
+                        break
+                    time.sleep(0.01)
+            gate.set()
+            for thread in threads:
+                thread.join(60)
+            auth.hash_password = original
+            self.assertEqual(sorted(answered), [401] * failures + [429] * (2 * failures), "parallel attempts at one pair")
+            probe, probe_secret = self.server.account(ADMIN)
+
+            def spoofed(n):
+                return {**{name: f"203.0.113.{n}" for name in SPOOFED_ADDRESS_HEADERS}, "Forwarded": f"for=203.0.113.{n}"}
+
+            for n in range(failures):
+                status = self.call("POST", "/api/login", {"email": probe, "password": f"wrong-{n}-{probe_secret}"},
+                                   role=None, headers=spoofed(n + 1))[0]
+                self.assertEqual(status, 401, n)
+            status, _, error = self.call("POST", "/api/login", {"email": probe, "password": probe_secret}, role=None,
+                                         headers=spoofed(99))
+            self.assertEqual(status, 429, ("address headers are not trusted", error))
+            self.assertEqual(error["error"]["code"], "too_many_attempts")
+            self.assertEqual(set(app.sessions._failures["address"]), {"127.0.0.1"}, "keyed on the socket address")
+            self.assertEqual({pair[1] for pair in app.sessions._failures["pair"]}, {"127.0.0.1"})
+        finally:
+            gate.set()
+            auth.hash_password = original
+            app.sessions = shared
 
     def test_passwords_are_salted_pbkdf2(self):
         password = secrets.token_urlsafe(24)

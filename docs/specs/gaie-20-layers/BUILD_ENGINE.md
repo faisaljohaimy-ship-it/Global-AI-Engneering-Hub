@@ -172,7 +172,11 @@ sign-in (N failures per M minutes) → lockout test only when (N, M) is `SIGNIN_
 the numbers `app/auth.py` implements for one e-mail from one client address in a sliding
 window and `test_login_lockout` proves (one wrong password per second for 30 minutes on a
 fake clock: exactly 5 are checked in each 15 minutes, the rest get 429 with the wait until
-the oldest failure is 15 minutes old); p95 API latency and pagination → their
+the oldest failure is 15 minutes old; over HTTP, 15 concurrent wrong sign-ins for one e-mail
+give exactly 5 × 401, because an attempt is counted when it is admitted, before the password
+check; client-supplied address headers such as X-Forwarded-For are ignored, since the route
+keys on the socket address; a correct sign-in reopens neither the per-address nor the
+per-e-mail window; and those ceilings are the documented 20 and 20); p95 API latency and pagination → their
 tests when the stated numbers are the ones the test measures; keyboard; labels; focus; ISO
 dates per locale; "ar rtl"/"en ltr" → server and E2E locale checks; one-aggregate progress;
 the scoping statement. Any other statement — including one that merely contains such a

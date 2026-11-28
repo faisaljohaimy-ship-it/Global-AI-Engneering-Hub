@@ -286,5 +286,53 @@ class WriteEndpointEvidenceTests(MutatedApp):
         return copy
 
 
+class Recheck2App(MutatedApp):
+    """recheck-build-2 (SP/work/recheck-build-2/scripts/mutate.py): mutants that kept the whole generated
+    suite green now fail the generated test named for the behaviour; the shipped code passes it."""
+
+    def mutated(self, name, edits):
+        copy = None
+        for path, old, new in edits:
+            if copy is None:
+                copy = self.mutant(name, path, old, new)
+                continue
+            source = (copy / path).read_text(encoding="utf-8")
+            self.assertTrue(old in source, f"mutation {name}: the code it changes is not in {path}")
+            (copy / path).write_text(source.replace(old, new), encoding="utf-8")
+        return copy
+
+
+ADMITTED = "                table.setdefault(key, []).append(now)\n"
+WRONG_PASSWORD = '            raise AuthError(401, "invalid_credentials", "e-mail or password is not correct")  # stays counted\n'
+SOURCE = "source=self.client_address[0])"
+PAIR_RESET = '            self._failures["pair"].pop(keys["pair"], None)\n'
+SIGNIN_MUTANTS = (  # the reviewer's S1, S5, S6, S8 and S10: each passed all 165 generated tests on 7db2a2f
+    ("count-after-the-password-check", [("app/auth.py", ADMITTED, "                pass\n"),
+                                        ("app/auth.py", WRONG_PASSWORD,
+                                         "            with self._lock:\n"
+                                         "                [self._failures[k].setdefault(v, []).append(stamp) for k, v in keys.items()]\n"
+                                         + WRONG_PASSWORD.replace("  # stays counted", ""))]),
+    ("route-shares-one-source", [("app/server.py", SOURCE, 'source="")')]),
+    ("route-trusts-x-forwarded-for", [("app/server.py", SOURCE,
+                                       'source=self.headers.get("X-Forwarded-For") or self.client_address[0])')]),
+    ("success-clears-address-and-e-mail-windows", [("app/auth.py", PAIR_RESET, PAIR_RESET
+                                                    + '            self._failures["address"].pop(keys["address"], None)\n'
+                                                    + '            self._failures["account"].pop(keys["account"], None)\n')]),
+    ("ceilings-200", [("app/auth.py", "ADDRESS_FAILURES = 20 ", "ADDRESS_FAILURES = 200 "),
+                      ("app/auth.py", "ACCOUNT_FAILURES = 20 ", "ACCOUNT_FAILURES = 200 ")]),
+)
+
+
+class SignInProofRecheck2Tests(Recheck2App):
+    """recheck-build-2 W2-BU-06 new issue: the evidence of "rate limit on sign-in" now proves parallel
+    requests, the socket address as key, that a success reopens no window, and the stated ceilings."""
+
+    def test_generated_lockout_test_fails_on_each_surviving_signin_mutant(self):
+        self.assertGeneratedPasses([LOCKOUT])
+        for name, edits in SIGNIN_MUTANTS:
+            with self.subTest(name):
+                self.assertGeneratedFails([LOCKOUT], self.mutated(name, edits))
+
+
 if __name__ == "__main__":
     unittest.main()
