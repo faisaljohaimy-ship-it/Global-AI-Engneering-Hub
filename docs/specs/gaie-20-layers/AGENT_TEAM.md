@@ -1,6 +1,6 @@
 # L03 — Agent-team policy
 
-Status: policy `governance/policies/agent-team.json` (version 2.0.0), loader
+Status: policy `governance/policies/agent-team.json` (version 2.1.0), loader
 `engineering_os/agent_team.py`, tests `tests/test_agent_team.py`, evidence
 `docs/evidence/gaie-20-layers/agent-team-concurrency.json`. Read today by
 `engineering_os/orchestrator.py`, the router's team block (`engineering_os/gaie_router.py`),
@@ -21,9 +21,11 @@ policy. The policy says four things:
   Each agent is admitted by its work class (section 2).
 * **Who checks.** The reviewer of a work item is never its producer. The registry's reviewer
   role (`independent-assurance-engineer`) is mandatory in every roster.
-* **Automatically.** Every build and upgrade route plan, every build plan (`plan`,
-  `plan-app`) and every upgrade plan, audit and upgrade report carries the team record
-  (section 9). No owner step is needed to apply the policy.
+* **Automatically.** Every build and upgrade route plan carries the team block: roles,
+  omitted roles, each staffed role's reviewer, the policy version and digest, the work-class
+  rules and the `admit` command. Every build plan (`plan`, `plan-app`) and every upgrade plan,
+  audit and upgrade report carries the full team record (section 9). No owner step is needed
+  to apply the policy.
 
 The intents `audit`, `accelerate`, `repair`, `cinematic` and `release` have no standing
 roster. Audit is a read-only review by the `gaie-verifier` agent and release is gated by a
@@ -34,7 +36,8 @@ same.
 ## 2. Admission by work class
 
 Version 1.0.0 had one CPU-based number, `effective = min(20, CPUs × 2)`, for every agent.
-Version 2.0.0 replaces it with admission by work class:
+Version 2.0.0 replaced it with admission by work class. Version 2.1.0 fails closed where 2.0.0
+did not (an independent review of 2026-11-28):
 
 | Class | Work | At most at once | Gates |
 |---|---|---|---|
@@ -44,10 +47,22 @@ Version 2.0.0 replaces it with admission by work class:
 * Both classes together never exceed `session_limit` (20) or the runner's own limit. Inside
   the workflow runner that is `min(16, CPUs − 2)`, which is 2 on 4 CPUs.
 * A task is `heavy` when its acceptance or commands run a full suite, a build with browsers
-  or a render (the policy lists the phrases, for example `unittest discover`, `playwright`,
-  `render`). Otherwise it is `lean`. A declared class can raise lean to heavy, never lower
-  heavy to lean.
-* A gate whose fact cannot be measured (no load average, no `/proc/meminfo`) stays closed.
+  or a render. The policy lists the phrases (`classes.heavy.markers`, for example
+  `unittest discover`, `make test`, `cargo test`, `go test`, `npm run test`, `vite build`,
+  `playwright`, `puppeteer`, `render`) and the suite runners (`classes.heavy.suite_runners`:
+  `unittest`, `pytest`). A suite runner is heavy unless a single test target follows it, a
+  dotted test id or a test file: `python3 -m unittest tests.test_agent_team` and
+  `pytest tests/test_router.py::test_x` are lean, `python3 -m unittest -v` and `pytest -q`
+  are heavy. A task with no acceptance, no commands and no declared class is `heavy` too: its
+  work is unknown, so it is admitted as the heavier class. Otherwise it is `lean`. A declared
+  class can raise lean to heavy, never lower heavy to lean.
+* Memory is MemAvailable from `/proc/meminfo`. Where that file is absent, `admit` reads free
+  physical pages from `os.sysconf` (`SC_AVPHYS_PAGES × SC_PAGE_SIZE`), a lower bound of
+  MemAvailable, so the gate can only err closed. macOS and Windows have neither.
+* A gate whose fact cannot be measured stays closed. Without a load average no heavy agent
+  starts. Without either memory source `admit` refuses every class with `memory unknown`. The
+  Team step of both skills then starts no agent, does the work items one at a time in the lead
+  session and reports that limitation.
 * **Quota rule.** On any model rate-limit or usage-limit signal (HTTP 429, "You've hit your
   ... limit"): stop launching agents of every class, let the running agents finish, and after
   the reset resume at half the concurrency that was running at the signal, at least 1. A
@@ -56,7 +71,8 @@ Version 2.0.0 replaces it with admission by work class:
   facts and from agents that already run for real work.
 
 The orchestrator's development lanes run full suites, so their wave cap (`effective` in
-`orchestrator.host_cap` and in `agent_team show`) is the heavy cap. Its first wave uses
+`orchestrator.host_cap` and in `agent_team show`) is the heavy cap. Their tasks carry no
+acceptance text, so `plan_waves` admits them as heavy. Its first wave uses
 `min(start, effective)`, which is 4 on 4 CPUs.
 
 ### Measured facts
@@ -84,10 +100,12 @@ Earlier evidence in the tree:
 * `docs/evidence/gaie-20-layers/scenario-h.json`: 11 agents at once running full suites hit
   fork EAGAIN, BlockingIOError and timeouts at load averages from 8.5 to 29 on 4 CPUs.
 
-Measured by `python3 scripts/agent_team_concurrency.py record` at 2026-11-28T12:19:57Z
-(`docs/evidence/gaie-20-layers/agent-team-concurrency.json`): 4 CPUs, 1-minute load 3.05,
-MemAvailable 14679 MiB. On that snapshot the first lean and the first heavy agent are
-admitted.
+`python3 scripts/agent_team_concurrency.py record` writes one snapshot of this host (CPU
+count, 1-minute load, MemAvailable) and its UTC time to
+`docs/evidence/gaie-20-layers/agent-team-concurrency.json`, with what `admit` allows on that
+snapshot. The command is re-run after every policy or loader change, so the snapshot moves
+with the shared host's load. CI recomputes what follows from the recorded facts; it cannot
+re-measure the facts themselves (section 7).
 
 | Number | Value | Kind | Evidence |
 |---|---|---|---|
@@ -105,7 +123,9 @@ is not a measured throughput optimum. The binding limit at 19 agents was the mod
 ## 3. Waves
 
 `orchestrator.plan` orders the work in dependency waves: team A first, teams B to F in
-parallel, then G, then H. For the twenty-role goal the waves are [3, 13, 2, 2].
+parallel, then G, then H. For the twenty-role goal the dependency waves are [3, 13, 2, 2].
+Its lanes are heavy, so on 4 CPUs `plan_waves` splits the 13 lanes of B to F at the heavy cap
+and returns [3, 8, 5, 2, 2].
 
 `plan_waves(tasks, host)` gives each task its work class and puts the tasks in waves that
 `admit` allows, in dependency order. A wave holds at most 20 agents, of which at most the
@@ -154,8 +174,8 @@ staffed and 15 omitted, each with a reason.
 The policy lives in one file, `governance/policies/agent-team.json`. To change it:
 
 1. Edit the file. For example, trim a roster, lower `session_limit`, change `agents_per_cpu`,
-   `start`, the load gate, a memory floor or the heavy phrases, or add a roster for another
-   intent.
+   `start`, the load gate, a memory floor, the heavy phrases or suite runners, or add a
+   roster for another intent.
 2. Raise `policy_version`. Use a minor step for a number and a major step for a roster or
    rule change.
 3. Run `python3 -m unittest tests.test_agent_team`. It must pass.
@@ -203,13 +223,16 @@ refuses it, and 2 on bad input (an unknown class, a negative count), with a JSON
 under `--json`. `--running N` counts every running agent; for a heavy admission all of them
 count as heavy unless `--running-heavy M` says how many are. After a quota signal run it with
 `--quota-stopped` (refuses everything), and after the reset with `--resume-from N`, where N
-agents ran at the signal. A route plan names the command for its own install in
+agents ran at the signal. N is 0 to `session_limit`: no session runs more, so a larger N is
+bad input (exit 2), never a way back to the full limit. A route plan names the command for its own install in
 `agents.concurrency.admit`.
 
 The skills `gaie-build` (step 3) and `gaie-upgrade` (step 4) carry one Team step: staff
 `agents.team`, record omitted roles with a reason, start each staffed role as a
-`gaie-specialist` agent and its reviewer after it, run `admit` before every start, stop on a
-quota signal and resume with `--resume-from`.
+`gaie-specialist` agent and, after it, the reviewer `agents.reviewers` names for it, run
+`admit` before every start, stop on a
+quota signal and resume with `--resume-from`. On a `memory unknown` refusal they start no
+agent and work through the items one at a time in the lead session.
 
 `agents/gaie-specialist.md` (mirrored in `.claude/agents/`) is the definition for one team
 member. It works like this:
@@ -237,14 +260,18 @@ CI enforces the policy and the plan records. These rules are enforced:
   floors, quota stop and halving, never above 20 or the runner's limit, bad input refused;
 * `plan_waves`: classes from the acceptance, waves within `admit`, dependency order;
 * the orchestrator and router limits come from the policy;
-* every build and upgrade route plan, build plan and upgrade plan, audit and upgrade report
-  carries a team record valid against the policy; a record or route with more than 20 roles
-  or an unknown role is refused;
+* every build and upgrade route plan carries the team block, with each staffed role's
+  reviewer; a route with more than 20 roles or an unknown role is refused;
+* every build plan and upgrade plan, audit and upgrade report carries a team record valid
+  against the policy; a record with more than 20 roles or an unknown role is refused, a record
+  whose staffed or omitted role is not a role id is refused, and each reviewer in a record
+  must be the one the review rule names;
 * the two skills carry the Team step, and their `.claude` mirrors are identical;
 * staffing refuses an oversized team or an unknown role and lists omitted roles with reasons;
 * the reviewer is never the producer;
 * the specialist definition and its mirror are identical and have no Agent tool;
-* the concurrency evidence is reproduced from its recorded host facts.
+* the concurrency evidence is bound to its sources, and its derived figures are recomputed
+  from the host facts it records.
 
 A live session's actual spawning remains declared. These claims are declared only:
 
@@ -259,6 +286,10 @@ A live session's actual spawning remains declared. These claims are declared onl
 * **Quota back-off.** The host reports a usage limit to the session as an error message. No
   code here sees it. The lead passes `--quota-stopped`, then `--resume-from N`.
 * **Memory floors.** They are policy floors. No per-agent memory footprint was measured.
+* **Recorded host facts.** The CPU count, load and MemAvailable in
+  `agent-team-concurrency.json` are as the record command measured them on the host that ran
+  it. CI cannot re-measure a past snapshot, so a file with invented facts and the same label
+  would pass its check.
 * **Writes stay in scope.** The specialist is instructed to write only inside its paths. No
   hook confines it (ORCHESTRATION.md section 9).
 * **Other projects.** Sessions in other projects follow the policy only once the bootstrap
@@ -287,7 +318,8 @@ uses the loader):
 
 * `engineering_os/orchestrator.py`: session limit, agents per CPU and start;
 * `engineering_os/gaie_router.py`: the team block of every build and upgrade route (team,
-  omitted roles, policy version and digest, the work-class rules and the `admit` command),
+  omitted roles, each staffed role's reviewer, policy version and digest, the work-class
+  rules and the `admit` command; it is not the full team record the engines carry),
   the work-class rules of every other route, and `_enforce`, which refuses a team above the
   maximum, an unknown role or a lean limit above the maximum;
 * `engineering_os/build_engine.py`: `team` in every `plan` and `plan-app` result;
@@ -300,7 +332,7 @@ The team record holds policy numbers only, so plans stay deterministic. It looks
 ```
 {"intent": "build", "status": "staffed", "roles": [20 role ids], "omitted": [],
  "reviewers": {"master-build-engine-engineer": "independent-assurance-engineer", ...},
- "policy_version": "2.0.0", "policy_sha256": "...",
+ "policy_version": "2.1.0", "policy_sha256": "...",
  "concurrency": {"lean": {"limit": 20, ...}, "heavy": {"limit": "min(20, 2 x cpus)", ...}, "quota": {...}},
  "spawn": {"agent_type": "gaie-specialist", "admit": "python3 -m engineering_os.agent_team admit ..."}}
 ```
@@ -315,7 +347,7 @@ the specialist through `catalog/packs.json`.
 Not wired yet; their owners still have to apply the change:
 
 * AGENTS.md, the gaie-master-router skill and both master prompts still say "waves no larger
-  than `effective`". With 2.0.0 that number is the heavy cap; lean work may run up to 20.
+  than `effective`". Since 2.0.0 that number is the heavy cap; lean work may run up to 20.
 * the L03 layer record (`tests/test_agent_team.py` is listed as announced in LAYERS.md) and
   the role's owned paths in `governance/agent-roles.json`;
 * `docs/evidence/gaie-20-layers/scenario-i.json` binds the policy, the loader, the router and
