@@ -39,6 +39,12 @@ The gates below still govern verified completion and consumption of the delivere
 
 The assignment owner must identify how the Claude Code declaration will be obtained. A Codex handoff can supply candidate evidence. Gate 1 still requires the declaration from Claude Code. After all six gates, the existing policy permits Codex to consume the approved capability and verify native compatibility, while development ownership remains with Claude Code. [Six gates and post-completion authority](../../../governance/policies/component-ownership.json)
 
+## Separate option if Claude Code cannot provide the declaration
+
+The current Gate 1 requires Claude Code to declare implementation complete. If that declaration becomes unavailable, the owner may commission a separate policy amendment. The amendment would require an authenticated completion attestation from the formally responsible assignee and an independent verification of the exact commit, source tree and evidence by someone who did not produce the work. The owner must review and approve the amendment before this substitute can count. Gates 2–6 continue to apply, including the distinct independent security review and required approvals.
+
 ## Owner decision record
 
 Record the disposition, authenticated approver, exact trusted base SHA, designee, work item, permitted changes and tests, UTC start and expiry, receiving coordinator, independent reviewer, revocation channel, and confirmation of unchanged release gates and data boundaries. Until recorded and enforced, keep the lock and the current allocation of duties.
+
+Use the proposed review template to capture the decision for independent review. Empty fields carry no authority. Approval and enforcement must come from the trusted receiving base. [Owner review template](V12_TEMPORARY_COMPONENT_ASSIGNMENT_OWNER_REVIEW.template.json)
