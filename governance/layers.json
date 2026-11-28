@@ -581,7 +581,13 @@
       "tests/test_sec_fixes_2_layers.py",
       "tests/test_sec_fixes_2_governor.py",
       "tests/test_sec_fixes_2_sweep.py",
-      "tests/test_sec_fixes_2_prefix.py"
+      "tests/test_sec_fixes_2_prefix.py",
+      "tests/test_sec_fixes_3_disk.py",
+      "tests/test_sec_fixes_3_loopback.py",
+      "tests/test_sec_fixes_3_shadow.py",
+      "tests/test_sec_fixes_3_toplevel.py",
+      "tests/test_sec_fixes_3_venv.py",
+      "tests/test_sec_fixes_3_sockets.py"
     ],
     "scenarios": [
       {

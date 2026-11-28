@@ -53,7 +53,7 @@ SOURCES = {
     "engineering_os/governor.py": ("sandbox_run", "_run_full", "_run_plain", "_launch", "_environment",
                                    "_strict_paths", "_inspect_scope", "_exec_prefix", "_disable_socket_creation",
                                    "_loopback_up", "_sandbox_init", "isolation_probe", "_probe_sandbox",
-                                   "isolation_report"),
+                                   "isolation_report", "_socket_filter", "_socket_filter_installer"),
     "engineering_os/detectors.py": ("DRIVER", "Sandbox", "_interpreter", "_tail", "_output_limit", "_sweep", "_stop"),
     "engineering_os/layers.py": ("_python", "_outside_system", "_workspace", "_git_metadata", "_scrubbed_env",
                                  "_profile", "_run"),

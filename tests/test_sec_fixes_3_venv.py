@@ -196,7 +196,10 @@ class ProbeTests(unittest.TestCase):
         def capture(cmd, **kwargs):
             seen["cmd"] = cmd
             raise governor.GovernorDenied("sandbox-setup-failed", "captured")
+        listener = mock.MagicMock()  # inside a strict sandbox (layers.verify) the probe's host listener is denied
+        listener.getsockname.return_value = ("127.0.0.1", 9)
         with mock.patch.object(governor, "_run_full", capture), \
+                mock.patch.object(governor.socket, "socket", return_value=listener), \
                 mock.patch.object(sys, "executable", str(pathlib.Path(tempfile.gettempdir()) / "venv" / "bin" / "python")), \
                 mock.patch("os.path.realpath", side_effect=lambda p, **k: "/real/python3" if p.endswith("venv/bin/python")
                            else os.path.abspath(p)):
