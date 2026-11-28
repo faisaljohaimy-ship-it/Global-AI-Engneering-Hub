@@ -156,6 +156,26 @@ class HubCliTests(unittest.TestCase):
   link=base/'link.json';link.symlink_to(anchor)
   run=self.run_hub('audit-anchor','--state-dir',str(state),'--verify',str(link))
   self.assertEqual(run.returncode,1,'a symlinked anchor is refused')
+ def test_audit_anchor_refuses_a_missing_state_dir_and_an_empty_anchor(self):
+  """review-wave2-install F4: a mistyped --state-dir anchored 0 records, and a 0-record anchor verified any log."""
+  from engineering_os import governor
+  base=self.private();state=base/'state';state.mkdir(mode=0o700);anchor=base/'anchor.json'
+  for mode,path in (('--out',anchor),('--verify',anchor)):
+   run=self.run_hub('audit-anchor','--state-dir',str(base/'stat'),mode,str(path))
+   self.assertEqual((run.returncode,json.loads(run.stdout)['status']),(1,'error'),mode)
+   self.assertIn('state directory does not exist',run.stdout);self.assertNotIn('Traceback',run.stderr)
+  self.assertFalse(anchor.exists())
+  run=self.run_hub('audit-anchor','--state-dir',str(state),'--out',str(anchor))
+  self.assertEqual((run.returncode,json.loads(run.stdout)['status']),(1,'error'));self.assertIn('--allow-empty',run.stdout)
+  self.assertFalse(anchor.exists(),'no 0-record anchor is written without --allow-empty')
+  run=self.run_hub('audit-anchor','--state-dir',str(state),'--out',str(anchor),'--allow-empty')
+  self.assertEqual((run.returncode,json.loads(run.stdout)['records']),(0,0),run.stdout+run.stderr)
+  for number in range(3):governor.audit(str(state),{'decision':'allow','reason':f'record {number}'})
+  log=state/governor.AUDIT_FILE;log.write_bytes(b'')  # the real log truncated to nothing
+  run=self.run_hub('audit-anchor','--state-dir',str(state),'--verify',str(anchor))
+  self.assertEqual((run.returncode,json.loads(run.stdout)['status']),(1,'error'));self.assertIn('--allow-empty',run.stdout)
+  run=self.run_hub('audit-anchor','--state-dir',str(state),'--verify',str(anchor),'--allow-empty')
+  self.assertEqual((run.returncode,json.loads(run.stdout)),(0,{'status':'intact','records':0}))
  def test_assurance_delegates_to_the_module_cli(self):
   run=self.run_hub('assurance','assign','--producer','master-build-engine-engineer','--json')
   self.assertEqual(run.returncode,0,run.stderr)
