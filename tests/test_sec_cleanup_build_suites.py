@@ -5,7 +5,8 @@ Before (SP/work/sec-cleanup/item1-sec16-before.txt): a planted manage.py test re
 application and wrote outside it. After: on the full tier it sees neither (item1-sec16-after.txt). Reconciled
 with f5-build-sandbox (one run_suites, the stricter one): without the full tier a suite is refused, the node browser
 E2E is refused by default and runs as a host subprocess only on the explicit e2e_isolation="process-only" opt-in,
-and the probe measures that path too; SEC-16 reads fixed. Planted code is written into private temporary directories; the real
+and the probe measures that path too; SEC-16 reads fixed. "refused" means nothing of the suite executed; a run the
+governor executed without filesystem and network isolation is "failed" with tier "not-isolated" (review-f5 F5C-1). Planted code is written into private temporary directories; the real
 generated application (Scenario A) is built with verify=False and only its own suite is run.
 """
 import json
@@ -76,7 +77,8 @@ class PythonSuiteTests(Planted):
     def test_on_the_full_tier_the_planted_suite_reaches_nothing_outside_the_application(self):
         python = self.suites()["python"]
         if TIER != "full":
-            self.assertEqual((python["status"], python["isolation"]["tier"]), ("refused", "refused"))
+            self.assertEqual((python["status"], python["executed"], python["isolation"]["tier"]),
+                             ("refused", False, "refused"))
             self.assertIn(f"tier {TIER}", python["isolation"]["reason"])
             self.assertFalse((self.outside / "escaped.txt").exists())
             raise unittest.SkipTest("the full namespace tier is missing: the suite is refused and nothing runs")
@@ -98,19 +100,24 @@ class PythonSuiteTests(Planted):
         with mock.patch.object(governor, "isolation_probe", return_value={"tier": "full"}), \
                 mock.patch.object(governor, "sandbox_run", refuse):
             python = self.suites()["python"]
-        self.assertEqual(python["status"], "refused")
+        self.assertEqual((python["status"], python["executed"]), ("refused", False))
         self.assertIn("governor refused the sandbox: sandbox-setup-failed", python["reason"])
         self.assertFalse(python["isolation"]["fs_isolated"])
         self.assertFalse((self.outside / "escaped.txt").exists())  # no fallback to the host
 
     def test_a_run_without_isolation_is_not_accepted(self):
+        # review-f5 F5C-1: the governor executed this run, so it is "failed" (tier "not-isolated", executed), never
+        # "refused" (refused means nothing executed) and never a pass; its report is not read as evidence.
         loose = {"returncode": 0, "stdout": "", "stderr": "", "limit": None, "fs_isolated": False,
                  "network_isolated": True, "mounts": None}
         with mock.patch.object(governor, "isolation_probe", return_value={"tier": "full"}), \
                 mock.patch.object(governor, "sandbox_run", return_value=loose):
             python = self.suites()["python"]
-        self.assertEqual(python["status"], "refused")
-        self.assertIn("did not establish filesystem and network isolation", python["reason"])
+        self.assertEqual((python["status"], python["executed"]), ("failed", True))
+        self.assertEqual((python["isolation"]["tier"], python["isolation"]["fs_isolated"]), ("not-isolated", False))
+        self.assertIn("without establishing filesystem and network isolation", python["error"])
+        self.assertNotIn("reason", python)
+        self.assertNotIn("tests", python)
 
     def test_a_sandbox_timeout_is_a_failed_suite(self):
         ended = {"returncode": -9, "stdout": "", "stderr": "", "limit": "timeout", "fs_isolated": True,
@@ -129,8 +136,8 @@ class PythonSuiteTests(Planted):
     def test_a_governor_that_cannot_measure_its_tier_runs_nothing(self):
         with mock.patch.object(governor, "isolation_probe", side_effect=FileNotFoundError("cage.py")):
             python = self.suites()["python"]
-        self.assertEqual((python["status"], python["isolation"]["mode"], python["isolation"]["tier"]),
-                         ("refused", "os", "refused"))
+        self.assertEqual((python["status"], python["executed"], python["isolation"]["mode"], python["isolation"]["tier"]),
+                         ("refused", False, "os", "refused"))
         self.assertIn("FileNotFoundError", python["reason"])
         self.assertFalse((self.outside / "escaped.txt").exists())
 
