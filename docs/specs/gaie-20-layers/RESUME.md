@@ -11,6 +11,23 @@ from this page and the branch, not from any conversation.
 
 Last updated: 2026-11-28, stage 4 (lanes landing, all five reviews in).
 
+## V10 architectural recovery checkpoint
+
+The independent Codex delivery from #37 at `268bbb5` combines cleanly with
+#31 at `78cdf84`. The #31-owned files remain at the integration revision.
+The combined registry resolves 24 engines, 127 governed actions, and all
+20 existing layer contracts. Layer execution evidence follows its own gates.
+
+The #37 workflow and Git audit fixes are in `132da46`. The workflow requires
+the policy and checker on its exact trusted base. The bootstrap branch contains
+those files for review. A Claude-authorized branch must install the protected
+workflow after that review.
+
+The [Codex handover](HANDOVER_CODEX_V10.md) records verification and remaining
+release gates for #37.
+The [evidence record](../../evidence/gaie-20-layers/v10-recovery.json) names
+the precise source used for each check.
+
 ## Where the work lives
 
 | Item | Value |

@@ -3,7 +3,7 @@
 - Every node test file (tests/*.mjs, packages/*/test/*.mjs, motion-library/*/*.test.mjs) is run by an
   unconditional step of a workflow that runs on every pull request and every push to main, or it is
   listed in EXEMPT_NODE_TESTS with a reason.
-- Every tests/test_*.py is reachable by an unfiltered `python3 -m unittest discover -s tests` step of a
+- Every tests/**/test_*.py is reachable by an unfiltered `python3 -m unittest discover -s tests` step of a
   job that scripts/verify_release.py requires.
 - Every action is pinned to a full commit SHA with its version comment; every workflow and job grants
   read access only; checkouts do not keep the token; no workflow uses pull_request_target or
@@ -465,11 +465,17 @@ class RepositoryCoverageTests(unittest.TestCase):
             with self.subTest(job=f"{path}:{name}"):
                 self.assertIsInstance(timeout, int)
                 self.assertGreaterEqual(timeout, MIN_FULL_SUITE_TIMEOUT_MINUTES)
-        modules = sorted(ROOT.glob("tests/test_*.py"))
+        tests_root = ROOT / "tests"
+        modules = sorted(tests_root.rglob("test_*.py"))
         self.assertGreater(len(modules), 50)
         for module in modules:
-            with self.subTest(module=module.name):
+            with self.subTest(module=module.relative_to(tests_root).as_posix()):
                 self.assertTrue(VALID_MODULE_NAME.match(module.name) and fnmatch.fnmatch(module.name, "test*.py"))
+                for parent in module.parents:
+                    if parent == tests_root:
+                        break
+                    self.assertTrue(parent.name.isidentifier(), parent.name)
+                    self.assertTrue((parent / "__init__.py").is_file(), f"unittest cannot discover {parent}")
         self.assertTrue(pathlib.Path(__file__).name in {module.name for module in modules})
 
     def test_every_workflow_pins_actions_and_keeps_least_privilege(self):

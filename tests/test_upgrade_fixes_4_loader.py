@@ -130,8 +130,15 @@ class CrashIsARefusal(_Base):
                 self.assertTrue(refused and refused <= REFUSED, result["problems"])
                 self.assertIn("MiB", result["problems"][0]["error"])  # the bounds are stated
                 self.assertTrue(result["limit_unchanged"])  # the engine's own RLIMIT_AS is never lowered
-                result = self.child([f"s{count}.sql"])  # at the default pattern bound it never runs
-                self.assertEqual([(p["kind"], p["refused"]) for p in result["problems"]], [("unsafe-schema-sql", ["size limit"])])
+
+    def test_the_default_like_bound_refuses_the_pattern_without_stopping_the_loader(self):
+        # Isolate the size check from native allocation pressure, which can refuse the stress fixture first.
+        name = self.write("pattern.sql", blobs_then_like(1))
+        result = self.child([name])
+        self.assertEqual([(p["path"], p["kind"], p["refused"]) for p in result["problems"]],
+                         [(name, "unsafe-schema-sql", ["size limit"])])
+        self.assertIsNone(result["stopped"])
+        self.assertTrue(result["limit_unchanged"])
 
     @unittest.skipUnless(detectors._process_memory()[1] is not None, "the address-space window needs /proc/self/statm")
     def test_the_read_only_audit_of_such_a_target_ends_audited(self):

@@ -1,0 +1,236 @@
+{
+  "schema_version": "gaie.v10-recovery/1",
+  "observed_date_utc": "2026-11-28",
+  "architectural_checkpoint": {
+    "integration_head": "78cdf847ef51f8ab3eccd09b27d12f86a9bb1dad",
+    "codex_head": "268bbb548e6919dabd0ec4e5e30a72c8f91c0414",
+    "clean_merge_tree": "ce5e1a5e6986646460a6b5d47ec0e665cd348582",
+    "registered_engines": 24,
+    "healthy_engines": 24,
+    "governed_actions": 127,
+    "layer_contracts": 20,
+    "resolved_layer_interfaces": 135,
+    "focused_registry_tests_passed": 13,
+    "ci_recovery_source": "132da46",
+    "original_ci_failures": 6,
+    "independent_workflow_and_release_checks_passed": 32,
+    "workflow_and_live_security_audit_checks_passed": 11,
+    "integrated_ci_and_security_checks": {
+      "passed": 94,
+      "skipped": 1,
+      "total": 95
+    },
+    "tracked_audit_evidence_changed": false,
+    "bootstrap_source": "028080c",
+    "bootstrap_pr": 38,
+    "bootstrap_workflows_passed": 7,
+    "bootstrap_status": "Ready for trusted-base owner review. Workflow activation is a protected owner step.",
+    "workflow_installation_artifact": "fbb4a4be89bea4d8956844d81e90c9c2b67bd168",
+    "coordinator_bootstrap_request_comment": 7240575622,
+    "coordinator_safe_shutdown_reply_comment": 7240580689,
+    "coordinator_trigger_correction_comment": 7240593222,
+    "latest_governance_rehearsal": {
+      "observed_integration_base": "e3d2c762ee374bba6c851269828638ffdd1a6f70",
+      "source": "e111e9e9db0aaf801dc813aefb8fe90ddc77064d",
+      "tree": "9c72388e2f4c359f87d9e3f50b584e4f986c50d2",
+      "synthetic_trusted_base_tree": "3077fbbccf20fcd9b26bfcb424f0e6e1619685ea",
+      "synthetic_ownership_check_passed": true,
+      "targeted_tests_passed_under_umask_0002": 55,
+      "real_trusted_base_installed": false
+    },
+    "agent_admission_advisory": {
+      "source": "7afb0eed5a000b81ce75f7209ae101f8e51e9bbe",
+      "status": "Separate repair. Needs a refreshed Scenario I receipt before adoption."
+    },
+    "integration_checks": {
+      "tested_merge_commit": "9225be184223182b76afcfb5a9819323b43496c1",
+      "required_workflows_passed": 7,
+      "verify_run": 46151522436,
+      "operating_system_run": 46151522370,
+      "python_cases_per_run": 2389,
+      "unexpected_python_failures": 0,
+      "locked_headroom_tests_passed": 31
+    },
+    "codex_delivery_checks": {
+      "head": "645ac8934a48f93daeacbfa5b6cebf703a9f5216",
+      "tested_tree": "64c25912008fead5b43239b00d1aecdaa53c38db",
+      "tested_merge_commit": "d790752295c836c1639789d6ede8cee239ac6c31",
+      "standard_workflows_passed": 7,
+      "verify_run": 46152231899,
+      "operating_system_run": 46152231939,
+      "python_cases_per_run": 2443,
+      "unexpected_python_failures": 0,
+      "ownership_run": 46152231968,
+      "ownership_status": "No attestation before trusted-base bootstrap and approved workflow installation.",
+      "synthetic_trusted_base_tree": "fe95c8302eddbc5f04790abef7ecd551b9391081",
+      "synthetic_trusted_base_check_passed": true
+    },
+    "build_engine_tests_passed": 39,
+    "master_and_router_tests_passed": 53,
+    "native_sdk_checks_passed": 1,
+    "local_strict_f5_execution_verified": false,
+    "portable_and_release_acceptance_checks_passed": 90,
+    "team_fixes_rehearsal": {
+      "integration_head": "26999040c58c9e0b96e1df4d5407f81a65346a1b",
+      "source": "a2e10bddd7cc3420c26acd76492416da2e213c9d",
+      "stale_skill_projections_repaired": 2,
+      "codex_tests_passed_including_native_sdk": 51,
+      "team_and_router_tests_passed": 103
+    },
+    "updated_memory_and_journal_rehearsal": {
+      "source": "77e3532a467cd66750597417d81925d7d6a372ac",
+      "tree": "0baaf2e78381ffc86170197a8c15f47285838d5f",
+      "memory_and_security_passed": 101,
+      "root_only_tests_skipped": 2,
+      "hub_and_scanner_delta_tests_passed": 46,
+      "upgrade_and_audit_passed": 19,
+      "orchestration_passed": 11,
+      "healing_fixture_passed": 40,
+      "sdk_and_native_passed": 14,
+      "strict_healing_activation": "Refused on local plain namespace tier."
+    },
+    "trusted_base_adoption": {
+      "bootstrap_merge": "eed451376e1af7a39b746431a05c77687acf7964",
+      "trusted_integration_head": "b879e1e846d54c96e901c2b466bcf6f17ada07d0",
+      "coordinator_confirmation_comment": 7240661910,
+      "workflow_installation_artifact": "fbb4a4be89bea4d8956844d81e90c9c2b67bd168",
+      "main_workflow_attestation_run": 46154595880,
+      "main_attestation_status": "No attestation on the receiving branch before its trusted checker and policy are installed."
+    }
+  },
+  "release_snapshot": {
+    "integration_pr": 31,
+    "integration_head": "e5d8d35b95289584204d7fdafc391656649ed8b4",
+    "prior_integration_checkpoint": "9cdf90b773576771cbca24c7061c905f492811be",
+    "head_verify_run": 46150561516,
+    "head_operating_system_run": 46150561501,
+    "main_head": "65c84fe784489f0b6dd77eaabbe11afd4bfaf13d",
+    "released": false,
+    "final_review_and_ci_complete": false
+  },
+  "repair_checks": {
+    "governor_fixture": "6e9dde138efcba4f674ba4999474b9304b156e12",
+    "governor_fixture_pr35_workflows_passed": 7,
+    "governor_fixture_pr35_operating_system_run": 46149391874,
+    "governor_fixture_pr35_verify_run": 46149391751,
+    "independent_wave2_control_plane_and_registry_passes": 101,
+    "wave2_control_plane_router_master_and_layers": {
+      "passed": 151,
+      "skipped": 1,
+      "total": 152
+    },
+    "journal_pin": "34842982",
+    "sqlite_fixture": "26c502a",
+    "sqlite_tested_head": "1cba4d101477c8eaf86fbce7afd43c78d446d96f",
+    "sqlite_3_46_1_argument_ceiling_127": {
+      "passed": 13,
+      "total": 13
+    },
+    "sqlite_3_53_1_argument_ceiling_1000": {
+      "passed": 13,
+      "total": 13
+    },
+    "journal_memory_and_orchestration": {
+      "passed": 91,
+      "skipped": 2,
+      "total": 93
+    },
+    "journal_fixture_sha256": "d694b7a2e3f2d4f42b20492f528d06e7c3ed5749588485983713e3e8a208cbfb",
+    "task_lease_claims_per_second_120_processes": [
+      1980,
+      1995
+    ],
+    "tested_python_workflow_runs": [
+      46148391117,
+      46148391145
+    ],
+    "master_team_upgrade_requirements_tests_at_9cdf90b": {
+      "passed": 191,
+      "total": 191
+    },
+    "build_engine_tests_at_9cdf90b": {
+      "passed": 39,
+      "total": 39
+    },
+    "context_wrapper_tests_at_9cdf90b": {
+      "passed": 26,
+      "skipped": 1,
+      "total": 27
+    },
+    "headroom_real_sdk_tests": {
+      "passed": 31,
+      "total": 31
+    }
+  },
+  "native_codex_repair": {
+    "base_pr": 37,
+    "base_head": "268bbb548e6919dabd0ec4e5e30a72c8f91c0414",
+    "tested_delta_commit": "acd00d20f8461fb93d74fa23c19ac160751f03d8",
+    "independent_portable_test_passes": 27,
+    "staged_head": "2a561ec",
+    "native_sdk_and_layer_coverage_passes": 15,
+    "scope": "Portable installer concurrent saves and interrupted recovery, nested test coverage."
+  },
+  "historical_local_candidate": {
+    "source": "15eace6bd47fca4630935d5b04b4c91b2211a52a",
+    "scenario_i": {
+      "bootstrap_steps": 34,
+      "claude_cli_entries": 12,
+      "claude_version": "2.1.332"
+    },
+    "native_codex": {
+      "version": "0.172.0-alpha.2",
+      "project_skills": 6,
+      "discovered_roles": 2
+    },
+    "native_sdk": "Claude Code connected to local stdio. Codex discovered and invoked verification and search. The fixture simulates merged ancestry.",
+    "local_checkpoint_passes": 7,
+    "hosted_model_session_tested": false,
+    "live_context7_tested": false,
+    "status": "Historical local rehearsal before the ownership lock. Final combined source and Scenario I evidence remain with Claude Code."
+  },
+  "headroom": {
+    "source": "9cdf90b773576771cbca24c7061c905f492811be",
+    "sdk": "0.45.0",
+    "sample": "python3 hub.py capabilities",
+    "input_bytes": 63173,
+    "output_bytes": 16945,
+    "trials": 5,
+    "cold_cli_median_ms": 465.03,
+    "warm_reuse_cli_median_ms": 58.28,
+    "verified_full_retrieval": true,
+    "original_sha256": "a09098b6b7c632425d39303f88ed32f3c945b597b7a4c6132297b59e177165fc",
+    "output_sha256": "355977f3dc084386030edeb559742bac7630e2bb0b290425687b28ec5ec36936",
+    "network_boundary": "linux-seccomp-no-ip",
+    "tokenizer": "Legacy Anthropic tokenizer distributed by the locked litellm 1.111.0 package",
+    "tokenizer_sha256": "c241737df24b4e7f7c9af4fdcee29a0ca903dcb288a8b753bc346a3092911767",
+    "sample_input_tokens": 18637,
+    "sample_output_tokens": 7415,
+    "sample_token_reduction_percent": 60.21,
+    "provider_token_savings": null,
+    "credit_savings": null
+  },
+  "retrieval_and_indexing": {
+    "source": "1cba4d101477c8eaf86fbce7afd43c78d446d96f",
+    "repeats": 7,
+    "synthetic_python_files": 160,
+    "full_tree_median_ms": 158.677,
+    "changed_file_median_ms": 71.771,
+    "ast_parse_counts_full_vs_explicit_one_file": [
+      160,
+      1
+    ],
+    "same_process_cold_retrieval_median_ms": 43.655,
+    "same_process_warm_retrieval_median_ms": 7.329,
+    "search_implementation": "Deterministic lexical concept groups and AST symbol matching",
+    "embeddings_used": false
+  },
+  "wow_bus": {
+    "patch_pr": 20,
+    "tested_main": "c608dcb",
+    "local_candidate": "4727a46353d894792118f8d3069e69e453039397",
+    "biltix_tests_passed": 227,
+    "preview_identity_collision_count": 3,
+    "production_changes": false
+  }
+}
