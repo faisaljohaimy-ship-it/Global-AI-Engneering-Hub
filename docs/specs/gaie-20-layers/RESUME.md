@@ -6,6 +6,17 @@ from this page and the branch, not from any conversation.
 
 Last updated: 2026-11-28, stage 4 (lanes landing, all five reviews in).
 
+## Codex continuity checkpoint
+
+#37 has synchronized with #31 at `8a2660b`. The two independently reviewed
+fixture corrections at `6045e15` address five earlier hosted test failures
+while retaining the scanner and both SQLite refusal checks. The Codex record
+is in [HANDOVER_CODEX_V10.md](HANDOVER_CODEX_V10.md).
+
+#39 at `fc98da1` is ready for owner approval after five successful workflows.
+It is the checker-only predecessor for the trusted `main` base. The reviewed
+SQLite audit bounds are staged separately at `a38538a`.
+
 ## V10 architectural recovery checkpoint
 
 The independent Codex delivery from #37 at `268bbb5` combines cleanly with

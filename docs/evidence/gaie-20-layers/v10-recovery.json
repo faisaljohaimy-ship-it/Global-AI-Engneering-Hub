@@ -1,6 +1,49 @@
 {
   "schema_version": "gaie.v10-recovery/1",
   "observed_date_utc": "2026-11-28",
+  "continuity": {
+    "integration_base": "8a2660b31b6e99e580af359b39b0461961ffddfe",
+    "previous_delivery": "99537b5740925c886e85d8a8014897d75dc357e5",
+    "previous_delivery_test_tree": "ef0063ff43b1f8f06b5104df651fd3bd977e0d83",
+    "previous_delivery_ownership_run": 46157726920,
+    "previous_delivery_unexpected_failures": 5,
+    "corrected_delivery": "6045e15ae534584719551a9cb513b266fe1f2036",
+    "corrected_delivery_tree": "90a60d384a50141afcb3b7706e2bfbd8c0adcd6e",
+    "corrected_delivery_test_commit": "d8c745dba2dcea67e174a122b1cb918596c91fbb",
+    "corrected_delivery_ownership_run": 46158918858,
+    "local_fixture_and_ownership_cases_passed": 18,
+    "local_live_audit_cases_passed": 9,
+    "verified_local_layers": {
+      "L02": {"test_files": 1, "test_cases": 15},
+      "L07": {"test_files": 3, "test_cases": 39}
+    },
+    "corrected_delivery_verified_layer_cases": {
+      "L02": 15,
+      "L07": 39,
+      "L10": 40,
+      "L13": 93,
+      "L15": 153
+    },
+    "corrected_delivery_verified_layer_tier": "plain, scrubbed process-only profiles",
+    "main_bootstrap": {
+      "pr": 39,
+      "head": "fc98da13594ab6ade97c8aca7777d652e725c67d",
+      "base": "65c84fe784489f0b6dd77eaabbe11afd4bfaf13d",
+      "tested_merge_commit": "f04582a0baea609222300469e2922108364d7c46",
+      "workflows_passed": 5,
+      "jobs_passed": 8,
+      "handoff_comment": 7241214866,
+      "installed": false
+    },
+    "sqlite_bounds": {
+      "head": "a38538a9eeb102f7d3240d569a0458b332ad1eec",
+      "splitter_tests_per_sqlite_version": 18,
+      "final_query_deadline_tests_per_sqlite_version": 6,
+      "sqlite_versions": ["3.46.1", "3.53.1"],
+      "integrated": false,
+      "corrected_delivery_rehearsal_tree": "03f4f49597ff0d10f892efc90f8a8073f38553b3"
+    }
+  },
   "architectural_checkpoint": {
     "integration_head": "78cdf847ef51f8ab3eccd09b27d12f86a9bb1dad",
     "codex_head": "268bbb548e6919dabd0ec4e5e30a72c8f91c0414",
