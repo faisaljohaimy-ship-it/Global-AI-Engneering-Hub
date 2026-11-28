@@ -190,7 +190,7 @@ class Memory:
             if os.path.lexists(self.root):
                 base = self.home / "memory"
                 info = os.lstat(base)
-                if not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid() or stat.S_IMODE(info.st_mode) & 0o077:
+                if not stat.S_ISDIR(info.st_mode) or info.st_uid != os.geteuid() or stat.S_IMODE(info.st_mode) & 0o077:
                     raise MemoryError_("$GAIE_HOME/memory must be a caller-owned mode 0700 directory")
                 if self.root.is_symlink() or os.path.realpath(self.root) != os.path.join(os.path.realpath(base), self.project):
                     raise MemoryError_("project memory directory must be a real directory inside its root")
@@ -358,7 +358,7 @@ def _journal_guard(memory):
             raise MemoryError_("symlink in memory path refused")
         if not stat.S_ISDIR(info.st_mode):
             raise MemoryError_(f"{shown} is not a directory; refused")
-        if info.st_uid != os.getuid():
+        if info.st_uid != os.geteuid():
             raise MemoryError_(f"{shown} is owned by another user; refused")
         if stat.S_IMODE(info.st_mode) & mask:
             fix = "go-w" if mask == 0o022 else "700"
@@ -381,7 +381,7 @@ def _private_file(memory, name, flags, what):
     info = os.fstat(descriptor)
     if not stat.S_ISREG(info.st_mode):
         problem = f"{what} is not a regular file; refused"
-    elif info.st_uid != os.getuid():
+    elif info.st_uid != os.geteuid():
         problem = f"{what} is owned by another user; refused"
     elif info.st_nlink != 1:
         problem = (f"{what} has {info.st_nlink} links, so a write could land in another file; refused. "

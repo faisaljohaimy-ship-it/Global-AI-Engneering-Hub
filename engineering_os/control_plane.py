@@ -149,7 +149,7 @@ def _context(ctx):
     except OSError as error:
         raise ControlPlaneError("private state directory is unavailable") from error
     else:
-        if not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid() or stat.S_IMODE(info.st_mode) & 0o077:
+        if not stat.S_ISDIR(info.st_mode) or info.st_uid != os.geteuid() or stat.S_IMODE(info.st_mode) & 0o077:
             raise ControlPlaneError("ctx['state_dir'] must be a user-owned private directory (owner only, mode 0700)")
     result = {**ctx, "state_dir": state}
     task = ctx.get("task_id")
