@@ -340,6 +340,35 @@ class AudioTests(unittest.TestCase):
 
 
 @unittest.skipUnless(HAVE_FFMPEG, "ffmpeg/ffprobe not installed")
+class EncodeMetadataTests(unittest.TestCase):
+    def test_master_and_mobile_encode_limited_range_bt709(self):
+        storyboard = vp.validate_storyboard(small_storyboard())
+        plan = vp.build_plan(storyboard)
+        with tempfile.TemporaryDirectory(prefix="gaie-encode-metadata-") as temporary:
+            directory = pathlib.Path(temporary)
+            frames = directory / "frame.png"
+            audio = directory / "audio.wav"
+            subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc2=size=320x180:rate=30",
+                            "-frames:v", "1", "-pix_fmt", "rgb24", "-threads", "1", str(frames)],
+                           check=True, timeout=30)
+            subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "sine=frequency=440:sample_rate=48000",
+                            "-t", "0.1", str(audio)], check=True, timeout=30)
+            outputs = [{**variant, "path": directory / f"{variant['name']}.mp4"}
+                       for variant in vp._variants(storyboard)]
+            subprocess.run(vp.encode_command(storyboard, plan, audio, outputs, frames_input=str(frames)),
+                           check=True, timeout=30)
+            for output in outputs:
+                with self.subTest(variant=output["name"]):
+                    raw = subprocess.check_output(
+                        ["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
+                         "stream=color_range,color_space,color_transfer,color_primaries", "-of", "json", str(output["path"])],
+                        timeout=30,
+                    )
+                    self.assertEqual(json.loads(raw)["streams"], [{"color_range": "tv", "color_space": "bt709",
+                                                                   "color_transfer": "bt709", "color_primaries": "bt709"}])
+
+
+@unittest.skipUnless(HAVE_FFMPEG, "ffmpeg/ffprobe not installed")
 class MediaQATests(unittest.TestCase):
     """QA must catch real defects in real files (generated with ffmpeg test sources)."""
 
