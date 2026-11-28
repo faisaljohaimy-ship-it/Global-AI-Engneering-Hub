@@ -10,7 +10,7 @@ exposed no worker token or subscription credit totals.
 | Ref | Checkpoint |
 |---|---|
 | main | `65c84fe784489f0b6dd77eaabbe11afd4bfaf13d` |
-| [Final integration #31](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/31) | Claude owns the release branch. Latest inspected integration source `b6395c1`. |
+| [Final integration #31](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/31) | Claude owns the release branch. The Codex handoff synchronized to integration source `577266e`. Earlier tests below retain the SHA on which they were measured. |
 | [Context7 #32](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/32) | `c1064da`. Trial integration found one conflicting generated Scenario I receipt. Regenerate at the combined source revision after the shared policy is approved. |
 | [Codex #33](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/33) | Active handoff branch. The concurrent guarded Context7 implementation `c56ebc4` was retained. Its duplicate local alternative was discarded from the handoff. |
 | [Next generation #25](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/25) | `640ae29`. Existing next-generation baseline is already in #31. The tip has divergent shared paths and remains subject to the deferred adoption decision in [MASTER_DOCS](MASTER_DOCS.md). |
@@ -28,14 +28,14 @@ exposed no worker token or subscription credit totals.
 | Scenario | Latest evidence in this session | Remaining gate |
 |---|---|---|
 | A · Build | 42/42 on `b6395c1`, including four E2E assertions, a bilingual standalone app, 165 generated Python cases and 36 locked-Chromium cases. | Exact integrated head. |
-| B · Upgrade | 50/50 on `b6395c1`, using the host's process-only fallback on a synthetic app. | Full isolation at integration. |
+| B · Upgrade | 50/50 on `b6395c1` and again on `577266e`, using the host's process-only fallback on a synthetic app. | Full isolation at integration. |
 | C · Cinematic | Canonical bilingual 14 s render and mobile derivative both 21/22. Diagnostic remuxes 22/22 with identical decoded audio and video. | BT.709 encoder source repair and rerender by the [cinematic owner](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/27#issuecomment-7239556347). |
 | D · Memory | 53/55 on `b6395c1`. Two ownership-change tests skipped on the unprivileged host. | Shared CI source pin and the privileged cases. |
 | E · Governor | Defensive suites and tracked-source scan passed in scope. GitHub full-tier isolation passed at `48befc0`. The local host exposed the plain tier. | Full tier on exact integrated head and outstanding independent security review. |
 | F · Self-healing | F/G/H group 120 passed of 122 collected, two host skips, on `48befc0`. | Exact integrated head. |
 | G · Release | Synthetic release and provenance suites included in the F/G/H run. | Release runner and post-merge provenance. |
 | H · Adaptive orchestration | F/G/H run plus a reopened TaskStore handoff and six actual concurrent workers. | Source-bound integration coverage and runtime staffing for any future project. |
-| I · Installation | Six skills and two roles in native discovery. Project and disposable user layouts tested. | Owner profile, fresh Claude model session and final source-bound shared receipt. |
+| I · Installation | Six skills and two roles in native discovery. Project and disposable user layouts tested. | Owner profile, fresh Claude model session and final source-bound shared receipt. An authenticated Codex CLI attempt stopped during app-server initialization on the host read-only filesystem. |
 | J · Parity | Installed CLI parity on synthetic Arabic and English commands, policy and grants. | Live model-backed invocation on both hosts. |
 | K · MASTER policy | Both current 1.1.0 pins verified on the Codex base. Shared 1.2.0 pins verified in the disposable #32 integration. | Approve and integrate #32, regenerate projections, verify installed drift tests. |
 | L · Team | Twenty-role central plan and native Codex roster verified in scoped tests. | Live staffing and complete layer binding. |
@@ -53,14 +53,18 @@ refused. The healing fixture returned blocked in that receipt. A separate
 targeted healing suite ran in the F/G/H group. The five local synthetic probes
 for SDK, orchestration, router, motion and ripgrep passed. The reviewed pinned
 Headroom 0.45.0 closure installed and passed 31 offline tests in an isolated
-environment. The capability catalogue has 127 discovered, 22 reviewed, one
-approved and one tested record, with no project-verified record.
+environment. It reduced the real public capability inventory from 63,173 to
+16,945 bytes, and full retrieval matched the original digest. The capability
+catalogue has 127 discovered, 22 reviewed, one approved and one tested record,
+with no project-verified record.
 
 ## Resume the integration
 
 1. Fetch #31, #32 and #33. Compare the current tips with this checkpoint and
-   preserve concurrent changes. The common CI failures at `b6395c1` and
-   `580b724` are assigned to the integration and upgrade-fixes-4 owners.
+   preserve concurrent changes. The earlier CI failures at `b6395c1` and
+   `580b724` split into two groups. The integration owner re-pinned the
+   reviewed journal test in `3484298`. Both prior pin assertions passed on
+   `577266e`. The SQLite schema-memory group remains with upgrade-fixes-4.
    [Owner acknowledgement](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/31#issuecomment-7239588656).
 2. Keep the shared Context7 approval, policy, and generated Scenario I conflict
    resolution with the #31/#32 integrators. Run the Scenario I recorder from the
@@ -73,8 +77,7 @@ approved and one tested record, with no project-verified record.
 4. Verify all required jobs on the exact #31 head, complete independent review,
    and follow the [release checklist](RELEASE_CHECKLIST.md). GitHub exposes no
    enforced status checks on main, so apply the repository gates explicitly.
-   The approved hub
-   release tag belongs on the resulting main merge commit after the main-push
-   checks. No release tag was created in this run.
+   The approved hub release tag belongs on the resulting main merge commit
+   after the main-push checks. No release tag was created in this run.
 
 Keep private orchestration state, logs, credentials and project files outside Git.
