@@ -54,6 +54,9 @@ preserved the expanded L05 evidence boundary, and regenerated Scenario I
 against the updated routing policy.
 The `7bd0667998c13f462473f808ae78f50382671637` refresh added the canonical
 `publish` route gate. Scenario I was regenerated again from the new route.
+The `73fd0b51880e5faf92715379ee7f5f2ebd7bba55` refresh adds the reviewed
+bootstrap and secret-handling fixes. Source freshness still uses the bounded
+retrieval path. Recheck #31's current head immediately before integration.
 Regenerate that receipt with `python3 tests/test_gaie_install_scenario_i.py record`
 after all source commits, and verify the committed receipt with the Scenario I
 suite. The shared MASTER prompts both validate at 1.2.1.

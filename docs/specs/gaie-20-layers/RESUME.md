@@ -149,17 +149,18 @@ concept are in the session scratchpad (`reviews/recheck-*.json`).
 | recheck-upgrade-3 | running | upgrade-fixes-3 |
 | review-context7 (#32) | block, then approve-with-fixes at `8b2c512` | F1, F3, F5, F6, F7 fixed by the #32 author; F2 (registry still says discovered and unreviewed while MASTER 1.2.0 tells agents to use it) and F4 (no hook limits what is sent) wait for the owner; N1–N3 low sent to the author |
 
-## Release blockers (status at 2026-11-28 12:45Z)
+## Release blockers (status at 2026-11-28 13:45Z)
 
 | Blocker | Status |
 |---|---|
 | H1 self-healing reports "repaired" for a patch that adds a defect | closed, re-checked |
 | W2-UP-01 read-only audit executes target SQL | closed, re-checked |
 | W2-BU-01 generated app link routes ignore ownership | closed, re-checked (recheck-build-2) |
-| W2-UP-02 WAL corruption → new super-journal deletion | fixed (upgrade-fixes-2/3), re-check running |
-| Release engine runs a planted program during read-only checks | fixed for promisor and nested submodules; empty filter driver name still open (remote-fixes-2) |
-| Strict mode mounts whole install folders (secret readable) | layers/governor fixed; QA run-tests path open (wave2-registry); new venv and root-shadow paths (sec-fixes-3) |
-| Context7 (#32) capability not approved in the registry | owner decision |
+| W2-UP-02 WAL corruption → new super-journal deletion | closed, re-checked (recheck-upgrade-3); new schema-loader crash and memory findings in lane upgrade-fixes-4 |
+| Release engine runs a planted program during read-only checks | fixed for promisor and nested submodules; empty filter driver name in lane remote-fixes-2 |
+| Strict mode mounts whole install folders (secret readable) | QA run-tests path fixed (`d988aaa`, merged `e5d8d35`, held in review); venv and root-shadow paths in lane sec-fixes-3 |
+| Generated suites run outside the sandbox (SEC-16) | Python suite sandboxed (merged `c4e22ad`); browser suite refused by default, host run only by explicit recorded opt-in; shared-copy medium in lane f5-fixes-2; sandboxed browser run is an owner decision (governor memory ceiling) |
+| Context7 (#32) | owner approval recorded by the #32 session (confirm with the owner); guard and surface re-checked, third re-check running |
 
 ## CI milestone
 
@@ -177,10 +178,12 @@ sec-isolation `bd0dbbb`, sec-findings `2fdbd4c`, isolation-fixes `2541de2`/`af0e
 `8800176`, status-docs `2c0667f`, motion-port `41bf3d9`, upgrade-fixes `1e5e20d`, build-fixes
 `fb668d1`, recheck-fixes `dc69949`, heal-fixes-2 `1b0f09f`, sec-fixes-2 `1c441e3`, build-fixes-2
 `990a951`, remote-fixes `2e6dd11`, upgrade-fixes-3 `8dd4fb6`, wave2-install `d1d7e43`,
-concurrency-20 `d45999a`, heal-fixes-3 `48e8a40`. In flight: wave2-registry, f5-build-sandbox,
-sec-cleanup, remote-fixes-2, sec-fixes-3, build-fixes-3; then a seams lane for the queued
-requests (wording "waves no larger than effective", L03 binding of the agent-team tests,
-role owned paths, CHANGELOG).
+concurrency-20 `d45999a`, heal-fixes-3 `48e8a40`, sec-cleanup `5a2d957`, PR #34 `1cba4d1`,
+f5-build-sandbox `c4e22ad`, PR #35 `9cdf90b`, wave2-registry `e5d8d35` (seams to `7bd0667`). In
+flight: remote-fixes-2, sec-fixes-3, build-fixes-3, upgrade-fixes-4, install-fixes-2, team-fixes,
+f5-fixes-2; reviews of PR #32 (third re-check) and PR #37 (Codex delivery that replaces #33, which is
+not merged); then a seams lane for the queued requests (wording "waves no larger than effective", L03
+binding of the agent-team tests, role owned paths, CHANGELOG, LAYERS.md wording, route read:repo).
 
 ## Acceptance scenarios
 
