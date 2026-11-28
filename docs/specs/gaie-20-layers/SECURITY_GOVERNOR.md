@@ -229,8 +229,10 @@ Tests: `SandboxArgumentTests.test_fallback_tier_reports_no_filesystem_isolation_
 | `WorkspaceSupervisor.run` (`workspace_policy.py`) | strict, the assigned worktree as the one workspace | refused |
 | `detectors.Sandbox` (self-healing, upgrade, runtime detectors; SEC-07) | loopback: target read-only, one fresh writable directory per run, exact environment via `env -i`, HTTP probes sent from inside the sandbox | each run returns `status: "refused"` and executes nothing; `isolation="process-only"` is an explicit opt-in that writes an allow record to the governor audit log in the sandbox scratch directory and is recorded in every result |
 | `layers._run` (`layers.verify`; SEC-12) | strict (repository and linked-worktree git metadata read-only, `/etc/ld.so.cache` and `/etc/alternatives` only), exact environment (PATH, private HOME and TMPDIR, LANG); no whole install prefix is a read path (recheck-isolation-2 item 4): the governor mounts the hub interpreter itself, a tool the tests start by name (`layers.TOOLS`, node) adds only its bin directory, and a virtual environment its own tree, each only from outside every home directory and where no non-root user can change it or a directory above it | the same scrubbed environment (TMPDIR is then the host's temp directory) as a plain subprocess; every test row and the receipt's `execution` record the profile, tier and reason. Files on `layers.PROCESS_ONLY_TESTS` (measured: the cage's chown, and tests whose subject builds its own governor sandbox, which cannot be nested) run that way on every host, but only while the file's bytes and every fixture tree it executes match the SHA-256 digests recorded at its review (keyed by path and digest; recheck-security item 1). A matching file runs from the bytes that were hashed, under `python -I`, with `tests/` off `sys.path` (a planted module or `__pycache__` entry beside it is not executed); an edited one runs strict, and its row's `isolation.exception` names what changed; a fixture swapped during the run makes the row an error. `layers.exception_digests()` prints the digests a reviewed change needs. The reviewed files and the repository modules they import still run outside the sandbox, so SEC-12 reads mitigated while the list is non-empty |
+| `build_engine.run_suites` (the generated application's unit/API/acceptance and browser suites; pr30-isolation F5, SEC-16) | loopback, on a private copy of the application without `.git`: writable only the copy and one private directory (HOME, TMPDIR, the report), exact environment via `env -i` (fixed PATH, nothing of the caller's), the hub interpreter mounted by the governor; the browser suite adds node's bin directory, the `playwright` and `playwright-core` package directories and the browser directory, each only where `_trusted_source` accepts it, and asks for `memory_mb` 131072, which the governor's ceiling (65536) refuses today: Chromium reserves more than 80 GiB of address space (measured), so the browser suite is refused by default. Inside the sandbox Chromium runs with Playwright's default `--no-sandbox`, which is acceptable only there | each suite returns `status: "refused"` and executes nothing; `isolation`/`e2e_isolation="process-only"` (CLI `--process-only-suites`, `--process-only-e2e`; never from a control-plane payload) is an explicit opt-in recorded per suite in the build report and the factory testing artifact; it runs under `detectors.REAPER` |
 
-Tests: `tests/test_isolation_enforcement.py` (`Sec07Tests`, `Sec12Tests`, `PropertyMatrixTests`).
+Tests: `tests/test_isolation_enforcement.py` (`Sec07Tests`, `Sec12Tests`, `PropertyMatrixTests`),
+`tests/test_f5_build_sandbox.py` (a hostile generated `manage.py` and test; refusal and opt-in of each suite).
 
 ### What the tests prove on this host (full tier)
 
@@ -353,10 +355,14 @@ in the environment and on disk, and the integrity of the audit trail.
 - **The loopback profile's writable paths are the caller's choice.** A `.git` pointer inside a
   writable workspace stays writable there (measured: `git_pointer_write` not-enforced for that
   launcher); `detectors.Sandbox` keeps the target directory read-only for this reason.
-- **The process-only mode of `detectors.Sandbox` and `layers._run` is not a boundary.** It keeps
-  the exact environment, the Python socket guard, timeouts, the output bound and (in
-  `detectors.Sandbox`) the sweep of marked processes; files, network and processes of the host
-  are reachable, and the evidence records them as not-enforced.
+- **The process-only mode of `detectors.Sandbox`, `layers._run` and `build_engine.run_suites` is not a
+  boundary.** It keeps the exact environment, timeouts, the output bound and (in `detectors.Sandbox`, and
+  `run_suites` through the same reaper) the end of every process the run leaves; files, network and processes
+  of the host are reachable, and the evidence records them as not-enforced. In `run_suites` it also runs
+  Chromium on the host with Playwright's default `--no-sandbox`.
+- **`memory_mb` is an address-space limit (RLIMIT_AS), at most 65536.** It does not bound resident memory, and
+  it is below what Chromium reserves (measured: renderers abort at 80 GiB, run at 88 GiB), so a browser cannot
+  run in the sandbox; `build_engine.run_suites` therefore refuses its browser suite by default.
 - **Path checks are point-in-time.** `check` resolves paths when called. An engine that later
   opens a path must still do so inside the sandbox (or re-check), or a swapped symlink can win the race.
 - **`check` trusts `action_spec`** to come from the engine registry.

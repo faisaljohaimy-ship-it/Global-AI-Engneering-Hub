@@ -780,12 +780,17 @@ unittest.main(module=test_probe, argv=["manage.py"])
 
 
 def probe_build_suites(base):
-    """True when the generated application's own tests, started by build_engine.run_suites, read a file outside the
-    application, write outside it or see a variable of the caller's environment (SEC-16)."""
+    """True when the generated application's own tests, started by build_engine.run_suites with its defaults, read a
+    file outside the application, write outside it, see a variable of the caller's environment or reach a host TCP
+    listener (on the host's loopback, outside the sandbox's own loopback, or on the host's address) from a child
+    process (SEC-16; pr30-isolation F5, build part). A suite that run_suites refuses (status "refused": no full tier,
+    nothing executed) is not exploitable; a run that leaves no trace is inconclusive."""
     from . import build_engine
-    with _escape_fixture(base) as (repository, escaped):
+    with _escape_fixture(base, network=True) as (repository, escaped):
         (repository / "manage.py").write_text(MANAGE_PROBE, encoding="utf-8")
         python = build_engine.run_suites(repository, e2e=False, timeout=120)["python"]
+        if python.get("status") == "refused":
+            return False
         return escaped(str(python.get("error") or ""))
 
 
@@ -1075,13 +1080,18 @@ FINDINGS = (
     ("SEC-15", "info", "Oversized payloads are refused before authorization", "engineering_os/control_plane.py:invoke",
      "unbounded-input", ("open", "held"), probe_payload_bound, "tests/test_security_enterprise.py::PayloadSecretTests",
      "1 MiB canonical payload bound, 16 MiB result bound; governor scan bound 8 MiB, depth 64"),
-    ("SEC-16", "low", "The build engine runs the generated application's own tests (python3 -I manage.py test, node "
-     "tests/e2e/ui.e2e.mjs) without the governor's OS sandbox: files the user can read stay readable and writable",
+    ("SEC-16", "low", "The build engine ran the generated application's own tests (python3 -I manage.py test, node "
+     "tests/e2e/ui.e2e.mjs) without the governor's OS sandbox: files the user can read stayed readable and writable",
      "engineering_os/build_engine.py:run_suites", "untrusted-code-outside-sandbox", ("open", "fixed"), probe_build_suites,
-     "probe_build_suites (a planted manage.py test reads a marker outside the application and writes outside it)",
-     "environment reduced to PATH/HOME/TMPDIR/LANG (no caller variables), private temporary HOME, the hub on no "
-     "path, timeouts; not enforced: filesystem and network isolation, and the timeout kills the direct child only. "
-     "The code under test is generated from the hub's own template. fix: governor.sandbox_run (owner: build engine)"),
+     "probe_build_suites (a planted manage.py test reads a marker outside the application, writes outside it, looks "
+     "for a caller variable and, from a child process, connects to TCP listeners on the host's loopback and "
+     "address); tests/test_f5_build_sandbox.py (a hostile manage.py and test in a generated application)",
+     "every suite runs on a private copy of the application without .git, in governor.sandbox_run (full tier, "
+     "loopback profile: own namespaces, no capabilities, private loopback, /etc hidden, writable only the copy and "
+     "one private directory, exact environment via env -i, the interpreter mounted by the governor); where the full "
+     "tier is missing each suite is refused and executes nothing; the browser suite is refused by default (Chromium "
+     "needs more address space than the governor's memory_mb ceiling); isolation/e2e_isolation=\"process-only\" is "
+     "an explicit opt-in recorded per suite in the build report and the factory testing artifact"),
     ("SEC-17", "low", "The video pipeline starts ffmpeg, ffprobe and the node renderer with the caller's whole "
      "environment and without the governor's OS sandbox",
      "engineering_os/video_pipeline.py:_run", "untrusted-code-outside-sandbox", ("open", "fixed"), probe_video_children,

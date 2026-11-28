@@ -170,16 +170,16 @@
       "title": "Oversized payloads are refused before authorization"
     },
     {
-      "control": "environment reduced to PATH/HOME/TMPDIR/LANG (no caller variables), private temporary HOME, the hub on no path, timeouts; not enforced: filesystem and network isolation, and the timeout kills the direct child only. The code under test is generated from the hub's own template. fix: governor.sandbox_run (owner: build engine)",
-      "evidence": "probe_build_suites (a planted manage.py test reads a marker outside the application and writes outside it)",
+      "control": "every suite runs on a private copy of the application without .git, in governor.sandbox_run (full tier, loopback profile: own namespaces, no capabilities, private loopback, /etc hidden, writable only the copy and one private directory, exact environment via env -i, the interpreter mounted by the governor); where the full tier is missing each suite is refused and executes nothing; the browser suite is refused by default (Chromium needs more address space than the governor's memory_mb ceiling); isolation/e2e_isolation=\"process-only\" is an explicit opt-in recorded per suite in the build report and the factory testing artifact",
+      "evidence": "probe_build_suites (a planted manage.py test reads a marker outside the application, writes outside it, looks for a caller variable and, from a child process, connects to TCP listeners on the host's loopback and address); tests/test_f5_build_sandbox.py (a hostile manage.py and test in a generated application)",
       "host_dependent": true,
       "id": "SEC-16",
       "kind": "registered",
       "location": "engineering_os/build_engine.py:run_suites",
       "rule": "untrusted-code-outside-sandbox",
       "severity": "low",
-      "status": "open",
-      "title": "The build engine runs the generated application's own tests (python3 -I manage.py test, node tests/e2e/ui.e2e.mjs) without the governor's OS sandbox: files the user can read stay readable and writable"
+      "status": "fixed",
+      "title": "The build engine ran the generated application's own tests (python3 -I manage.py test, node tests/e2e/ui.e2e.mjs) without the governor's OS sandbox: files the user can read stayed readable and writable"
     },
     {
       "control": "fixed argument lists (no shell), timeouts, a Playwright route that aborts requests leaving the page's origin; not enforced: environment scrub, filesystem and network isolation. fix: env= with a minimal environment and governor.sandbox_run (owner: cinematic; video_pipeline.py is reserved for the earlier session)",
@@ -292,10 +292,10 @@
     },
     "by_status": {
       "accepted": 7,
-      "fixed": 9,
+      "fixed": 10,
       "held": 4,
       "mitigated": 2,
-      "open": 2
+      "open": 1
     },
     "open_critical_or_high": []
   },
