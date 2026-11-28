@@ -38,17 +38,20 @@ SOURCES = {
                       "projects/registry.json", "projects/aliases.json", "skills/gaie-master-router/SKILL.md"),
     "master-build": ("engineering_os/factory.py", "engineering_os/gaie_router.py",
                      "governance/policies/gaie-routes.json", "skills/gaie-build/SKILL.md", "prompts/MASTER_BUILD.md",
+                     "engineering_os/master_docs.py", "governance/policies/master-prompts.json",
                      "engineering_os/build_engine.py", "engineering_os/requirements.py",
                      "templates/app-stdlib/manifest.json"),
     "master-upgrade": ("engineering_os/factory.py", "engineering_os/gaie_router.py",
                        "governance/policies/gaie-routes.json", "skills/gaie-upgrade/SKILL.md", "prompts/MASTER_UPGRADE.md",
+                       "engineering_os/master_docs.py", "governance/policies/master-prompts.json",
                        "engineering_os/upgrade_engine.py", "engineering_os/detectors.py", "engineering_os/healing.py",
                        "engineering_os/workspace_policy.py"),
     "master-audit": ("engineering_os/gaie_inventory.py", "engineering_os/control.py", "hub.py", "hublink.py",
                      "engineering_os/gaie_router.py", "governance/policies/gaie-routes.json", "skills/gaie-audit/SKILL.md"),
     "master-cinematic": ("engineering_os/cinematic.py", "engineering_os/gaie_router.py",
                          "governance/policies/gaie-routes.json", "skills/gaie-cinematic/SKILL.md",
-                         "docs/evidence/nextgen-cinematic-inventory.json"),
+                         "docs/evidence/nextgen-cinematic-inventory.json", "prompts/MASTER_UPGRADE.md",
+                         "engineering_os/master_docs.py", "governance/policies/master-prompts.json"),
     "master-release": ("scripts/verify_release.py", "sdk/engineering_sdk.py", "engineering_os/gaie_router.py",
                        "governance/policies/gaie-routes.json", "skills/gaie-release/SKILL.md"),
     "reasoning": ("engineering_os/reasoning.py",),
@@ -271,6 +274,21 @@ def source_digests(engine):
     return result
 
 
+def _pinned_prompt(prompt):
+    """The manifest record of a route's MASTER document; AdapterError unless its bytes are current."""
+    if not prompt:
+        return None
+    from . import master_docs
+    try:
+        documents = master_docs.load_manifest(ROOT)["documents"]
+        names = [name for name, record in documents.items() if record["path"] == prompt]
+        if not names:
+            raise AdapterError(f"route prompt {prompt} is not pinned in governance/policies/master-prompts.json")
+        return master_docs.load(names[0], ROOT)[1]
+    except master_docs.MasterDocsError as error:
+        raise AdapterError(f"MASTER document refused: {error}") from error
+
+
 def _route_spec(intent):
     """The registered GAIE route for one intent, bound to its skill/prompt bytes."""
     from . import gaie_router
@@ -285,8 +303,13 @@ def _route_spec(intent):
         if path.is_symlink() or not path.is_file():
             raise AdapterError(f"route source missing: {relative}")
         files[relative] = hashlib.sha256(path.read_bytes()).hexdigest()
+    pinned = _pinned_prompt(engine.get("prompt"))
+    if pinned and files[engine["prompt"]] != pinned["sha256"]:
+        raise AdapterError(f"MASTER document changed while it was read: {engine['prompt']}")
     gates = [*rules["gates"]["all"], *rules["gates"].get(intent, [])]
     return {"intent": intent, "engine": engine["engine"], "skill": engine["skill"], "prompt": engine.get("prompt"),
+            "prompt_version": pinned["version"] if pinned else None,
+            "prompt_sha256": pinned["sha256"] if pinned else None,
             "scope": engine.get("scope"), "write": bool(engine["write"]), "workstreams": rules["workstreams"][intent],
             "hub_commands": rules["hub_commands"][intent], "gates": gates, "source_sha256": files,
             "execution": ("instructions for an agent host; this spec action plans and generates nothing (code is generated only "
