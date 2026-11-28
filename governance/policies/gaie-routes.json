@@ -570,6 +570,7 @@
         "max_side_effect": "workspace-write",
         "execution": "workspace",
         "permissions": [
+          "read:repo",
           "read:registry",
           "read:state",
           "write:state",

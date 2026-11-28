@@ -58,16 +58,19 @@ ids are the owner's 20 roles in `governance/agent-roles.json`.
 
 Grant templates name the control plane's engine actions (`governance/engines.json`):
 
-| Intent | Engines and actions in the base grant | Gated steps (approval) |
-|---|---|---|
-| build | `master-build`: spec, plan, evaluate, plan-app, build, evaluate-app, request-repository · `requirements`: parse, refine, validate, acceptance · `quality-assurance`: run-tests · `memory`: put, checkpoint | `master-build:publish` (external-write), outside the base grant |
-| upgrade, accelerate | `master-upgrade`: spec, plan, evaluate, audit, upgrade · `quality-assurance`: run-tests · `memory`: put, checkpoint | none |
-| repair | `self-healing`: analyze, verify-repair, detect, heal · `quality-assurance`: run-tests · `memory`: put, checkpoint | none |
-| cinematic | `master-cinematic`: spec, audit · `motion-sdk`: catalog, components · `cinematic-production`: inventory, validate, direct, subtitles, probe, render, qa · `quality-assurance`: run-tests · `memory`: put, checkpoint | none |
-| audit | `master-audit`: spec, inventory, health, hub-audit | none |
-| release | `master-release`: spec, provenance, eligibility, preview, promote · `release-engine`: eligibility, plan, record, verify-record | `preview` (external-write), `promote` (production), inside the approval-gated release grant |
+| Intent | Engines and actions in the base grant | Permissions | Gated steps (approval) |
+|---|---|---|---|
+| build | `master-build`: spec, plan, evaluate, plan-app, build, evaluate-app, request-repository · `requirements`: parse, refine, validate, acceptance · `quality-assurance`: run-tests · `memory`: put, checkpoint | `read:repo` `read:registry` `read:state` `write:state` `write:workspace` `exec:sandbox` `secrets:none` | `master-build:publish` (external-write), outside the base grant |
+| upgrade, accelerate | `master-upgrade`: spec, plan, evaluate, audit, upgrade · `quality-assurance`: run-tests · `memory`: put, checkpoint | `read:repo` `read:registry` `read:state` `write:state` `write:workspace` `write:repo-branch` `exec:sandbox` `secrets:none` | none |
+| repair | `self-healing`: analyze, verify-repair, detect, heal · `quality-assurance`: run-tests · `memory`: put, checkpoint | `read:repo` `read:registry` `read:state` `write:state` `write:workspace` `write:repo-branch` `exec:sandbox` `secrets:none` | none |
+| cinematic | `master-cinematic`: spec, audit · `motion-sdk`: catalog, components · `cinematic-production`: inventory, validate, direct, subtitles, probe, render, qa · `quality-assurance`: run-tests · `memory`: put, checkpoint | `read:repo` `read:registry` `read:state` `write:state` `write:workspace` `write:repo-branch` `exec:sandbox` `secrets:none` | none |
+| audit | `master-audit`: spec, inventory, health, hub-audit | `read:repo` `read:registry` `secrets:none` | none |
+| release | `master-release`: spec, provenance, eligibility, preview, promote · `release-engine`: eligibility, plan, record, verify-record | `read:repo` `read:registry` `read:state` `write:state` `exec:sandbox` `ext:deploy` `prod:deploy` `secrets:none` | `preview` (external-write), `promote` (production), inside the approval-gated release grant |
 
 A writing template is a plan: `grant_from_template` fills only the read-only audit template.
+The permissions column is the intent's `permissions` in `gaie-routes.json`; it covers the
+registry permissions of every registered action in the base grant (`governance/engines.json`), so build
+holds `read:repo` like its spec, plan, evaluate, build and run-tests actions.
 
 ## 3. Hard rules (code, not text)
 
