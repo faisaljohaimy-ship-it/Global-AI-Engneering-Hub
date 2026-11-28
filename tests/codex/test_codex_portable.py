@@ -8,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import tomllib
 import unittest
 
 from engineering_os import master_docs
@@ -173,6 +174,22 @@ class CodexPortableTests(unittest.TestCase):
                 result = self.cli("install", write=True, target=target, expected=1)
                 self.assertIn("gaie_codex_bootstrap.py check", result["error"])
         self.assertFalse((self.project / ".agents").exists())
+
+    def test_native_role_files_narrow_features_without_overriding_host_permissions(self):
+        expectations = {
+            "gaie-specialist.toml": {"apps": False, "plugins": False, "request_permissions_tool": False},
+            "gaie-verifier.toml": {
+                "apps": False, "plugins": False, "memories": False, "request_permissions_tool": False,
+            },
+        }
+        self.assertEqual(set(gaie_codex_portable.NATIVE_AGENTS), set(expectations))
+        for filename, features in expectations.items():
+            with self.subTest(filename=filename):
+                role = tomllib.loads((ROOT / ".codex/agents" / filename).read_text(encoding="utf-8"))
+                self.assertEqual(role["features"], features)
+                for setting in ("sandbox_mode", "approval_policy", "network_access",
+                                "mcp_servers", "sandbox_workspace_write"):
+                    self.assertNotIn(setting, role)
 
     def test_native_agent_install_preserves_config_and_locally_modified_agents(self):
         codex_home = self.project / ".codex"
