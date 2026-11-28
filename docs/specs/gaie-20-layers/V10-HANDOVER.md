@@ -60,8 +60,12 @@ out of the public receipt.
 The Codex lane added native discovery wrappers and reviewed installer and
 checkpoint changes. A synthetic offline Codex discovery check verified six
 skill wrappers, two role declarations, and the shared instructions. Actual
-role isolation depends on the parent runtime. On this host the Claude Code
-executable is absent. Run the two native-host checks separately before release.
+role isolation depends on the parent runtime. The pinned Claude Code 2.1.332
+CLI was obtained separately in a disposable directory, and its project-scope
+plugin inventory exposed 22 skills, two agents and zero MCP servers. The
+Scenario I judge checks agent membership independently of display order. Use
+the regenerated receipt to verify the native CLI checks. The fresh model-backed
+session and actual role isolation remain release checks.
 
 ## Project and release gates
 
