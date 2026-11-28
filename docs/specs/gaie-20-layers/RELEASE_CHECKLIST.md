@@ -1,15 +1,17 @@
 # GAIE OS — post-merge release checklist
 
-The steps after PR #31 is approved, in order. A hub release is two things: the merge
-of PR #31 into `main`, and a published GitHub Release whose new tag sits on that exact
-merge commit. `.github/workflows/release.yml` only verifies; it creates no tag, Release
-or asset.
+Follow these steps after the current integration PR is approved. For V12 this is
+the PR from `codex/v12-final-integration`, after the earlier #31 merge.
+A hub release consists of the integration merge into `main` and the published
+GitHub Release whose new tag sits on that exact merge commit.
+`.github/workflows/release.yml` verifies the published release.
 
 Status until the owner publishes the Release: **recorded, tag pending**. Do not write
 "released" anywhere before step 8 shows a successful provenance run.
 
 ```sh
 REPO=faisaljohaimy-ship-it/Global-AI-Engneering-Hub
+INTEGRATION_PR=<approved integration PR number>
 VERSION=X.Y.Z            # the owner's choice, e.g. 0.2.0 or 1.0.0
 TAG=engineering-os-v$VERSION
 ```
@@ -29,18 +31,18 @@ grep -m1 '^## Engineering OS' CHANGELOG.md   # must name the same $VERSION
 
 ## Merge sequence
 
-1. **Mark PR #31 ready.** GitHub does not merge a draft.
-   `gh pr ready 31 --repo "$REPO"` (or "Ready for review" on the PR page).
+1. **Mark the integration PR ready.** Use
+   `gh pr ready "$INTEGRATION_PR" --repo "$REPO"` or "Ready for review".
 2. **Merge with a merge commit, never squash or rebase.** Evidence files cite commit
    SHAs of the branch; a squash or rebase leaves them out of `main`'s history. Every
    tagged release commit so far is a two-parent merge. Pin the exact reviewed head:
    ```sh
-   HEAD_SHA=<final reviewed head of PR #31>
-   gh api -X PUT "repos/$REPO/pulls/31/merge" -f merge_method=merge -f sha="$HEAD_SHA"
+   HEAD_SHA=<final reviewed integration head>
+   gh api -X PUT "repos/$REPO/pulls/$INTEGRATION_PR/merge" -f merge_method=merge -f sha="$HEAD_SHA"
    ```
 3. **Record the merge SHA** and check it has two parents:
    ```sh
-   MERGE_SHA=$(gh api "repos/$REPO/pulls/31" --jq .merge_commit_sha)
+   MERGE_SHA=$(gh api "repos/$REPO/pulls/$INTEGRATION_PR" --jq .merge_commit_sha)
    gh api "repos/$REPO/commits/$MERGE_SHA" --jq '[.sha, (.parents | length)]'
    ```
 4. **Push nothing else to `main` until every run at `$MERGE_SHA` has finished.** The
@@ -135,7 +137,7 @@ retention) holding `schema_version`, `tag`, `commit`, `main_ancestor`,
    mkdir -p "$DEST" && gh run download "$RUN_ID" --repo "$REPO" \
      --name "engineering-release-provenance-$RUN_ID" --dir "$DEST"
    ```
-10. **Write the tag, `$MERGE_SHA` and the release.yml run URL** into the PR #31 thread
+10. **Write the tag, `$MERGE_SHA` and the release.yml run URL** into the integration PR thread
     and the `release` row of `docs/specs/gaie-20-layers/RESUME.md`. Any in-repo
     backfill is a later commit, so it belongs to the next release, as was done for
     v0.1.3. Only then change "recorded, tag pending" to "released as `$TAG` at

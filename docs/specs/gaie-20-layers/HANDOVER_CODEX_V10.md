@@ -1,5 +1,96 @@
 # GAIE OS V10 Codex handover
 
+## Operational certification checkpoint
+
+The verified delivery stack is #37 `6045e15` followed by #40 `b1a66ec`.
+The latter's hosted merge checkout `0ff516d` matches delivery tree
+`ccfd860f`. All 24 engine health checks, 127 governed actions and 135 distinct
+interface resolutions are accounted for. New operational probes supplement
+the exact hosted scenarios and the five prior layer receipts. The local tier
+is `plain`. The exact hosted full-isolation job supplies the designated
+sandbox proof.
+
+The L19 fixture failures were caused by source input files under `/dev/shm`
+that Headroom correctly refused. Running the two affected modules with `/tmp`
+passed 51 cases with three optional skips and no failures. The initial L19
+invocation also replayed the frozen seven-case context-budget suite once.
+The diagnosis was scoped to the two affected modules. The repository and
+its path policy are unchanged.
+
+The initial Scenario C run on the delivery stack produced both MP4s but the
+strict QA check rejected both streams. H.264 advertised the BT.709 matrix
+with unspecified transfer and primaries. The two negative Scenario C cases
+passed. The independent fix targets final video-frame metadata before encoding.
+The exact production encoder at `d3a7acc` then passed Scenario C's preview QA
+with two 420-frame MP4s and four bilingual caption files. #41 at `6e8e6bd`
+retains those production bytes and corrects a synthetic fixture. Its targeted
+codec regression and six adjacent media checks passed.
+All eight hosted workflows passed on exact merge checkout `cab398c`, and
+the post-ready ownership gate passed. Hosted broad Python skips the codec
+regression when FFmpeg is absent. The actual render and focused FFmpeg
+tests provide its independent runtime proof.
+The recorded render used verified kernel IP denial in the verification
+harness. SEC-17 still requires production filesystem and network isolation,
+the approved browser profile and a full-tier measurement.
+The independently reviewed `codex/v10-cinematic-sec17-env` branch contains
+the environment scrub and an audit check against premature closure. The
+four launch paths dropped the synthetic caller marker. A new real preview
+passed all QA and produced the same two MP4s byte for byte. The audit
+reports the environment measurement and keeps SEC-17 open. The branch is
+separate from the verified #41 candidate.
+In a separate offline memory probe, Chromium 159 crashed opening a page at
+the existing 65,536 MiB address-space ceiling. The probe records the sampled
+peak, carries no full-tier attestation and establishes no replacement limit.
+
+#39 is the separate reviewed predecessor for `main`. Its adoption and the
+formal #37 and #40 approvals are still pending. The rehearsal records two
+checker choices for the later protected reconciliation, and both correctly
+refuse an untrusted head. The integration record and locked component are
+preserved. The candidate remains ineligible to publish `0.2.0` pending
+the final main-push evidence, owner authorization and independent review.
+[Operational evidence](../../evidence/gaie-20-layers/v10-recovery.json)
+[Operational handoff](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/31#issuecomment-7242917582)
+
+## Continuity checkpoint
+
+- #37 at `09ee9fd` passed all eight workflows on trusted base `b879e1e`.
+  The later source `99537b5` incorporates #31 `8a2660b` and preserves the
+  integration owner's handover. Two fixture corrections on `6045e15` use
+  reserved hostname data and independently verify SQLite stress refusal and
+  the controlled default pattern-size limit. They retain the scanner and
+  production SQLite limits. All eight hosted workflows and 11 jobs passed on
+  `d8c745d`, whose tree matches `6045e15`. Both broad Python runs completed
+  2,585 cases with zero unexpected failures, and Verify passed all 31 Headroom
+  cases. The fresh Studio artifact covers 400 recipes and two viewports.
+  [Integration handoff](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/31#issuecomment-7241526603)
+- The separately reviewed `main` predecessor, #39 at `fc98da1`, passed
+  all five baseline workflows and is ready for independent owner approval.
+  Its standalone checker applies the approved policy and reviewed Git
+  hardening without the SDK dependency unavailable on the original
+  `main` base. The integration owner retains the workflow installation
+  and reviews the known checker-only conflict with #31.
+- The independent SQLite audit bounds in #40 at `b1a66ec` constrain schema
+  splitting and batched `EXPLAIN` work and report incomplete query coverage as
+  partial. Its first hosted candidate had two tests based on the earlier time
+  boundary. The corrected fixtures verify watchdog reaping, preflight outside
+  the deadline and stopping between real SQLite statements. All ten focused
+  cases passed on both the 127- and 1,000-argument SQLite variants.
+  All eight workflows and 11 jobs passed on merge checkout `0ff516d`, with
+  zero unexpected failures in each 2,592-case Python run and a fresh Studio
+  artifact. #40 is ready for a separate review after #37's fixture corrections.
+  [SQLite handoff](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/31#issuecomment-7241804595)
+- The `6045e15` composition verified L02, L07, L10, L13 and L15 with the
+  scrubbed process-only profiles available on this host. Engine health
+  reported 24 of 24 healthy, and independent source review resolved all
+  20 layer contracts. The hosted governor job passed its isolation suite in
+  the full sandbox tier. Final release evidence follows the integration gates.
+- On `6045e15`, a pinned `ast-grep` run located the expected Python definition
+  in 16.366 ms, and a separate local run verified cache invalidation after an
+  atomic memory write. Both smoke checks used zero model calls. The Headroom
+  reference-token and cold/warm timings in the evidence file use the same
+  locked launcher, worker and dependency files as this delivery. Provider
+  token usage and credits for the current delivery remain unmeasured.
+
 ## Trusted integration base
 
 The integration owner merged #38 at `eed4513` and installed the reviewed
@@ -9,8 +100,8 @@ record at that revision. This file carries the independent Codex record.
 
 The pull request workflow attests the #37 diff from the installed checker and
 policy on #31. The first installation on `main` is a separate receiving-branch
-gate. Record the new #37 Actions results against the reported head and tested
-tree before the integration owner approves the merge.
+gate. The evidence log records the #37 Actions results against the reported
+head and tested tree for the integration owner's approval.
 
 [Bootstrap confirmation](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/31#issuecomment-7240661910)
 

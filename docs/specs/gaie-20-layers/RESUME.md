@@ -1,5 +1,21 @@
 # GAIE OS — resume page for the final integration
 
+## V12 active integration
+
+PR #31 merged into `main` at `a738357`. Two CI workflows on that SHA reported
+the same five failures from the synthetic audit and SQLite fixtures. The new
+`codex/v12-final-integration` branch starts at that exact `main`, preserves
+the #37, #40 and #41 histories and restores their reviewed corrections.
+It also incorporates the independently tested media environment scrub while
+the production isolation finding SEC-17 stays open. The current `main`
+already contains the protected ownership workflow, policy and checker.
+
+The [V12 coordination ledger](V12_COORDINATION.md) lists the path ownership,
+dependencies and handoff protocol for the independent session. The preserved
+[Codex handover](HANDOVER_CODEX_V10.md) and [V10 evidence](../../evidence/gaie-20-layers/v10-recovery.json)
+record earlier exact-source checks. Their PR statuses are historical. The
+original [Claude handover](HANDOVER.md) records its saved work at shutdown.
+
 > **Safe shutdown, 2026-11-28 14:15Z (owner order).** All work of this session is stopped and saved.
 > The current state (lanes and their pushed heads, PR status, open findings, owner decisions and the
 > exact resume steps) is in [HANDOVER.md](HANDOVER.md). Read it first.
