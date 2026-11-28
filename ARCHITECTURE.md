@@ -28,12 +28,12 @@ per-layer specification is `docs/specs/gaie-20-layers/LAYERS.md`.
 |L12 Continuous Technology Intelligence|Technology/dependency/security/cost/health discovery|Read-only discovery and reviewed update proposals; no automatic execution|
 |L13 Advanced Engineering Reasoning|Constraint planning, decision review, root-cause ranking|Deterministic ranking of supplied alternatives and schedules; no model reasoning or inferred causality|
 |L14 Persistent Engineering Memory|Project knowledge, decisions, failures, checkpoints|Private file-backed memory outside Git; lexical retrieval, not embeddings; checksums detect corruption only|
-|L15 Requirements & Specification Intelligence|Owner commands to clauses, targets and acceptance traces|Deterministic command parsing and bounded request validation; engineering_os/requirements.py is wave 2|
-|L16 Autonomous Software Factory|Artifact lifecycle gates from plan to verified release|Plans and checks artifacts against supplied receipts; generates no complete application and deploys nothing|
-|L17 Self-Healing & Recovery Intelligence|Diagnosis, repair proposals, repair verification|Repair proposals and fixed declarative checks; candidate code is never executed|
+|L15 Requirements & Specification Intelligence|Owner commands to clauses, targets and acceptance traces|Deterministic command parsing, requirement specs and bounded request validation; no model interprets the command|
+|L16 Autonomous Software Factory|Artifact lifecycle gates from plan to verified release|Generates, tests and evidences independent applications in a private workspace; publishing is approval-gated and nothing is deployed|
+|L17 Self-Healing & Recovery Intelligence|Diagnosis, repair proposals, repair verification|Bounded repairs validated by the target's tests on an isolated copy; that code runs as child processes, OS isolation per SEC-07|
 |L18 Advanced Cinematic Intelligence|Original-motion proof, selection, engine-native motions|Source-bound inventory and engine-motion resolution; every render needs its own browser receipt|
 |L19 Engineering Economics & Resource Intelligence|Usage, cost, quota and context budgets|Offline accounting over supplied ledgers; tokens, cost and subscription quota stay separate|
-|L20 Independent Engineering Assurance|Source-bound evidence, independent review, release provenance|Source-bound test receipts; engineering_os/assurance.py is not yet integrated; hashes do not authenticate reviewers|
+|L20 Independent Engineering Assurance|Source-bound evidence, independent review, release provenance|Source-bound test, scenario and review receipts; a reviewer never reviews its own work or its owned paths; hashes do not authenticate reviewers|
 
 Dependencies (`depends_on` in the registry; an arrow points from a layer to a layer it
 uses; the graph is acyclic and every edge points to an earlier layer):

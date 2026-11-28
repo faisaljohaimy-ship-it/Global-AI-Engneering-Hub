@@ -90,8 +90,9 @@ measured `economics` callables (L19), each with its test files. L15's earlier in
   sandbox. The measured isolation of those child processes is tracked as SEC-07, and that of
   `layers.verify` itself as SEC-12, in `ENTERPRISE_SECURITY.md`.
 - The **Evidence boundary** line of each layer below is `layers.EVIDENCE_BOUNDARY`, which
-  `ARCHITECTURE.md` repeats verbatim; its L15, L16, L17 and L20 wording predates wave 2 and is
-  changed together with `ARCHITECTURE.md`, not here alone.
+  `ARCHITECTURE.md` repeats verbatim; the three always change together. The L15, L16, L17 and L20
+  lines were rewritten in wiring wave 2 to state what the wave-2 modules do (requirement specs,
+  generated applications in a private workspace, repairs run by the target's tests, review receipts).
 
 ## Acceptance scenarios A–I
 
@@ -531,7 +532,7 @@ Responsibilities:
 - **Agents:** `nl-router-project-registry-engineer`, `engineering-reasoning-engineer`
 - **Tests:** `tests/test_gaie_router.py`, `tests/test_intelligence.py`, `tests/test_factory.py`, `tests/test_requirements.py`, `tests/test_build_fixes_requirements.py`, `tests/test_build_fixes_recheck_requirements.py`
 - **Scenarios:** none bound
-- **Evidence boundary:** Deterministic command parsing and bounded request validation; engineering_os/requirements.py is wave 2
+- **Evidence boundary:** Deterministic command parsing, requirement specs and bounded request validation; no model interprets the command
 - **Evidence status:** VERIFIED — 4/4 test files, 117 test cases passed; 21 sources bound (`source_sha256` 8382dc082fbd1ec1…).
 
 ### L16 Autonomous Software Factory — مصنع البرمجيات الذاتي
@@ -552,7 +553,7 @@ Responsibilities:
 - **Agents:** `master-build-engine-engineer`, `master-upgrade-engine-engineer`, `nl-router-project-registry-engineer`
 - **Tests:** `tests/test_factory.py`, `tests/test_gaie_router.py`, `tests/test_gaie_factory.py`, `tests/test_build_engine.py`, `tests/test_build_engine_e2e.py`, `tests/test_upgrade_engine.py`, `tests/test_review_fixes_upgrade_scope.py`, `tests/test_build_fixes_app.py`, `tests/test_upgrade_fixes_clauses.py`, `tests/test_upgrade_fixes_journal.py`, `tests/test_upgrade_fixes_linked_db.py`, `tests/test_upgrade_fixes_origin.py`, `tests/test_upgrade_fixes_original.py`, `tests/test_upgrade_fixes_requests.py`, `tests/test_upgrade_fixes_schema_memory.py`, `tests/test_upgrade_fixes_schema_modules.py`, `tests/test_upgrade_fixes_sql.py`, `tests/test_upgrade_fixes_wal.py`, `tests/test_sec_fixes_2_build.py`, `tests/test_build_fixes_recheck_app.py`, `tests/test_master_docs.py`, `tests/test_gaie_install_scenario_i.py`
 - **Scenarios:** A — `tests/test_build_engine_e2e.py` `ScenarioATests`; B — `tests/test_upgrade_engine.py` `ScenarioB`; I — `tests/test_gaie_install_scenario_i.py` `ScenarioI`
-- **Evidence boundary:** Plans and checks artifacts against supplied receipts; generates no complete application and deploys nothing
+- **Evidence boundary:** Generates, tests and evidences independent applications in a private workspace; publishing is approval-gated and nothing is deployed
 - **Evidence status:** VERIFIED — 6/6 test files, 162 test cases passed; 28 sources bound (`source_sha256` 4fb0a1e7f3a88919…).
 
 ### L17 Self-Healing & Recovery Intelligence — ذكاء الإصلاح الذاتي والتعافي
@@ -572,7 +573,7 @@ Responsibilities:
 - **Agents:** `testing-self-healing-engineer`
 - **Tests:** `tests/test_healing.py`, `tests/test_self_healing_loop.py`, `tests/test_w2_fixes_healing.py`, `tests/test_w2_fixes_patch.py`, `tests/test_heal_fixes_2_findings.py`, `tests/test_heal_fixes_2_healing.py`
 - **Scenarios:** F — `tests/test_self_healing_loop.py` `ScenarioF`
-- **Evidence boundary:** Repair proposals and fixed declarative checks; candidate code is never executed
+- **Evidence boundary:** Bounded repairs validated by the target's tests on an isolated copy; that code runs as child processes, OS isolation per SEC-07
 - **Evidence status:** VERIFIED — 2/2 test files, 67 test cases passed; 9 sources bound (`source_sha256` ddf31fcf7fe122b6…).
 
 ### L18 Advanced Cinematic Intelligence — الذكاء السينمائي المتقدم
@@ -633,7 +634,7 @@ Responsibilities:
 - **Agents:** `independent-assurance-engineer`, `twenty-layer-architecture-engineer`
 - **Tests:** `tests/test_layers.py`, `tests/test_os_control.py`, `tests/test_reasoning.py`, `tests/test_release_provenance.py`, `tests/test_layer_scenarios.py`, `tests/test_evidence.py`, `tests/test_assurance.py`, `tests/test_status_docs.py`
 - **Scenarios:** none bound
-- **Evidence boundary:** Source-bound test receipts; engineering_os/assurance.py is not yet integrated; hashes do not authenticate reviewers
+- **Evidence boundary:** Source-bound test, scenario and review receipts; a reviewer never reviews its own work or its owned paths; hashes do not authenticate reviewers
 - **Evidence status:** VERIFIED — 6/6 test files, 100 test cases passed; 46 sources bound (`source_sha256` 63902b4bb52e4a02…).
 
 ## Evidence status
