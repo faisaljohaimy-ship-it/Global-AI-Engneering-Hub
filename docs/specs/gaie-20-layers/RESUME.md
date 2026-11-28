@@ -6,6 +6,31 @@ from this page and the branch, not from any conversation.
 
 Last updated: 2026-11-28, stage 4 (lanes landing, all five reviews in).
 
+## V10 operational certification
+
+Use #40 `b1a66ec`, checked out by GitHub as `0ff516d`, as the operational
+evidence anchor. All 24 engine health checks and 135 distinct interface resolutions
+succeeded. The hosted governor job ran 92 full-isolation tests with zero skips.
+Earlier layer receipts for L02, L07, L10, L13 and L15 remain recorded at
+`6045e15`. New operational probes and hosted scenario counts are in the
+[evidence record](../../evidence/gaie-20-layers/v10-recovery.json).
+
+The current dependency order is owner approval and adoption of #39 into
+`main`, followed by #37 into #31 and the reviewed #40 delta after #37. The
+ordered #37 and #40 rehearsals match their tested trees. Synchronizing the
+receiving `main` predecessor has one protected checker conflict. Both reviewed
+file choices have local tree results. The ownership gate refused both
+simulated untrusted heads. Preserve the coordinator's HANDOVER and leave the
+protected reconciliation to the approved integration path.
+
+Scenario A's generated browser application still needs its full-tier runner.
+The local factory proved reproducible generation and refused test execution
+when its required boundary could not be established. Scenario H's recorded
+live cohort remains historical. The new local proof covers lease exclusivity
+and checkpoint replay. Scenario I remains with Claude Code. The release engine
+refused the current candidate without final-head CI, owner authorization and a
+whole-release review gate. The repository's declared version is `0.2.0`.
+
 ## Codex continuity checkpoint
 
 #37 has synchronized with #31 at `8a2660b`. The two independently reviewed
@@ -232,7 +257,8 @@ binding of the agent-team tests, role owned paths, CHANGELOG, LAYERS.md wording,
 
 ## Acceptance scenarios
 
-Verified by running each test file alone on `0986919`.
+This historical table records standalone runs on `0986919`. The operational
+certification checkpoint above records the current evidence.
 
 | Scenario | Subject | State | Test |
 |---|---|---|---|

@@ -1,5 +1,35 @@
 # GAIE OS V10 Codex handover
 
+## Operational certification checkpoint
+
+The verified delivery stack is #37 `6045e15` followed by #40 `b1a66ec`.
+The latter's hosted merge checkout `0ff516d` matches delivery tree
+`ccfd860f`. All 24 engine health checks, 127 governed actions and 135 distinct
+interface resolutions are accounted for. New operational probes supplement
+the exact hosted scenarios and the five prior layer receipts. The local tier
+is `plain`. The exact hosted full-isolation job supplies the designated
+sandbox proof.
+
+The L19 fixture failures were caused by source input files under `/dev/shm`
+that Headroom correctly refused. Running the two affected modules with `/tmp`
+passed 51 cases with three optional skips and no failures. The initial L19
+invocation also replayed the frozen seven-case context-budget suite once.
+The diagnosis was scoped to the two affected modules. The repository and
+its path policy are unchanged.
+
+The initial Scenario C run on the delivery stack produced both MP4s but the
+strict QA check rejected both streams. H.264 advertised the BT.709 matrix
+with unspecified transfer and primaries. The two negative Scenario C cases
+passed. The independent fix targets final video-frame metadata before encoding.
+
+#39 is the separate reviewed predecessor for `main`. Its adoption and the
+formal #37 and #40 approvals are still pending. The rehearsal records two
+checker choices for the later protected reconciliation, and both correctly
+refuse an untrusted head. The integration record and locked component are
+preserved. The candidate remains ineligible to publish `0.2.0` pending
+the final main-push evidence, owner authorization and independent review.
+[Operational evidence](../../evidence/gaie-20-layers/v10-recovery.json)
+
 ## Continuity checkpoint
 
 - #37 at `09ee9fd` passed all eight workflows on trusted base `b879e1e`.

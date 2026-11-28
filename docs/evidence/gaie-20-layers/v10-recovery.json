@@ -1,6 +1,281 @@
 {
   "schema_version": "gaie.v10-recovery/1",
   "observed_date_utc": "2026-11-28",
+  "operational_certification": {
+    "head": "b1a66ecb8f5d11cd7ae2e483496b286a27993d4e",
+    "tested_merge_commit": "0ff516d597fe71b677a5d9114510c08c9f3a0171",
+    "tested_tree": "ccfd860f9498bb32b9f052f86ffd561a27dc0163",
+    "registry_probe": {
+      "layer_count": 20,
+      "roles": 20,
+      "tier": "plain",
+      "interfaces_per_layer": {
+        "L01": 10,
+        "L02": 2,
+        "L03": 12,
+        "L04": 15,
+        "L05": 4,
+        "L06": 3,
+        "L07": 4,
+        "L08": 4,
+        "L09": 12,
+        "L10": 8,
+        "L11": 9,
+        "L12": 4,
+        "L13": 7,
+        "L14": 2,
+        "L15": 10,
+        "L16": 13,
+        "L17": 5,
+        "L18": 5,
+        "L19": 6,
+        "L20": 11
+      },
+      "source_files_read": 45,
+      "engines_healthy": 24,
+      "governed_actions": 127,
+      "distinct_interfaces_resolved": 135,
+      "layer_interface_bindings": 146
+    },
+    "host": {
+      "governor_tier": "plain",
+      "user_namespace_exit": 1,
+      "user_namespace_reason": "read-only /proc/self/uid_map",
+      "rootless_container_user_namespace_exit": 1,
+      "rootless_container_user_namespace_reason": "operation not permitted with default seccomp, no capabilities, read-only and no network"
+    },
+    "prior_layer_receipts": {
+      "head": "6045e15ae534584719551a9cb513b266fe1f2036",
+      "layers": [
+        "L02",
+        "L07",
+        "L10",
+        "L13",
+        "L15"
+      ],
+      "tier": "plain"
+    },
+    "hosted_scenarios": {
+      "verify_job": 141027587298,
+      "operating_system_job": 141027586798,
+      "results_in_each_broad_job": {
+        "A": {
+          "skipped": 4
+        },
+        "B": {
+          "ok": 16
+        },
+        "C": {
+          "skipped": 3
+        },
+        "D": {
+          "ok": 1
+        },
+        "E": {
+          "ok": 36
+        },
+        "F": {
+          "ok": 10
+        },
+        "G": {
+          "ok": 13
+        },
+        "H": {
+          "ok": 4,
+          "skipped": 1
+        }
+      },
+      "full_isolation_job": 141027586843,
+      "full_isolation_scenarios": {
+        "E": {
+          "ok": 49
+        },
+        "F": {
+          "ok": 10
+        }
+      }
+    },
+    "hosted_full_isolation_test_count": 92,
+    "hosted_full_isolation_skips": 0,
+    "operational_layer_checks": {
+      "L01": {
+        "resolved_interfaces": 10,
+        "chained_audit_decisions": 2,
+        "unauthorized_verification_refused": true
+      },
+      "L03": {
+        "resolved_interfaces": 12,
+        "independent_leases_held_concurrently": 2,
+        "same_task_claim_contenders": 2,
+        "successful_claims": 1,
+        "replayed_checkpoint_events": 12,
+        "build_and_upgrade_roles_staffed_each": 20,
+        "measured_cpu_quota": 4,
+        "planned_max_effective_agents": 8,
+        "planned_first_wave": 4,
+        "agents_started_by_probe": 0
+      },
+      "L04": {
+        "resolved_interfaces": 15,
+        "read_only_status_receipt_bound": true,
+        "local_probe_aggregate_source_sha256": "dc4facb92e5a2fd32414b31ca336d3b5d40b0e07e4739f9832fb79b03a08716a"
+      },
+      "L05": {
+        "hosted_passes": 33,
+        "local_sdk_stdio_round_trips": 3,
+        "verified_manifest_files": 15,
+        "network_requests": 0,
+        "project_unchanged": true
+      },
+      "L06": {
+        "local_interfaces_probed": 3,
+        "project_files_scanned": 3,
+        "new_files_written": 0,
+        "unmerged_pin_refused": true,
+        "source_sha256": {
+          "hub.py": "2b9ab74b6550a66c76954a521b3a437ad6f6388be9b94271657522be7d6970c3",
+          "hublink.py": "bd516a2b39d33c07aace48fc058bc7bafd9bda3529b7cad50d9a6fa2f52ec42d",
+          "engineering_os/gaie_inventory.py": "2081ddf7804a0766918a8c6b426d19b0529e5ecee8a7234cc54297a3b2a08225",
+          "governance/layers.json": "9e0ff089fd4ceca621fa0a2a0fd226e3894dccc1829e0cb8aeb7291cb1c16e03"
+        },
+        "hosted_factory_and_hub_passes": 45
+      },
+      "L08": {
+        "hosted_python_passes": 103,
+        "motion_definitions": 400,
+        "viewports": 2,
+        "rendered_frames": 2400,
+        "reduced_motion_cases": 800,
+        "cross_browser_passed": true
+      },
+      "L09": {
+        "exact_full_isolation_job": 141027586843,
+        "local_workspace_identity_check": "accepted intended repository and refused wrong push identity",
+        "reviewed_profile_pins_match": true
+      },
+      "L11": {
+        "sdk_identity_positive": true,
+        "sdk_identity_refusals": [
+          "wrong project",
+          "stale commit",
+          "dirty checkout"
+        ],
+        "provider_calls": 0
+      },
+      "L12": {
+        "expiry_and_digest_drift_refused": true,
+        "headroom_original_recovered_by_hash": true,
+        "local_headroom_mode": "safe fallback without installed locked SDK",
+        "hosted_headroom_passes": 31,
+        "recorded_playwright_receipt_accepted_at_fixture_clock": true
+      },
+      "L14": {
+        "linked_private_journal_entries": 2,
+        "fresh_home_restore_verified": true,
+        "cached_snapshot_refresh_verified": true,
+        "private_journal_mode": "0600"
+      },
+      "L16": {
+        "local_static_checks_passed": 9,
+        "criteria": 80,
+        "executable_criteria": 64,
+        "reproducible_source": true,
+        "generated_suites_refused_on_local_host": true
+      },
+      "L17": {
+        "full_tier_scenario_f_passes": 10,
+        "local_sql_queries_checked": 2,
+        "invalid_query_detected": true,
+        "fixture_unchanged": true,
+        "detector_source_sha256": "30c8af605e00eb3e1a2a0c7ef185fcbdb4c8476787109e2603475a1ac1b8ec78"
+      },
+      "L18": {
+        "initial_head": "b1a66ecb8f5d11cd7ae2e483496b286a27993d4e",
+        "negative_scenario_cases_passed": 2,
+        "initial_encodes": 2,
+        "initial_frames_per_output": 420,
+        "initial_qa_status": "failed: BT.709 transfer and primaries absent from both encoded streams",
+        "initial_chromium_version": 159,
+        "initial_ffprobe_version": "7.1.5"
+      },
+      "L19": {
+        "synthetic_expected_output_matches": true,
+        "fixture_file_reads_before_after": [
+          480,
+          12
+        ],
+        "fixture_wall_ms_before_after": [
+          32.001,
+          0.907
+        ],
+        "model_calls": 0,
+        "billed_cost_measured": false
+      },
+      "L20": {
+        "self_review_refused": true,
+        "wrong_commit_and_changed_source_refused": true,
+        "local_gate_passed_for_synthetic_subject": true,
+        "private_receipt_sha256": "3a8c672c7ac73b63616bf041a67c9bf154c18cc76066b6ef140ffc3b27597bea",
+        "authenticated_release_review": false
+      }
+    },
+    "l19_host_diagnosis": {
+      "initial_temporary_path": "/dev/shm",
+      "policy_refused_special_path": true,
+      "corrected_temporary_path": "/tmp",
+      "targeted_passes": 51,
+      "optional_skips": 3,
+      "failures": 0,
+      "frozen_context_budget_tests_replayed_in_initial_run": 7,
+      "frozen_tests_repeated_for_diagnosis": false,
+      "production_code_changed": false
+    },
+    "release_readiness": {
+      "repository_version": "0.2.0",
+      "scenario_g_source_hashes": {
+        "engineering_os/release_engine.py": "c8961f14916dae90c644c7f45e95e085efe0834b5b2a07f0e9e5a0df8d596f36",
+        "tests/fixtures/release/scenario_g.py": "7de569a78d754e6e59b9935007ad70b0682a0d1b517b28738a361230c38d8a35"
+      },
+      "existing_synthetic_cases_matched": 34,
+      "real_candidate_guard": "REFUSED",
+      "guard_refusal_codes": [
+        "receipts-missing",
+        "authorization-missing",
+        "review-gate-missing"
+      ],
+      "release_side_effects": {
+        "tag_created": false,
+        "pushed": false,
+        "published": false,
+        "deployed": false,
+        "network_requests": 0
+      }
+    },
+    "ordered_integration_rehearsal": {
+      "trusted_main_predecessor": "fc98da13594ab6ade97c8aca7777d652e725c67d",
+      "first_delivery_tree": "90a60d384a50141afcb3b7706e2bfbd8c0adcd6e",
+      "sqlite_delivery_tree": "ccfd860f9498bb32b9f052f86ffd561a27dc0163",
+      "protected_conflict_path": "scripts/check_component_ownership.py",
+      "keeper_options": {
+        "standalone": {
+          "tree": "40e0dd231e631f5fb1951b91f92a43df3539e0ec",
+          "checker_blob": "a6f076e659de66b587d56d8a2d5bef3d0d102506",
+          "trusted_checker_refused_untrusted_head": true,
+          "denied_paths": 11
+        },
+        "sdk-backed": {
+          "tree": "ccfd860f9498bb32b9f052f86ffd561a27dc0163",
+          "checker_blob": "52c0fa685a6eb4f88e094cc8cefab9b2caf7f6a4",
+          "trusted_checker_refused_untrusted_head": true,
+          "denied_paths": 12
+        }
+      },
+      "integration_handover_preserved": true,
+      "public_integration_refs_changed": false
+    },
+    "claude_only_scenario_i_executed": false,
+    "full_layer_certification_claimed": false
+  },
   "continuity": {
     "integration_base": "8a2660b31b6e99e580af359b39b0461961ffddfe",
     "previous_delivery": "99537b5740925c886e85d8a8014897d75dc357e5",
