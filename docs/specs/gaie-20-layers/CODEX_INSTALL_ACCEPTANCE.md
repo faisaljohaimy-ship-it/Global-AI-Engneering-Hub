@@ -36,20 +36,35 @@ render commands to review and refresh its projections, then run the parity check
 the existing MASTER pin before using it. Routes describe intent and target.
 All write operations still need separately approved, isolated execution.
 
+### Native agent definitions
+
+Install the two native roles independently of the skills. For a project, the
+installer uses `<target>/.codex/agents`. For a user profile, use `--scope user`
+and omit `--target`. The destination is `$CODEX_HOME/agents` when
+`CODEX_HOME` is set and `~/.codex/agents` otherwise.
+
+```sh
+python3 scripts/gaie_codex_portable.py install --component native-agents --scope project --target /path/to/project
+python3 scripts/gaie_codex_portable.py install --component native-agents --scope project --target /path/to/project --apply
+python3 scripts/gaie_codex_portable.py verify --component native-agents --scope project --target /path/to/project
+python3 scripts/gaie_codex_portable.py uninstall --component native-agents --scope project --target /path/to/project --apply
+```
+
+Trust the reviewed project through Codex before testing project discovery.
+Supply the approved Hub checkout when assigning either role so it can read its
+shared contract. Establish the verifier's read-only host boundary before giving
+it access to a work item.
+
 ## Acceptance checks and their scope
 
 | Item | Check | Evidence boundary |
 | --- | --- | --- |
 | J | Standalone route calls from both installed layouts agree in Arabic and English, preserve audit-only grants and leave ambiguous repositories unresolved. Write-branch suggestions use the calling engine's own namespace. | CLI policy behavior. |
 | K | Both layouts contain the same pinned MASTER documents. The Codex loader and generated Hub skill verifier enforce the pin and detect copy drift. | Installed text and verification, separate from model behavior. |
-| L | Both layouts resolve build and upgrade through the existing twenty-role policy. | Team discovery, separate from actual staffing and concurrency. |
+| L | Both layouts resolve build and upgrade through the existing twenty-role policy. Fresh Codex sessions expose the two installed native roles in project and user scopes. | Team and native role discovery. Staffing is measured in the executing session. |
 | M | A native Codex client lists and calls the two permitted tools on a loopback fixture using a synthetic bearer. | Streamable HTTP and tool filtering. The hosted profile stays disabled. |
 | N | The portable Codex layout copies the central motion policy. The existing validator requires every current motion to have a defined classification. | Shared policy, with runtime rendering evidenced separately. |
 | O | Fresh CLI processes restore checkpoints into separate stores in both directions and accept each handover under the new engine label. | Private state integrity and recovery, separate from interactive host-to-host model transfer. |
-
-The Hub checkout provides the two native Codex agent definitions. The portable
-layouts install skills and the shared role planner. Native user or project skill
-discovery and the planner do not launch the twenty-role roster.
 
 ```sh
 python3 -m unittest tests.codex.test_codex_portable tests.codex.test_dual_engine_acceptance tests.codex.test_codex_context7

@@ -1,4 +1,4 @@
-"""Codex installation and optional native, no-model skill discovery."""
+"""Codex installation and optional native, no-model discovery."""
 import json
 import os
 import pathlib
@@ -36,14 +36,17 @@ class CodexPortableTests(unittest.TestCase):
             "ALL_PROXY": "http://127.0.0.1:1",
         }
 
-    def cli(self, command, *, scope="project", write=False, target=None, expected=0):
+    def cli(self, command, *, scope="project", component="skills", write=False, target=None, expected=0, env=None):
         options = ["--scope", scope]
+        if component != "skills":
+            options.extend(("--component", component))
         if scope == "project":
             options.extend(("--target", str(target or self.project)))
         if write:
             options.append("--apply")
         result = subprocess.run([sys.executable, "-B", str(INSTALL), command, *options],
-                                cwd=self.project, env=self.env, text=True, capture_output=True, timeout=15)
+                                cwd=self.project, env=self.env if env is None else env, text=True,
+                                capture_output=True, timeout=15)
         self.assertEqual(result.returncode, expected, result.stderr or result.stdout)
         return json.loads(result.stdout)
 
@@ -167,6 +170,51 @@ class CodexPortableTests(unittest.TestCase):
                 self.assertIn("gaie_codex_bootstrap.py check", result["error"])
         self.assertFalse((self.project / ".agents").exists())
 
+    def test_native_agent_install_preserves_config_and_locally_modified_agents(self):
+        codex_home = self.project / ".codex"
+        root = codex_home / "agents"
+        options = {"component": "native-agents"}
+        plan = self.cli("install", **options)
+        self.assertEqual(set(plan["files"].values()), {"would create"})
+        self.assertFalse(codex_home.exists())
+        codex_home.mkdir()
+        config = codex_home / "config.toml"
+        config.write_text("# local project configuration\n")
+        root.mkdir()
+        foreign = root / "local-role.toml"
+        foreign.write_text("# local agent\n")
+        self.assertEqual(set(self.cli("install", write=True, **options)["files"].values()), {"created"})
+        self.assertEqual(set(self.cli("verify", **options)["files"].values()), {"current"})
+        for name in gaie_codex_portable.NATIVE_AGENTS:
+            self.assertEqual((root / name).read_bytes(), (ROOT / ".codex/agents" / name).read_bytes())
+        edited = root / "gaie-specialist.toml"
+        edited.write_text("# local modification\n")
+        result = self.cli("uninstall", write=True, expected=1, **options)
+        self.assertEqual(result["files"], {
+            "gaie-specialist.toml": "preserved: locally modified",
+            "gaie-verifier.toml": "removed",
+        })
+        self.assertEqual(config.read_text(), "# local project configuration\n")
+        self.assertEqual(foreign.read_text(), "# local agent\n")
+        self.assertEqual(edited.read_text(), "# local modification\n")
+        self.assertFalse((self.project / ".agents").exists())
+
+    def test_native_agent_install_refuses_symlinked_codex_directory(self):
+        outside = self.root / "outside"
+        outside.mkdir()
+        (self.project / ".codex").symlink_to(outside, target_is_directory=True)
+        result = self.cli("install", component="native-agents", write=True, expected=1)
+        self.assertEqual(result["status"], "error")
+        self.assertEqual(list(outside.iterdir()), [])
+
+    def test_native_user_agent_install_defaults_to_home_codex_directory(self):
+        env = {name: value for name, value in self.env.items() if name != "CODEX_HOME"}
+        options = {"scope": "user", "component": "native-agents", "env": env}
+        result = self.cli("install", write=True, **options)
+        self.assertEqual(pathlib.Path(result["directory"]), self.home / ".codex/agents")
+        self.assertEqual(set(self.cli("verify", **options)["files"].values()), {"current"})
+        self.assertEqual(set(self.cli("uninstall", write=True, **options)["files"].values()), {"removed"})
+
     @unittest.skipUnless(CODEX, "Codex CLI is unavailable for native no-model discovery")
     def test_fresh_native_sessions_discover_project_and_user_skills(self):
         for scope, native_scope in (("project", "repo"), ("user", "user")):
@@ -180,6 +228,46 @@ class CodexPortableTests(unittest.TestCase):
                 self.assertEqual(set(found), SKILLS)
                 self.assertTrue(all(entry["enabled"] and entry["scope"] == native_scope for entry in found.values()))
                 self.cli("uninstall", scope=scope, write=True)
+
+    @unittest.skipUnless(CODEX, "Codex CLI is unavailable for native no-model discovery")
+    def test_fresh_native_sessions_discover_project_and_user_agents(self):
+        roles = {"gaie_specialist", "gaie_verifier"}
+        for scope in ("project", "user"):
+            with self.subTest(scope=scope):
+                codex_home = self.root / f"codex-agents-{scope}"
+                codex_home.mkdir(mode=0o700)
+                env = {**self.env, "CODEX_HOME": str(codex_home), "CODEX_NO_UPDATE": "1"}
+                (codex_home / "config.toml").write_text(
+                    f'[projects.{json.dumps(str(self.project))}]\ntrust_level = "trusted"\n'
+                )
+                options = {"scope": scope, "component": "native-agents", "env": env}
+                self.assertTrue(roles.isdisjoint(self.discover_native_agents(env)))
+                result = self.cli("install", write=True, **options)
+                native_base = self.project / ".codex" if scope == "project" else codex_home
+                self.assertEqual(pathlib.Path(result["directory"]), native_base / "agents")
+                self.assertLessEqual(roles, self.discover_native_agents(env))
+                self.cli("uninstall", write=True, **options)
+                self.assertTrue(roles.isdisjoint(self.discover_native_agents(env)))
+
+    def discover_native_agents(self, env):
+        command = [
+            CODEX, "--disable", "hooks", "--disable", "remote_plugin", "--disable", "enable_mcp_apps",
+            "-c", 'sandbox_mode="read-only"', "-c", 'approval_policy="never"', "-c", "analytics.enabled=false",
+            "debug", "prompt-input", "Local GAIE agent discovery.",
+        ]
+        result = subprocess.run(command, cwd=self.project, env=env, capture_output=True, timeout=15)
+        self.assertEqual(result.returncode, 0, result.stderr.decode(errors="replace"))
+        prompt = json.loads(result.stdout)
+        tools = [tool for message in prompt if message.get("role") == "developer" for tool in message.get("tools", [])]
+        spawn, = [tool for group in tools for tool in (group, *group.get("tools", []))
+                  if tool.get("name") == "spawn_agent"]
+        agent_type = spawn["parameters"]["properties"].get("agent_type")
+        if agent_type is None:
+            return set()
+        description = agent_type["description"]
+        _, marker, roster = description.partition("Available roles:\n")
+        self.assertTrue(marker)
+        return {line.removesuffix(": {") for line in roster.splitlines() if line.endswith(": {")}
 
     def discover_native_skills(self, env, project):
         # This protocol sends no thread, turn, login or model request.

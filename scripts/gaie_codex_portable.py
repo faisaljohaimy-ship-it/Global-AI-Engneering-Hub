@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Install, verify or remove portable GAIE skills in independent Codex directories.
+"""Install, verify or remove portable GAIE skills and native Codex agents.
 
 The gaie-factory pack controls the file list. Both hosts use the same verified
 MASTER bytes and portable tools. Codex receives host-specific entry instructions
@@ -12,7 +12,7 @@ leave a hidden staging file that Codex will not discover as a skill.
 SPDX-License-Identifier: MIT.
 """
 import argparse
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 import fcntl
 import json
 import os
@@ -31,6 +31,7 @@ from scripts import gaie_bootstrap
 
 ROOT = gaie_bootstrap.ROOT
 ENGINE = gaie_bootstrap.ENGINE_DIR
+NATIVE_AGENTS = ("gaie-specialist.toml", "gaie-verifier.toml")
 MANIFEST = "gaie-codex-install.json"
 JOURNAL = "gaie-codex-apply.json"
 LIMIT = 1024 * 1024
@@ -130,6 +131,10 @@ def plan():
     return files
 
 
+def native_agents_plan():
+    return {name: _source(f".codex/agents/{name}") for name in NATIVE_AGENTS}
+
+
 def base(scope, target):
     if scope == "user" and target is None:
         root = pathlib.Path.home()
@@ -138,6 +143,17 @@ def base(scope, target):
     else:
         raise ValueError("--target is required only for project scope")
     return root / ".agents"
+
+
+def native_agents_base(scope, target):
+    root = base(scope, target).parent
+    if scope == "user" and (configured := os.environ.get("CODEX_HOME")):
+        codex_home = pathlib.Path(configured)
+        if not codex_home.is_absolute() or ".." in codex_home.parts or codex_home == pathlib.Path(codex_home.anchor):
+            raise ValueError("CODEX_HOME must be a safe absolute directory")
+    else:
+        codex_home = root / ".codex"
+    return codex_home / "agents"
 
 
 def _check_directory(descriptor):
@@ -167,7 +183,7 @@ def _target_at(path):
 
 
 @contextmanager
-def parent_at(root_fd, relative, *, create=False):
+def parent_at(root_fd, relative, *, create=False, directory_mode=0o755):
     parts = relative.split("/")
     if any(part in {"", ".", ".."} or "\\" in part for part in parts):
         raise ValueError("unsafe install path")
@@ -176,7 +192,7 @@ def parent_at(root_fd, relative, *, create=False):
         for part in parts[:-1]:
             if create:
                 try:
-                    os.mkdir(part, mode=0o755, dir_fd=descriptor)
+                    os.mkdir(part, mode=directory_mode, dir_fd=descriptor)
                     os.fsync(descriptor)
                 except FileExistsError:
                     pass
@@ -444,24 +460,25 @@ def _operation(root_fd, desired, command, write):
     return result
 
 
-def apply(directory, command, write=False):
-    """Apply only to one operator-owned .agents directory. Read-only commands leave it absent."""
+def _apply_installation(target, relative, desired, command, write):
     if command not in {"install", "verify", "uninstall"} or command == "verify" and write:
         raise ValueError("unsupported installation operation")
-    directory = pathlib.Path(directory)
-    if directory != base("project", directory.parent):
-        raise ValueError("install directory must be a canonical .agents directory")
-    desired = plan()
-    with _target_at(directory.parent) as target_fd:
-        if write and command == "install":
-            try:
-                os.mkdir(directory.name, mode=0o700, dir_fd=target_fd)
-                os.fsync(target_fd)
-            except FileExistsError:
-                pass
+    installing = write and command == "install"
+    with _target_at(target) as target_fd, ExitStack() as stack:
         try:
-            fd = os.open(directory.name, DIR_FLAGS, dir_fd=target_fd)
+            parent_fd, name = stack.enter_context(
+                parent_at(target_fd, relative, create=installing, directory_mode=0o700)
+            )
+            if installing:
+                try:
+                    os.mkdir(name, mode=0o700, dir_fd=parent_fd)
+                    os.fsync(parent_fd)
+                except FileExistsError:
+                    pass
+            fd = os.open(name, DIR_FLAGS, dir_fd=parent_fd)
         except FileNotFoundError:
+            if installing:
+                raise
             return _operation(None, desired, command, False)
         try:
             _check_directory(fd)
@@ -471,23 +488,39 @@ def apply(directory, command, write=False):
             os.close(fd)
 
 
+def apply(directory, command, write=False):
+    """Apply only to one operator-owned .agents directory. Read-only commands leave it absent."""
+    directory = pathlib.Path(directory)
+    if directory != base("project", directory.parent):
+        raise ValueError("install directory must be a canonical .agents directory")
+    return _apply_installation(directory.parent, directory.name, plan(), command, write)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("command", choices=("install", "verify", "uninstall"))
     parser.add_argument("--scope", required=True, choices=("project", "user"))
+    parser.add_argument("--component", default="skills", choices=("skills", "native-agents"))
     parser.add_argument("--target")
     parser.add_argument("--apply", action="store_true")
     args = parser.parse_args(argv)
     try:
-        directory = base(args.scope, args.target)
-        files = apply(directory, args.command, args.apply)
+        if args.component == "native-agents":
+            directory = native_agents_base(args.scope, args.target)
+            relative = directory.relative_to(directory.parent.parent).as_posix()
+            files = _apply_installation(directory.parent.parent, relative, native_agents_plan(),
+                                        args.command, args.apply)
+        else:
+            directory = base(args.scope, args.target)
+            files = apply(directory, args.command, args.apply)
     except (KeyError, ValueError, OSError) as error:
         print(json.dumps({"status": "error", "error": str(error)}))
         return 1
     good = {"unchanged", "current", "created", "updated", "would create", "would update", "removed",
             "would remove", "already absent"}
     ok = all(state in good for state in files.values())
-    print(json.dumps({"command": args.command, "directory": str(directory), "applied": args.apply, "ok": ok,
+    print(json.dumps({"command": args.command, "component": args.component, "directory": str(directory),
+                      "applied": args.apply, "ok": ok,
                       "files": files, "scope": "installation bytes only; Codex host discovery is measured separately"}, indent=2))
     return 0 if ok else 1
 
