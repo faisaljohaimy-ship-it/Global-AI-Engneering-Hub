@@ -69,7 +69,14 @@ ROUTE → BASELINE → AUDIT → PLAN → APPLY (one receipt per step) → REGRE
    registered repository on a `codex/` or `claude/` branch), for an audit the same
    `workspace_policy.validate_workspace` identity check without the cleanliness rule. Several
    named projects are refused for one target. Otherwise the target is an explicit local
-   path. The route is a plan and never a write grant; the engine writes only under the
+   path; when it lies in a Git checkout, its remotes (`git remote -v`, the hardened Git of
+   `workspace_policy`) must not name a registered project unless it is that project's verified
+   worktree. Before that Git runs, a `.git` entry on the way to the repository, or a first file
+   Git opens of it (`HEAD`, `commondir`, `config`, `config.worktree`, in the Git directory and
+   in its common directory), that is not a regular file is refused (`UpgradeError`), and Git
+   that gives no answer within its 10 s timeout is refused too (recheck-upgrade-3 N4: a FIFO at
+   `.git/config` or `.git/HEAD` made Git block and `subprocess.TimeoutExpired` escape
+   `upgrade` after 10 s). The route is a plan and never a write grant; the engine writes only under the
    caller's `workdir`. Policy refusals:
    `network`, `deploy`, any `environment` other than `isolated-copy`, unknown fields.
    `workdir` must be outside the target and outside every Git repository. A requested change

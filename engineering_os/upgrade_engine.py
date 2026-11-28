@@ -29,12 +29,15 @@ import fnmatch
 import hashlib
 import html
 import html.parser
+import os
 import pathlib
 import pprint
 import re
 import shutil
 import sqlite3
+import stat
 import struct
+import subprocess
 import tempfile
 import time
 import urllib.parse
@@ -170,7 +173,7 @@ def _verified_checkout(plan, workspace):
     try:
         workspace_policy.validate_workspace(workspace, intent="upgrade", expected_repository=targets[0].get("repository"),
                                             registered_path=targets[0].get("path"), require_clean=False)
-    except workspace_policy.WorkspacePolicyError:
+    except (workspace_policy.WorkspacePolicyError, subprocess.TimeoutExpired):  # Git that never answers verifies nothing
         return False
     return True
 
@@ -189,14 +192,77 @@ def _near_misses(command, environ):
     return sorted({row["id"] for row in matched} | set(suggestions))
 
 
+# What Git opens of the repository it finds before it can answer "remote -v": the .git entry (a directory, or a file
+# naming the Git directory) and these files of the Git directory and of its common directory.
+_GIT_FIRST_READS = ("HEAD", "commondir", "config", "config.worktree")
+
+
+def _irregular(path):
+    """True when ``path`` exists and, with symlinks followed, is not a regular file (a FIFO, socket, device, directory).
+    Only stat is used: nothing here opens it. A dangling link is not irregular: Git reports it, it never blocks."""
+    try:
+        os.lstat(path)
+        return not stat.S_ISREG(os.stat(path).st_mode)
+    except OSError:
+        return False
+
+
+def _git_pointer(path):
+    """The directory a regular ``gitdir:`` (or ``commondir``) file names, read without blocking; None when unreadable."""
+    try:
+        fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK | getattr(os, "O_CLOEXEC", 0))
+        try:
+            if not stat.S_ISREG(os.fstat(fd).st_mode):
+                raise UpgradeError(f"The target's Git file {path} is not a regular file; Git was not run")
+            data = os.read(fd, 4097)
+        finally:
+            os.close(fd)
+        value = data.decode("utf-8").strip()
+    except (OSError, UnicodeDecodeError):
+        return None
+    value = value[len("gitdir:"):].strip() if value.startswith("gitdir:") else value
+    return pathlib.Path(os.path.normpath(path.parent / value)) if value and len(data) <= 4096 else None
+
+
+def _refuse_irregular_git_files(path):
+    """Refuse, before Git runs, a repository whose first files are not regular files (recheck-upgrade-3 N4: a FIFO at
+    .git/config or .git/HEAD made Git block until its 10 s timeout, and TimeoutExpired escaped ``upgrade``). The first
+    directory (``path`` or a parent) with a .git entry or the layout of a bare repository is the one Git uses."""
+    for directory in (path, *path.parents):
+        marker = directory / ".git"
+        if os.path.lexists(marker):
+            if _irregular(marker) and not marker.is_dir():
+                raise UpgradeError(f"The target's Git entry {marker} is neither a directory nor a regular file; Git was not run")
+            gitdir = marker if marker.is_dir() else _git_pointer(marker)
+        elif (directory / "objects").is_dir() and (directory / "refs").is_dir():
+            gitdir = directory
+        else:
+            continue
+        def check(base):
+            for name in _GIT_FIRST_READS if base is not None else ():
+                if _irregular(base / name):
+                    raise UpgradeError(f"The target's Git file {base / name} is not a regular file; Git was not run")
+
+        check(gitdir)  # its commondir is checked here, before it is read
+        check(_git_pointer(gitdir / "commondir") if gitdir is not None and os.path.lexists(gitdir / "commondir") else None)
+        return
+
+
 def _registered_origin(workspace, environ):
     """The registered project whose repository is a Git remote of ``workspace`` (read with the hardened Git of
-    workspace_policy), whatever the command says; None outside any Git checkout or for unregistered remotes."""
+    workspace_policy), whatever the command says; None outside any Git checkout or for unregistered remotes.
+    A Git file that is not a regular file is refused before Git runs, and Git that gives no answer in time is a
+    refusal too (``UpgradeError``), never an escaping ``TimeoutExpired``."""
     path = pathlib.Path(workspace).absolute()
     try:
         in_git = any(workspace_policy._git_checkout_marker(directory) or workspace_policy._bare_repository(directory)
                      for directory in (path, *path.parents))
+        if in_git:
+            _refuse_irregular_git_files(path)
         remotes = workspace_policy._git(path, "remote", "-v") if in_git else ""
+    except subprocess.TimeoutExpired:
+        raise UpgradeError("The target's Git remotes cannot be read (Git gave no answer in time), so its project cannot be "
+                           "ruled out; refused") from None
     except (OSError, workspace_policy.WorkspacePolicyError):
         raise UpgradeError("The target's Git remotes cannot be read, so its project cannot be ruled out; refused") from None
     try:  # _repo_id refuses a GitHub remote it cannot reduce to one owner/name; callers see one error type
@@ -214,7 +280,7 @@ def _verified_origin_checkout(row, workspace, intent):
         workspace_policy.validate_workspace(workspace, intent="upgrade" if intent == "audit" else intent,
                                             expected_repository=row.get("repository"), registered_path=row.get("path"),
                                             require_clean=intent != "audit")
-    except workspace_policy.WorkspacePolicyError:
+    except (workspace_policy.WorkspacePolicyError, subprocess.TimeoutExpired):  # Git that never answers verifies nothing
         return False
     return True
 
