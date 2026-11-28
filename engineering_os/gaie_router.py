@@ -501,7 +501,7 @@ def check_policy(rules):
             _guard(not spec.get("approval_required"), f"{where}: only release is approval-gated as a whole")
             _guard(all((step["engine"], step["action"]) not in granted for step in steps), f"{where}: a gated step never enters the base grant")
         if intent == "build":
-            _guard(any(step["action"] == "create-repository" and step["side_effect"] == "external-write" for step in steps),
+            _guard(any(step["action"] == "publish" and step["side_effect"] == "external-write" for step in steps),
                    "build marks new-repository creation as an approved external-write step")
         else:
             _guard(intent == "release" or not steps, f"{where}: unexpected gated step")
@@ -818,7 +818,7 @@ def route(text, *, environ=None, workspace_path=None):
         "focus": focus, "prohibited": prohibited, "target_scope": scope, "targets": plan_targets,
         "project": single["id"] if single else None,
         "repository_check": single["repository_check"] if single else
-        {"status": "not-applicable", "detail": "a new system has no repository until the approved create-repository step"}
+        {"status": "not-applicable", "detail": "a new system has no repository until the approved publish step"}
         if intent == "build" else None,
         "skipped": skipped,
         "decision": decision, "executable_by_route": False, "blockers": blockers,

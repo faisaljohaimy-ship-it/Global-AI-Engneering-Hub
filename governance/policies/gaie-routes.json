@@ -580,12 +580,12 @@
         "gated_steps": [
           {
             "engine": "master-build",
-            "action": "create-repository",
+            "action": "publish",
             "side_effect": "external-write",
             "permissions": [
               "ext:github"
             ],
-            "summary": "Create the new repository on GitHub (private by default) only after owner approval; never part of the workspace grant."
+            "summary": "Push the application to the owner-created private repository only after owner approval (build_engine publish); never part of the workspace grant."
           }
         ],
         "roles": {
@@ -977,6 +977,6 @@
         ]
       }
     },
-    "engine_actions_note": "Base actions are the control plane's governance/engines.json actions. master-build:create-repository and master-release:preview/promote are gated steps the control plane does not implement yet; until it does, they cannot run through it."
+    "engine_actions_note": "Base actions are the control plane's governance/engines.json actions. master-build:publish and master-release:preview/promote are gated steps the control plane does not implement yet; until it does, they cannot run through it."
   }
 }

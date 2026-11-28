@@ -52,6 +52,8 @@ The candidate first picked up #31's build sandbox fixes and merged #35 at
 `e5d8d35b95289584204d7fdafc391656649ed8b4` picked up the wave-2 registry lane,
 preserved the expanded L05 evidence boundary, and regenerated Scenario I
 against the updated routing policy.
+The `7bd0667998c13f462473f808ae78f50382671637` refresh added the canonical
+`publish` route gate. Scenario I was regenerated again from the new route.
 Regenerate that receipt with `python3 tests/test_gaie_install_scenario_i.py record`
 after all source commits, and verify the committed receipt with the Scenario I
 suite. The shared MASTER prompts both validate at 1.2.1.

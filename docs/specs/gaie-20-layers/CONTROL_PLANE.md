@@ -74,11 +74,10 @@ Tests enforce that `none` ⇔ no `write:*` permission and that every action is a
 are actions of `master-build`, `master-upgrade` and `self-healing`, not new engines.
 
 Gated steps stay unregistered: `build_engine.publish` (external-write push to an
-owner-created remote) and the router's gated steps `master-build:create-repository`,
-`master-release:preview` and `master-release:promote` have no control-plane action.
-`master-build.request-repository` only writes the owner's request file. One name per gated
-step across `gaie-routes.json` and `build_engine` is a router-policy change
-(`create-repository` → `publish`), requested from the router owner, not made here.
+owner-created remote), which the router's build route names as its gated step
+`master-build:publish`, and `master-release:preview` and `master-release:promote` have no
+control-plane action. `master-build.request-repository` only writes the owner's request
+file. `gaie-routes.json` and `build_engine` use one name, `publish`, for that step.
 
 Payload fields that name a filesystem location (`adapters.PATH_FIELDS`, also shown by
 `describe(id)["path_fields"]`) are passed to the governor as `paths=` so it can check them
