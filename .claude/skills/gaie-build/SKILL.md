@@ -22,11 +22,15 @@ argument-hint: "[what to build]"
    `${CLAUDE_PLUGIN_ROOT}/prompts/MASTER_BUILD.md`, `.engineering/gaie/MASTER_BUILD.md`
    or `MASTER_BUILD.md` beside this file; then report that its bytes were not verified.
 3. Staff the build with the standing team of `governance/policies/agent-team.json`
-   (`agents.team` in the plan; `python3 -m engineering_os.agent_team show --intent build`
-   in a hub checkout, `agent_team.py show --intent build` beside the installed router).
-   Give each work item to one role through the `gaie-specialist` agent and record roles
-   without work as omitted with a reason (`agent_team check PLAN.json --intent build`).
-   Run waves no larger than `effective`. A reviewer never reviews its own work.
+   (Team step). Staff `agents.team` from the plan; record each role without work as
+   omitted with a reason. Start each staffed role as a `gaie-specialist` agent with its
+   role id and one work item, then that role's reviewer, never the role itself. Before
+   every start run the plan's `agents.concurrency.admit` command, in the folder of the
+   `hub.py` or `gaie_router.py` that made the plan, with `--class heavy` for work that
+   runs a full suite, a browser build or a render, `--class lean` otherwise, and
+   `--running` the number of agents running now; start only on exit 0. On a rate-limit
+   or usage-limit message start nothing more and let running agents finish; after the
+   reset add `--resume-from N` (N agents ran at the signal).
 4. Repository creation is a separate, owner-approved `external-write` action.
    Confirm no repository exists for the system and obtain a grant covering that
    exact action, owner and repository. GitHub access alone leaves this step

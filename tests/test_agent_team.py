@@ -657,6 +657,21 @@ class TeamRecordTests(unittest.TestCase):
                 gaie_router._enforce(broken)
         self.assertFalse((self.base / "home" / "projects").exists())
 
+    def test_passes_without_a_roster_still_carry_the_admission_rule(self):
+        from engineering_os import gaie_router
+        for command, intent in (("speed up Sadeed", "accelerate"), ("سرّع سديد", "accelerate"), ("audit Sadeed", "audit")):
+            with self.subTest(command=command):
+                plan = gaie_router.route(command, environ=self.env)
+                agents = plan["agents"]
+                self.assertEqual((plan["intent"], agents["team_policy"]["status"]), (intent, "no-roster"))
+                self.assertNotIn("team", agents)
+                self.assertEqual(agents["concurrency"]["classes"]["heavy"], agent_team.class_rules()["heavy"])
+                self.assertEqual(agents["concurrency"]["admit"], agent_team.ADMIT_COMMAND)
+        with mock.patch.object(gaie_router, "__package__", None):  # the vendored router names the copy beside itself
+            for intent in ("build", "repair"):
+                self.assertTrue(gaie_router._team_block(intent)["concurrency"]["admit"].startswith(
+                    "python3 agent_team.py admit --class lean|heavy --running N"))
+
     def test_every_engine_plan_result_carries_the_team(self):
         from engineering_os import build_engine, requirements, upgrade_engine
         spec = build_spec()
@@ -907,6 +922,31 @@ class WiringTests(unittest.TestCase):
                      "skills/gaie-upgrade/SKILL.md", "prompts/MASTER_BUILD.md", "prompts/MASTER_UPGRADE.md"):
             with self.subTest(path=path):
                 self.assertIn("governance/policies/agent-team.json", (ROOT / path).read_text(encoding="utf-8"))
+
+    def test_build_and_upgrade_skills_carry_the_team_step(self):
+        for skill, first in (("gaie-build", "3. Staff the build with the standing team of"),
+                             ("gaie-upgrade", "4. Staff an upgrade route (`intent: upgrade`) with the standing team of")):
+            source, mirror = ROOT / "skills" / skill / "SKILL.md", ROOT / ".claude" / "skills" / skill / "SKILL.md"
+            with self.subTest(skill=skill):
+                self.assertEqual(source.read_bytes(), mirror.read_bytes(), "re-run the bootstrap install")
+                text = source.read_text(encoding="utf-8")
+                start = text.index(first)
+                following = re.search(r"\n\d+\. ", text[start + len(first):])
+                step = text[start:start + len(first) + following.start()]
+                self.assertIn("(Team step)", step)
+                for phrase in ("governance/policies/agent-team.json", "`agents.team`", "omitted with a reason",
+                               "`gaie-specialist` agent", "reviewer, never the role itself", "`agents.concurrency.admit`",
+                               "`hub.py` or\n   `gaie_router.py` that made the plan" if skill == "gaie-upgrade"
+                               else "`hub.py` or `gaie_router.py` that made the plan",
+                               "`--class heavy`", "a full\n   suite" if skill == "gaie-upgrade" else "runs a full suite",
+                               "`--class lean`", "`--running`", "exit 0", "rate-limit", "`--resume-from N`"):
+                    self.assertIn(phrase, step)
+                self.assertNotIn("no larger than `effective`", text)
+                self.assertEqual(step.count("Team step"), 1)
+        # every flag the skills name is a flag the admit command accepts
+        code, out, _ = run_cli("admit", "--class", "heavy", "--running", "0", "--resume-from", "4", "--json")
+        self.assertIn(code, (0, 1))  # admitted or held by a live gate; never a usage error
+        self.assertEqual((json.loads(out)["work_class"], json.loads(out)["limit"]), ("heavy", 2))
 
     def test_hub_team_command_passes_through_to_the_loader(self):
         run = lambda *args: subprocess.run([sys.executable, "hub.py", "team", *args], capture_output=True, text=True,
