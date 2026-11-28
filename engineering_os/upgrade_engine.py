@@ -29,12 +29,15 @@ import fnmatch
 import hashlib
 import html
 import html.parser
+import os
 import pathlib
 import pprint
 import re
 import shutil
 import sqlite3
+import stat
 import struct
+import subprocess
 import tempfile
 import time
 import urllib.parse
@@ -170,7 +173,7 @@ def _verified_checkout(plan, workspace):
     try:
         workspace_policy.validate_workspace(workspace, intent="upgrade", expected_repository=targets[0].get("repository"),
                                             registered_path=targets[0].get("path"), require_clean=False)
-    except workspace_policy.WorkspacePolicyError:
+    except (workspace_policy.WorkspacePolicyError, subprocess.TimeoutExpired):  # Git that never answers verifies nothing
         return False
     return True
 
@@ -189,14 +192,77 @@ def _near_misses(command, environ):
     return sorted({row["id"] for row in matched} | set(suggestions))
 
 
+# What Git opens of the repository it finds before it can answer "remote -v": the .git entry (a directory, or a file
+# naming the Git directory) and these files of the Git directory and of its common directory.
+_GIT_FIRST_READS = ("HEAD", "commondir", "config", "config.worktree")
+
+
+def _irregular(path):
+    """True when ``path`` exists and, with symlinks followed, is not a regular file (a FIFO, socket, device, directory).
+    Only stat is used: nothing here opens it. A dangling link is not irregular: Git reports it, it never blocks."""
+    try:
+        os.lstat(path)
+        return not stat.S_ISREG(os.stat(path).st_mode)
+    except OSError:
+        return False
+
+
+def _git_pointer(path):
+    """The directory a regular ``gitdir:`` (or ``commondir``) file names, read without blocking; None when unreadable."""
+    try:
+        fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK | getattr(os, "O_CLOEXEC", 0))
+        try:
+            if not stat.S_ISREG(os.fstat(fd).st_mode):
+                raise UpgradeError(f"The target's Git file {path} is not a regular file; Git was not run")
+            data = os.read(fd, 4097)
+        finally:
+            os.close(fd)
+        value = data.decode("utf-8").strip()
+    except (OSError, UnicodeDecodeError):
+        return None
+    value = value[len("gitdir:"):].strip() if value.startswith("gitdir:") else value
+    return pathlib.Path(os.path.normpath(path.parent / value)) if value and len(data) <= 4096 else None
+
+
+def _refuse_irregular_git_files(path):
+    """Refuse, before Git runs, a repository whose first files are not regular files (recheck-upgrade-3 N4: a FIFO at
+    .git/config or .git/HEAD made Git block until its 10 s timeout, and TimeoutExpired escaped ``upgrade``). The first
+    directory (``path`` or a parent) with a .git entry or the layout of a bare repository is the one Git uses."""
+    for directory in (path, *path.parents):
+        marker = directory / ".git"
+        if os.path.lexists(marker):
+            if _irregular(marker) and not marker.is_dir():
+                raise UpgradeError(f"The target's Git entry {marker} is neither a directory nor a regular file; Git was not run")
+            gitdir = marker if marker.is_dir() else _git_pointer(marker)
+        elif (directory / "objects").is_dir() and (directory / "refs").is_dir():
+            gitdir = directory
+        else:
+            continue
+        def check(base):
+            for name in _GIT_FIRST_READS if base is not None else ():
+                if _irregular(base / name):
+                    raise UpgradeError(f"The target's Git file {base / name} is not a regular file; Git was not run")
+
+        check(gitdir)  # its commondir is checked here, before it is read
+        check(_git_pointer(gitdir / "commondir") if gitdir is not None and os.path.lexists(gitdir / "commondir") else None)
+        return
+
+
 def _registered_origin(workspace, environ):
     """The registered project whose repository is a Git remote of ``workspace`` (read with the hardened Git of
-    workspace_policy), whatever the command says; None outside any Git checkout or for unregistered remotes."""
+    workspace_policy), whatever the command says; None outside any Git checkout or for unregistered remotes.
+    A Git file that is not a regular file is refused before Git runs, and Git that gives no answer in time is a
+    refusal too (``UpgradeError``), never an escaping ``TimeoutExpired``."""
     path = pathlib.Path(workspace).absolute()
     try:
         in_git = any(workspace_policy._git_checkout_marker(directory) or workspace_policy._bare_repository(directory)
                      for directory in (path, *path.parents))
+        if in_git:
+            _refuse_irregular_git_files(path)
         remotes = workspace_policy._git(path, "remote", "-v") if in_git else ""
+    except subprocess.TimeoutExpired:
+        raise UpgradeError("The target's Git remotes cannot be read (Git gave no answer in time), so its project cannot be "
+                           "ruled out; refused") from None
     except (OSError, workspace_policy.WorkspacePolicyError):
         raise UpgradeError("The target's Git remotes cannot be read, so its project cannot be ruled out; refused") from None
     try:  # _repo_id refuses a GitHub remote it cannot reduce to one owner/name; callers see one error type
@@ -214,7 +280,7 @@ def _verified_origin_checkout(row, workspace, intent):
         workspace_policy.validate_workspace(workspace, intent="upgrade" if intent == "audit" else intent,
                                             expected_repository=row.get("repository"), registered_path=row.get("path"),
                                             require_clean=intent != "audit")
-    except workspace_policy.WorkspacePolicyError:
+    except (workspace_policy.WorkspacePolicyError, subprocess.TimeoutExpired):  # Git that never answers verifies nothing
         return False
     return True
 
@@ -470,9 +536,12 @@ def _account(command, spec, names=()):
     A request is an ``ENGINE_REQUESTS`` phrase; a remove verb in front of one is that request,
     not an exclusion. A removal runs on over coordinated conjuncts and comma-separated items
     whose verb is elided ("remove dead code and fields"); inside it the words of
-    ``_REMOVAL_OBJECTS`` are never function words (before a link word), so such a conjunct makes
-    the removal an exclusion. ``unaccounted`` lists the clause text of every word that nothing accounts
-    for: not the router's own vocabulary (command verbs, focus, fillers, coordinators), not a
+    ``_REMOVAL_OBJECTS`` are never function words (before a link word; every conjunct and comma
+    item starts outside one), so such a conjunct makes the removal an exclusion, and so does a
+    conjunct of function words alone ("and all": nothing decidable). A removal still open at the
+    end of its sentence goes on into a next sentence that starts with a coordinator or an attached
+    و/ف ("remove dead code. And the fields."). ``unaccounted`` lists the clause text of every word
+    that nothing accounts for: not the router's own vocabulary (command verbs, focus, fillers, coordinators), not a
     function word, not the target's name (the specification's title and slug, ``names``), not a
     requirements-lexicon phrase (what the specification diff is computed from) and not an engine
     request. Without a specification the target's name is unknown, so a run of up to three
@@ -495,11 +564,14 @@ def _account(command, spec, names=()):
 
     out = {"exclusions": set(), "changes": set(), "requests": {}, "unaccounted": []}
     later, named = False, spec is not None  # later: past the router's own command verb; named: the target's name was seen
+    carried = False  # a removal was still open where the previous sentence ended
     for sentence in sentences:
         words, hits = sentence["raw"], sentence["hits"]
         starts = {h["clause"][1] for h in hits} | {0}
         coordinators = {h["pos"] for h in hits if h["cat"] == "signal:coordinators"}
         signals = {h["pos"] for h in hits if h["cat"].startswith("signal:")}
+        news = {h["pos"] for h in hits if h["cat"] == "signal:new"}
+        items = {first for first, _ in sentence["clauses"]}  # every comma-separated item, with or without a hit
         verbs_at = [k for k, word in enumerate(words) if verb(word)]
         # a segment ends at the next clause, coordinator, control verb or command verb
         bounds = sorted(starts | coordinators | signals | set(verbs_at))
@@ -519,41 +591,60 @@ def _account(command, spec, names=()):
             return min([b for b in bounds if b > start] + [len(words), start + 12])
 
         def removal(start):
-            """Where a removal ends and the words it removes. It runs on over coordinated conjuncts with an elided verb
-            ("remove dead code, fields and columns", «واحذف الكود الميت والحقول») up to the next verb, clause break or
-            other signal; a word is removed unless it is a function word (the narrower set before a link word)."""
+            """Where a removal ends, the words it removes, and whether a conjunct of it names nothing decidable.
+
+            It runs on over coordinated conjuncts and comma-separated items with an elided verb ("remove dead code,
+            fields and columns", «واحذف الكود الميت والحقول», "from the app, fields") up to the next verb, clause break
+            or other signal; "new" is an adjective inside it ("and new fields"), not its end. A word is removed unless
+            it is a function word (the narrower set before a link word; every conjunct starts outside a location). A
+            conjunct of function words alone ("and all", «والكل») names nothing the parser can decide: undecided."""
+            own = sorted(set(bounds) - news)
+
             def goes_on(b):  # a coordinator, or a comma-separated item, that does not start a clause of its own
                 if b in coordinators:
                     return b + 1 not in verbs_at
                 return b in starts and b not in verbs_at and b not in signals
 
-            stop = min([b for b in bounds if b > start] + [len(words)])
+            stop = min([b for b in own if b > start] + [len(words)])
             while stop < len(words) and goes_on(stop):
-                stop = min([b for b in bounds if b > stop] + [len(words)])
-            objects, location = [], False
-            for k in range(start + 1, stop):
-                if k in coordinators:
-                    location = False
-                    continue
-                if gaie_router._conjoined(words[k])[1]:
-                    location = False  # و/ف attached: the next conjunct of the list
+                stop = min([b for b in own if b > stop] + [len(words)])
+            objects, location, conjunct, undecided = [], False, [], False
+            for k in range(start + 1, stop + 1):
+                if k == stop or k in coordinators or (k > start + 1 and (k in items or gaie_router._conjoined(words[k])[1])):
+                    undecided |= bool(conjunct) and not any(j in objects or covered[j] for j in conjunct)
+                    conjunct, location = [], False  # the next conjunct of the list
+                    if k == stop or k in coordinators:
+                        continue
+                conjunct.append(k)
                 if _known(words[k], _LINK_WORDS):
                     location = True
                 if not _known(words[k], _FUNCTION_WORDS if location else _REMOVAL_FUNCTION_WORDS):
                     objects.append(k)
-            return stop, objects
+            return stop, objects, undecided
 
         first_verb = None
         if not later and verbs_at:
             first_verb, later = verbs_at[0], True
+
+        def settled(objects, undecided):  # "remove unused assets" (and "... dead code and slow queries"): engine requests
+            return bool(objects) and not undecided and all(any(a <= k < b for a, b in engine) for k in objects)
+
+        continued = carried and words and (0 in coordinators or (gaie_router._conjoined(words[0])[1] and not verb(words[0])))
+        carried = False
+        if continued:  # "remove dead code. And the fields." / "; also fields" / a new line: the removal goes on here
+            stop, objects, undecided = removal(-1)
+            if any(k not in coordinators for k in range(stop)):
+                if not settled(objects, undecided):
+                    out["exclusions"].add(" ".join(words[:stop]))
+                carried = stop == len(words)
         for hit in sorted(hits, key=lambda h: h["pos"]):
             start = hit["pos"]
             commanding = start in starts or start - 1 in coordinators or words[start][:1] in "وف"
             if hit["cat"] == "signal:remove" and commanding:
-                stop, objects = removal(start)
-                if not (objects and all(any(a <= k < b for a, b in engine) for k in objects)):
+                stop, objects, undecided = removal(start)
+                if not settled(objects, undecided):
                     out["exclusions"].add(" ".join(words[start:stop]))
-                # else "remove unused assets" (and "remove dead code and slow queries"): engine requests, not an exclusion
+                carried = stop == len(words)  # still open at the end of the sentence
             elif hit["cat"] == "signal:negations":
                 out["exclusions"].add(" ".join(words[start:end(start)]))
             elif hit["cat"] == "signal:change" and commanding and start != first_verb \
