@@ -1944,16 +1944,42 @@ def _copy_regular(source, destination):
     return destination
 
 
+def _regular_entries(target):
+    """copytree's ignore function: skip the top-level .git; refuse (BuildError) any entry that is neither a regular
+    file nor a directory, a symbolic link above all (review-f5 F5C-3: copytree(symlinks=True) recreated the
+    application's links in the copy, and a process-only suite followed one to a host path), checked with lstat so a
+    link is never followed."""
+    def ignore(directory, names):
+        skipped = [".git"] if pathlib.Path(directory) == pathlib.Path(target) else []
+        for name in names:
+            if name in skipped:
+                continue
+            path = os.path.join(directory, name)
+            mode = os.lstat(path).st_mode
+            shown = os.path.relpath(path, target)
+            _need(not stat.S_ISLNK(mode), f"the application holds a symbolic link: {shown} (the suites run on a copy of "
+                                          "regular files and directories only)", BuildError)
+            _need(stat.S_ISREG(mode) or stat.S_ISDIR(mode), f"the application holds a file that is not regular: {shown}",
+                  BuildError)
+        return skipped
+    return ignore
+
+
 def _private_copy(target, base, name):
-    """(app, private) for one suite: a fresh copy of the target without its top-level .git (base/<name>/app) and the
-    suite's own private directory with home and tmp (base/<name>/run). Each suite gets its own, made from the target
-    before any suite runs, so no suite ever executes or reads back a file another suite could have written (review-f5
-    F5E-2: the sandboxed Python suite rewrote the browser test that a process-only E2E then ran on the host)."""
+    """(app, private) for one suite: a fresh copy of the target without its top-level .git (base/<name>/app), regular
+    files and directories only, and the suite's own private directory with home and tmp (base/<name>/run). Each suite
+    gets its own, made from the target before any suite runs, so no suite ever executes or reads back a file another
+    suite could have written (review-f5 F5E-2: the sandboxed Python suite rewrote the browser test that a process-only
+    E2E then ran on the host)."""
     root = base / name
     root.mkdir(mode=0o700)
     app, private = root / "app", root / "run"
-    shutil.copytree(target, app, symlinks=True, copy_function=_copy_regular,
-                    ignore=lambda directory, names: [".git"] if pathlib.Path(directory) == pathlib.Path(target) else [])
+    shutil.copytree(target, app, symlinks=True, copy_function=_copy_regular, ignore=_regular_entries(target))
+    for directory, directories, files in os.walk(app):  # nothing but regular files and directories, even after a race
+        for entry in directories + files:
+            path = os.path.join(directory, entry)
+            _need(not os.path.islink(path), f"the application holds a symbolic link: {os.path.relpath(path, app)}",
+                  BuildError)
     for directory in (private, private / "home", private / "tmp"):
         directory.mkdir(mode=0o700)
     return app, private

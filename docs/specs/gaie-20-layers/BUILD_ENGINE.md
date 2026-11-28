@@ -70,14 +70,17 @@ Errors: `BuildError` ⊃ `SpecError` ⊃ {`UnsupportedSpec`, `OpenQuestions`}, `
   network operation runs.
 - **Generated suites** (`run_suites`; pr30-isolation F5, SEC-16) — the generated tests are
   untrusted code. Each suite runs on its own private copy of the application without `.git`
-  (regular files only), with its own private directory, both made from the target before
-  either suite runs, never on the target: the browser suite never executes a file, module or
-  HOME entry the Python suite could have written (review-f5 F5E-2). Default (`isolation=None`,
-  which follows `detectors.DEFAULT_ISOLATION`, `"os"`): each suite runs in
-  `governor.sandbox_run`, full tier, loopback profile (own namespaces, no capabilities, a private
-  loopback for the app's own server, `/etc` hidden); writable are only its copy and its own
-  private directory (HOME, TMPDIR, the report); the environment is exactly a fixed PATH, that HOME and TMPDIR, LANG/LC_ALL and
-  two Python switches (`env -i`); the hub interpreter is mounted by the governor. The report is
+  (regular files and directories only: a symbolic link, wherever it points, or a FIFO, socket
+  or device anywhere in the application refuses the run with `BuildError` before anything
+  executes, and the finished copy is checked again; review-f5 F5C-3), with its own private
+  directory, both made from the target before either suite runs, never on the target: the
+  browser suite never executes a file, module or HOME entry the Python suite could have
+  written (review-f5 F5E-2). Default (`isolation=None`, which follows
+  `detectors.DEFAULT_ISOLATION`, `"os"`): each suite runs in `governor.sandbox_run`, full tier,
+  loopback profile (own namespaces, no capabilities, a private loopback for the app's own
+  server, `/etc` hidden); writable are only its copy and its own private directory (HOME,
+  TMPDIR, the report); the environment is exactly a fixed PATH, that HOME and TMPDIR,
+  LANG/LC_ALL and two Python switches (`env -i`); the hub interpreter is mounted by the governor. The report is
   read without following a link or blocking on a FIFO, as a regular file of bounded size; a
   malformed report fails the suite. Without the full tier a suite is `refused` (with the
   reason) and nothing executes; a refused suite counts as not-run, never as a pass, so the
