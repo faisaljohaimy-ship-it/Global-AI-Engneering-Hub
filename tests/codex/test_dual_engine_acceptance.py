@@ -26,7 +26,7 @@ class DualEngineAcceptanceTests(unittest.TestCase):
             ("claude-code", "gaie_bootstrap.py", ".claude"),
         ):
             project = cls.root / engine
-            project.mkdir()
+            project.mkdir(mode=0o700)
             cls.run_cli(ROOT / "scripts" / script, "install", "--scope", "project",
                         "--target", project, "--apply", cwd=project)
             cls.layouts[engine] = project / directory
@@ -184,6 +184,15 @@ class DualEngineAcceptanceTests(unittest.TestCase):
         self.assertEqual(returned["owner"]["engine"], "codex")
         self.assertEqual(task("claude-code", target, "status")["revision"], 5)
         self.assertEqual(task("codex", returned_state, "status")["revision"], 6)
+
+    def test_o_memory_checkpoint_refuses_wrong_digest_and_project_in_both_directions(self):
+        result = self.run_cli(ROOT / "scripts/verify_gaie_checkpoint_compatibility.py", "--temp-dir", self.root,
+                              cwd=ROOT)
+        self.assertEqual(result["checkpoint_handoffs"], 2)
+        self.assertEqual(result["checkpoint_refusals"], {
+            "claude-code": ["wrong_digest", "different_project"],
+            "codex": ["wrong_digest", "different_project"],
+        })
 
 
 if __name__ == "__main__":

@@ -304,8 +304,9 @@ def _record_ownership(root_fd, owned, previous):
 
 def _journal_record(raw, desired, owned):
     record = json.loads(raw, object_pairs_hook=master_docs._pairs)
+    required = {"schema_version", "path", "before", "after", "stage", "identity"}
     if (not isinstance(record, dict)
-            or record.keys() != {"schema_version", "path", "before", "after", "stage", "identity"}
+            or record.keys() not in (required, required | {"backup"})
             or type(record["schema_version"]) is not int or record["schema_version"] != 1
             or not isinstance(record["path"], str) or record["path"] not in desired):
         raise ValueError("invalid Codex apply journal")
@@ -324,6 +325,10 @@ def _journal_record(raw, desired, owned):
           or not isinstance(identity, list) or len(identity) != 2
           or any(type(value) is not int or value < 0 for value in identity)):
         raise ValueError("invalid Codex staging journal")
+    backup = record.get("backup")
+    if backup is not None and (before is None or backup == stage or not isinstance(backup, str)
+                               or not TEMP_NAME.fullmatch(backup)):
+        raise ValueError("invalid Codex backup journal")
     return record
 
 
@@ -351,6 +356,40 @@ def _reconcile_install(root_fd, path, after, stage, identity):
         return False
 
 
+def _restore_backup(directory, name, backup, path):
+    try:
+        os.link(backup, name, src_dir_fd=directory, dst_dir_fd=directory, follow_symlinks=False)
+    except FileExistsError:
+        current = os.stat(name, dir_fd=directory, follow_symlinks=False)
+        saved = os.stat(backup, dir_fd=directory, follow_symlinks=False)
+        if not os.path.samestat(current, saved):
+            raise ValueError(f"file changed during installation; previous bytes preserved at {backup}: {path}") from None
+    os.unlink(backup, dir_fd=directory)
+    os.fsync(directory)
+
+
+def _recover_backup(root_fd, path, pending, published):
+    backup = pending.get("backup")
+    if backup is None:
+        return
+    with parent_at(root_fd, path) as (directory, name):
+        try:
+            content, info = _file_at(directory, backup, links=(1, 2))
+        except ValueError:
+            # A concurrent replacement may be a symlink or another refused file.
+            # Preserve it with no overwriting and let normal installation reject it.
+            _restore_backup(directory, name, backup, path)
+            return
+        if info is None:
+            return
+        valid = gaie_bootstrap.sha(content) == pending["before"]
+        if not valid or (pending["after"] is not None and not published):
+            _restore_backup(directory, name, backup, path)
+        else:
+            os.unlink(backup, dir_fd=directory)
+            os.fsync(directory)
+
+
 def _recover(root_fd, desired, owned, previous, *, write):
     raw = _read_at(root_fd, JOURNAL)
     if raw is None:
@@ -359,10 +398,12 @@ def _recover(root_fd, desired, owned, previous, *, write):
         raise ValueError("Codex installation recovery is pending; rerun install or uninstall with --apply")
     pending = _journal_record(raw, desired, owned)
     path, after, stage, identity = (pending[key] for key in ("path", "after", "stage", "identity"))
+    published = after is not None and _reconcile_install(root_fd, path, after, stage, identity)
+    _recover_backup(root_fd, path, pending, published)
     if after is None:
         if _read_at(root_fd, path) is None:
             owned.pop(path, None)
-    elif _reconcile_install(root_fd, path, after, stage, identity):
+    elif published:
         owned[path] = after
     data = _record_ownership(root_fd, owned, previous)
     if _read_at(root_fd, JOURNAL) != raw:
@@ -372,16 +413,10 @@ def _recover(root_fd, desired, owned, previous, *, write):
     return data
 
 
-def _publish_install(directory, name, stage, before):
-    if before is None:
-        os.link(stage, name, src_dir_fd=directory, dst_dir_fd=directory, follow_symlinks=False)
-    else:
-        os.replace(stage, name, src_dir_fd=directory, dst_dir_fd=directory)
-
-
 def _apply_change(root_fd, path, before, after):
     with parent_at(root_fd, path, create=after is not None) as (directory, name):
         stage, identity = _stage_at(directory, after) if after is not None else (None, None)
+        backup = f".gaie-{uuid4().hex}.tmp" if before is not None else None
         sha = gaie_bootstrap.sha
         journal = _encoded({
             "schema_version": 1,
@@ -390,6 +425,7 @@ def _apply_change(root_fd, path, before, after):
             "after": None if after is None else sha(after),
             "stage": stage,
             "identity": identity,
+            "backup": backup,
         })
         try:
             _write_at(root_fd, JOURNAL, journal, None)
@@ -403,12 +439,14 @@ def _apply_change(root_fd, path, before, after):
             except (OSError, ValueError):
                 pass
             raise
-        if _file_at(directory, name)[0] != before:
-            raise ValueError(f"file was modified during installation: {path}")
-        if after is None:
-            os.unlink(name, dir_fd=directory)
-        else:
-            _publish_install(directory, name, stage, before)
+        if backup is not None:
+            os.rename(name, backup, src_dir_fd=directory, dst_dir_fd=directory)
+            os.fsync(directory)
+            if _file_at(directory, backup)[0] != before:
+                _restore_backup(directory, name, backup, path)
+                raise ValueError(f"file was modified during installation: {path}")
+        if after is not None:
+            os.link(stage, name, src_dir_fd=directory, dst_dir_fd=directory, follow_symlinks=False)
         os.fsync(directory)
 
 

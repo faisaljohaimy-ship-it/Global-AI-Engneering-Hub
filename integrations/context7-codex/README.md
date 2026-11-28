@@ -8,7 +8,9 @@ exposes local tool schemas and returns documentation as third-party reference
 text. [Codex MCP configuration](https://developers.openai.com/codex/mcp/)
 
 Use a trusted GAIE checkout containing the integrated shared Context7 policy and
-the reviewed surface from PR #32. Update the profile's example absolute path to
+the reviewed surface from PR #32. The guarded launcher requires recorded owner
+approval for both F2 and F4. Leave the profile disabled while either is pending.
+After approval, update the profile's example absolute path to
 that checkout's `guarded.py`. Merge the server table into the authorized Codex
 configuration and preserve an existing entry for review. Before enabling it,
 verify the current Context7 free entitlement, set `GAIE_CODEX_CONTEXT7_FREE_TIER=1`

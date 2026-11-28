@@ -53,15 +53,16 @@ For a different project or user profile, see the
 python3 scripts/gaie_codex_bootstrap.py check
 python3 -B -m scripts.gaie_codex_route -- 'ابنِ نظامًا جديدًا'
 python3 -B -m scripts.gaie_codex_route -- 'طور سديد بالكامل'
-python3 -m unittest discover -s tests -p '*codex*.py'
+python3 -m unittest discover -s tests/codex -v
 python3 scripts/verify_gaie_checkpoint_compatibility.py
 ```
 
 On a host that blocks network access for the verifier process, run
 `python3 -B scripts/verify_gaie_native_codex.py --reviewed-checkout <hub>`
 against the reviewed checkout and trusted local Codex CLI. It creates temporary
-state, disables MCP before opening a fresh thread, and reports source hashes
-and discovery of the native roles. The verifier does no model turns.
+state, disables MCP before opening a fresh thread, and reports source hashes,
+the configured MCP count, and the native role roster. Its app-server requests
+cover discovery and thread creation. The check omits model invocation.
 
 On managed hosts with a mount marker below the default temporary root, pass
 `--temp-dir` with an existing private root outside Git to the checkpoint check.
@@ -70,26 +71,32 @@ to generate the expected file, then review its diff before replacing the tracked
 projection. MASTER version and digest checks remain in the central manifest and
 test suite. The Codex adapters read the canonical policy at task time.
 
-Build and upgrade use `gaie_specialist` with roles and grants from the central
-staffing policy. The integration base uses policy 2.0.0. Run its lean or heavy
-admission check before each start and also apply the observed Codex host cap.
+Build and upgrade map the central `gaie-specialist` role to the native Codex
+name `gaie_specialist`. The integration base uses staffing policy 2.0.0.
+Run its lean or heavy admission check before each start and apply the limit of
+the executing Codex session.
 Use `gaie_verifier` only in an independently established read-only host session
-with network and approval escalation disabled. These settings are inherited
-from the parent Codex session. Use the canonical governed audit path when it
-provides the required boundary, or report the review blocked.
+with network, MCP and approval escalation disabled. Codex 0.172.0-alpha.2
+inherits these settings from the parent session. The role profiles disable
+apps, plugins and permission requests. The host applies workspace write grants
+to specialist sessions and read-only grants to verifier sessions. The
+discovery check covers an ephemeral read-only thread. Independent native child
+role execution and runtime permission verification remain open. Use the
+canonical governed audit path when it provides the required boundary.
+[Codex 0.172.0-alpha.2 role loader](https://github.com/openai/codex/blob/rust-v0.172.0-alpha.2/codex-rs/core/src/agent/role.rs)
 
 ## Verified results and open gates
 
 | Item | Result |
 |---|---|
-| Native discovery | Fresh Codex CLI 0.172.0-alpha.2 discovered six repo skills and both custom roles. A fresh ephemeral read-only thread loaded `AGENTS.md`. The test made zero model calls. |
+| Native discovery | The local discovery command above observed six repo skills, two custom roles, `AGENTS.md` and a read-only ephemeral thread on Codex CLI 0.172.0-alpha.2 on 2026-11-28. |
 | Codex route | The synthetic worktree test accepts a verified `codex/` write plan and refuses a verified foreign write worktree. Read-only audit, unspecified targets, and gated release preserve the canonical decisions. The BILTIX and portfolio aliases need their exact private repository mappings. |
 | Shared policy | Six skill projections match source digests. The 100-test MASTER, team and purposeful motion subset passed. The standing roster is still twenty central roles. |
 | Context7 | Native CLI tests dispatched the two allowed tools to a synthetic loopback server and refused a third. The disabled guarded stdio profile checks shared approval, the reviewed upstream surface and outbound arguments before lookup. Scoped offline tests exercise the public lookup flow and refusal paths. Hosted Codex credentials and tools are unverified. |
 | Build and upgrade | At `5e6fc42`, Scenario A passed 4/4 with the pinned Playwright 1.65.1 browser and an independent bilingual Python/SQLite application. Scenario B passed 50/50 in the same network-isolated lab. |
 | D–I and cross-cutting policy | At `5e6fc42`, 279 cases ran across memory, governor, healing, release, orchestration, install, layer, MASTER, motion and team suites. Four documented host-dependent cases were skipped. |
 | Portable install | Native Codex discovered all six installed skills in both project and user scopes. The installer pins the target directory and reconciles interrupted ownership changes with its recovery journal. Each entry checks its shared reference against the pinned digest before use. Fourteen portable and cross-layout cases passed, including reference drift, missing-file and linked-file refusal. |
-| Checkpoint | Two SHA-256-checked handoffs between the hub and installed Claude memory CLIs over synthetic data. Wrong digest and wrong project were refused. Each leg used a fresh Python process. |
+| Checkpoint | Two SHA-256-checked handoffs between the standalone Codex and Claude memory CLIs over synthetic data. Both receivers refused the wrong digest and wrong project. Each leg used a fresh Python process. |
 | Motion | 35 Python and 70 JavaScript checks passed. Chromium rendered all 14 Digital Show scenes in Arabic and English with 392 frame hashes, zero page errors and zero external requests. No GPU host or real mobile-device result was recorded. |
 | Cinematic | At `2e6dd11`, the offline pipeline rendered and decoded a 14-second bilingual 640×360 MP4 and a mobile derivative. The pipeline output passed 21/22 media checks. FFmpeg 7.1.5 omitted BT.709 transfer and primaries tags. A metadata-only remux passed 22/22 with identical decoded audio and video. Claude retains ownership of the pipeline fix and rerun. |
 | Release | Readiness depends on shared lane closure, the latest exact-head suite, independent integration review and owner approval. The full isolation job now gates release at the integration base. [Codex handoff #33](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/33) targets the head of #31. |

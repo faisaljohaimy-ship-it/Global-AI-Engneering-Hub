@@ -13,18 +13,22 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 import time
+import tomllib
 
 
 if __package__:
     from .security_scan import bounded_run
 else:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     from security_scan import bounded_run
+
+from engineering_os.agent_team import SPECIALIST
 
 
 PACKS = Path("catalog/packs.json")
 ROLES = {
-    "gaie_specialist": Path(".codex/agents/gaie-specialist.toml"),
+    SPECIALIST.replace("-", "_"): Path(".codex/agents/gaie-specialist.toml"),
     "gaie_verifier": Path(".codex/agents/gaie-verifier.toml"),
 }
 TIMEOUT = 30
@@ -117,6 +121,17 @@ def app_server(command, checkout, env):
                     process.kill()
 
 
+def role_profiles(checkout):
+    expected = {"apps": False, "plugins": False, "request_permissions_tool": False}
+    for role, relative in ROLES.items():
+        profile = tomllib.loads(source_bytes(checkout, relative).decode("utf-8"))
+        require(profile.get("name") == role and profile.get("features") == expected,
+                f"unexpected profile configuration for {role}")
+        require(not profile.keys() & {"sandbox_mode", "sandbox_workspace_write", "approval_policy", "mcp_servers"},
+                f"unsupported role permissions declared for {role}")
+    return expected
+
+
 def verify(codex, checkout, lab):
     pack_bytes = source_bytes(checkout, PACKS)
     packs = json.loads(pack_bytes)
@@ -128,6 +143,7 @@ def verify(codex, checkout, lab):
     digests = {str(PACKS): hashlib.sha256(pack_bytes).hexdigest()}
     for path in (instructions, *skills, *ROLES.values()):
         digests[str(path)] = hashlib.sha256(source_bytes(checkout, path)).hexdigest()
+    role_features = role_profiles(checkout)
 
     native_state = lab / "codex"
     native_state.mkdir(mode=0o700)
@@ -182,8 +198,10 @@ def verify(codex, checkout, lab):
     version = reports["initialize"]["userAgent"].split(" ", 1)[0]
     return {"status": "passed", "native_cli": version, "repository_skills": sorted(found),
             "native_roles": sorted(ROLES), "instruction_source": str(instructions), "ephemeral": True,
-            "sandbox": "readOnly", "network_access": False, "approval_policy": "never", "mcp_enabled": 0,
-            "model_turns": 0, "source_sha256": digests}
+            "role_features_declared": role_features, "staffing_role_map": {SPECIALIST: SPECIALIST.replace("-", "_")},
+            "sandbox": sandbox["type"], "network_access": sandbox["networkAccess"],
+            "approval_policy": thread["approvalPolicy"], "mcp_enabled": sum(server["enabled"] for server in effective),
+            "model_invocation": "outside this discovery check", "source_sha256": digests}
 
 
 def main():

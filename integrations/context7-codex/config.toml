@@ -1,4 +1,4 @@
-# Optional fragment for a trusted Codex project or a dedicated Codex profile.
+# Direct transport reference for the synthetic loopback test. Keep disabled for hosted use.
 [mcp_servers.context7]
 enabled = false
 required = false

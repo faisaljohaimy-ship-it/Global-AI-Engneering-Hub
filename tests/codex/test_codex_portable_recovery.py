@@ -52,8 +52,10 @@ class CodexPortableRecoveryTests(unittest.TestCase):
         content = installer.plan()
         foreign_path = "skills/gaie-audit/REFERENCE.md"
         foreign = directory / foreign_path
-        foreign.parent.mkdir(parents=True)
+        for parent in reversed(foreign.relative_to(self.root).parents):
+            (self.root / parent).mkdir(mode=0o700, exist_ok=True)
         foreign.write_bytes(content[foreign_path])
+        foreign.chmod(0o600)
         write = installer._write_at
 
         def interrupted_write(root_fd, relative, payload, previous):
@@ -81,6 +83,50 @@ class CodexPortableRecoveryTests(unittest.TestCase):
         self.assertEqual(foreign.read_bytes(), content[foreign_path])
         self.assertFalse((directory / installer.MANIFEST).exists())
         self.assertFalse(journal.exists())
+
+    def test_concurrent_edit_at_removal_leaves_the_edit_and_recovers_ownership(self):
+        directory = self.root / ".agents"
+        installer.apply(directory, "install", True)
+        relative = "skills/gaie-audit/REFERENCE.md"
+        target = directory / relative
+        original_rename = os.rename
+        edited = b"concurrent local edit\n"
+
+        def edit_before_rename(source, destination, **kwargs):
+            if source == target.name and target.is_file():
+                self.assertTrue(os.path.samestat(target.parent.stat(), os.fstat(kwargs["src_dir_fd"])))
+                target.write_bytes(edited)
+            return original_rename(source, destination, **kwargs)
+
+        with patch.object(installer.os, "rename", edit_before_rename):
+            with self.assertRaisesRegex(ValueError, "modified during installation"):
+                installer.apply(directory, "uninstall", True)
+
+        result = installer.apply(directory, "uninstall", True)
+        self.assertEqual(result[relative], "preserved: locally modified")
+        self.assertEqual(target.read_bytes(), edited)
+        self.assertFalse((directory / installer.JOURNAL).exists())
+
+    def test_interrupted_update_restores_previous_bytes_before_retry(self):
+        directory = self.root / ".agents"
+        installer.apply(directory, "install", True)
+        relative = "skills/gaie-audit/REFERENCE.md"
+        target = directory / relative
+        old = target.read_bytes()
+        desired = installer.plan()
+        desired[relative] = b"updated shared reference\n"
+
+        with patch.object(installer, "plan", return_value=desired):
+            with patch.object(installer.os, "link", side_effect=OSError(errno.ENOSPC, "interrupted publication")):
+                with self.assertRaises(OSError):
+                    installer.apply(directory, "install", True)
+            self.assertFalse(target.exists())
+            saved = list(target.parent.glob(".gaie-*.tmp"))
+            self.assertTrue(any(path.read_bytes() == old for path in saved))
+            self.assertEqual(installer.apply(directory, "install", True)[relative], "updated")
+
+        self.assertEqual(target.read_bytes(), desired[relative])
+        self.assertFalse(list(target.parent.glob(".gaie-*.tmp")))
 
 
 if __name__ == "__main__":

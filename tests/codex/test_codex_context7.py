@@ -103,6 +103,16 @@ class Context7CodexProfileTests(unittest.TestCase):
         profile = tomllib.loads(PROFILE.read_text(encoding="utf-8"))["mcp_servers"][shared["name"]]
         self.assertEqual((shared["transport"], profile["url"]), ("http", shared["endpoint"]))
         self.assertEqual(profile["enabled_tools"], shared["tools"])
+        self.assertFalse(profile["enabled"])
+        guarded = tomllib.loads(PROFILE.with_name("guarded-config.toml").read_text(encoding="utf-8"))
+        native = guarded["mcp_servers"][shared["name"]]
+        self.assertEqual(shared["outbound_guard"]["module"], "integrations/context7/guard.py")
+        self.assertEqual(native["args"], ["-B", "/absolute/path/to/gaie/integrations/context7-codex/guarded.py"])
+        self.assertFalse(native["enabled"])
+        self.assertEqual(native["enabled_tools"], shared["tools"])
+        self.assertEqual(native["default_tools_approval_mode"], "prompt")
+        self.assertNotIn("tools", native)
+        self.assertNotIn("url", native)
 
     @unittest.skipUnless(os.environ.get("GAIE_CHECK_CODEX_CONTEXT7") == "1",
                          "set GAIE_CHECK_CODEX_CONTEXT7=1 to verify the native Codex CLI")

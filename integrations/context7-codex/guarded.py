@@ -45,6 +45,13 @@ def _json(root, relative):
 
 def _shared(root):
     policy = _json(root, "governance/policies/context7.json")
+    gate = policy.get("hosted_activation", {})
+    decisions = gate.get("decisions", {})
+    if gate.get("status") != "approved" or any(
+        decisions.get(item, {}).get("status") != "approved" or not decisions.get(item, {}).get("reference")
+        for item in ("F2", "F4")
+    ):
+        raise Refused("shared hosted approval is pending")
     approval = _json(root, "catalog/capabilities/context7.json")
     registrations = [row for row in _json(root, "catalog/registry.json") if row["id"] == CAPABILITY]
     server = policy["server"]
@@ -71,6 +78,8 @@ def _shared(root):
     spec = importlib.util.spec_from_file_location("gaie_context7_probe", root / probe_path)
     probe = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(probe)
+    if probe.guard.hosted_approval_pending():
+        raise Refused("shared hosted approval is pending")
     if probe.ENDPOINT != ENDPOINT:
         raise Refused("shared endpoint differs from the approved endpoint")
     reviewed = json.loads(surface, object_pairs_hook=master_docs._pairs)

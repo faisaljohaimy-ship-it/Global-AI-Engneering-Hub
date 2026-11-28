@@ -30,7 +30,10 @@ installation uses `--scope user`. Review an update before applying it.
 Use an operator-owned, reviewed target with no group or other write access.
 Use the same trusted hub checkout to resume an interrupted apply. Keep the
 temporary installation recovery record in place until the next apply reconciles
-it. Only use bookkeeping records created by your trusted installation.
+it. If a simultaneous edit prevents automatic recovery, the installer keeps
+the current file and reports the hidden backup path. Review both files before
+clearing the collision and applying again. Only use bookkeeping records created
+by your trusted installation.
 Whenever a canonical skill or pinned policy changes, use the Hub check and
 render commands to review and refresh its projections, then run the parity checks. Read and validate
 the existing MASTER pin before using it. Routes describe intent and target.
@@ -53,7 +56,8 @@ python3 scripts/gaie_codex_portable.py uninstall --component native-agents --sco
 Trust the reviewed project through Codex before testing project discovery.
 Supply the approved Hub checkout when assigning either role so it can read its
 shared contract. Establish the verifier's read-only host boundary before giving
-it access to a work item.
+it access to a work item. The role files disable specific native features and
+inherit filesystem, approval, network and MCP controls from the invoking host.
 
 ## Acceptance checks and their scope
 
@@ -68,7 +72,7 @@ it access to a work item.
 | O | Fresh CLI processes restore checkpoints into separate stores in both directions and accept each handover under the new engine label. | Private state integrity and recovery, separate from interactive host-to-host model transfer. |
 
 ```sh
-python3 -m unittest tests.codex.test_codex_portable tests.codex.test_dual_engine_acceptance tests.codex.test_codex_context7
+python3 -m unittest discover -s tests/codex -v
 GAIE_CHECK_CODEX_CONTEXT7=1 python3 -m unittest tests.codex.test_codex_context7
 ```
 

@@ -3,7 +3,7 @@
 Proves: every scenario the registry binds names a test file of that layer which exists and
 defines the bound test class or method; a scenario with no binding is UNBOUND, never VERIFIED,
 whatever the layers' status; the scenario tables in docs/specs/gaie-20-layers/LAYERS.md equal
-the registry; and every tests/test_*.py and tests/test_*.mjs file is either listed by a layer or
+the registry; and every test_*.py and test_*.mjs file under tests/ is either listed by a layer or
 named in LAYERS.md with the reason it is left out. Test files are parsed with ast; nothing is
 imported or executed, so this stays fast on every host.
 """
@@ -92,8 +92,8 @@ def case_problem(source, case):
 
 
 def test_files():
-    return sorted(f"tests/{p.name}" for p in (ROOT / "tests").iterdir()
-                  if p.is_file() and p.name.startswith("test_") and p.suffix in {".py", ".mjs"})
+    return sorted(p.relative_to(ROOT).as_posix() for p in (ROOT / "tests").rglob("test_*")
+                  if p.is_file() and p.suffix in {".py", ".mjs"})
 
 
 class CaseLookupTests(unittest.TestCase):

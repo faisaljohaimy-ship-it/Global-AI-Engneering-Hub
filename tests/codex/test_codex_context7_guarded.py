@@ -58,6 +58,8 @@ class GuardedContext7Tests(unittest.TestCase):
         self.assertFalse(settings["enabled"])
         self.assertNotIn("url", settings)
         self.assertEqual(settings["enabled_tools"], ["resolve-library-id", "query-docs"])
+        self.assertEqual(settings["default_tools_approval_mode"], "prompt")
+        self.assertNotIn("tools", settings)
         self.assertTrue(settings["args"][-1].endswith("/context7-codex/guarded.py"))
         self.assertEqual(set(settings["env_vars"]), {guarded.FREE_TIER, guarded.CREDENTIAL_ENV, "GAIE_HOME"})
 
@@ -137,6 +139,17 @@ class GuardedContext7Tests(unittest.TestCase):
                 contextlib.redirect_stderr(io.StringIO()):
             self.assertEqual(guarded.main(), 2)
         self.probe.Client.assert_not_called()
+
+    def test_pending_owner_decisions_refuse_before_loading_local_client(self):
+        approved = {"status": "approved", "reference": "fixture decision"}
+        for decision in ("F2", "F4"):
+            decisions = dict.fromkeys(("F2", "F4"), approved)
+            decisions[decision] = {"status": "pending", "reference": None}
+            policy = {"hosted_activation": {"status": "approved", "decisions": decisions}}
+            with self.subTest(decision=decision), mock.patch.object(guarded, "_json", return_value=policy) as read:
+                with self.assertRaisesRegex(guarded.Refused, "approval is pending"):
+                    guarded._shared(INTEGRATION)
+                read.assert_called_once_with(INTEGRATION, "governance/policies/context7.json")
 
 
 if __name__ == "__main__":

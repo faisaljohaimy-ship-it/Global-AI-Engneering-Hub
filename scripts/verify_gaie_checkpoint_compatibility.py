@@ -74,6 +74,7 @@ def restore_checkpoint(installation, lab, state, engine, checkpoint, sealed):
             f"{engine} restore did not report the different project")
     restored = memory(*installation, lab, state, engine, *restore, digest)
     require(restored == sealed, f"{engine} installed CLI did not recover the checkpoint")
+    return ["wrong_digest", "different_project"]
 
 
 def verify(lab):
@@ -87,7 +88,7 @@ def verify(lab):
     require(task["version"] == 1, "first task revision was not recorded")
     outbound = lab / "outbound.json"
     sealed = memory(*codex, lab, first, "codex", "checkpoint", "--to", str(outbound))
-    restore_checkpoint(claude, lab, second, "claude-code", outbound, sealed)
+    claude_refusals = restore_checkpoint(claude, lab, second, "claude-code", outbound, sealed)
     next_task, = memory(*claude, lab, second, "claude-code", "next", "--task", TASK)
     require(next_task["version"] == 1 and next_task["next"] == "review the fixture",
             "installed CLI could not resume the pending step")
@@ -99,7 +100,7 @@ def verify(lab):
     resealed = memory(*claude, lab, second, "claude-code", "checkpoint", "--to", str(returned))
     require(resealed["checkpoint_sha256"] != sealed["checkpoint_sha256"],
             "return checkpoint did not seal the new revision")
-    restore_checkpoint(codex, lab, third, "codex", returned, resealed)
+    codex_refusals = restore_checkpoint(codex, lab, third, "codex", returned, resealed)
     final_task, = memory(*codex, lab, third, "codex", "next", "--task", TASK)
     require(final_task["version"] == 2 and final_task["done"] == ["record the plan", "review the fixture"]
             and final_task["remaining"] == ["record the review"], "restored task progress disagrees with the handoff")
@@ -116,6 +117,7 @@ def verify(lab):
         "checkpoint_handoffs": 2,
         "wrong_digest_refused": True,
         "different_project_refused": True,
+        "checkpoint_refusals": {"claude-code": claude_refusals, "codex": codex_refusals},
         "task_version": final_task["version"],
         "next_step": final_task["next"],
         "provenance_labels": sorted(engines),
