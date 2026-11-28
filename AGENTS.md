@@ -28,3 +28,14 @@ Before a large task, and whenever a command prints a lot or code must be explore
 `skills/ultra-context-optimization/SKILL.md`: which tool to use for which kind of content,
 symbol queries, and a command wrapper that keeps originals retrievable. That wrapper is a
 front end to the Headroom capability above: one store, one pinned version, one boundary.
+
+## Exclusive component ownership
+
+Read `governance/policies/component-ownership.json` before assigning work,
+generating evidence, testing, or integrating a component. Context7, including
+PR #32, is locked to Claude Code. Codex may read status only. Preserve historical
+work and hand off existing evidence. Keep Context7 source, configuration,
+credentials, guard, tests, and evidence generation out of Codex tasks and CI.
+Exclude historical Context7 changes when delivering independent Codex work.
+After all policy evidence is recorded, Codex may consume the approved capability
+and verify native compatibility. Claude Code retains development ownership.
