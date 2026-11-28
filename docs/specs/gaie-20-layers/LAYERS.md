@@ -249,7 +249,7 @@ Responsibilities:
 - **Tests:** `tests/test_contracts.py`, `tests/test_layers.py`, `tests/test_hub.py`, `tests/test_governor.py`, `tests/test_layer_scenarios.py`
 - **Scenarios:** E — `tests/test_governor.py` `CheckTests`, `PayloadTests`, `AuditTests`
 - **Evidence boundary:** Local policy/receipt validators; provider administration is separate
-- **Evidence status:** VERIFIED — 5/5 test files, 116 test cases passed; 45 sources bound (`source_sha256` fd5ef47be2c061b9…).
+- **Evidence status:** VERIFIED — 5/5 test files, 120 test cases passed, 1 skipped; 50 sources bound (`source_sha256` 131bbf18994e4181…).
 
 ### L02 AI Intelligence & Model Routing — الذكاء الاصطناعي وتوجيه النماذج
 
@@ -269,7 +269,7 @@ Responsibilities:
 - **Tests:** `tests/test_model_router.py`
 - **Scenarios:** none bound
 - **Evidence boundary:** Deterministic policy routing; actual model access must be evidenced
-- **Evidence status:** VERIFIED — 1/1 test files, 15 test cases passed; 4 sources bound (`source_sha256` 8418dd6424beca3d…).
+- **Evidence status:** VERIFIED — 1/1 test files, 15 test cases passed; 4 sources bound (`source_sha256` 6a679b813ec52e74…).
 
 ### L03 Adaptive Agent Orchestration — التنسيق التكيّفي للوكلاء
 
@@ -289,7 +289,7 @@ Responsibilities:
 - **Tests:** `tests/test_os_orchestration.py`, `tests/test_swarm.py`, `tests/test_orchestrator.py`, `tests/test_w2_fixes_orchestration.py`, `tests/test_w2_fixes_orchestrator.py`, `tests/test_heal_fixes_2_orchestrator.py`, `tests/test_agent_team.py`
 - **Scenarios:** H — `tests/test_orchestrator.py` `ScenarioHTests`
 - **Evidence boundary:** Explicit invocations/file-state coordination; no continuous daemon claim
-- **Evidence status:** VERIFIED — 3/3 test files, 72 test cases passed, 1 skipped; 25 sources bound (`source_sha256` 36e25dea649003d3…).
+- **Evidence status:** VERIFIED — 7/7 test files, 129 test cases passed, 1 skipped; 31 sources bound (`source_sha256` 5d279cf6783fa9df…).
 
 ### L04 Engineering Control Plane — مستوى التحكم الهندسي
 
@@ -310,7 +310,7 @@ Responsibilities:
 - **Tests:** `tests/test_os_control.py`, `tests/test_hub.py`, `tests/test_intelligence.py`, `tests/test_layers.py`, `tests/test_control_plane.py`, `tests/test_engine_registry_w2.py`
 - **Scenarios:** none bound
 - **Evidence boundary:** Existing CLI, checksummed SDK and additive operational commands
-- **Evidence status:** VERIFIED — 5/5 test files, 99 test cases passed; 48 sources bound (`source_sha256` 621e295f61c8b4d9…).
+- **Evidence status:** VERIFIED — 6/6 test files, 140 test cases passed, 3 skipped; 61 sources bound (`source_sha256` 363c1b6e65720708…).
 
 ### L05 Universal Integration Intelligence — ذكاء التكامل الشامل
 
@@ -330,7 +330,7 @@ Responsibilities:
 - **Tests:** `tests/test_sdk.py`, `tests/test_os_control.py`, `tests/test_engine_motion_link.py`
 - **Scenarios:** none bound
 - **Evidence boundary:** Local MCP/CLI implemented; other protocols remain per-adapter candidates
-- **Evidence status:** VERIFIED — 3/3 test files, 33 test cases passed; 7 sources bound (`source_sha256` 74c0d949ded965e1…).
+- **Evidence status:** VERIFIED — 3/3 test files, 35 test cases passed; 7 sources bound (`source_sha256` 96d58b1bed188d94…).
 
 ### L06 Software Engineering — هندسة البرمجيات
 
@@ -350,7 +350,7 @@ Responsibilities:
 - **Tests:** `tests/test_gaie_factory.py`, `tests/test_hub.py`, `tests/test_gaie_install_scenario_i.py`
 - **Scenarios:** none bound
 - **Evidence boundary:** Existing shared skills; project implementations remain private
-- **Evidence status:** VERIFIED — 2/2 test files, 32 test cases passed; 15 sources bound (`source_sha256` f3da97fb932f0fe7…).
+- **Evidence status:** FAILED — 2/3 test files passed, 51 test cases passed, 1 skipped; 19 sources bound (`source_sha256` 0d1b0662b9a424f8…); see 'Evidence status' below for the cause.
 
 ### L07 Data & Knowledge Intelligence — ذكاء البيانات والمعرفة
 
@@ -370,7 +370,7 @@ Responsibilities:
 - **Tests:** `tests/test_intelligence.py`, `tests/test_sdk.py`, `tests/test_hub.py`
 - **Scenarios:** none bound
 - **Evidence boundary:** No shared production database provisioned; project-level verification required
-- **Evidence status:** VERIFIED — 3/3 test files, 31 test cases passed; 22 sources bound (`source_sha256` 7f96f4a5325a22a9…).
+- **Evidence status:** VERIFIED — 3/3 test files, 33 test cases passed; 26 sources bound (`source_sha256` cb2a831cc6f445fc…).
 
 ### L08 Cinematic, Motion & GPU — السينما والحركة ومعالجة الرسوميات
 
@@ -390,7 +390,7 @@ Responsibilities:
 - **Tests:** `tests/test_os_control.py`, `tests/test_hub.py`, `tests/test_motion_catalog.py`, `tests/test_motion.py`, `tests/test_motion_runtime.mjs`, `tests/test_universal_motion_sdk.mjs`, `tests/test_motion_expansion.mjs`, `tests/test_chromium_stack_options.mjs`, `tests/test_motion_lab.py`, `tests/test_motion_sdk_pack.py`, `tests/test_chromium_stack.py`, `tests/test_native_motions_digital.mjs`, `tests/test_ported_motions.py`, `tests/test_motion_policy.py`
 - **Scenarios:** none bound
 - **Evidence boundary:** Preserve verified CSS/WAAPI/WebGL; new engines need their own runtime proof
-- **Evidence status:** VERIFIED — 12/12 test files, 96 test cases passed; 42 sources bound (`source_sha256` 3094723f878c2a54…).
+- **Evidence status:** VERIFIED — 14/14 test files, 146 test cases passed; 50 sources bound (`source_sha256` 7a06db8098f4fa2b…).
 
 ### L09 Security & Quality Intelligence — ذكاء الأمن والجودة
 
@@ -411,7 +411,7 @@ Responsibilities:
 - **Tests:** `tests/test_security_scan.py`, `tests/test_security.py`, `tests/test_p3_cage.py`, `tests/test_p3_team.py`, `tests/test_swarm_phase2.py`, `tests/test_governor.py`, `tests/test_security_enterprise.py`, `tests/test_workspace_policy.py`, `tests/test_master_audit_permissions.py`, `tests/test_isolation_fixes_git.py`, `tests/test_isolation_fixes_planted_git.py`, `tests/test_isolation_fixes_relaunch.py`, `tests/test_isolation_fixes_governor.py`, `tests/test_recheck_fixes_remote_ascii.py`, `tests/test_recheck_fixes_repo_id.py`, `tests/test_isolation_fixes_mounts.py`, `tests/test_isolation_fixes_relaunch_binding.py`, `tests/test_isolation_fixes_build_git.py`, `tests/test_sec_fixes_2_layers.py`, `tests/test_sec_fixes_2_governor.py`, `tests/test_sec_fixes_2_sweep.py`, `tests/test_sec_fixes_2_prefix.py`, `tests/test_ci_coverage.py`
 - **Scenarios:** E — `tests/test_governor.py` `StrictSandboxTests`, `SandboxTests`
 - **Evidence boundary:** SHA-pinned CI and test/audit evidence; no blanket compliance claim
-- **Evidence status:** VERIFIED — 9/9 test files, 201 test cases passed; 40 sources bound (`source_sha256` 41a26f47eb955ab6…).
+- **Evidence status:** FAILED — 22/23 test files passed, 334 test cases passed, 3 skipped; 76 sources bound (`source_sha256` 5e5f2c5b3d2b6e27…); see 'Evidence status' below for the cause.
 
 ### L10 Independent Product Ecosystem — منظومة المنتجات المستقلة
 
@@ -431,7 +431,7 @@ Responsibilities:
 - **Tests:** `tests/test_link.py`, `tests/test_engine_motion_link.py`, `tests/test_project_registry.py`
 - **Scenarios:** none bound
 - **Evidence boundary:** Private registry outside public Git; local preparation differs from remote completion
-- **Evidence status:** VERIFIED — 3/3 test files, 40 test cases passed; 13 sources bound (`source_sha256` b85527cfe3dfc840…).
+- **Evidence status:** VERIFIED — 3/3 test files, 40 test cases passed; 15 sources bound (`source_sha256` a0a2a60bae3375da…).
 
 ### L11 Cloud & Deployment Intelligence — ذكاء السحابة والنشر
 
@@ -452,7 +452,7 @@ Responsibilities:
 - **Tests:** `tests/test_release_provenance.py`, `tests/test_sdk.py`, `tests/test_review_fixes_sdk_submodules.py`, `tests/test_recheck_fixes_release_git.py`, `tests/test_recheck_fixes_sdk_nested.py`, `tests/test_recheck_fixes_sdk_promisor.py`, `tests/test_release_engine.py`
 - **Scenarios:** G — `tests/test_release_engine.py` `ScenarioG`
 - **Evidence boundary:** Existing provider projects preserved; incomplete permissions block relinking
-- **Evidence status:** VERIFIED — 2/2 test files, 18 test cases passed; 5 sources bound (`source_sha256` 39a862e5a5d7f3ad…).
+- **Evidence status:** VERIFIED — 7/7 test files, 75 test cases passed; 19 sources bound (`source_sha256` 0c610c86a8ae9e63…).
 
 ### L12 Continuous Technology Intelligence — الذكاء التقني المستمر
 
@@ -472,7 +472,7 @@ Responsibilities:
 - **Tests:** `tests/test_technology_discovery.py`, `tests/test_os_control.py`, `tests/test_capability_activation.py`, `tests/test_activation_receipt.py`
 - **Scenarios:** none bound
 - **Evidence boundary:** Read-only discovery and reviewed update proposals; no automatic execution
-- **Evidence status:** VERIFIED — 3/3 test files, 25 test cases passed; 7 sources bound (`source_sha256` ad7ed7b9a5677905…).
+- **Evidence status:** VERIFIED — 4/4 test files, 43 test cases passed; 9 sources bound (`source_sha256` 5ab729adcee692ca…).
 
 ### L13 Advanced Engineering Reasoning — الاستدلال الهندسي المتقدم
 
@@ -493,7 +493,7 @@ Responsibilities:
 - **Tests:** `tests/test_reasoning.py`, `tests/test_reasoning_cases.py`, `tests/test_w2_fixes_reasoning.py`, `tests/test_heal_fixes_2_reasoning.py`
 - **Scenarios:** none bound
 - **Evidence boundary:** Deterministic ranking of supplied alternatives and schedules; no model reasoning or inferred causality
-- **Evidence status:** VERIFIED — 2/2 test files, 75 test cases passed; 7 sources bound (`source_sha256` c65d4bfcefef4ecd…).
+- **Evidence status:** VERIFIED — 4/4 test files, 93 test cases passed; 9 sources bound (`source_sha256` 43f9ea5d46745afa…).
 
 ### L14 Persistent Engineering Memory — الذاكرة الهندسية الدائمة
 
@@ -513,7 +513,7 @@ Responsibilities:
 - **Tests:** `tests/test_engineering_memory.py`, `tests/test_gaie_factory.py`, `tests/test_memory_unified.py`, `tests/test_gaie_memory_journal.py`, `tests/test_review_fixes_memory_readonly.py`, `tests/test_review_fixes_memory_resume_cli.py`, `tests/test_review_fixes_memory_secrets.py`, `tests/test_recheck_fixes_memory_arabic.py`, `tests/test_recheck_fixes_memory_doc.py`
 - **Scenarios:** D — `tests/test_memory_unified.py` `ScenarioDTests`
 - **Evidence boundary:** Private file-backed memory outside Git; lexical retrieval, not embeddings; checksums detect corruption only
-- **Evidence status:** VERIFIED — 3/3 test files, 59 test cases passed; 14 sources bound (`source_sha256` 710ad550f12e7e17…).
+- **Evidence status:** VERIFIED — 9/9 test files, 112 test cases passed; 25 sources bound (`source_sha256` 6ec703ea7c9c61d3…).
 
 ### L15 Requirements & Specification Intelligence — ذكاء المتطلبات والمواصفات
 
@@ -533,7 +533,7 @@ Responsibilities:
 - **Tests:** `tests/test_gaie_router.py`, `tests/test_intelligence.py`, `tests/test_factory.py`, `tests/test_requirements.py`, `tests/test_build_fixes_requirements.py`, `tests/test_build_fixes_recheck_requirements.py`
 - **Scenarios:** none bound
 - **Evidence boundary:** Deterministic command parsing, requirement specs and bounded request validation; no model interprets the command
-- **Evidence status:** VERIFIED — 4/4 test files, 117 test cases passed; 21 sources bound (`source_sha256` 8382dc082fbd1ec1…).
+- **Evidence status:** VERIFIED — 6/6 test files, 150 test cases passed; 27 sources bound (`source_sha256` 04c9e0636852b055…).
 
 ### L16 Autonomous Software Factory — مصنع البرمجيات الذاتي
 
@@ -554,7 +554,7 @@ Responsibilities:
 - **Tests:** `tests/test_factory.py`, `tests/test_gaie_router.py`, `tests/test_gaie_factory.py`, `tests/test_build_engine.py`, `tests/test_build_engine_e2e.py`, `tests/test_upgrade_engine.py`, `tests/test_review_fixes_upgrade_scope.py`, `tests/test_build_fixes_app.py`, `tests/test_upgrade_fixes_clauses.py`, `tests/test_upgrade_fixes_journal.py`, `tests/test_upgrade_fixes_linked_db.py`, `tests/test_upgrade_fixes_origin.py`, `tests/test_upgrade_fixes_original.py`, `tests/test_upgrade_fixes_requests.py`, `tests/test_upgrade_fixes_schema_memory.py`, `tests/test_upgrade_fixes_schema_modules.py`, `tests/test_upgrade_fixes_sql.py`, `tests/test_upgrade_fixes_wal.py`, `tests/test_sec_fixes_2_build.py`, `tests/test_build_fixes_recheck_app.py`, `tests/test_master_docs.py`, `tests/test_gaie_install_scenario_i.py`
 - **Scenarios:** A — `tests/test_build_engine_e2e.py` `ScenarioATests`; B — `tests/test_upgrade_engine.py` `ScenarioB`; I — `tests/test_gaie_install_scenario_i.py` `ScenarioI`
 - **Evidence boundary:** Generates, tests and evidences independent applications in a private workspace; publishing is approval-gated and nothing is deployed
-- **Evidence status:** VERIFIED — 6/6 test files, 162 test cases passed; 28 sources bound (`source_sha256` 4fb0a1e7f3a88919…).
+- **Evidence status:** FAILED — 18/22 test files passed, 326 test cases passed, 6 skipped; 50 sources bound (`source_sha256` 48ad4a85b0f52cc3…); see 'Evidence status' below for the cause.
 
 ### L17 Self-Healing & Recovery Intelligence — ذكاء الإصلاح الذاتي والتعافي
 
@@ -574,7 +574,7 @@ Responsibilities:
 - **Tests:** `tests/test_healing.py`, `tests/test_self_healing_loop.py`, `tests/test_w2_fixes_healing.py`, `tests/test_w2_fixes_patch.py`, `tests/test_heal_fixes_2_findings.py`, `tests/test_heal_fixes_2_healing.py`
 - **Scenarios:** F — `tests/test_self_healing_loop.py` `ScenarioF`
 - **Evidence boundary:** Bounded repairs validated by the target's tests on an isolated copy; that code runs as child processes, OS isolation per SEC-07
-- **Evidence status:** VERIFIED — 2/2 test files, 67 test cases passed; 9 sources bound (`source_sha256` ddf31fcf7fe122b6…).
+- **Evidence status:** VERIFIED — 6/6 test files, 107 test cases passed; 18 sources bound (`source_sha256` 0f32a222ec73c3e7…).
 
 ### L18 Advanced Cinematic Intelligence — الذكاء السينمائي المتقدم
 
@@ -594,7 +594,7 @@ Responsibilities:
 - **Tests:** `tests/test_cinematic_intelligence.py`, `tests/test_engine_motion_link.py`, `tests/test_nextgen_camera.mjs`, `tests/test_video_pipeline.py`, `tests/test_digital_show.py`, `tests/test_render_options.mjs`
 - **Scenarios:** C — `tests/test_video_pipeline.py` `ScenarioCTests`
 - **Evidence boundary:** Source-bound inventory and engine-motion resolution; every render needs its own browser receipt
-- **Evidence status:** VERIFIED — 6/6 test files, 109 test cases passed, 1 skipped; 16 sources bound (`source_sha256` eab7e9b3bfc78ed0…).
+- **Evidence status:** VERIFIED — 6/6 test files, 93 test cases passed, 9 skipped; 16 sources bound (`source_sha256` edcefade62e7e2a2…).
 
 ### L19 Engineering Economics & Resource Intelligence — اقتصاديات الهندسة وذكاء الموارد
 
@@ -614,7 +614,7 @@ Responsibilities:
 - **Tests:** `tests/test_economics.py`, `tests/test_p3_context_budget.py`, `tests/test_economics_measured.py`, `tests/test_context_optimization.py`, `tests/test_headroom_context.py`, `tests/test_headroom_pack.py`
 - **Scenarios:** none bound
 - **Evidence boundary:** Offline accounting over supplied ledgers; tokens, cost and subscription quota stay separate
-- **Evidence status:** VERIFIED — 6/6 test files, 120 test cases passed, 4 skipped; 23 sources bound (`source_sha256` fa08c965b268ccea…).
+- **Evidence status:** VERIFIED — 6/6 test files, 120 test cases passed, 4 skipped; 25 sources bound (`source_sha256` dcd327a81cac975f…).
 
 ### L20 Independent Engineering Assurance — الضمان الهندسي المستقل
 
@@ -635,25 +635,40 @@ Responsibilities:
 - **Tests:** `tests/test_layers.py`, `tests/test_os_control.py`, `tests/test_reasoning.py`, `tests/test_release_provenance.py`, `tests/test_layer_scenarios.py`, `tests/test_evidence.py`, `tests/test_assurance.py`, `tests/test_status_docs.py`
 - **Scenarios:** none bound
 - **Evidence boundary:** Source-bound test, scenario and review receipts; a reviewer never reviews its own work or its owned paths; hashes do not authenticate reviewers
-- **Evidence status:** VERIFIED — 6/6 test files, 100 test cases passed; 46 sources bound (`source_sha256` 63902b4bb52e4a02…).
+- **Evidence status:** VERIFIED — 8/8 test files, 159 test cases passed; 53 sources bound (`source_sha256` 84f8f188db7bd738…).
 
 ## Evidence status
 
-Produced by `GAIE_HOME=<private dir> python3 hub.py layers --verify --layer Lxx`, one layer at
-a time for L01…L20, on branch `gaie/r-reg-layers` at commit `b297c9f` (2026-11-28, Python
-3.13.18, node v22.23.5, ffmpeg 6.1.1, Playwright Chromium present; 4 shared CPUs, load average
-3.8–4.9). Every run exited 0; no layer was re-run. The registry now lists 62 of the 104 test
-files under `tests/`; the other 42 are named, with their reasons, in "Test files outside the
-registry". From these receipts `contracts.scenario_report` gives A, B, C, D, E, F and H
-`VERIFIED` and G and I `UNBOUND`. Commits after `b297c9f` in this lane change only this
-document, which no receipt binds, so `python3 hub.py layers` still reports these rows.
+Produced by `GAIE_HOME=<private dir> nice -n 10 python3 hub.py layers --verify --layer Lxx --json`, one
+layer at a time for L01…L20, on branch `gaie/r-wave2-registry` at commit `09d51a9` (2026-11-28, Python
+3.13.18, node v22.23.5, ffmpeg 6.1.1, governor sandbox tier full; each test runs in the strict, loopback
+or reviewed process-only profile its receipt row names). L11 failed once (`tests/test_recheck_fixes_sdk_promisor.py`:
+one Git child died with SIGPIPE under load) and was VERIFIED when re-run alone; the row below is the
+re-run. The later commits of this lane change no bound source, so `python3 hub.py layers` still reports
+these rows. The registry lists 121 of the 166 test files under `tests/`; the others are named, with
+their reasons, in "Test files outside the registry".
 
-Skipped cases (each inside a file that passed): L03 1 (`tests/test_orchestrator.py`, the live
-metrics file of Scenario H lives outside the repository), L18 1 (`tests/test_video_pipeline.py`,
-sample media is kept outside Git), L19 4 (the real Headroom SDK cases: `tests/test_headroom_context.py`
-2 and `tests/test_headroom_pack.py` 1 run only with `HEADROOM_CONTEXT_INTEGRATION=1` in the
-reviewed SDK environment; `tests/test_context_optimization.py` 1 needs the reviewed SDK, which is
-not installed here).
+17 layers are VERIFIED and 3 FAILED. None of the three failures comes from this lane's changes:
+
+- **L06, L16** `tests/test_gaie_install_scenario_i.py`: only `ScenarioIEvidence.test_evidence_is_bound_to_the_current_sources`
+  fails, because `docs/evidence/gaie-20-layers/scenario-i.json` binds `governance/agent-roles.json` and
+  `governance/policies/gaie-routes.json`, which this lane changed; the evidence is re-recorded by its owner
+  (`python3 tests/test_gaie_install_scenario_i.py record`). With it re-recorded in the working tree only, L06
+  was VERIFIED and the file passed inside L16.
+- **L09** `tests/test_security_enterprise.py` (1 failure, 7 errors): its live probes open sockets
+  (`security_audit._host_address`, host listeners) and the strict profile denies `socket()`. The same 8 cases
+  fail in L09 on the base `7db2a2f`; the file passes run on its own (77 tests).
+- **L16** `tests/test_upgrade_fixes_clauses.py` (5 failures) and `tests/test_upgrade_fixes_requests.py` (1 error)
+  fail on their own as well, identically on `7db2a2f`: the upgrade engine refuses "remove the Arabic locale"
+  as a breaking change where those tests expect "not settled". `tests/test_build_engine_e2e.py` is wholly
+  skipped in the strict profile ("Playwright for Node is not resolvable"), on `7db2a2f` too.
+
+From these receipts `contracts.scenario_report` gives C, D, F, G and H `VERIFIED`, E `FAILED` (L09) and A, B
+and I `FAILED` (L16). Each bound case was also run alone the way `layers.verify` runs its file (same profile,
+scrubbed environment): A `ScenarioATests` 4 ran, 4 skipped (Playwright for Node not visible in the strict
+sandbox); B 17 ran; C `ScenarioCTests` 3 ran, 3 skipped ("Playwright/Chromium not available" in the strict
+sandbox), so C's `VERIFIED` rests on the other cases of its file, not on its own; D 1; E 18, 4, 8, 6 and 14;
+F 10; G 13; H 5 with 1 skipped (the live metrics file is outside the repository); I 9 — no failure.
 
 The receipts are private state, not part of the repository; this table is a copy for
 review and becomes outdated the moment a bound source changes — `python3 hub.py layers`
@@ -661,28 +676,32 @@ is the authority. Deterministic test execution only; no model reasoning is invol
 
 | Layer | Status | Test files passed | Test cases passed | Skipped cases | Sources bound | source_sha256 |
 |---|---|---|---|---|---|---|
-| L01 | VERIFIED | 5/5 | 116 | 0 | 45 | `fd5ef47be2c061b9…` |
-| L02 | VERIFIED | 1/1 | 15 | 0 | 4 | `8418dd6424beca3d…` |
-| L03 | VERIFIED | 3/3 | 72 | 1 | 25 | `36e25dea649003d3…` |
-| L04 | VERIFIED | 5/5 | 99 | 0 | 48 | `621e295f61c8b4d9…` |
-| L05 | VERIFIED | 3/3 | 33 | 0 | 7 | `74c0d949ded965e1…` |
-| L06 | VERIFIED | 2/2 | 32 | 0 | 15 | `f3da97fb932f0fe7…` |
-| L07 | VERIFIED | 3/3 | 31 | 0 | 22 | `7f96f4a5325a22a9…` |
-| L08 | VERIFIED | 12/12 | 96 | 0 | 42 | `3094723f878c2a54…` |
-| L09 | VERIFIED | 9/9 | 201 | 0 | 40 | `41a26f47eb955ab6…` |
-| L10 | VERIFIED | 3/3 | 40 | 0 | 13 | `b85527cfe3dfc840…` |
-| L11 | VERIFIED | 2/2 | 18 | 0 | 5 | `39a862e5a5d7f3ad…` |
-| L12 | VERIFIED | 3/3 | 25 | 0 | 7 | `ad7ed7b9a5677905…` |
-| L13 | VERIFIED | 2/2 | 75 | 0 | 7 | `c65d4bfcefef4ecd…` |
-| L14 | VERIFIED | 3/3 | 59 | 0 | 14 | `710ad550f12e7e17…` |
-| L15 | VERIFIED | 4/4 | 117 | 0 | 21 | `8382dc082fbd1ec1…` |
-| L16 | VERIFIED | 6/6 | 162 | 0 | 28 | `4fb0a1e7f3a88919…` |
-| L17 | VERIFIED | 2/2 | 67 | 0 | 9 | `ddf31fcf7fe122b6…` |
-| L18 | VERIFIED | 6/6 | 109 | 1 | 16 | `eab7e9b3bfc78ed0…` |
-| L19 | VERIFIED | 6/6 | 120 | 4 | 23 | `fa08c965b268ccea…` |
-| L20 | VERIFIED | 6/6 | 100 | 0 | 46 | `63902b4bb52e4a02…` |
+| L01 | VERIFIED | 5/5 | 120 | 1 | 50 | `131bbf18994e4181…` |
+| L02 | VERIFIED | 1/1 | 15 | 0 | 4 | `6a679b813ec52e74…` |
+| L03 | VERIFIED | 7/7 | 129 | 1 | 31 | `5d279cf6783fa9df…` |
+| L04 | VERIFIED | 6/6 | 140 | 3 | 61 | `363c1b6e65720708…` |
+| L05 | VERIFIED | 3/3 | 35 | 0 | 7 | `96d58b1bed188d94…` |
+| L06 | FAILED | 2/3 | 51 | 1 | 19 | `0d1b0662b9a424f8…` |
+| L07 | VERIFIED | 3/3 | 33 | 0 | 26 | `cb2a831cc6f445fc…` |
+| L08 | VERIFIED | 14/14 | 146 | 0 | 50 | `7a06db8098f4fa2b…` |
+| L09 | FAILED | 22/23 | 334 | 3 | 76 | `5e5f2c5b3d2b6e27…` |
+| L10 | VERIFIED | 3/3 | 40 | 0 | 15 | `a0a2a60bae3375da…` |
+| L11 | VERIFIED | 7/7 | 75 | 0 | 19 | `0c610c86a8ae9e63…` |
+| L12 | VERIFIED | 4/4 | 43 | 0 | 9 | `5ab729adcee692ca…` |
+| L13 | VERIFIED | 4/4 | 93 | 0 | 9 | `43f9ea5d46745afa…` |
+| L14 | VERIFIED | 9/9 | 112 | 0 | 25 | `6ec703ea7c9c61d3…` |
+| L15 | VERIFIED | 6/6 | 150 | 0 | 27 | `04c9e0636852b055…` |
+| L16 | FAILED | 18/22 | 326 | 6 | 50 | `48ad4a85b0f52cc3…` |
+| L17 | VERIFIED | 6/6 | 107 | 0 | 18 | `0f32a222ec73c3e7…` |
+| L18 | VERIFIED | 6/6 | 93 | 9 | 16 | `edcefade62e7e2a2…` |
+| L19 | VERIFIED | 6/6 | 120 | 4 | 25 | `dcd327a81cac975f…` |
+| L20 | VERIFIED | 8/8 | 159 | 0 | 53 | `84f8f188db7bd738…` |
 
-History: the previous copy of this table was produced on branch `gaie/w1-layers` at commit
+The previous copy of this table was produced on branch `gaie/r-reg-layers` at commit `b297c9f` before the
+layer runner used the governor sandbox: 62 of 104 test files listed, all twenty layers VERIFIED, A–F and H
+`VERIFIED`, G and I `UNBOUND`.
+
+History: the copy before that was produced on branch `gaie/w1-layers` at commit
 `a17f258`, when the registry listed 35 test files and bound no scenario (L17 23 cases, L18 20).
 After the control-plane merge those receipts were withdrawn automatically (9 VERIFIED, 11
 UNVERIFIED as stale) until they were re-run. In an earlier run at a load average near 20 on four
