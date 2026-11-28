@@ -289,9 +289,13 @@ the symlinks of the system directories and the library aliases); `None` in the p
 workspace and private paths masked, the flag
 `strict_mounts_only_bin_stdlib_and_linked_libraries`, and what stays visible: the whole bin
 directory of such a program and the whole standard library directory (site-packages included).
-Legacy and loopback calls still mount the whole prefix of `cmd[0]` and of the hub's interpreter,
-but a `cmd[0]` prefix under a home directory or in a directory a non-root user can change is not
-mounted there either (the program then exits 127). Tests: `tests/test_isolation_fixes_mounts.py`.
+Loopback calls mount the same minimal set as strict ones (recheck-security-2: with the hub interpreter
+installed under `~/.local` a loopback child read its `share/` and `etc/`), and a `cmd[0]` under a home
+directory or in a directory a non-root user can change is refused there too (`program-not-visible`).
+Legacy calls still mount the whole prefix of `cmd[0]` and of the hub's interpreter, but a `cmd[0]`
+prefix under a home directory or in a directory a non-root user can change is not mounted there
+either (the program then exits 127). Tests: `tests/test_isolation_fixes_mounts.py`,
+`tests/test_sec_fixes_3_loopback.py`.
 
 **Limit: only `cmd[0]` is resolved on the host (recheck item 4).** Everything else the child
 executes is resolved inside the sandbox, where `/etc` and programs outside the system directories

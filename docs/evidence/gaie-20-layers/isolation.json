@@ -34,9 +34,9 @@
     "system runtime directories are read-only; legacy calls can also read host /etc",
     "strict runs filter only socket, io_uring_setup, unshare, clone with CLONE_NEWUSER and clone3; other kernel interfaces (keyctl, bpf, perf_event_open, userfaultfd) are not filtered",
     "legacy calls install no seccomp filter: a child can create a nested user namespace and hold a full capability set inside it (the mount walls are locked, measured in pr30-isolation F6)",
-    "strict runs show the whole bin directory of a program installed outside the system directories and the whole standard library directory of a Python interpreter (site-packages included); the rest of its install prefix (share/, etc/, include/) stays hidden",
-    "legacy and loopback calls mount the whole install prefix (the parent of bin/) of cmd[0] and of the hub's interpreter read-only; a cmd[0] prefix under a home directory or in a directory a non-root user can change is not mounted there (the program exits 127)",
-    "strict runs resolve only cmd[0] on the host: a program the child starts itself (sh -c cc, make recipes), a #! interpreter (#!/usr/bin/python3, #!/usr/bin/env node) and every link through /etc/alternatives resolve inside the sandbox, where /etc and programs outside the system directories are hidden, and exit 127 (cc, gcc, /usr/bin/python3 and node from sh -c; npm)"
+    "strict and loopback runs show the whole bin directory of a program installed outside the system directories and the whole standard library directory of a Python interpreter (site-packages included); the rest of its install prefix (share/, etc/, include/) stays hidden",
+    "legacy calls mount the whole install prefix (the parent of bin/) of cmd[0] and of the hub's interpreter read-only; a cmd[0] prefix under a home directory or in a directory a non-root user can change is not mounted there (the program exits 127)",
+    "strict runs resolve only cmd[0] on the host, and so do loopback runs: a program the child starts itself (sh -c cc, make recipes), a #! interpreter (#!/usr/bin/python3, #!/usr/bin/env node) and every link through /etc/alternatives resolve inside the sandbox, where /etc and programs outside the system directories are hidden, and exit 127 (cc, gcc, /usr/bin/python3 and node from sh -c; npm)"
   ],
   "probes": [
     {
@@ -691,7 +691,7 @@
         ],
         "sources": {
           "engineering_os/detectors.py:DRIVER,Sandbox,_interpreter,_tail,_output_limit,_sweep,_stop": "3a157ebde04489d0f126413a293c8da41ed99d3aeb7d333c191ede4c42286dcc",
-          "engineering_os/governor.py:sandbox_run,_run_full,_run_plain,_launch,_environment,_strict_paths,_inspect_scope,_exec_prefix,_disable_socket_creation,_loopback_up,_sandbox_init,isolation_probe,_probe_sandbox,isolation_report": "b0cb5e76e6aee7c8b1d179f159abeaf734889a32db7d6791d41377fc50bb219f",
+          "engineering_os/governor.py:sandbox_run,_run_full,_run_plain,_launch,_environment,_strict_paths,_inspect_scope,_exec_prefix,_disable_socket_creation,_loopback_up,_sandbox_init,isolation_probe,_probe_sandbox,isolation_report": "c9a29604dedb569aa8f60dff290732959dccf2e6caaaf722062080a56727d223",
           "engineering_os/layers.py:_python,_outside_system,_workspace,_git_metadata,_scrubbed_env,_profile,_run": "120695bf081294c30193a6ebc5063de906671e5ffdc5a15d7d1e9666acb4f9e0",
           "scripts/isolation_evidence.py": "36d9766123a345233fa9497e613943b394de541272fc4138d1f24d29e29fda3d"
         },

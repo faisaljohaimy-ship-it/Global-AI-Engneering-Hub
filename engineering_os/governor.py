@@ -631,9 +631,13 @@ def _run_full(cmd, *, cwd, timeout, network, env, allowed, readable, limits, str
     unshare = shutil.which("unshare", path=_cage().ENV["PATH"])
     # pid 1 is this interpreter: after pivot_root it still imports C modules (os.wait4 loads resource)
     # from its own install, which lies outside the system directories on e.g. GitHub runners.
-    system = tuple(d for d in SYSTEM_DIRS if not (strict and d == "/etc"))
+    system = tuple(d for d in SYSTEM_DIRS if not ((strict or loopback) and d == "/etc"))
     aliases = []
-    if strict:  # /etc is hidden: pid 1 execs the host-resolved file itself, so alternatives links cannot dangle
+    # /etc is hidden in the strict and loopback profiles: pid 1 execs the host-resolved file itself, so alternatives
+    # links cannot dangle. Both mount the same minimal set for cmd[0] and for this interpreter (bin directory,
+    # standard library, linked libraries), never a whole install prefix (recheck-security-2: a loopback child read
+    # share/ and etc/ of a hub interpreter installed under ~/.local).
+    if strict or loopback:
         _, mounts = _strict_program(cmd[0], env["PATH"], cwd, system + tuple(allowed + readable))
         if any(_is_inside(root, path) or _is_inside(path, root) for pair in mounts for path in pair for root in allowed):
             raise GovernorDenied("invalid-sandbox-mode", "the writable workspace must not overlap a program prefix")
@@ -759,8 +763,8 @@ def _trusted_source(path):
 
 
 def interpreter_prefixes(visible=SYSTEM_DIRS):
-    """Read-only mounts the sandbox's own interpreter needs in a legacy or loopback run: its install
-    prefixes outside `visible` (strict runs mount less, see _program_mounts)."""
+    """Read-only mounts the sandbox's own interpreter needs in a legacy run: its install prefixes outside
+    `visible` (strict and loopback runs mount less, see _program_mounts)."""
     found = []
     for path in (sys.base_prefix, sys.base_exec_prefix, os.path.dirname(os.path.dirname(os.path.realpath(sys.executable)))):
         real = os.path.realpath(path)
@@ -1061,9 +1065,9 @@ def sandbox_run(cmd, *, cwd, timeout, network=False, env_allow=(), allowed_paths
     the mount table pid 1 read back from /proc/self/mountinfo before the command started
     (None in the plain tier, which has no filesystem isolation).
 
-    A strict run (require_fs_isolation or read_only) adds, for cmd[0] and for this interpreter
-    when they lie outside the system directories, only their bin directory, a Python
-    interpreter's standard library directory and the shared libraries their ELF interpreter,
+    A strict run (require_fs_isolation or read_only) and a loopback run add, for cmd[0] and for
+    this interpreter when they lie outside the system directories, only their bin directory, a
+    Python interpreter's standard library directory and the shared libraries their ELF interpreter,
     DT_RPATH and DT_RUNPATH name; never share/, etc/ or a whole install prefix. A program under
     a home directory or in a directory a non-root user can change is refused
     (program-not-visible) unless it is this interpreter.
@@ -1238,7 +1242,8 @@ def _sandbox_init(raw):
         if os.getpid() != 1:
             raise OSError(errno.EPERM, "not pid 1")
         step = "open sources"
-        exe = _resolve_program(spec["cmd"][0], os.environ.get("PATH", os.defpath), spec["cwd"]) if spec["strict"] else None
+        exe = (_resolve_program(spec["cmd"][0], os.environ.get("PATH", os.defpath), spec["cwd"])
+               if spec["strict"] or spec.get("loopback") else None)
         handles = {}
         links = {}
         for path in SYSTEM_DIRS:
@@ -1545,14 +1550,14 @@ def isolation_report():
             "other kernel interfaces (keyctl, bpf, perf_event_open, userfaultfd) are not filtered",
             "legacy calls install no seccomp filter: a child can create a nested user namespace and hold a "
             "full capability set inside it (the mount walls are locked, measured in pr30-isolation F6)",
-            "strict runs show the whole bin directory of a program installed outside the system directories and "
-            "the whole standard library directory of a Python interpreter (site-packages included); the rest of "
-            "its install prefix (share/, etc/, include/) stays hidden",
-            "legacy and loopback calls mount the whole install prefix (the parent of bin/) of cmd[0] and of the "
-            "hub's interpreter read-only; a cmd[0] prefix under a home directory or in a directory a non-root "
-            "user can change is not mounted there (the program exits 127)",
-            "strict runs resolve only cmd[0] on the host: a program the child starts itself (sh -c cc, make "
-            "recipes), a #! interpreter (#!/usr/bin/python3, #!/usr/bin/env node) and every link through "
+            "strict and loopback runs show the whole bin directory of a program installed outside the system "
+            "directories and the whole standard library directory of a Python interpreter (site-packages "
+            "included); the rest of its install prefix (share/, etc/, include/) stays hidden",
+            "legacy calls mount the whole install prefix (the parent of bin/) of cmd[0] and of the hub's "
+            "interpreter read-only; a cmd[0] prefix under a home directory or in a directory a non-root user can "
+            "change is not mounted there (the program exits 127)",
+            "strict runs resolve only cmd[0] on the host, and so do loopback runs: a program the child starts "
+            "itself (sh -c cc, make recipes), a #! interpreter (#!/usr/bin/python3, #!/usr/bin/env node) and every link through "
             "/etc/alternatives resolve inside the sandbox, where /etc and programs outside the system "
             "directories are hidden, and exit 127 (cc, gcc, /usr/bin/python3 and node from sh -c; npm)",
         ],
