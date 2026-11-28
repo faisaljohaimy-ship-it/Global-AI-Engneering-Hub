@@ -117,7 +117,7 @@ class MemoryUrlRuleTests(unittest.TestCase):
     def test_empty_user_is_refused_and_both_copies_agree(self):
         from engineering_os import gaie_memory
         self.assertEqual(memory.BROAD_SECRET.pattern, gaie_memory.SECRET.pattern)
-        for text in ("cache at redis://:" + "Pw" + "4sample@cache.internal:6379", "db postgres://app:" + "Pw" + "4sample@db.internal/x"):
+        for text in ("cache at redis://:" + "Pw" + "4sample@cache.invalid:6379", "db postgres://app:" + "Pw" + "4sample@db.invalid/x"):
             with self.subTest(text=text[:12]), self.assertRaises(SecretRefused):
                 memory._refuse_secrets(text)
         memory._refuse_secrets("See https://example.com/docs:intro for the guide.")
