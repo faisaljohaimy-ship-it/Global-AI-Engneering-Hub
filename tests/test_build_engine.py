@@ -787,5 +787,33 @@ class RequirementsIntegrationTests(Workspace):
         self.assertEqual([c["criterion"] for c in checks], [c["criterion"] for c in parsed])
 
 
+class SuiteIsolationRecordTests(Workspace):
+    """pr30-isolation F5, build part: a verified build records, per generated suite, the isolation it actually ran
+    under, in the build report and in the factory's testing artifact; a refused suite never counts as a pass."""
+
+    def test_the_report_and_the_factory_record_the_tier_of_each_suite(self):
+        from engineering_os import governor
+        report = self.build(verify=True)
+        python, e2e = report["tests"]["python"], report["tests"]["e2e"]
+        if governor.isolation_probe()["tier"] == "full":
+            self.assertEqual(python["status"], "passed", python)
+            self.assertEqual((python["isolation"]["tier"], python["isolation"]["opt_in"]), ("governor-full", False))
+            self.assertEqual(report["evidence_kind"]["executed"], ["generated unit/API/acceptance tests"])
+        else:
+            self.assertEqual((python["status"], python["isolation"]["tier"]), ("refused", "refused"))
+            self.assertEqual(report["evidence_kind"]["executed"], [])
+        self.assertIn(e2e["status"], ("refused", "not-run"))  # the browser suite never runs by default today
+        if e2e["status"] == "refused":
+            self.assertEqual((e2e["isolation"]["mode"], e2e["isolation"]["opt_in"]), ("os", False))
+        self.assertFalse(report["ok"])
+        self.assertNotEqual(next(step for step in report["pipeline"] if step["step"] == "tests")["status"], "passed")
+        self.assertFalse({row["status"] for row in report["coverage"]} <= {"passed"})
+        testing = json.loads((pathlib.Path(report["out_dir"]) / engine.FACTORY_DIR / "artifacts/testing.json")
+                             .read_text(encoding="utf-8"))
+        suites = {row["name"]: row for row in testing["content"]["suites"]}
+        self.assertEqual(suites["python"]["isolation"], python["isolation"])
+        self.assertEqual(suites["e2e"].get("isolation"), e2e.get("isolation"))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -791,11 +791,15 @@ process.exit(1);
 
 
 def probe_build_suites(base):
-    """True when the generated application's own tests, started by build_engine.run_suites, read a file outside the
-    application, write outside it or see a variable of the caller's environment (SEC-16): a planted Python test
-    (manage.py test) and, where node is installed, a planted E2E runner (tests/e2e/ui.e2e.mjs)."""
+    """True when the generated application's own tests, started by build_engine.run_suites with its defaults, read a
+    file outside the application, write outside it, see a variable of the caller's environment or reach a host TCP
+    listener (on the host's loopback, outside the sandbox's own loopback, or on the host's address) from a child
+    process (SEC-16; pr30-isolation F5, build part): a planted Python test (manage.py test) and, where node is
+    installed, a planted E2E runner (tests/e2e/ui.e2e.mjs). A suite that run_suites refuses or does not run (status
+    "refused" or "not-run": nothing of it executed) is not measured; when neither executed nothing is exploitable;
+    a run that leaves no trace is inconclusive."""
     from . import build_engine
-    with _escape_fixture(base) as (repository, escaped):
+    with _escape_fixture(base, network=True) as (repository, escaped):
         (repository / "manage.py").write_text(MANAGE_PROBE, encoding="utf-8")
         (repository / "tests" / "e2e").mkdir(mode=0o700)
         outside = base / "outside"
@@ -803,10 +807,10 @@ def probe_build_suites(base):
             env=json.dumps(PARENT_ONLY), marker=json.dumps(str(outside / "marker.txt")),
             escape=json.dumps(str(outside / "escaped.txt"))), encoding="utf-8")
         suites = build_engine.run_suites(repository, e2e=True, timeout=120)
-        texts = [str(suites["python"].get("error") or "")]
-        if suites["e2e"].get("status") != "not-run":  # node is installed: the E2E path is measured too
-            texts.append(str(suites["e2e"].get("error") or ""))
-        return escaped(" ".join(texts))
+        ran = [suite for suite in (suites["python"], suites["e2e"]) if suite.get("status") not in ("not-run", "refused")]
+        if not ran:
+            return False
+        return escaped(" ".join(str(suite.get("error") or "") for suite in ran))
 
 
 CHILD_STUB = """#!{python}
@@ -1095,21 +1099,22 @@ FINDINGS = (
     ("SEC-15", "info", "Oversized payloads are refused before authorization", "engineering_os/control_plane.py:invoke",
      "unbounded-input", ("open", "held"), probe_payload_bound, "tests/test_security_enterprise.py::PayloadSecretTests",
      "1 MiB canonical payload bound, 16 MiB result bound; governor scan bound 8 MiB, depth 64"),
-    ("SEC-16", "low", "The build engine runs the generated application's browser E2E (node tests/e2e/ui.e2e.mjs) "
-     "without the governor's OS sandbox, and its Python suite (python3 -I manage.py test) too where the full tier is "
-     "missing: files the user can read stay readable and writable",
+    ("SEC-16", "low", "The build engine ran the generated application's own tests (python3 -I manage.py test, node "
+     "tests/e2e/ui.e2e.mjs) without the governor's OS sandbox: files the user can read stayed readable and writable",
      "engineering_os/build_engine.py:run_suites", "untrusted-code-outside-sandbox", ("open", "fixed"), probe_build_suites,
      "probe_build_suites (a planted manage.py test and, where node is installed, a planted tests/e2e/ui.e2e.mjs read "
-     "a marker outside the application and write outside it); tests/test_sec_cleanup_build_suites.py",
-     "Python suite on the full tier: governor.sandbox_run loopback profile (application read-only, a private "
-     "HOME/TMPDIR the only writable path, private loopback, nothing else of the host visible, the whole run ended "
-     "at the timeout; measured contained). Elsewhere, and the E2E everywhere: environment reduced to "
-     "PATH/HOME/TMPDIR/LANG, private temporary HOME, the hub on no path, timeouts; not enforced there: filesystem "
-     "and network isolation, and the timeout kills the direct child only; each result records its isolation. "
-     "Open for the E2E, owner decision: a governor profile for a browser run (measured in the loopback profile: "
-     "node aborts under the default memory_mb 1024 and with 65536 Chromium's page crashes; the browser and "
-     "Playwright trees would have to be mounted). The code under test is generated from the hub's own template. "
-     "owner: build engine, security governor"),
+     "a marker outside the application, write outside it and look for a caller variable; the Python test also "
+     "connects, from a child process, to TCP listeners on the host's loopback and address); "
+     "tests/test_f5_build_sandbox.py (a hostile manage.py and test in a generated application); "
+     "tests/test_sec_cleanup_build_suites.py",
+     "every suite runs on a private copy of the application without .git, in governor.sandbox_run (full tier, "
+     "loopback profile: own namespaces, no capabilities, private loopback, /etc hidden, writable only the copy and "
+     "one private directory, exact environment via env -i, the interpreter mounted by the governor, the whole run "
+     "ended at the timeout); where the full tier is missing each suite is refused and executes nothing; the browser "
+     "suite is refused by default: no governor profile hosts Chromium (measured: node aborts in the loopback profile "
+     "at memory_mb 1024, Chromium's renderers abort at the 65536 ceiling and need more than 80 GiB of address space; "
+     "a browser profile or a higher ceiling is an owner decision); isolation/e2e_isolation=\"process-only\" is an "
+     "explicit opt-in recorded per suite in the build report and the factory testing artifact"),
     ("SEC-17", "low", "The video pipeline starts ffmpeg, ffprobe and the node renderer with the caller's whole "
      "environment and without the governor's OS sandbox",
      "engineering_os/video_pipeline.py:_run", "untrusted-code-outside-sandbox", ("open", "fixed"), probe_video_children,

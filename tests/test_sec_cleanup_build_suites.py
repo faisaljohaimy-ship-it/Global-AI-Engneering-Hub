@@ -2,9 +2,10 @@
 governor's loopback sandbox where the full tier exists, and every result states the isolation it used.
 
 Before (SP/work/sec-cleanup/item1-sec16-before.txt): a planted manage.py test read a marker outside the
-application and wrote outside it. After: on the full tier it sees neither (item1-sec16-after.txt); the node
-browser E2E still runs as a scrubbed subprocess (owner decision recorded in SEC-16), and the probe now measures
-that path too, so SEC-16 stays open. Planted code is written into private temporary directories; the real
+application and wrote outside it. After: on the full tier it sees neither (item1-sec16-after.txt). Reconciled
+with f5-build-sandbox (one run_suites, the stricter one): without the full tier a suite is refused, the node browser
+E2E is refused by default and runs as a host subprocess only on the explicit e2e_isolation="process-only" opt-in,
+and the probe measures that path too; SEC-16 reads fixed. Planted code is written into private temporary directories; the real
 generated application (Scenario A) is built with verify=False and only its own suite is run.
 """
 import json
@@ -75,12 +76,14 @@ class PythonSuiteTests(Planted):
     def test_on_the_full_tier_the_planted_suite_reaches_nothing_outside_the_application(self):
         python = self.suites()["python"]
         if TIER != "full":
-            self.assertEqual(python["isolation"]["mode"], "process-only")
+            self.assertEqual((python["status"], python["isolation"]["tier"]), ("refused", "refused"))
             self.assertIn(f"tier {TIER}", python["isolation"]["reason"])
-            raise unittest.SkipTest("the full namespace tier is missing: the run is recorded as process-only")
-        self.assertEqual(python["isolation"], {"mode": "os", "launcher": "governor.sandbox_run", "tier": "full",
-                                               "profile": "loopback", "fs_isolated": True,
-                                               "network": "private-loopback"})
+            self.assertFalse((self.outside / "escaped.txt").exists())
+            raise unittest.SkipTest("the full namespace tier is missing: the suite is refused and nothing runs")
+        isolation = python["isolation"]
+        self.assertEqual({key: isolation[key] for key in ("mode", "launcher", "tier", "profile", "fs_isolated", "network")},
+                         {"mode": "os", "launcher": "governor.sandbox_run", "tier": "governor-full",
+                          "profile": "loopback", "fs_isolated": True, "network": "private-loopback"})
         self.assertEqual(python["status"], "failed")
         self.assertIn("probe-ran", python["error"])
         for escape in ("read-outside", "write-outside", "parent-environment"):
@@ -95,8 +98,8 @@ class PythonSuiteTests(Planted):
         with mock.patch.object(governor, "isolation_probe", return_value={"tier": "full"}), \
                 mock.patch.object(governor, "sandbox_run", refuse):
             python = self.suites()["python"]
-        self.assertEqual(python["status"], "failed")
-        self.assertIn("governor refused the sandbox: sandbox-setup-failed", python["error"])
+        self.assertEqual(python["status"], "refused")
+        self.assertIn("governor refused the sandbox: sandbox-setup-failed", python["reason"])
         self.assertFalse(python["isolation"]["fs_isolated"])
         self.assertFalse((self.outside / "escaped.txt").exists())  # no fallback to the host
 
@@ -106,8 +109,8 @@ class PythonSuiteTests(Planted):
         with mock.patch.object(governor, "isolation_probe", return_value={"tier": "full"}), \
                 mock.patch.object(governor, "sandbox_run", return_value=loose):
             python = self.suites()["python"]
-        self.assertEqual(python["status"], "failed")
-        self.assertIn("did not establish filesystem and network isolation", python["error"])
+        self.assertEqual(python["status"], "refused")
+        self.assertIn("did not establish filesystem and network isolation", python["reason"])
 
     def test_a_sandbox_timeout_is_a_failed_suite(self):
         ended = {"returncode": -9, "stdout": "", "stderr": "", "limit": "timeout", "fs_isolated": True,
@@ -117,26 +120,31 @@ class PythonSuiteTests(Planted):
             python = self.suites(timeout=7)["python"]
         self.assertEqual(python["error"], "timed out after 7 s")
         call = sandbox.call_args
-        self.assertEqual((call.kwargs["loopback"], call.kwargs["network"], call.kwargs["read_paths"]),
-                         (True, False, [str(self.app)]))
+        self.assertEqual((call.kwargs["loopback"], call.kwargs.get("network", False)), (True, False))
+        self.assertNotIn(str(self.app), call.kwargs["read_paths"] + call.kwargs["allowed_paths"])  # a private copy runs
+        self.assertEqual(call.kwargs["cwd"], call.kwargs["allowed_paths"][0])
         self.assertEqual(call.args[0][:2], [shutil.which("env", path="/usr/bin:/bin") or "/usr/bin/env", "-i"])
         self.assertNotIn(f"{security_audit.PARENT_ONLY}=1", call.args[0])
 
-    def test_a_governor_that_cannot_measure_its_tier_is_recorded_as_process_only(self):
+    def test_a_governor_that_cannot_measure_its_tier_runs_nothing(self):
         with mock.patch.object(governor, "isolation_probe", side_effect=FileNotFoundError("cage.py")):
             python = self.suites()["python"]
-        self.assertEqual(python["isolation"]["mode"], "process-only")
-        self.assertIn("FileNotFoundError", python["isolation"]["tier"])
+        self.assertEqual((python["status"], python["isolation"]["mode"], python["isolation"]["tier"]),
+                         ("refused", "os", "refused"))
+        self.assertIn("FileNotFoundError", python["reason"])
+        self.assertFalse((self.outside / "escaped.txt").exists())
 
 
 class E2EIsolationTests(Planted):
-    def test_a_browser_e2e_run_records_that_it_ran_without_the_sandbox(self):
+    def test_a_browser_e2e_runs_without_the_sandbox_only_on_an_explicit_recorded_opt_in(self):
         if NODE is None:
             raise unittest.SkipTest("node is not installed")
         e2e = self.suites(e2e=True)["e2e"]
+        self.assertIn(e2e["status"], ("refused", "not-run"))  # not-run: Playwright is not resolvable through NODE_PATH
+        self.assertNotIn("tests", e2e)
+        e2e = build_engine.run_suites(self.app, e2e=True, timeout=120, e2e_isolation="process-only")["e2e"]
         self.assertEqual(e2e["status"], "passed")
-        self.assertEqual(e2e["isolation"], build_engine.E2E_ISOLATION)
-        self.assertEqual(e2e["isolation"]["mode"], "process-only")
+        self.assertEqual((e2e["isolation"]["mode"], e2e["isolation"]["opt_in"]), ("process-only", True))
 
 
 class ProbeTests(unittest.TestCase):
@@ -155,12 +163,17 @@ class ProbeTests(unittest.TestCase):
         self.assertFalse(self.measure(contained, {"status": "not-run", "reason": "node is not installed"}))
         self.assertTrue(self.measure("probe-ran read-outside:outside-marker", {"status": "not-run"}))
 
-    def test_on_this_host_the_probe_measures_sec16_open_only_through_the_e2e(self):
+    def test_on_this_host_the_probe_measures_sec16_fixed_and_still_catches_a_host_e2e(self):
         if TIER != "full" or NODE is None:
             raise unittest.SkipTest("needs the full tier and node")
         with security_audit._private_tmp() as base:
-            self.assertTrue(security_audit.probe_build_suites(base))
+            self.assertFalse(security_audit.probe_build_suites(base))
         real = build_engine.run_suites
+
+        def host_e2e(target, e2e=True, timeout=1200):
+            return real(target, e2e=e2e, timeout=timeout, e2e_isolation="process-only")
+        with mock.patch.object(build_engine, "run_suites", host_e2e), security_audit._private_tmp() as base:
+            self.assertTrue(security_audit.probe_build_suites(base))
 
         def python_only(target, e2e=True, timeout=1200):
             return real(target, e2e=False, timeout=timeout)
@@ -183,9 +196,12 @@ class GeneratedApplicationTests(unittest.TestCase):
                                     hub_revision=main_revision(), workspace=base / "workspace",
                                     environ={"GAIE_HOME": str(base / "gaie-home")}, now=NOW, verify=False)
         python = build_engine.run_suites(pathlib.Path(report["out_dir"]), e2e=False, timeout=600)["python"]
+        if TIER != "full":
+            self.assertEqual(python["status"], "refused")
+            raise unittest.SkipTest("the full namespace tier is missing: the generated suite is refused")
         self.assertEqual(python["status"], "passed", json.dumps(python)[:2000])
         self.assertEqual(python["summary"]["failed"] + python["summary"]["errors"], 0)
-        self.assertEqual(python["isolation"]["mode"], "os" if TIER == "full" else "process-only")
+        self.assertEqual((python["isolation"]["mode"], python["isolation"]["tier"]), ("os", "governor-full"))
 
 
 if __name__ == "__main__":
