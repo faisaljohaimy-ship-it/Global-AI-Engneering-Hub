@@ -1,0 +1,11 @@
+# Optional profile. Replace the path with the guarded entry point in a trusted checkout.
+[mcp_servers.context7]
+enabled = false
+required = false
+command = "python3"
+args = ["-B", "/absolute/path/to/gaie/integrations/context7-codex/guarded.py"]
+env_vars = ["GAIE_CODEX_CONTEXT7_TOKEN", "GAIE_CODEX_CONTEXT7_FREE_TIER", "GAIE_HOME"]
+enabled_tools = ["resolve-library-id", "query-docs"]
+default_tools_approval_mode = "prompt"
+startup_timeout_sec = 10
+tool_timeout_sec = 45
