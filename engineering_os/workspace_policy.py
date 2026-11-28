@@ -1,5 +1,6 @@
 """Read-only preflight for MASTER write scopes on the local host."""
 
+import ctypes
 import fcntl
 import hashlib
 import json
@@ -9,6 +10,7 @@ import re
 import shutil
 import stat
 import string
+import struct
 import subprocess
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -361,6 +363,50 @@ def _peer_scope(settings):
 
 LAUNCH_SCHEMA = "gaie-workspace-launches/v1"
 LAUNCH_LIMIT = 256 * 1024
+# Inode numbers are reused: a directory deleted and re-created at the same path got the same (device, inode)
+# on ext4 (recheck-isolation-2 item 2). A launch record also binds what re-creation changes, the inode
+# generation (FS_IOC_GETVERSION) and the birth time (statx), and a relaunch is refused where neither is reported.
+FS_IOC_GETVERSION = 0x80000000 | struct.calcsize("l") << 16 | ord("v") << 8 | 1  # _IOR('v', 1, long)
+STATX_BTIME = 0x800
+AT_EMPTY_PATH = 0x1000
+
+
+def _birth_ns(descriptor, info):
+    """Birth time in nanoseconds of the open file `descriptor` (statx, else st_birthtime), or None."""
+    try:
+        statx = ctypes.CDLL(None, use_errno=True).statx
+    except (AttributeError, OSError):
+        statx = None
+    if statx is not None:
+        statx.argtypes = [ctypes.c_int, ctypes.c_char_p, ctypes.c_int, ctypes.c_uint, ctypes.c_void_p]
+        buffer = ctypes.create_string_buffer(256)  # struct statx: stx_mask at 0, stx_btime at 80
+        if statx(descriptor, b"", AT_EMPTY_PATH, STATX_BTIME, buffer) == 0 and \
+                struct.unpack_from("=I", buffer)[0] & STATX_BTIME:
+            seconds, nanoseconds = struct.unpack_from("=qI", buffer, 80)
+            return seconds * 1_000_000_000 + nanoseconds
+    birth = getattr(info, "st_birthtime", None)
+    return None if birth is None else round(birth * 1_000_000_000)
+
+
+def _recreation_identity(root, identity):
+    """{"generation", "birth_ns"} of the workspace root whose (device, inode) is `identity`, read from one
+    descriptor opened without following a link; either value is None where the filesystem does not report it."""
+    try:
+        descriptor = os.open(root, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC)
+    except OSError as error:
+        raise WorkspacePolicyError("Workspace or Git identity could not be verified.") from error
+    try:
+        info = os.fstat(descriptor)
+        if (info.st_dev, info.st_ino) != tuple(identity):
+            raise WorkspacePolicyError("The assigned workspace changed identity.")
+        try:
+            buffer = fcntl.ioctl(descriptor, FS_IOC_GETVERSION, bytes(struct.calcsize("l")))
+            generation = struct.unpack_from("=I", buffer)[0]  # the kernel writes an int
+        except OSError:
+            generation = None
+        return {"generation": generation, "birth_ns": _birth_ns(descriptor, info)}
+    finally:
+        os.close(descriptor)
 
 
 def _assignment_digest(agent, settings):
@@ -370,10 +416,12 @@ def _assignment_digest(agent, settings):
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
-def _launches(state, *, record=None):
+def _launches(state, *, record=None, identities=False):
     """The operator's private launch records {agent: {device, inode, assignment_sha256}}; with `record`
-    (agent, entry), store that entry under an exclusive lock first. The file is created 0600 in an
-    existing caller-owned directory that other users cannot write; a missing file holds no records."""
+    (agent, entry, recreation identity), store that entry, and under "identities" the root's
+    {generation, birth_ns}, under an exclusive lock first. identities=True returns (records, identities).
+    The file is created 0600 in an existing caller-owned directory that other users cannot write; a
+    missing file holds no records."""
     try:
         state = pathlib.Path(os.fspath(state))
         parent = _plain_path(state.parent)
@@ -386,7 +434,7 @@ def _launches(state, *, record=None):
         try:
             fd = os.open(parent / state.name, flags, 0o600)
         except FileNotFoundError:
-            return {}
+            return ({}, {}) if identities else {}
         with os.fdopen(fd, "r+b" if record else "rb") as handle:
             fcntl.flock(handle, fcntl.LOCK_EX if record else fcntl.LOCK_SH)
             info = os.fstat(handle.fileno())
@@ -398,17 +446,19 @@ def _launches(state, *, record=None):
                 raise WorkspacePolicyError("The launch record exceeds its size limit.")
             document = json.loads(data) if data else {"schema": LAUNCH_SCHEMA, "launches": {}}
             if (not isinstance(document, dict) or document.get("schema") != LAUNCH_SCHEMA
-                    or not isinstance(document.get("launches"), dict)):
+                    or not isinstance(document.get("launches"), dict)
+                    or not isinstance(document.setdefault("identities", {}), dict)):
                 raise WorkspacePolicyError("The launch record is not a workspace launch record.")
             if record:
-                agent, entry = record
+                agent, entry, identity = record
                 document["launches"][agent] = entry
+                document["identities"][agent] = identity
                 handle.seek(0)
                 handle.truncate()
                 handle.write(json.dumps(document, sort_keys=True, indent=1).encode("utf-8") + b"\n")
                 handle.flush()
                 os.fsync(handle.fileno())
-            return document["launches"]
+            return (document["launches"], document["identities"]) if identities else document["launches"]
     except WorkspacePolicyError:
         raise
     except (OSError, UnicodeError, ValueError) as error:
@@ -430,9 +480,12 @@ class WorkspaceSupervisor:
     so one agent's writes never lock out another.
 
     `state` is the operator's private launch record file. Each fresh run records the
-    agent's workspace identity (device, inode) and assignment digest there, and a
-    relaunch is accepted only for that recorded identity and digest, so --relaunch
-    cannot turn a never-launched private directory into a writable scope.
+    agent's workspace identity (device, inode), the root's inode generation and birth
+    time (which change when a directory is deleted and re-created at the same path,
+    where the inode number can be reused) and the assignment digest there. A relaunch
+    is accepted only for that recorded identity and digest, so --relaunch cannot turn
+    a never-launched or re-created private directory into a writable scope; it is
+    refused on a filesystem that reports neither the generation nor the birth time.
     """
 
     def __init__(self, assignments, *, selected=None, relaunch=False, state=None):
@@ -469,10 +522,16 @@ class WorkspaceSupervisor:
                 settings["path"] = scope.checkout
                 self._assignments[agent] = (scope, identity, settings)
         if relaunch:
-            _, identity, settings = self._assignments[selected]
+            scope, identity, settings = self._assignments[selected]
+            current = _recreation_identity(scope.root, identity)
+            if current["generation"] is None and current["birth_ns"] is None:
+                raise WorkspacePolicyError("This filesystem reports neither an inode generation nor a birth time "
+                                           "for the workspace, so a directory re-created at the same path cannot "
+                                           "be told from the launched one; a relaunch is refused here.")
             expected = {"device": identity[0], "inode": identity[1],
                         "assignment_sha256": _assignment_digest(selected, settings)}
-            if _launches(state).get(selected) != expected:
+            records, identities = _launches(state, identities=True)
+            if records.get(selected) != expected or identities.get(selected) != current:
                 raise WorkspacePolicyError("A relaunch needs a recorded fresh launch of this exact workspace and "
                                            "assignment; launch it fresh first.")
 
@@ -491,7 +550,8 @@ class WorkspaceSupervisor:
             raise WorkspacePolicyError("The assigned workspace changed identity.")
         if self._fresh and self._state is not None:  # what a later relaunch of this agent is bound to
             _launches(self._state, record=(agent, {"device": identity[0], "inode": identity[1],
-                                                   "assignment_sha256": _assignment_digest(agent, settings)}))
+                                                   "assignment_sha256": _assignment_digest(agent, settings)},
+                                           _recreation_identity(current.root, identity)))
         result = governor.sandbox_run(
             cmd, cwd=current.root, timeout=timeout, network=False, env_allow=(),
             allowed_paths=(current.root,), require_fs_isolation=True,
