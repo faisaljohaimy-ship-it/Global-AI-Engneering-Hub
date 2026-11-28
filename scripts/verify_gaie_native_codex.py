@@ -15,12 +15,20 @@ from tempfile import TemporaryDirectory
 import time
 
 
+if __package__:
+    from .security_scan import bounded_run
+else:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from security_scan import bounded_run
+
+
 PACKS = Path("catalog/packs.json")
 ROLES = {
     "gaie_specialist": Path(".codex/agents/gaie-specialist.toml"),
     "gaie_verifier": Path(".codex/agents/gaie-verifier.toml"),
 }
 TIMEOUT = 30
+MAX_JSON_BYTES = 4 * 1024 * 1024
 MAX_RPC_LINE = 512 * 1024
 MAX_SOURCE_BYTES = 1024 * 1024
 
@@ -41,11 +49,15 @@ def source_bytes(checkout, path):
 
 
 def run_json(command, cwd, env, operation):
-    result = subprocess.run(command, cwd=cwd, env=env, check=False, text=True,
-                            encoding="utf-8", capture_output=True, timeout=TIMEOUT)
+    try:
+        result = bounded_run(command, cwd=cwd, env=env, timeout=TIMEOUT, limit=MAX_JSON_BYTES)
+    except subprocess.TimeoutExpired:
+        raise ValueError(f"{operation} timed out") from None
+    except ValueError:
+        raise ValueError(f"{operation} exceeded the output limit") from None
     require(result.returncode == 0, f"{operation} failed with exit {result.returncode}")
     try:
-        return json.loads(result.stdout)
+        return json.loads(result.stdout.decode("utf-8"))
     except ValueError:
         raise ValueError(f"{operation} returned invalid JSON") from None
 
