@@ -107,6 +107,8 @@ def evidence(host, recorded_at):
 
 def record(out=None):
     facts = agent_team.host_facts()
+    if not facts["how"].endswith(agent_team.MEMORY_HOW["meminfo"]):  # the file's label names /proc/meminfo
+        raise agent_team.AgentTeamError(f"record: this host has no readable /proc/meminfo ({facts['how']})")
     now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     document = evidence(facts, now)
     path = pathlib.Path(out) if out else ROOT / EVIDENCE

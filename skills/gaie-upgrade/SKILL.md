@@ -34,8 +34,11 @@ argument-hint: "[project] [scope]"
    suite, a browser build or a render, `--class lean` otherwise, and `--running` the
    number of agents running now; start only on exit 0. On a rate-limit or usage-limit
    message start nothing more and let running agents finish; after the reset add
-   `--resume-from N` (N agents ran at the signal). A performance or
-   repair pass has no standing team: staff it from the plan's workstreams.
+   `--resume-from N` (N agents ran at the signal). If it refuses with `memory unknown`,
+   this host cannot measure free memory (no `/proc/meminfo`, no `os.sysconf` page
+   count): start no agent, do the work items one at a time in this session, and report
+   that limitation. A performance or repair pass has no standing team: staff it from
+   the plan's workstreams.
 5. Start with the inventory and complete its coverage matrix; record a measured
    baseline before changing anything. Run the first that exists:
    `python3 "${CLAUDE_SKILL_DIR}/../gaie-master-router/engine/gaie_inventory.py" <checkout>`

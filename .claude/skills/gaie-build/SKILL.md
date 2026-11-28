@@ -33,7 +33,10 @@ argument-hint: "[what to build]"
    runs a full suite, a browser build or a render, `--class lean` otherwise, and
    `--running` the number of agents running now; start only on exit 0. On a rate-limit
    or usage-limit message start nothing more and let running agents finish; after the
-   reset add `--resume-from N` (N agents ran at the signal).
+   reset add `--resume-from N` (N agents ran at the signal). If it refuses with
+   `memory unknown`, this host cannot measure free memory (no `/proc/meminfo`, no
+   `os.sysconf` page count): start no agent, do the work items one at a time in this
+   session, and report that limitation.
 4. Repository creation is a separate, owner-approved `external-write` action.
    Confirm no repository exists for the system and obtain a grant covering that
    exact action, owner and repository. GitHub access alone leaves this step

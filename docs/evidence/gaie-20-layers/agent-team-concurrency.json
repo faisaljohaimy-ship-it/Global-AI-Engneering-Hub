@@ -9,21 +9,21 @@
  "network": "none",
  "produced_by": "python3 scripts/agent_team_concurrency.py record",
  "checked_by": "python3 -m unittest tests.test_agent_team.ConcurrencyEvidenceTests",
- "recorded_at": "2026-11-28T13:04:38Z",
+ "recorded_at": "2026-11-28T13:09:25Z",
  "sources": {
-  "governance/policies/agent-team.json": "2742c778741759c7cd3444ca7d73d474c60ee4917b22cee2b838203e30901874",
-  "engineering_os/agent_team.py": "b8b027bc28e17ee3aa8b8b6e39ea883fbe15436d94b459f0bba3951dba0881eb",
-  "scripts/agent_team_concurrency.py": "16421922c0fb866c7c97d671941fb910350d72fc9a093e05198b71acb5955816"
+  "governance/policies/agent-team.json": "94cfc39fbbdf31b44982455303d578fae4dd0cf94d61f84e2c6e6c572dbfa2d2",
+  "engineering_os/agent_team.py": "37b7408237098e0d09a070fc370211a2932c12b7989cf85d4d49b4e6499c56f6",
+  "scripts/agent_team_concurrency.py": "d642610d390d94fb15ad03d5711dfd735cc26a87e120e975b4e3d4e0287bebf9"
  },
  "policy": {
   "file": "governance/policies/agent-team.json",
   "version": "2.1.0",
-  "sha256": "23745c58ac1029f23968d0d0f37e4a0f57984f9f726fe571b85019724dfc1292"
+  "sha256": "64f623cba02d9dec58f29f5f9558630cc105629a74ea56b5c22d1faaf56f3266"
  },
  "host": {
   "cpus": 4,
-  "load1": 6.72,
-  "mem_available_mib": 14698,
+  "load1": 6.94,
+  "mem_available_mib": 14539,
   "how": "measured by this command: os.cpu_count(), os.getloadavg()[0] rounded to 2 decimals, MemAvailable in /proc/meminfo in MiB"
  },
  "admission_on_this_host": {
@@ -35,7 +35,7 @@
   "heavy_first": {
    "admit": false,
    "limit": 8,
-   "reason": "load gate: 1-minute load 6.72 is at or above 6.0 (1.5 x 4 CPUs)"
+   "reason": "load gate: 1-minute load 6.94 is at or above 6.0 (1.5 x 4 CPUs)"
   },
   "lean_at_session_limit": {
    "admit": false,

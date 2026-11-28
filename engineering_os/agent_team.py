@@ -29,7 +29,8 @@ Standalone and standard library only: it is vendored beside the router into othe
 finds its policy and the role registry beside itself (vendored layout) or under the hub root, and
 imports nothing else from engineering_os. A team here is a staffing plan: nothing in this module
 starts an agent, calls a model or runs a command. admit() reads three host facts
-(os.cpu_count, os.getloadavg, /proc/meminfo) unless the caller injects them.
+(os.cpu_count, os.getloadavg, MemAvailable in /proc/meminfo or else free pages from os.sysconf)
+unless the caller injects them; with neither memory source it refuses with "memory unknown".
 SPDX-License-Identifier: MIT
 """
 import argparse
@@ -479,6 +480,23 @@ def _meminfo(path="/proc/meminfo"):
     return None
 
 
+def _sysconf_mib():
+    """Free physical memory in MiB from os.sysconf, where the platform has SC_AVPHYS_PAGES (not macOS or
+    Windows). It counts free pages only, so it is a lower bound of MemAvailable: the gate can only err closed."""
+    try:
+        pages, size = os.sysconf("SC_AVPHYS_PAGES"), os.sysconf("SC_PAGE_SIZE")
+    except (AttributeError, ValueError, OSError):
+        return None
+    if not (isinstance(pages, int) and isinstance(size, int) and pages >= 0 and size > 0):
+        return None
+    return pages * size // (1024 * 1024)
+
+
+MEMORY_HOW = {"meminfo": "MemAvailable in /proc/meminfo",
+              "sysconf": "free physical pages from os.sysconf (SC_AVPHYS_PAGES x SC_PAGE_SIZE), a lower bound of MemAvailable",
+              None: "memory unknown: no /proc/meminfo and no os.sysconf SC_AVPHYS_PAGES"}
+MEMORY_UNKNOWN = ("memory gate: memory unknown (MemAvailable is not measurable: no /proc/meminfo and no os.sysconf "
+                  "SC_AVPHYS_PAGES on this host); no agent of any class is admitted")
 HOST_KEYS = {"cpus", "load1", "mem_available_mib"}
 
 
@@ -500,8 +518,13 @@ def host_facts(host=None):
         load1 = round(os.getloadavg()[0], 2)
     except (OSError, AttributeError):
         load1 = None
-    return {"cpus": os.cpu_count() or 1, "load1": load1, "mem_available_mib": _meminfo(), "source": "measured",
-            "how": "os.cpu_count(), os.getloadavg()[0], MemAvailable in /proc/meminfo"}
+    memory, source = _meminfo(), "meminfo"
+    if memory is None:
+        memory, source = _sysconf_mib(), "sysconf"
+    if memory is None:
+        source = None
+    return {"cpus": os.cpu_count() or 1, "load1": load1, "mem_available_mib": memory, "source": "measured",
+            "how": f"os.cpu_count(), os.getloadavg()[0], {MEMORY_HOW[source]}"}
 
 
 def _running(running):
@@ -551,7 +574,7 @@ def admit(work_class, running, host=None, *, quota=None, runner="agent", policy=
                   f"load gate: 1-minute load {facts['load1']} is at or above {gates['load']['ceiling']} "
                   f"({rules['load_gate']['max_load1_per_cpu']} x {facts['cpus']} CPUs)")
     elif not gates["memory"]["open"]:
-        reason = ("memory gate: MemAvailable is not measurable" if facts["mem_available_mib"] is None else
+        reason = (MEMORY_UNKNOWN if facts["mem_available_mib"] is None else
                   f"memory gate: MemAvailable {facts['mem_available_mib']} MiB is below the {work_class} floor {floor} MiB")
     else:
         reason = None

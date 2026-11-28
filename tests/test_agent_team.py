@@ -369,7 +369,8 @@ class AdmissionTests(unittest.TestCase):
         self.assertTrue(admit("lean", 0, idle(mem_available_mib=1500))["admit"])
         for work in ("lean", "heavy"):
             unmeasured = admit(work, 0, idle(mem_available_mib=None))
-            self.assertEqual((unmeasured["admit"], unmeasured["reason"]), (False, "memory gate: MemAvailable is not measurable"))
+            self.assertEqual((unmeasured["admit"], unmeasured["reason"]), (False, agent_team.MEMORY_UNKNOWN))
+            self.assertIn("memory unknown", unmeasured["reason"])
 
     def test_quota_signal_stops_launching_and_resumes_at_half(self):
         stopped = {"state": "stopped"}
@@ -462,6 +463,41 @@ class AdmissionTests(unittest.TestCase):
             sample.write_text("MemTotal: 16473316 kB\n", encoding="ascii")
             self.assertIsNone(agent_team._meminfo(sample))
             self.assertIsNone(agent_team._meminfo(pathlib.Path(folder) / "absent"))
+
+    def test_memory_falls_back_to_sysconf_and_else_refuses_as_unknown(self):
+        """review-concurrency-20 CC20-4: without /proc/meminfo (macOS, Windows) admit used to refuse every class."""
+        pages = {"SC_AVPHYS_PAGES": 524288, "SC_PAGE_SIZE": 4096}  # 2048 MiB free
+        with mock.patch.object(agent_team, "_meminfo", return_value=None), \
+                mock.patch.object(agent_team.os, "sysconf", side_effect=lambda name: pages[name]):
+            facts = host_facts()
+            self.assertEqual(facts["mem_available_mib"], 2048)
+            self.assertTrue(facts["how"].endswith(agent_team.MEMORY_HOW["sysconf"]))
+            self.assertIn("lower bound", facts["how"])
+            self.assertIn(run_cli("admit", "--class", "lean", "--running", "0", "--json")[0], (0, 1))
+            self.assertTrue(admit("lean", 0)["gates"]["memory"]["open"])
+        for missing in (ValueError("SC_AVPHYS_PAGES"), AttributeError("sysconf"), OSError(22, "EINVAL")):
+            with self.subTest(sysconf=type(missing).__name__), mock.patch.object(agent_team, "_meminfo", return_value=None), \
+                    mock.patch.object(agent_team.os, "sysconf", side_effect=missing):
+                facts = host_facts()
+                self.assertIsNone(facts["mem_available_mib"])
+                self.assertTrue(facts["how"].endswith(agent_team.MEMORY_HOW[None]))
+                for work in ("lean", "heavy"):
+                    decision = admit(work, 0)
+                    self.assertFalse(decision["admit"])
+                    if work == "lean":  # heavy may first meet the live load gate; lean meets only the memory gate
+                        self.assertEqual(decision["reason"], agent_team.MEMORY_UNKNOWN)
+                code, out, _ = run_cli("admit", "--class", "lean", "--running", "0")
+                self.assertEqual(code, 1)
+                self.assertIn("memory unknown", out)
+        with mock.patch.object(agent_team.os, "sysconf", side_effect=lambda name: {"SC_AVPHYS_PAGES": -1, "SC_PAGE_SIZE": 4096}[name]):
+            self.assertIsNone(agent_team._sysconf_mib())
+        # the evidence command records MemAvailable from /proc/meminfo only, so its label stays true
+        with mock.patch.object(agent_team, "_meminfo", return_value=None), \
+                mock.patch.object(agent_team.os, "sysconf", side_effect=lambda name: pages[name]), \
+                tempfile.TemporaryDirectory(prefix="gaie-atm-") as folder:
+            with self.assertRaisesRegex(AgentTeamError, "no readable /proc/meminfo"):
+                concurrency_generator().record(pathlib.Path(folder) / "evidence.json")
+            self.assertEqual(list(pathlib.Path(folder).iterdir()), [])
 
     def test_cli_admit(self):
         run = lambda *argv: run_cli("admit", *argv)
@@ -1060,7 +1096,8 @@ class WiringTests(unittest.TestCase):
                                "`hub.py` or\n   `gaie_router.py` that made the plan" if skill == "gaie-upgrade"
                                else "`hub.py` or `gaie_router.py` that made the plan",
                                "`--class heavy`", "a full\n   suite" if skill == "gaie-upgrade" else "runs a full suite",
-                               "`--class lean`", "`--running`", "exit 0", "rate-limit", "`--resume-from N`"):
+                               "`--class lean`", "`--running`", "exit 0", "rate-limit", "`--resume-from N`",
+                               "`memory unknown`", "start no agent", "one at a time in this"):
                     self.assertIn(phrase, step)
                 self.assertNotIn("no larger than `effective`", text)
                 self.assertEqual(step.count("Team step"), 1)

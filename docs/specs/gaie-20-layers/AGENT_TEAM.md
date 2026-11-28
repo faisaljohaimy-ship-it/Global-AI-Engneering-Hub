@@ -54,7 +54,13 @@ did not (an independent review of 2026-11-28):
   are heavy. A task with no acceptance, no commands and no declared class is `heavy` too: its
   work is unknown, so it is admitted as the heavier class. Otherwise it is `lean`. A declared
   class can raise lean to heavy, never lower heavy to lean.
-* A gate whose fact cannot be measured (no load average, no `/proc/meminfo`) stays closed.
+* Memory is MemAvailable from `/proc/meminfo`. Where that file is absent, `admit` reads free
+  physical pages from `os.sysconf` (`SC_AVPHYS_PAGES × SC_PAGE_SIZE`), a lower bound of
+  MemAvailable, so the gate can only err closed. macOS and Windows have neither.
+* A gate whose fact cannot be measured stays closed. Without a load average no heavy agent
+  starts. Without either memory source `admit` refuses every class with `memory unknown`. The
+  Team step of both skills then starts no agent, does the work items one at a time in the lead
+  session and reports that limitation.
 * **Quota rule.** On any model rate-limit or usage-limit signal (HTTP 429, "You've hit your
   ... limit"): stop launching agents of every class, let the running agents finish, and after
   the reset resume at half the concurrency that was running at the signal, at least 1. A
@@ -221,7 +227,8 @@ bad input (exit 2), never a way back to the full limit. A route plan names the c
 The skills `gaie-build` (step 3) and `gaie-upgrade` (step 4) carry one Team step: staff
 `agents.team`, record omitted roles with a reason, start each staffed role as a
 `gaie-specialist` agent and its reviewer after it, run `admit` before every start, stop on a
-quota signal and resume with `--resume-from`.
+quota signal and resume with `--resume-from`. On a `memory unknown` refusal they start no
+agent and work through the items one at a time in the lead session.
 
 `agents/gaie-specialist.md` (mirrored in `.claude/agents/`) is the definition for one team
 member. It works like this:

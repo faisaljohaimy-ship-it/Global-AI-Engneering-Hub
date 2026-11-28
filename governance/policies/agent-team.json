@@ -111,7 +111,7 @@
         "lean": 1024,
         "heavy": 2048
       },
-      "measure": "MemAvailable in /proc/meminfo; unreadable means the gate is closed"
+      "measure": "MemAvailable in /proc/meminfo; where that file is absent, free physical pages from os.sysconf (SC_AVPHYS_PAGES x SC_PAGE_SIZE), a lower bound. With neither, memory is unknown and the gate is closed for every class."
     },
     "quota": {
       "signals": ["HTTP 429", "rate limit", "usage limit", "You've hit your"],
