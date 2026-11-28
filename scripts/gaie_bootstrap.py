@@ -143,9 +143,17 @@ def _manifest(directory):
     path = directory / MANIFEST
     if path.is_symlink():
         raise ValueError("symlinked install manifest refused")
-    if not path.is_file():
+    # A directory, FIFO or other non-regular record is refused, never read as "no install yet": an install would
+    # then write every file and fail only when replacing the record, leaving files nobody owns (scan-hardening N7).
+    raw = _existing(path)
+    if raw is None:
         return {"schema_version": 1, "files": {}}
-    data = json.loads(path.read_text(encoding="utf-8"))
+    if raw is NOT_REGULAR:
+        raise ValueError("install manifest is " + NOT_REGULAR + "; refused without opening it")
+    try:
+        data = json.loads(raw.decode("utf-8"))
+    except RecursionError:  # deeply nested JSON: one refusal, not a traceback
+        raise ValueError("invalid install manifest: nested too deeply") from None
     if not isinstance(data, dict) or data.get("schema_version") != 1 or not isinstance(data.get("files"), dict):
         raise ValueError("invalid install manifest")
     allowed = set(plan(False))

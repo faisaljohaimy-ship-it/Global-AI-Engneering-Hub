@@ -137,7 +137,12 @@ python3 scripts/gaie_bootstrap.py install   --scope project --target /path/to/pr
 ```
 
 The bootstrap updates or removes only files it installed and that are unchanged
-since; any other file, a local edit or a symlink is preserved and reported. Update
+since; any other file, a local edit or a symlink is preserved and reported. A
+destination that is a directory, FIFO, socket or device is never opened and is
+reported as `preserved: not a regular file` (install, uninstall) or `modified`
+(verify); either makes the run exit 1. An install manifest (`gaie-install.json`)
+that is not a regular file, or whose JSON is invalid or nested too deeply, is
+refused with one JSON error line before any file is written. Update
 by pulling a reviewed hub revision and re-running `install`. Roll back with
 `uninstall`, or for a registered project `hub.py register … --remove pack:gaie-factory`.
 After editing `skills/gaie-*` in the hub, re-run
