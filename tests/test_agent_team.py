@@ -708,6 +708,72 @@ class TeamRecordTests(unittest.TestCase):
                 upgrade_engine._team_record("upgrade")
 
 
+def concurrency_generator():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("agent_team_concurrency", ROOT / "scripts" / "agent_team_concurrency.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+class ConcurrencyEvidenceTests(unittest.TestCase):
+    """docs/evidence/gaie-20-layers/agent-team-concurrency.json: host facts measured by its command, policy
+    arithmetic recomputed here, the orchestrator observations of the policy."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.gen = concurrency_generator()
+        cls.path = ROOT / cls.gen.EVIDENCE
+        cls.text = cls.path.read_text(encoding="utf-8")
+        cls.doc = json.loads(cls.text)
+
+    def test_bound_to_its_sources_and_reproduced_from_its_host_facts(self):
+        self.assertEqual(self.doc["sources"], self.gen.sources(), f"sources changed: run `{self.gen.COMMAND}`")
+        self.assertEqual(self.doc, self.gen.evidence(self.doc["host"], self.doc["recorded_at"]))
+        self.assertEqual(self.gen.check(), [])
+        self.assertEqual((self.doc["policy"]["version"], self.doc["policy"]["sha256"]), (POLICY["policy_version"], digest(POLICY)))
+        self.assertEqual(self.doc["observed"], POLICY["concurrency"]["observed"])
+        four = next(row for row in self.doc["limits_by_cpus"] if row["cpus"] == 4)
+        self.assertEqual(four, {"cpus": 4, "lean": 20, "heavy": 8, "heavy_load_ceiling": 6.0, "workflow_runner": 2})
+        self.assertEqual([row["resume_limit"] for row in self.doc["quota_back_off"]], [9, 4, 2, 1, 1])
+        self.assertTrue(all(row["lean"] <= 20 and row["heavy"] <= 20 for row in self.doc["limits_by_cpus"]))
+
+    def test_labelled_measured_and_public_safe(self):
+        doc = self.doc
+        self.assertEqual((doc["schema"], doc["layer"], doc["simulated"], doc["model_calls"], doc["agents_started"], doc["network"]),
+                         ("gaie.agent-team-concurrency/1", "L03", False, 0, 0, "none"))
+        self.assertEqual((doc["produced_by"], doc["checked_by"]), (self.gen.COMMAND, self.gen.CHECK))
+        self.assertRegex(doc["recorded_at"], r"^2026-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
+        host = doc["host"]
+        self.assertEqual(set(host), {"cpus", "load1", "mem_available_mib", "how"})
+        self.assertIsInstance(host["cpus"], int)
+        self.assertIn("measured by this command", host["how"])
+        for phrase in ("No agent was started", "not a measured throughput optimum", "policy floors", "frozen .claude/settings.json"):
+            self.assertTrue(any(phrase in claim for claim in doc["claims_not_made"]), phrase)
+        for needle in ("/tmp/", "/home/", "/root/", "/Users/", str(ROOT)):
+            self.assertNotIn(needle, self.text)
+
+    def test_a_drifted_file_is_reported_and_record_writes_a_checkable_file(self):
+        with tempfile.TemporaryDirectory(prefix="gaie-atc-") as folder:
+            out = pathlib.Path(folder) / "evidence.json"
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(self.gen.main(["record", "--out", str(out)]), 0)
+            fresh = json.loads(out.read_text(encoding="utf-8"))
+            self.assertEqual(fresh["sources"], self.gen.sources())
+            self.assertEqual(fresh, self.gen.evidence(fresh["host"], fresh["recorded_at"]))
+            self.assertEqual(self.gen.check(out), [])
+            fresh["admission_on_this_host"]["heavy_first"]["limit"] = 21
+            out.write_text(json.dumps(fresh), encoding="utf-8")
+            self.assertEqual(self.gen.check(out), ["a derived figure differs from a recomputation over the recorded host facts"])
+            fresh["sources"]["engineering_os/agent_team.py"] = "0" * 64
+            out.write_text(json.dumps(fresh), encoding="utf-8")
+            self.assertIn("sources changed", self.gen.check(out)[0])
+        with self.assertRaises(AgentTeamError):
+            self.gen.evidence(dict(self.doc["host"], cpus=0), self.doc["recorded_at"])
+        with self.assertRaises(AgentTeamError):
+            self.gen.evidence(self.doc["host"], "yesterday")
+
+
 class DriftTests(unittest.TestCase):
     def test_orchestrator_constants_come_from_the_policy(self):
         self.assertEqual(orchestrator.MAX_AGENTS, POLICY["session_limit"])
