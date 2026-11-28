@@ -12,7 +12,7 @@
    "probe-time only: the served surface (instructions, tool objects, resources, skill directory reads, under both the probe's and a host's handshake) must equal the reviewed, committed text pinned in governance/policies/context7.json; a session using the server does not re-check it",
    "probe-time only: exactly two read-only, non-destructive tools",
    "probe-time only: one host over HTTPS with every redirect refused; a host session follows 307/308 redirects itself, and only drops Authorization across origins",
-   "in sessions, only where the gaie plugin is installed and enabled, which is also the only way to get the Context7 server (no project-scope .mcp.json): integrations/context7/guard.py, a heuristic filter for common shapes of code, paths, hosts, secrets, personal data and project names, runs as PreToolUse hooks on the two Context7 tools, the host's MCP resource tools, the Skill tool, and on Bash, WebFetch and other MCP tools, where any call naming a Context7 host is blocked",
+   "in sessions, only where the gaie plugin is installed and enabled, which is also the only way to get the Context7 server (no project-scope .mcp.json): integrations/context7/guard.py, a heuristic filter for common shapes of code, paths, hosts, secrets, personal data and project names, runs as PreToolUse hooks on the two Context7 tools, the host's MCP resource tools, the Skill tool, and on the shell, code, web, file-writing and other MCP tools, plus a PreSkillShellCommand hook on skills' injected commands, where a call whose normalised text may reach a Context7 host is blocked; a text check, not network enforcement",
    "always: the key is an environment network secret, never in Git"
   ],
   "re_review": "when the probe reports host_loaded_text_matches_review false, when the server version changes, or when Context7's terms or pricing change"
@@ -51,7 +51,12 @@
     "calls that name a Context7 host outside the two guarded tools are blocked",
     "private project data and secrets are refused by the guard (a heuristic filter) and forbidden by the policy"
    ],
-   "known_residual": "outside Claude Code tool calls, a program that builds the host name itself or a client outside Claude Code is not seen by the hooks; removing the unused context7.com network secret narrows this (owner action in environment settings)"
+   "known_residual": "a text guard cannot prove the condition 'no unguarded connections': the hooks read tool-call text only, so a program that builds the host name at run time or was already on disk (the probe included), a host older than Claude Code v2.1.295 (a hook timeout is not a block there) or v2.1.332 (injected skill commands are not hooked), a session without the plugin, or a client outside Claude Code is not seen. Real enforcement is network-level: the environment proxy, which injects the Context7 key into every process. Narrowing it (removing the unused context7.com network secret, limiting where mcp.context7.com is reachable) is an owner action in the environment settings",
+   "condition_status": {
+    "guard_mandatory": "met where the plugin is installed: the server comes only with the plugin and its hooks",
+    "no_unguarded_connections": "narrowed, not proven: blocked for the reviewed shapes of tool-call text (independent review M1 bypasses are tests); network-level enforcement is an owner action",
+    "no_private_data_or_secrets": "heuristic filter on Context7 arguments plus policy; not a proof that text is safe"
+   }
   }
  ]
 }

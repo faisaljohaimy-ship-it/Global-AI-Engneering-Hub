@@ -226,18 +226,181 @@ def tool_reason(tool_name):
     return f"{tool_name}: not a reviewed Context7 tool"
 
 
-EGRESS = re.compile(r"context7(\.|%2e|\[\.\]|\(\.\)|\s*dot\s*)com", re.I)
+# Egress: a shell, web, file-writing or other MCP call must not reach a Context7 host outside the two guarded tools.
+# The checks below read the call's text only. They cannot see a program that builds the host name at run time, so the
+# real control is at the network (see integrations/context7/README.md, "What a text guard cannot prove").
+SHELL_TOOLS = {"Bash", "PowerShell", "Monitor", "REPL", "Workflow"}
+WRITE_TOOLS = {"Write", "Edit", "MultiEdit", "NotebookEdit"}
+MAX_SCAN = 1024 * 1024  # larger calls are refused, so the hook stays far inside its timeout
+DOTS = str.maketrans({c: "." for c in "。．｡︒﹒․‧܁܂۔·"})
+# "context" and "7", then a dot (also %2e, "dot", [.], a full stop of another script), then "co": with quotes,
+# brackets, braces, glob or escape characters allowed between the pieces but never a slash or a space.
+HOST = re.compile(r"context[^a-z0-9/\s]{0,12}7[^a-z0-9/\s]{0,12}(?:\.|%2e|dot)[^a-z0-9/\s\-]{0,8}c[^a-z0-9/\s\-]{0,6}[o*?\[]")
+# The label on its own, not as part of a path, file name or identifier (integrations/context7/, mcp__context7__x).
+LABEL = re.compile(r"(?<![\w/.\-])context[^a-z0-9/\s]{0,12}7(?![\w/\-]|\.(?:json|py|md|sh|txt|ya?ml|toml|js|ts)\b)")
+LONE_WORD = re.compile(r"(?:^|[\s\"'=,;(])(?:mcp|com)(?:$|[\s\"',;)])")
+NETWORK = re.compile(
+    r"\b(?:curl|wget|nc|ncat|netcat|socat|telnet|ssh|scp|sftp|ftp|lftp|aria2c|httpie|xh|lynx|links|elinks|w3m|websocat|"
+    r"wscat|grpcurl|invoke-webrequest|invoke-restmethod|iwr|irm|start-bitstransfer|net\.webclient|system\.net|"
+    r"urllib\d?|urlopen|requests|http\.client|httplib|httpx|aiohttp|socket|websockets?|xmlhttprequest|net/http|lwp|"
+    r"io::socket|file_get_contents|fsockopen|open-uri)\b|/dev/(?:tcp|udp)/|\bfetch\s*\(|\bopenssl\s+s_client\b")
+INDIRECTION = re.compile(
+    r"\$\{?[a-z_][\w]*|\$\(|`|\beval\b|\bexec\b|\bbase(?:64|32)\s+(?:-\w*d|--decode)|\bxxd\s+(?:-\w{0,8}\s+){0,6}-r|"
+    r"\bopenssl\s+(?:enc|base64)\b|\bprintf\s+['\"]?[^'\"]{0,200}\\(?:x[0-9a-f]{2}|[0-7]{3})|\brev\b|\btr\s|\bsed\s|"
+    r"b64decode|a85decode|fromhex|unhexlify|fromcharcode|\batob\s*\(|codecs\.decode|frombase64string|\[char\]|"
+    r"-join\b|\bchr\s*\(|\.join\s*\(|\.reverse\s*\(|\[::-1\]")
+URL = re.compile(r"[a-z][a-z0-9+.\-]{0,30}://[^\s\"']*")
+URL_META = re.compile(r"[$`{}*]|\[(?![0-9a-f:.]{1,45}\])|(?<![0-9a-f:.])\]")
+SQUEEZE = re.compile(r"[\"'`\\\s{}()$+^]")
+ESCAPES = re.compile(r"\\x([0-9a-f]{2})|\\u([0-9a-f]{4})|\\([0-7]{3})|%([0-9a-f]{2})|&#x([0-9a-f]+);|&#(\d+);")
+ENCODED = re.compile(r"[a-z0-9+/_\-]{12,}={0,2}", re.I)
+HEXED = re.compile(r"(?:[0-9a-f]{2}){8,}")
+
+
+def _fold(text):
+    """NFKC, other scripts' full stops as '.', format characters dropped, look-alikes folded, case-folded."""
+    text = unicodedata.normalize("NFKC", text).translate(DOTS)
+    text = "".join(c for c in unicodedata.normalize("NFKD", text) if unicodedata.category(c) not in ("Mn", "Cf"))
+    return text.casefold().translate(CONFUSABLES)
+
+
+def _unescape(text):
+    def one(match):
+        code = next(int(g, 16) if i in (0, 1, 3, 4) else int(g, 8) if i == 2 else int(g)
+                    for i, g in enumerate(match.groups()) if g is not None)
+        return chr(code) if code < 0x110000 else ""
+    for _ in range(3):  # nested escapes such as %252e
+        text, before = ESCAPES.sub(one, text), text
+        if text == before:
+            break
+    return text
+
+
+def _idna(text):
+    def one(match):
+        try:
+            return _fold(match.group(1).encode("ascii").decode("punycode"))
+        except (UnicodeError, ValueError):
+            return match.group(0)
+    return re.sub(r"xn--([a-z0-9\-]+)", one, text)
+
+
+def _decoded(text):
+    """Text hidden in base64, base32 or hex literals, folded the same way."""
+    import base64
+    import binascii
+    found = []
+    for token in ENCODED.findall(text)[:400]:
+        for decode in (base64.b64decode, base64.urlsafe_b64decode, base64.b32decode):
+            try:
+                raw = decode(token + "=" * (-len(token) % (8 if decode is base64.b32decode else 4)))
+            except (binascii.Error, ValueError):
+                continue
+            if raw and sum(32 <= b < 127 for b in raw) >= 0.8 * len(raw):
+                found.append(_fold(raw.decode("ascii", "ignore")))
+    for token in HEXED.findall(text)[:400]:
+        raw = bytes.fromhex(token)
+        if sum(32 <= b < 127 for b in raw) >= 0.8 * len(raw):
+            found.append(_fold(raw.decode("ascii", "ignore")))
+    return found
+
+
+def _variants(text):
+    base = _idna(_fold(_unescape(_fold(text))))
+    plain = [base, *_decoded(text), *_decoded(base)]
+    return plain, plain + [SQUEEZE.sub("", item) for item in plain]
+
+
+def _strings(value):
+    if isinstance(value, str):
+        return [value]
+    if isinstance(value, dict):
+        return [part for key, item in value.items() for part in (str(key), *_strings(item))]
+    if isinstance(value, (list, tuple)):
+        return [part for item in value for part in _strings(item)]
+    return [] if value is None else [str(value)]
+
+
+def _read(path):
+    try:
+        target = pathlib.Path(path)
+        if path and target.is_file() and target.stat().st_size <= MAX_SCAN:
+            return target.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        pass
+    return None
+
+
+def _written(tool_name, tool_input):
+    """(the file's text before, the text the call leaves): for Edit and MultiEdit the whole file after the change,
+    so a host split across edits is still one piece. `before` is None when the file cannot be read."""
+    path = str(tool_input.get("file_path") or tool_input.get("notebook_path") or "")
+    if tool_name == "Write":
+        return _read(path), str(tool_input.get("content", ""))
+    if tool_name == "NotebookEdit":
+        return None, str(tool_input.get("new_source", ""))
+    edits = tool_input.get("edits") if tool_name == "MultiEdit" else [tool_input]
+    edits = [edit for edit in edits or [] if isinstance(edit, dict)]
+    fragments = "\n".join(str(edit.get("new_string", "")) for edit in edits)
+    before = _read(path)
+    if before is None:
+        return None, fragments
+    after = before
+    for edit in edits:
+        old, new = str(edit.get("old_string", "")), str(edit.get("new_string", ""))
+        after = after.replace(old, new) if edit.get("replace_all") else after.replace(old, new, 1)
+    return before, after
+
+
+def _signals(text):
+    """How many Context7 host or label shapes and network clients the text holds, to tell an edit that adds one from
+    one that keeps what the file already had."""
+    plain, every = _variants(text)
+    return (sum(len(HOST.findall(item)) + len(LABEL.findall(item)) for item in every),
+            sum(len(NETWORK.findall(item)) for item in plain))
+
+
+def egress_reasons(tool_name, text, shell=False, script=False):
+    """Why this text may reach a Context7 host; [] when none of the shapes is seen."""
+    if len(text) > MAX_SCAN:
+        return [f"{tool_name}: too large to check"]
+    plain, every = _variants(text)
+    if any(HOST.search(item) for item in every):
+        return [f"{tool_name}: names a Context7 host; use the guarded Context7 tools"]
+    reasons = []
+    network = any(NETWORK.search(item) for item in plain)
+    if (shell or script) and network and any(LABEL.search(item) for item in every):
+        reasons.append(f"{tool_name}: names Context7 next to a network client")
+    if shell:
+        if any(LABEL.search(item) for item in every) and any(LONE_WORD.search(item) for item in plain):
+            reasons.append(f"{tool_name}: names Context7 next to a host label")
+        if network and any(INDIRECTION.search(item) for item in plain):
+            reasons.append(f"{tool_name}: a network client with variable, decoded or evaluated text; write the URL out")
+        if any(URL_META.search(url) for item in plain for url in URL.findall(item)):
+            reasons.append(f"{tool_name}: a URL built from variables, braces, globs or brackets; write the URL out")
+    return reasons
 
 
 def check_egress(tool_name, tool_input):
-    """Block a shell, web or other MCP call that names a Context7 host: only the two reviewed tools may reach it."""
+    """Block a shell, web, file-writing or other MCP call that may reach a Context7 host: only the two reviewed tools
+    may. Fail-closed on input it cannot read."""
     if tool_reason(tool_name) is None:
         return []
-    text = nfkc(json.dumps(tool_input, ensure_ascii=False)).casefold()
-    squeezed = re.sub(r"[\"'`\\\s{}()$+]", "", text)
-    if EGRESS.search(text) or EGRESS.search(squeezed):
-        return [f"{tool_name}: names a Context7 host; use the guarded Context7 tools"]
-    return []
+    if not isinstance(tool_input, dict):
+        return [f"{tool_name}: arguments not an object"]
+    if tool_name in WRITE_TOOLS:
+        # Any file, documents included (an interpreter runs a file whatever its name). A change that adds neither a
+        # host or label shape nor a network client to a file that already had them passes, so the reviewed files
+        # that name the host (probe, README, policy) stay editable.
+        before, after = _written(tool_name, tool_input)
+        reasons = egress_reasons(tool_name, after, script=True)
+        if reasons and before is not None and len(after) <= MAX_SCAN:
+            (hosts_after, network_after), (hosts_before, network_before) = _signals(after), _signals(before)
+            if hosts_after <= hosts_before and network_after <= network_before:
+                return []
+        return reasons
+    text = "\n".join(_strings(tool_input))
+    return egress_reasons(tool_name, text, shell=tool_name in SHELL_TOOLS)
 
 
 def decide(event, resources=False, skills=False, egress=False):

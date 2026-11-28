@@ -58,7 +58,7 @@ environment that already has them.
 | Served surface equals the reviewed text in `reviewed-surface.json` (instructions, whole tool objects on every page, resources, skill directory reads; probe handshake and a current host's handshake) | **only when the probe runs**. A session does not re-check it |
 | Exactly two read-only, non-destructive tools | only when the probe runs |
 | One host over HTTPS, every redirect refused | only in the probe. A host session follows 307/308 redirects itself and drops `Authorization` only across origins |
-| Outbound guard on tool arguments, resource reads, skills, and shell/web/MCP calls naming a Context7 host | only in sessions where the `gaie` plugin is installed and enabled, which is also the only way this repository provides the server |
+| Outbound guard on tool arguments, resource reads, skills, and a text check on shell, code, web, file-writing and MCP calls and on skills' injected commands that may reach a Context7 host | only in sessions where the `gaie` plugin is installed and enabled, which is also the only way this repository provides the server |
 
 ## Outbound guard
 
@@ -80,21 +80,66 @@ that text is safe. It fails closed and never echoes the refused value.
 - Hook 3 covers the host's Skill tool: a skill served by a Context7 server loads only if it is
   a reviewed resource. The host uses that channel only with servers that offer the skills
   extension, as Context7 does.
-- Every hook runs `python3 -I … || exit 2` and is marked `onFailure: block`, so a missing
-  interpreter or a crash blocks the call. Whether the host also blocks on a hook timeout is
-  not verified. The guard reads the registry sources directly, without the registry's
-  quadratic consistency check, so a large registry does not slow it toward the timeout.
+- Every hook runs `python3 -I … || exit 2`, so a missing interpreter or a crash exits 2 and
+  blocks the call. Each hook also sets `onFailure: "block"`, a documented command-hook field
+  from Claude Code v2.1.295: there, a hook that fails or times out counts as exit code 2.
+  **On an older host the field is ignored, and a hook timeout is not a block: the call goes
+  ahead.** Nothing in this repository can require a newer host (`requiredMinimumVersion` is a
+  settings key, and `.claude/settings.json` is frozen), so the guard is kept fast instead: with
+  a private registry at its own bounds (200 projects, 32 aliases each) it answers in well
+  under a second, and a test holds every mode below a third of the 10-second timeout. The
+  guard reads the registry sources directly, without the registry's quadratic consistency
+  check. A call larger than 1 MiB is refused rather than checked slowly.
 - They run only where the `gaie` plugin is installed and enabled. Installing the plugin in
   any project also registers its `context7` server (`plugin:gaie:context7`) and the hooks
   there.
-- Hook 4 covers `Bash`, `WebFetch` and every other MCP tool: a call whose text names a
-  Context7 host (also quoted, split by quotes or written as `[.]`/`dot`) is blocked, so
-  only the guarded tools reach the service. This is a heuristic on the call's text: a
-  program that builds the host name itself, such as the probe, is not visible to it.
+- Hook 4 covers the tools that run commands or code (`Bash`, `PowerShell`, `Monitor`, `REPL`,
+  `Workflow`), the web tools (`WebFetch`, `WebSearch`), the file-writing tools (`Write`,
+  `Edit`, `MultiEdit`, `NotebookEdit`) and every other MCP tool. A `PreSkillShellCommand`
+  hook runs the same check on the shell commands a skill injects while it loads, which
+  `PreToolUse` does not see (that event needs Claude Code v2.1.332). Before matching, the
+  text is NFKC-normalised, full stops of other scripts (`。` `．` `｡` and others) become `.`,
+  format characters such as zero-width spaces are dropped, look-alike letters are folded,
+  `xn--` labels are IDNA-decoded, `%2e`, `\x2e`, `\056` and `&#46;` escapes are decoded,
+  base64, base32 and hex literals are decoded, and the text is case-folded. The call is
+  blocked when:
+  - any form names a Context7 host, also with quotes, braces, brackets, globs or escapes
+    between the pieces (`context{7,}`, `.co[l-n]`, `"context" "7"`);
+  - a command or a written file names the bare label next to a network client (`curl`,
+    `wget`, `nc`, `urllib`, `requests`, `fetch(`, `Invoke-WebRequest` and others), or a
+    command names it next to a separate `mcp` or `com` word;
+  - a command runs a network client together with variable expansion, command
+    substitution, `eval`, `base64 -d`, `xxd -r`, escape-built `printf` or similar
+    indirection, or holds a URL built from variables, braces, globs or brackets. This is
+    deliberately broad: `curl "$URL"` is refused; write the URL out instead;
+  - a write leaves a file holding more host shapes or network clients than it had. The
+    whole file after an `Edit` is checked, so a host split across edits is still seen;
+    an edit to a file that already names the host (the probe, this README) passes while
+    it adds neither.
 - No hook is wired into `.claude/settings.json`, which is frozen with the swarm stack
   (`swarm/phase3/FREEZE.json`). Denial by default comes instead from the server living only
   in the plugin: without the plugin there is no Context7 server, and with the plugin the
   hooks are there.
+
+## What a text guard cannot prove
+
+The owner's F4 approval asks for no unguarded connection. These hooks read the text of a
+tool call; they cannot prove that no process reaches the host. Not seen by them:
+
+- a program that builds the host name at run time from pieces the checks do not recognise,
+  or one that was already on disk (an existing file rewritten without adding a host shape
+  or a network client counts as such a file), including the probe, which reaches the host
+  by design;
+- a host older than v2.1.295, where a hook timeout lets the call through, and a host older
+  than v2.1.332, which runs skills' injected commands without the `PreSkillShellCommand` hook;
+- sessions without the `gaie` plugin, and shells or clients outside Claude Code.
+
+Real enforcement is at the network: the environment's proxy decides which hosts a process
+can reach and injects the Context7 key into every process. Only a network rule can make
+"no unguarded connection" hold. That is an **owner action** in the environment's settings,
+for example removing the unused `context7.com` network secret and keeping `mcp.context7.com`
+reachable only where Context7 is meant to be used. Until then, the hooks narrow the common
+shapes of a mistake and the policy stays the rule.
 
 ## Rules for every role
 
@@ -146,6 +191,11 @@ Still open:
 - Shell and HTTP clients outside Claude Code (another agent, a terminal), which no hook sees.
 
 Not proven:
+- In a live host session at this revision: the widened egress matcher (`PowerShell`,
+  `Monitor`, `REPL`, `Workflow`, `WebSearch`, the file-writing tools), the
+  `PreSkillShellCommand` hook and a blocking timeout under `onFailure`. They are covered by
+  the guard's own tests and accepted by `claude plugin validate` (v2.1.332) only.
+- That no connection is unguarded (see "What a text guard cannot prove").
 - Use from Codex.
 - Which key the service charged. The free service also answers anonymous requests
   within its allowance.

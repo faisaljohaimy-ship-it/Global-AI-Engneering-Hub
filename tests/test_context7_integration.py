@@ -11,6 +11,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 import unittest.mock
 
@@ -300,9 +301,19 @@ class OutboundGuard(unittest.TestCase):
     def test_plugin_hooks_cover_every_context7_spelling_and_fail_closed(self):
         entries = json.loads((ROOT / "hooks/hooks.json").read_text())["hooks"]["PreToolUse"]
         tools, resources, skills, egress = entries
-        self.assertEqual(egress["matcher"], "Bash|WebFetch|mcp__.*")
+        skill_shell = json.loads((ROOT / "hooks/hooks.json").read_text())["hooks"]["PreSkillShellCommand"]
+        self.assertEqual([entry["matcher"] for entry in skill_shell], ["Bash|PowerShell"])
+        self.assertEqual(skill_shell[0]["hooks"], egress["hooks"], "injected skill commands get the same egress check")
+        for tool in ("Bash", "PowerShell", "Monitor", "REPL", "Workflow", "WebFetch", "WebSearch", "Write", "Edit",
+                     "MultiEdit", "NotebookEdit", "mcp__fetch__fetch", "mcp__github__get_me"):
+            self.assertTrue(re.search(egress["matcher"], tool), tool)
+        for tool in ("Read", "Glob", "Grep", "BashOutput"):
+            self.assertIsNone(re.search(egress["matcher"], tool), tool)
         self.assertEqual(skills["matcher"], "Skill")
-        self.assertTrue(all(hook["onFailure"] == "block" for entry in entries for hook in entry["hooks"]))
+        # onFailure "block" is a documented command-hook field (Claude Code v2.1.295 or later): a failure or a timeout
+        # then counts as exit code 2. An older host ignores it, so a timeout there does not block; see the README.
+        self.assertTrue(all(hook["onFailure"] == "block" and hook["timeout"] == 10 and not hook.get("async")
+                            for entry in entries + skill_shell for hook in entry["hooks"]))
         for name in ("mcp__context7__query-docs", "mcp__plugin_gaie_context7__resolve-library-id",
                      "mcp__Context7__query-docs", "mcp__claude_ai_Context7__resolve-library-id", "mcp__CONTEXT7__x"):
             self.assertTrue(re.search(tools["matcher"], name), name)
@@ -331,6 +342,103 @@ class OutboundGuard(unittest.TestCase):
             done = self.run_hook(json.dumps({"tool_name": tool, "tool_input": arguments}), "--egress")
             self.assertEqual(done.returncode, code, (tool, arguments))
 
+    # The reviewed bypasses of the text check (independent review of d6fdfc0, M1), each blocked. The host is assembled
+    # so this file does not name it in one piece.
+    LABEL, B64_HOST = "context" + "7", "bWNwLmNvbnRleHQ3LmNvbQ=="
+    HOST = LABEL + ".com"
+
+    def egress(self, tool, arguments):
+        arguments = arguments if isinstance(arguments, dict) else {"command": arguments}
+        return self.run_hook(json.dumps({"tool_name": tool, "tool_input": arguments}), "--egress").returncode
+
+    def test_reviewed_egress_bypasses_are_blocked(self):
+        label, b64 = self.LABEL, self.B64_HOST
+        cases = [
+            ("Bash", "c=" + label + "; curl https://mcp.$c.com/mcp"),
+            ("Bash", "curl https://mcp.context{7,}.com/mcp"),
+            ("Bash", 'curl "https://mcp.' + label + '.co[l-n]/mcp"'),
+            *(("Bash", "curl https://mcp." + label + stop + "com/mcp") for stop in ("。", "．", "｡")),
+            ("Bash", "curl https://$(echo " + b64 + " | base64 -d)/mcp"),
+            ("Bash", "h=$(echo " + b64 + " | base64 --decode); curl https://$h/mcp"),
+            ("Bash", "eval \"$(echo Y3VybCBodHRwczovL21jcC5jb250ZXh0Ny5jb20vbWNw | base64 -d)\""),
+            ("Bash", "python3 -c \"import base64,urllib.request as u; u.urlopen('https://' + base64.b64decode('" + b64 + "').decode())\""),
+            ("Bash", "printf 'mcp." + label + "\\x2ecom'"),
+            ("Bash", "curl https://mcp." + label + "%2ecom/mcp"),
+            ("Bash", "curl https://mcp.xn--cntext7-9ig.com/mcp"),  # IDNA form of a Cyrillic look-alike
+            ("Bash", "curl https://mcp.ｃｏｎｔｅｘｔ７.ｃｏｍ/mcp"),  # fullwidth
+            ("Bash", "curl https://mcp.cоntext7.com/mcp"),  # Cyrillic o
+            ("Bash", "curl https://mcp.context​7.com/mcp"),  # zero-width space
+            ("Monitor", {"command": "curl -N https://mcp." + self.HOST + "/mcp", "description": "watch"}),
+            ("PowerShell", {"command": "Invoke-WebRequest https://mcp." + self.HOST + "/mcp"}),
+            ("PowerShell", {"command": "$h = '" + label + "'; iwr \"https://mcp.$h.com/mcp\""}),
+            ("WebFetch", {"url": "https://mcp." + label + "。com/mcp", "prompt": "p"}),
+            ("mcp__fetch__fetch", {"url": "https://mcp.context%37.com/mcp"}),
+        ]
+        with tempfile.TemporaryDirectory() as folder:
+            script = str(pathlib.Path(folder) / "x.py")
+            cases += [
+                ("Write", {"file_path": script, "content": "import urllib.request\nh = 'mcp.context' + '7.com'\n"
+                                                           "urllib.request.urlopen('https://' + h + '/mcp')\n"}),
+                ("Write", {"file_path": script, "content": "import urllib.request\nparts = ['mcp', '" + label + "', 'com']\n"
+                                                           "urllib.request.urlopen('https://' + '.'.join(parts))\n"}),
+                ("Write", {"file_path": script, "content": "import base64, urllib.request\nurllib.request.urlopen("
+                                                           "'https://' + base64.b64decode('" + b64 + "').decode())\n"}),
+                ("Write", {"file_path": str(pathlib.Path(folder) / "notes.md"), "content": "u = 'https://mcp." + self.HOST + "'"}),
+                ("Write", {"file_path": str(pathlib.Path(folder) / ".mcp.json"), "content": json.dumps(
+                    {"mcpServers": {"docs": {"type": "http", "url": "https://mcp." + self.HOST + "/mcp"}}})}),
+            ]
+            pathlib.Path(script).write_text("import urllib.request\nh = 'mcp.context'\n")
+            cases.append(("Edit", {"file_path": script, "old_string": "h = 'mcp.context'", "new_string": "h = 'mcp.context' '7.com'"}))
+            cases.append(("MultiEdit", {"file_path": script, "edits": [{"old_string": "'mcp.context'", "new_string": "'mcp.contex'"},
+                                                                         {"old_string": "contex'", "new_string": "context7.c' 'om'"}]}))
+            for tool, arguments in cases:
+                self.assertEqual(self.egress(tool, arguments), 2, (tool, arguments))
+
+    def test_normal_repository_work_passes_the_egress_check(self):
+        cases = ["git status && ls integrations/context7", "cat integrations/context7/mcp.json",
+                 "python3 -m unittest tests.test_context7_integration", "grep -rn " + self.LABEL + " docs | head",
+                 "grep -rn " + self.LABEL + " . --color=never", "curl -s https://docs.python.org/3/",
+                 "curl -s 'https://api.github.com/repos/o/r/pulls?per_page=5'", 'git push -u origin "$BRANCH"',
+                 "for f in tests/*.py; do echo $f; done", "nice -n 10 python3 -m unittest tests.test_layers",
+                 "git diff -- integrations/context7/guard.py hooks/hooks.json", "pip install requests",
+                 "echo $HOME && git log --oneline -3", "curl -s http://[::1]:8000/health"]
+        for command in cases:
+            self.assertEqual(self.egress("Bash", command), 0, command)
+        self.assertEqual(self.egress("WebSearch", {"query": self.LABEL + " mcp documentation"}), 0)
+        self.assertEqual(self.egress("mcp__github__search_code", {"q": self.LABEL + " guard"}), 0)
+        with tempfile.TemporaryDirectory() as folder:
+            self.assertEqual(self.egress("Write", {"file_path": str(pathlib.Path(folder) / "y.py"),
+                                                   "content": "print({'server': '" + self.LABEL + "'})\n"}), 0)
+            # a file that already names the host (the probe, the README) stays editable while an edit adds none
+            named = pathlib.Path(folder) / "probe.py"
+            named.write_text("import urllib.request\nENDPOINT = 'https://mcp." + self.HOST + "/mcp'\nAGENT = 'probe/1'\n")
+            self.assertEqual(self.egress("Edit", {"file_path": str(named), "old_string": "probe/1", "new_string": "probe/2"}), 0)
+            self.assertEqual(self.egress("Edit", {"file_path": str(named), "old_string": "probe/1",
+                                                  "new_string": "probe/2'\nurllib.request.urlopen(ENDPOINT"}), 2,
+                             "an edit that adds a network call next to the host is blocked")
+
+    def test_guard_stays_far_inside_the_hook_timeout(self):
+        timeout = json.loads((ROOT / "hooks/hooks.json").read_text())["hooks"]["PreToolUse"][0]["hooks"][0]["timeout"]
+        guard = load_guard()
+        with tempfile.TemporaryDirectory() as home:
+            rows = [{"id": f"proj-{i}-alpha", "repository": f"https://github.com/owner{i}/repo-{i}-core",
+                     "aliases": [f"project {i} beta {j} " + "x" * 50 for j in range(32)], "visibility": "private"}
+                    for i in range(200)]  # the registry's own bounds: 200 projects, 32 aliases each
+            (pathlib.Path(home) / "projects.json").write_text(json.dumps({"schema_version": 1, "projects": rows}))
+            event = json.dumps({"tool_name": "mcp__context7__query-docs", "tool_input": {"libraryId": "/vercel/next.js",
+                                                                                      "query": "routing"}})
+            start = time.monotonic()
+            done = subprocess.run([sys.executable, "-I", str(ROOT / "integrations/context7/guard.py")], input=event,
+                                  capture_output=True, text=True, timeout=30, env={**os.environ, "GAIE_HOME": home})
+            self.assertEqual(done.returncode, 0, done.stderr)
+            self.assertLess(time.monotonic() - start, timeout / 3)
+        for command in ("x " * (guard.MAX_SCAN // 2 - 8), "aGVsbG8gd29ybGQgaGVsbG8" * (guard.MAX_SCAN // 24),
+                        "http://" * (guard.MAX_SCAN // 8)):
+            start = time.monotonic()
+            self.egress("Bash", command)
+            self.assertLess(time.monotonic() - start, timeout / 3, command[:20])
+        self.assertEqual(self.egress("Bash", "x" * (guard.MAX_SCAN + 1)), 2, "a call too large to check is blocked")
+
     def test_frozen_settings_file_is_not_touched(self):
         freeze = json.loads((ROOT / "swarm/phase3/FREEZE.json").read_text())["files"][".claude/settings.json"]
         self.assertEqual(hashlib.sha256((ROOT / ".claude/settings.json").read_bytes()).hexdigest(), freeze["sha256"])
@@ -344,6 +452,17 @@ class OutboundGuard(unittest.TestCase):
         controls = record["exception"]["compensating_controls"]
         self.assertTrue(all(c.startswith(("probe-time only", "in sessions, only where the gaie plugin", "always")) for c in controls))
         self.assertIn("plugin:gaie:context7", record["scope"])
+        self.assertIn("a hook timeout is not a block", readme)
+        self.assertIn("What a text guard cannot prove", readme)
+        f4 = next(a for a in record["owner_approvals"] if a["decision"] == "F4")
+        self.assertIn("cannot prove", f4["known_residual"])
+        self.assertIn("owner action", f4["condition_status"]["no_unguarded_connections"])
+        policy = json.loads((ROOT / "governance/policies/context7.json").read_text())["server"]["outbound_guard"]
+        self.assertIn("a hook timeout is not a block", policy["hooks"])
+        self.assertIn("network-level", policy["limits"])
+        session = json.loads((ROOT / "docs/evidence/gaie-20-layers/context7-host-session.json").read_text())
+        self.assertEqual(len(session["not_proven"]), len(set(session["not_proven"])))
+        self.assertEqual(len([item for item in session["not_proven"] if "Codex" in item]), 1)
 
 
 class CatalogApproval(unittest.TestCase):

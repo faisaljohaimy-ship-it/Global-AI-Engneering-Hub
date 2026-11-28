@@ -44,7 +44,6 @@
   "shell and HTTP clients outside Claude Code, which no hook sees"
  ],
  "not_proven": [
-  "use from Codex (PR #33)",
   "use from Codex (PR #33, locked)"
  ],
  "closed_since": [

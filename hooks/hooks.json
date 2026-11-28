@@ -1,5 +1,5 @@
 {
-  "description": "GAIE outbound guard for Context7 (integrations/context7/guard.py): a heuristic filter on Context7 tool arguments, a reviewed-resources-only rule for the host's MCP resource tools, a reviewed-skills-only rule for the Skill tool, and a block on shell, web and other MCP calls that name a Context7 host. Active only where the gaie plugin is installed and enabled.",
+  "description": "GAIE outbound guard for Context7 (integrations/context7/guard.py): a heuristic filter on Context7 tool arguments, a reviewed-resources-only rule for the host's MCP resource tools, a reviewed-skills-only rule for the Skill tool, and a text check on shell, web, file-writing and other MCP calls, and on skills' injected shell commands, that blocks a call which may reach a Context7 host. A text check cannot prove that no connection is unguarded; see integrations/context7/README.md. Active only where the gaie plugin is installed and enabled.",
   "hooks": {
     "PreToolUse": [
       {
@@ -36,7 +36,20 @@
         ]
       },
       {
-        "matcher": "Bash|WebFetch|mcp__.*",
+        "matcher": "^(Bash|PowerShell|Monitor|REPL|Workflow|WebFetch|WebSearch|Write|Edit|MultiEdit|NotebookEdit)$|^mcp__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I \"${CLAUDE_PLUGIN_ROOT}/integrations/context7/guard.py\" --egress || exit 2",
+            "timeout": 10,
+            "onFailure": "block"
+          }
+        ]
+      }
+    ],
+    "PreSkillShellCommand": [
+      {
+        "matcher": "Bash|PowerShell",
         "hooks": [
           {
             "type": "command",
