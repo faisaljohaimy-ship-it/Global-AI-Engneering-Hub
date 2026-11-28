@@ -489,6 +489,45 @@ class SplitterBounds(_Base):
             conn.close()
 
 
+class QueryBatchBounds(_Base):
+    def test_database_query_checks_share_one_deadline_and_report_skipped_work(self):
+        name = self.write("schema.sql", "CREATE TABLE t(x);")
+        conn, problems = detectors.schema_memory(self.base, [name])
+        self.assertEqual(problems, [])
+        self.addCleanup(conn.close)
+        clock = [10.0]
+        requests = []
+        real_call = conn._call
+
+        def call(message, timeout=None):
+            if message["op"] != "execute":
+                return real_call(message, timeout)
+            requests.append((message["bounds"]["time"], timeout))
+            try:
+                return real_call(message, timeout)
+            finally:
+                clock[0] += 0.75
+
+        queries = [("queries.py", 1, "SELECT x FROM t"), ("queries.py", 2, "SELECT missing FROM t"),
+                   ("queries.py", 3, "SELECT later FROM t")]
+        with (mock.patch.object(detectors, "schema_memory", return_value=(conn, [])),
+              mock.patch.object(detectors, "SQL_SCRIPTS_TIME_S", 1.0),
+              mock.patch.object(detectors.time, "monotonic", side_effect=lambda: clock[0]),
+              mock.patch.object(conn, "_call", side_effect=call)):
+            report = detectors.detect_database(self.base, [name], extra_queries=queries)
+        margin = detectors.SQL_LOADER_MARGIN_S
+        self.assertEqual(requests, [(1.0, 1.0 + margin), (0.25, 0.25 + margin)])
+        self.assertEqual((report["status"], report["queries"], report["queries_checked"]), ("partial", 3, 2))
+        self.assertIn("shared time bound (1 s)", report["reason"])
+        self.assertEqual([(row["kind"], row["location"]["line"]) for row in report["findings"]], [("query-error", 2)])
+
+    def test_completed_database_query_checks_keep_the_report_shape(self):
+        name = self.write("schema.sql", "CREATE TABLE t(x);")
+        report = detectors.detect_database(self.base, [name], extra_queries=[("queries.py", 1, "SELECT x FROM t")])
+        self.assertEqual((report["status"], report["reason"], report["queries"], report["findings"]), ("ran", None, 1, []))
+        self.assertNotIn("queries_checked", report)
+
+
 
 # --------------------------------------------------------------------------- re-check 4 (recheck-upgrade-4 resources)
 SLOW = "WITH RECURSIVE c(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM c LIMIT 1000000000000) SELECT count(*) FROM c;"

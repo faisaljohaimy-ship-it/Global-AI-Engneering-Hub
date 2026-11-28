@@ -1335,8 +1335,9 @@ class _LoaderConnection:
         """One request of the caller: an error the loader reports is raised as its sqlite3 class."""
         if self._closed:
             raise sqlite3.ProgrammingError("Cannot operate on a closed database.")
+        time_limit = message.get("bounds", {}).get("time", SQL_TIME_LIMIT_S)
         try:
-            reply = self._call(message, max(SQL_TIME_LIMIT_S, 0.0) + SQL_LOADER_MARGIN_S)  # the statement's own bound
+            reply = self._call(message, max(time_limit, 0.0) + SQL_LOADER_MARGIN_S)
         except _LoaderStopped as stop:
             if stop.reason == "time limit":
                 raise sqlite3.OperationalError(f"interrupted: {stop}") from None
@@ -1365,13 +1366,22 @@ class _LoaderConnection:
         return _schema_problem(rel, reply, bounds) if "error" in reply else None
 
     def execute(self, sql, parameters=(), /):
+        return self._execute(sql, parameters)
+
+    def _execute(self, sql, parameters, *, deadline=None):
         if not isinstance(sql, str):
             raise TypeError(f"execute() argument 1 must be str, not {type(sql).__name__}")
         sql.encode("utf-8")  # a str SQLite cannot take raises here, as in sqlite3 itself
         named = isinstance(parameters, dict)
         params = {str(key): _wire(value) for key, value in parameters.items()} if named else [_wire(value) for value in parameters]
+        bounds = _sql_bounds()
+        if deadline is not None:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise TimeoutError("SQL query checks reached their shared time bound")
+            bounds["time"] = min(bounds["time"], remaining)
         return _LoaderCursor(self, self._request({"op": "execute", "sql": sql, "named": named, "params": params,
-                                                  "bounds": _sql_bounds()}))
+                                                  "bounds": bounds}))
 
     def close(self):
         if self._closed:
@@ -1511,7 +1521,7 @@ def sql_queries(root, files, *, tests_dir=None):
 
 
 def detect_database(root, files=None, manifest=None, *, tests_dir=None, extra_queries=()):
-    """Apply declared schema to an in-memory SQLite database, EXPLAIN every query, check DB files read-only."""
+    """Load schema, EXPLAIN SQL literals within a shared time bound, and check DB files read-only."""
     root, manifest = pathlib.Path(root).resolve(), manifest or {}
     files = list_files(root) if files is None else files
     schemas = manifest.get("database", {}).get("schema")
@@ -1522,19 +1532,26 @@ def detect_database(root, files=None, manifest=None, *, tests_dir=None, extra_qu
     if not schemas and not queries and not databases:
         return _report("database", "not-configured", reason="no schema, SQL literals or database files", method="sqlite-in-memory")
     out = []
+    queries_checked = 0
     memory, problems = schema_memory(root, schemas)
     try:
         for row in problems:
             evidence = {"error": row["error"]} if row["kind"] == "schema-error" else {"refused": row["refused"], "error": row["error"]}
             out.append(finding("database", row["kind"], row["path"], None, row["path"], evidence, "high"))
         if schemas:
+            query_deadline = time.monotonic() + SQL_SCRIPTS_TIME_S
             for rel, line, query in queries:
+                if time.monotonic() >= query_deadline:
+                    break
                 try:
-                    memory.execute("EXPLAIN " + query, _bindings(query))
+                    memory._execute("EXPLAIN " + query, _bindings(query), deadline=query_deadline)
+                except TimeoutError:
+                    break
                 except (sqlite3.Error, ValueError) as error:
                     out.append(finding("database", "query-error", rel, line, f"sql:{sql_fingerprint(query, error)}",
                                        {"error": _redact(str(error), 200), "error_class": type(error).__name__,
                                         "query_sha256": sha(query)}, "high"))
+                queries_checked += 1
     finally:
         memory.close()
     for rel in databases:
@@ -1552,8 +1569,12 @@ def detect_database(root, files=None, manifest=None, *, tests_dir=None, extra_qu
             out.append(finding("database", "database-integrity", rel, None, rel, {"result": _redact(str(status), 200)}, "critical"))
     status = "ran" if schemas or databases else "partial"
     reason = None if schemas else "no schema declared; SQL literals were not checked"
-    return _report("database", status, out, reason=reason, method="sqlite-in-memory EXPLAIN + read-only quick_check",
-                   extra={"schemas": len(schemas), "queries": len(queries) if schemas else 0, "databases": len(databases)})
+    counts = {"schemas": len(schemas), "queries": len(queries) if schemas else 0, "databases": len(databases)}
+    if schemas and queries_checked < len(queries):
+        status = "partial"
+        reason = f"SQL literal checks reached their shared time bound ({SQL_SCRIPTS_TIME_S:g} s)"
+        counts["queries_checked"] = queries_checked
+    return _report("database", status, out, reason=reason, method="sqlite-in-memory EXPLAIN + read-only quick_check", extra=counts)
 
 
 # --------------------------------------------------------------------------- media
