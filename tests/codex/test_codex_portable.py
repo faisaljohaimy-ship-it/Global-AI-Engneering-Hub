@@ -120,6 +120,42 @@ class CodexPortableTests(unittest.TestCase):
         self.assertIn(b"engine/gaie_codex_route.py", wrappers["skills/gaie-master-router/SKILL.md"])
         self.assertIn(b"independently enforced read-only", wrappers["skills/gaie-audit/SKILL.md"])
 
+    def test_portable_reference_reader_rejects_drift_missing_files_and_symlinks(self):
+        self.cli("install", write=True)
+        root = self.project / ".agents"
+        skill = root / "skills/gaie-audit"
+        reference = skill / "REFERENCE.md"
+        reader = root / gaie_codex_portable.ENGINE / "gaie_codex_reference.py"
+        original = (ROOT / "skills/gaie-audit/SKILL.md").read_bytes()
+        digest = gaie_bootstrap.sha(original)
+        self.assertIn(f"python3 -B <reader> gaie-audit {digest}".encode(), (skill / "SKILL.md").read_bytes())
+
+        def read():
+            return subprocess.run([sys.executable, "-B", str(reader), "gaie-audit", digest],
+                                  cwd=self.project, env={**self.env, "PYTHONSAFEPATH": "1"},
+                                  capture_output=True, timeout=10)
+
+        before = sorted(root.rglob("*"))
+        verified = read()
+        self.assertEqual(verified.returncode, 0, verified.stderr.decode())
+        self.assertEqual(verified.stdout, original)
+        self.assertEqual(sorted(root.rglob("*")), before)
+
+        reference.write_bytes(original + b"\nlocally changed policy\n")
+        drifted = read()
+        reference.unlink()
+        missing = read()
+        exact_copy = self.root / "same-reference.md"
+        exact_copy.write_bytes(original)
+        reference.symlink_to(exact_copy)
+        linked = read()
+        for result, reason in ((drifted, b"pinned skill digest"), (missing, b"not found"), (linked, b"symlink refused")):
+            with self.subTest(reason=reason):
+                self.assertEqual(result.returncode, 1, result.stderr.decode())
+                self.assertEqual(result.stdout, b"")
+                self.assertIn(reason, result.stderr)
+        self.assertEqual(exact_copy.read_bytes(), original)
+
     def test_hub_and_other_hub_checkouts_are_refused(self):
         for marker in ("catalog/packs.json", "engineering_os/master_docs.py", "scripts/gaie_codex_bootstrap.py"):
             path = self.project / marker

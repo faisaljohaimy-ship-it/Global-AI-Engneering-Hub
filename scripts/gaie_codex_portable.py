@@ -67,12 +67,12 @@ def _skill(name, source, documents):
 
     engine = "../gaie-master-router/engine/"
     instructions = [
-        "Read the [shared instructions](REFERENCE.md). Its Claude-specific",
-        "agent, plugin and directory conventions describe the other host. In Codex,",
-        "resolve the paths below against the installed skill directory from discovery.",
+        "Resolve the paths below against the installed skill directory from discovery.",
+        f"For shared instructions run `python3 -B <reader> {name} {gaie_bootstrap.sha(source)}`.",
+        f"The reader is `{engine}gaie_codex_reference.py`.",
+        "Use its verified output and stop if verification fails. Its Claude-specific",
+        "agent, plugin and directory conventions describe the other host.",
         "A route is an offline plan. Verify project and host grants before any execution.",
-        "",
-        f"Canonical skill SHA-256: `{gaie_bootstrap.sha(source)}`.",
     ]
     if name == "gaie-audit":
         instructions += ["", PROTECTED_AUDIT]
@@ -121,6 +121,7 @@ def plan():
         else:
             files[relative] = content
     files[ENGINE + "master_docs.py"] = _source(manifest["implementation"])
+    files[ENGINE + "gaie_codex_reference.py"] = _source("scripts/gaie_codex_reference.py")
     files[ENGINE + "gaie_codex_route.py"] = _source("scripts/gaie_codex_route.py")
     files[ENGINE + "master-prompts.json"] = _source(master["manifest"])
     files[ENGINE + "motion-purpose.json"] = _source("governance/policies/motion-purpose.json")
