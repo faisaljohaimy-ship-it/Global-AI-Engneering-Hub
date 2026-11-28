@@ -1,12 +1,16 @@
 """Tests for the central agent-team policy (governance/policies/agent-team.json) and its loader
-engineering_os/agent_team.py: schema, roster equals the registry, numbers equal the cited evidence,
+engineering_os/agent_team.py: schema, roster equals the registry, numbers equal the cited evidence
+(files in the tree and the orchestrator observations the policy records), the admission model by
+work class (lean, heavy, load and memory gates, quota back-off, never more than 20), wave plans,
 drift guards against the orchestrator and the router, staffing checks that fail closed, the
-declared-versus-enforced section and the role-parameterised specialist agent definition."""
+declared-versus-enforced section and the role-parameterised specialist agent definition.
+No test starts an agent or calls a model; host facts are injected unless a test measures them."""
 import ast
 import contextlib
 import copy
 import io
 import json
+import os
 import pathlib
 import re
 import shutil
@@ -16,9 +20,9 @@ import tempfile
 import unittest
 
 from engineering_os import agent_team, orchestrator
-from engineering_os.agent_team import (AgentTeamError, NoStandingTeam, PolicyNotInstalled, check_staffing, concurrency,
-                                       digest, evidence_status, load_policy, load_registry, reviewer_for, role_card,
-                                       team_for, validate)
+from engineering_os.agent_team import (AgentTeamError, NoStandingTeam, PolicyNotInstalled, admit, check_staffing,
+                                       class_limits, classify, concurrency, digest, evidence_status, host_facts,
+                                       load_policy, load_registry, plan_waves, reviewer_for, role_card, team_for, validate)
 from engineering_os.layers import ROLE_IDS
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -30,6 +34,11 @@ SCENARIO_H = json.loads((ROOT / "docs/evidence/gaie-20-layers/scenario-h.json").
 HOST_LIMITS = json.loads((ROOT / "swarm/evidence/host-limits.json").read_text(encoding="utf-8"))
 SPEC = json.loads((ROOT / "tests/fixtures/upgrade/taskapp/gaie-spec.json").read_text(encoding="utf-8"))
 SPECIALIST = "agents/gaie-specialist.md"
+IDLE = {"cpus": 4, "load1": 0.5, "mem_available_mib": 12000}  # an injected, unloaded 4-CPU host
+
+
+def idle(cpus=4, **changes):
+    return dict(IDLE, cpus=cpus, **changes)
 
 
 def mutated(**changes):
@@ -44,6 +53,13 @@ def mutated(**changes):
         else:
             target[last] = value
     return policy
+
+
+def run_cli(*argv):
+    out, err = io.StringIO(), io.StringIO()
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+        code = agent_team.main(list(argv))
+    return code, out.getvalue(), err.getvalue()
 
 
 def front_matter(text):
@@ -65,6 +81,12 @@ class LoadTests(unittest.TestCase):
             nested = self.write(folder, text.replace('"start": 4,', '"start": 4, "start": 8,', 1))
             with self.assertRaisesRegex(AgentTeamError, "duplicate JSON key"):
                 load_policy(nested)
+            gate = self.write(folder, text.replace('"max_load1_per_cpu": 1.5,', '"max_load1_per_cpu": 1.5, "max_load1_per_cpu": 9,', 1))
+            with self.assertRaisesRegex(AgentTeamError, "duplicate JSON key"):
+                load_policy(gate)
+            floor = self.write(folder, text.replace('"heavy": 2048', '"heavy": 2048, "heavy": 1', 1))
+            with self.assertRaisesRegex(AgentTeamError, "duplicate JSON key"):
+                load_policy(floor)
             for bad in (text.replace('"session_limit": 20', '"session_limit": NaN', 1), text[:-10], ""):
                 with self.subTest(bad=bad[-40:]), self.assertRaises(AgentTeamError):
                     load_policy(self.write(folder, bad))
@@ -105,7 +127,10 @@ class PolicyTests(unittest.TestCase):
                 self.assertEqual((team["size"], team["omitted"]), (20, []))
                 self.assertEqual(team["policy_version"], POLICY["policy_version"])
                 self.assertEqual(set(team["concurrency"]), {"session_limit", "effective", "start", "workflow_runner",
-                                                            "host_cap", "cpus", "agents_per_cpu", "runner", "rule", "basis"})
+                                                            "host_cap", "cpus", "agents_per_cpu", "runner", "classes",
+                                                            "rule", "basis"})
+                self.assertEqual(team["concurrency"]["classes"], {"lean": 20, "heavy": 8})
+                self.assertEqual(team["classes"], agent_team.class_rules())
         self.assertEqual(set(POLICY["intents_without_roster"]), {"audit", "accelerate", "repair", "cinematic", "release"})
         for intent in POLICY["intents_without_roster"]:
             with self.subTest(intent=intent), self.assertRaisesRegex(NoStandingTeam, "no standing team"):
@@ -161,6 +186,32 @@ class NegativeTests(unittest.TestCase):
         cases["no measured session limit"] = mutated(concurrency__evidence=[
             row for row in evidence if not (row["supports"] == "session_limit" and row["kind"] == "measured")])
         cases["nothing supports start"] = mutated(concurrency__evidence=[row for row in evidence if row["supports"] != "start"])
+        for name in ("load_gate", "memory_gate", "quota"):
+            cases[f"nothing supports {name}"] = mutated(concurrency__evidence=[r for r in evidence if r["supports"] != name])
+        observed = [row for row in evidence if row["kind"] == "observed"]
+        cases["observed row with a file"] = mutated(concurrency__evidence=evidence + [dict(observed[0], file="x.json")])
+        cases["observed row naming no observation"] = mutated(concurrency__evidence=evidence + [dict(observed[0], observation="nope")])
+        cases["observed value without a key"] = mutated(concurrency__evidence=evidence + [
+            {k: v for k, v in observed[0].items() if k != "key"}])
+        rows = POLICY["concurrency"]["observed"]
+        cases["observation of another source"] = mutated(concurrency__observed=[dict(rows[0], source="someone")] + rows[1:])
+        cases["observation without a UTC time"] = mutated(concurrency__observed=[dict(rows[0], at="08:16")] + rows[1:])
+        cases["duplicate observation"] = mutated(concurrency__observed=rows + [rows[0]])
+        cases["observation value true"] = mutated(concurrency__observed=[dict(rows[0], values={"cpus": True})] + rows[1:])
+        classes = POLICY["concurrency"]["classes"]
+        cases["unknown work class"] = mutated(concurrency__classes=dict(classes, medium=classes["lean"]))
+        cases["lean limit changed"] = mutated(concurrency__classes=dict(classes, lean=dict(classes["lean"], limit="25")))
+        cases["heavy without the load gate"] = mutated(concurrency__classes=dict(classes, heavy=dict(classes["heavy"], gates=["memory"])))
+        cases["lean without the memory gate"] = mutated(concurrency__classes=dict(classes, lean=dict(classes["lean"], gates=[])))
+        cases["no heavy markers"] = mutated(concurrency__classes=dict(classes, heavy=dict(classes["heavy"], markers=[])))
+        cases["load gate 0"] = mutated(concurrency__load_gate__max_load1_per_cpu=0)
+        cases["load gate true"] = mutated(concurrency__load_gate__max_load1_per_cpu=True)
+        cases["heavy floor below lean"] = mutated(concurrency__memory_gate__min_available_mib={"lean": 4096, "heavy": 1024})
+        cases["quota divisor 1"] = mutated(concurrency__quota__resume_divisor=1)
+        cases["quota minimum above the limit"] = mutated(concurrency__quota__resume_minimum=21)
+        cases["no quota signal"] = mutated(concurrency__quota__signals=[])
+        cases["measurement allows test agents"] = mutated(concurrency__measurement="Start agents to measure.")
+        cases["missing quota"] = mutated(concurrency__quota=KeyError)
         for name, policy in cases.items():
             with self.subTest(name), self.assertRaises(AgentTeamError):
                 validate(policy, REGISTRY)
@@ -184,8 +235,8 @@ class EvidenceTests(unittest.TestCase):
         rows = evidence_status(POLICY, ROOT)
         self.assertEqual(len(rows), len(POLICY["concurrency"]["evidence"]))
         self.assertEqual([row for row in rows if row["status"] != "ok"], [])
-        cited = {(row["supports"], row["file"]) for row in POLICY["concurrency"]["evidence"]}
-        for name in ("session_limit", "agents_per_cpu", "start", "workflow_runner"):
+        cited = {(row["supports"], row.get("file") or row["observation"]) for row in POLICY["concurrency"]["evidence"]}
+        for name in agent_team.SUPPORTS:
             self.assertTrue(any(s == name for s, _ in cited), name)
         # the policy numbers are the numbers in those files
         self.assertEqual(POLICY["session_limit"], HOST_LIMITS["agent_tool"]["peak_concurrent_measured"])
@@ -205,10 +256,32 @@ class EvidenceTests(unittest.TestCase):
         evidence[0]["value"] = 21
         evidence[1]["contains"] = "at most 21 agents"
         evidence[2]["pointer"] = ["totals", "no-such-key"]
+        observed = next(i for i, row in enumerate(evidence) if row["kind"] == "observed" and "value" in row)
+        evidence[observed]["value"] = evidence[observed]["value"] + 1
         rows = evidence_status(mutated(concurrency__evidence=evidence), ROOT)
         self.assertEqual([row["status"] for row in rows[:3]], ["mismatch"] * 3)
-        with tempfile.TemporaryDirectory() as folder:
-            self.assertEqual({row["status"] for row in evidence_status(POLICY, folder)}, {"absent"})
+        self.assertEqual(rows[observed]["status"], "mismatch")
+        with tempfile.TemporaryDirectory() as folder:  # a vendored copy has no swarm/ or docs/; observations travel with the policy
+            rows = evidence_status(POLICY, folder)
+            self.assertEqual({row["status"] for row in rows if "file" in row}, {"absent"})
+            self.assertEqual({row["status"] for row in rows if "observation" in row}, {"ok"})
+
+    def test_observations_are_the_orchestrator_facts_of_this_run(self):
+        rows = {row["id"]: row for row in POLICY["concurrency"]["observed"]}
+        self.assertEqual(set(rows), {"agent-tool-20", "quota-stop-19", "batch-18", "load-0837", "load-1150"})
+        self.assertEqual({row["source"] for row in rows.values()}, {"orchestrator-observed-2026-11-28"})
+        self.assertEqual(rows["agent-tool-20"]["values"], {"cpus": 4, "agent_tool_concurrent": 20, "workflow_runner_concurrent": 2})
+        self.assertEqual(rows["quota-stop-19"]["at"], "2026-11-28T08:16Z/2026-11-28T08:36Z")
+        self.assertIn("HTTP 429", rows["quota-stop-19"]["fact"])
+        self.assertEqual(rows["batch-18"]["values"]["fork_or_memory_failures"], 0)
+        self.assertEqual((rows["load-0837"]["values"]["load1"], rows["load-1150"]["values"]["load1"]), (1.76, 1.79))
+        # the gates sit where the observations put them: the observed healthy loads pass, the lowest failing load does not
+        ceiling = POLICY["concurrency"]["load_gate"]["max_load1_per_cpu"] * 4
+        self.assertLess(max(rows["load-0837"]["values"]["load1"], rows["load-1150"]["values"]["load1"]), ceiling)
+        self.assertLess(ceiling, 8.5)
+        self.assertIn("load avg ~8.5 on 4 shared CPUs", SCENARIO_H["host_pressure"][2]["note"])
+        self.assertEqual(rows["agent-tool-20"]["values"]["agent_tool_concurrent"], POLICY["session_limit"])
+        self.assertEqual(concurrency(4)["workflow_runner"], rows["agent-tool-20"]["values"]["workflow_runner_concurrent"])
 
 
 class ConcurrencyTests(unittest.TestCase):
@@ -237,6 +310,227 @@ class ConcurrencyTests(unittest.TestCase):
             edited = load_policy(path)
         self.assertEqual(concurrency(4, policy=edited)["effective"], 4)
         self.assertEqual(orchestrator.host_cap(4, edited["concurrency"]["agents_per_cpu"])["cap"], 4)
+
+
+class AdmissionTests(unittest.TestCase):
+    """admit(): lean up to the session limit, heavy up to agents_per_cpu x CPUs below the load gate, memory floors,
+    quota stop and resume at half, never more than 20, fail closed."""
+
+    def test_limits_per_class_on_4_8_16_64_cpus(self):
+        for cpus, heavy in ((4, 8), (8, 16), (16, 20), (64, 20)):
+            host = idle(cpus)
+            with self.subTest(cpus=cpus):
+                self.assertEqual(class_limits(cpus), dict(class_limits(cpus), lean=20, heavy=heavy, total=20))
+                lean = admit("lean", 19, host)
+                self.assertEqual((lean["admit"], lean["limit"]), (True, 20))
+                self.assertFalse(admit("lean", 20, host)["admit"])
+                self.assertIn("session: 20 agents running, limit 20", admit("lean", 20, host)["reason"])
+                self.assertEqual((admit("heavy", heavy - 1, host)["admit"], admit("heavy", heavy - 1, host)["limit"]), (True, heavy))
+                refused = admit("heavy", heavy, host)
+                self.assertFalse(refused["admit"])
+                self.assertIn("heavy cap" if heavy < 20 else "session", refused["reason"])
+                # lean work does not count against the heavy cap, but every class counts against the session
+                mixed = {"lean": 20 - heavy, "heavy": heavy - 1}
+                self.assertEqual(admit("heavy", mixed, host)["admit"], heavy - 1 + 20 - heavy < 20)
+                self.assertTrue(admit("heavy", {"lean": 3, "heavy": 0}, host)["admit"])
+        self.assertEqual(class_limits(4, runner="workflow")["total"], 2)
+        self.assertFalse(admit("lean", 2, idle(4), runner="workflow")["admit"])
+        self.assertEqual(admit("heavy", 0, idle(1))["limit"], 2)
+
+    def test_load_gate_holds_heavy_work_only(self):
+        for load, open_ in ((5.99, True), (6.0, False), (29.0, False)):
+            with self.subTest(load=load):
+                heavy = admit("heavy", 0, idle(4, load1=load))
+                self.assertEqual(heavy["admit"], open_)
+                self.assertEqual(heavy["gates"]["load"], {"ceiling": 6.0, "load1": load, "open": open_})
+                if not open_:
+                    self.assertIn("load gate: 1-minute load", heavy["reason"])
+                self.assertTrue(admit("lean", 0, idle(4, load1=load))["admit"])
+                self.assertNotIn("load", admit("lean", 0, idle(4, load1=load))["gates"])
+        self.assertTrue(admit("heavy", 0, idle(64, load1=95.0))["admit"])  # 1.5 x 64 = 96
+        unmeasured = admit("heavy", 0, idle(4, load1=None))
+        self.assertEqual((unmeasured["admit"], unmeasured["reason"]), (False, "load gate: the 1-minute load average is not measurable"))
+
+    def test_memory_gate_has_a_floor_per_class(self):
+        self.assertTrue(admit("lean", 0, idle(mem_available_mib=1024))["admit"])
+        self.assertFalse(admit("lean", 0, idle(mem_available_mib=1023))["admit"])
+        self.assertTrue(admit("heavy", 0, idle(mem_available_mib=2048))["admit"])
+        tight = admit("heavy", 0, idle(mem_available_mib=1500))
+        self.assertEqual(tight["admit"], False)
+        self.assertIn("memory gate: MemAvailable 1500 MiB is below the heavy floor 2048 MiB", tight["reason"])
+        self.assertTrue(admit("lean", 0, idle(mem_available_mib=1500))["admit"])
+        for work in ("lean", "heavy"):
+            unmeasured = admit(work, 0, idle(mem_available_mib=None))
+            self.assertEqual((unmeasured["admit"], unmeasured["reason"]), (False, "memory gate: MemAvailable is not measurable"))
+
+    def test_quota_signal_stops_launching_and_resumes_at_half(self):
+        stopped = {"state": "stopped"}
+        for work in ("lean", "heavy"):
+            decision = admit(work, 0, IDLE, quota=stopped)
+            self.assertEqual((decision["admit"], decision["limit"]), (False, 0))
+            self.assertIn("stop launching and let running agents finish", decision["reason"])
+        # the 08:36Z stop: 19 agents ran; after the reset the session resumes at 9, then 4, 2, 1, never 0
+        chain, running = [], 19
+        for _ in range(5):
+            limit = admit("lean", 0, IDLE, quota={"state": "resumed", "running_at_signal": running})["limit"]
+            chain.append(limit)
+            running = limit
+        self.assertEqual(chain, [9, 4, 2, 1, 1])
+        resumed = {"state": "resumed", "running_at_signal": 19}
+        self.assertTrue(admit("lean", 8, IDLE, quota=resumed)["admit"])
+        self.assertFalse(admit("lean", 9, IDLE, quota=resumed)["admit"])
+        self.assertIn("resumed at half: 9", admit("lean", 9, IDLE, quota=resumed)["reason"])
+        self.assertEqual(admit("heavy", 0, IDLE, quota={"state": "resumed", "running_at_signal": 6})["limit"], 3)
+        self.assertEqual(admit("heavy", 0, IDLE, quota=resumed)["limit"], 8)  # half of 19 is above the heavy cap
+        self.assertEqual(admit("lean", 0, IDLE, quota={"state": "resumed", "running_at_signal": 0})["limit"], 1)
+
+    def test_never_more_than_twenty_or_the_tools_own_limit(self):
+        greedy = mutated(concurrency__agents_per_cpu=64)
+        for cpus in (1, 2, 3, 4, 5, 8, 10, 16, 64, 4096):
+            for runner in ("agent", "workflow"):
+                if runner == "workflow" and cpus < 3:
+                    continue
+                with self.subTest(cpus=cpus, runner=runner):
+                    tool = 20 if runner == "agent" else min(16, cpus - 2)
+                    for policy in (None, greedy):
+                        limits = class_limits(cpus, runner=runner, policy=policy)
+                        self.assertLessEqual(max(limits["lean"], limits["heavy"], limits["total"]), min(20, tool))
+                    for running in range(0, 22):
+                        for work in ("lean", "heavy"):
+                            decision = admit(work, running, idle(cpus, load1=0.0), runner=runner)
+                            self.assertLessEqual(decision["limit"], 20)
+                            if decision["admit"]:
+                                self.assertLess(running, min(20, tool))
+        self.assertEqual(admit("lean", 0, idle(4096, load1=0.0), policy=greedy)["limit"], 20)
+
+    def test_unknown_classes_and_bad_input_fail_closed(self):
+        cases = {
+            "unknown class": (("medium", 0, IDLE), {}),
+            "no class": ((None, 0, IDLE), {}),
+            "negative running": (("lean", -1, IDLE), {}),
+            "running true": (("lean", True, IDLE), {}),
+            "running 1.5": (("lean", 1.5, IDLE), {}),
+            "running as text": (("lean", "3", IDLE), {}),
+            "running with an unknown class": (("lean", {"lean": 1, "heavy": 0, "medium": 1}, IDLE), {}),
+            "host without memory": (("lean", 0, {"cpus": 4, "load1": 0.1}), {}),
+            "host with an unknown fact": (("lean", 0, dict(IDLE, gpu=1)), {}),
+            "host with 0 CPUs": (("lean", 0, idle(0)), {}),
+            "host with a negative load": (("heavy", 0, idle(load1=-1.0)), {}),
+            "host with memory as text": (("heavy", 0, idle(mem_available_mib="lots")), {}),
+            "quota of another state": (("lean", 0, IDLE), {"quota": {"state": "paused"}}),
+            "quota resumed without a count": (("lean", 0, IDLE), {"quota": {"state": "resumed"}}),
+            "quota stopped with a count": (("lean", 0, IDLE), {"quota": {"state": "stopped", "running_at_signal": 3}}),
+            "unknown runner": (("lean", 0, IDLE), {"runner": "threads"}),
+            "workflow runner on 2 CPUs": (("lean", 0, idle(2)), {"runner": "workflow"}),
+        }
+        for name, (args, options) in cases.items():
+            with self.subTest(name), self.assertRaises(AgentTeamError):
+                admit(*args, **options)
+
+    def test_host_facts_are_measured_here_when_not_injected(self):
+        facts = host_facts()
+        self.assertEqual((facts["source"], facts["cpus"]), ("measured", os.cpu_count() or 1))
+        self.assertTrue(facts["load1"] is None or isinstance(facts["load1"], float))
+        self.assertTrue(facts["mem_available_mib"] is None or isinstance(facts["mem_available_mib"], int))
+        if pathlib.Path("/proc/meminfo").is_file():
+            self.assertGreater(facts["mem_available_mib"], 0)
+        self.assertEqual(host_facts(IDLE), dict(IDLE, source="injected"))
+        with tempfile.TemporaryDirectory() as folder:
+            sample = pathlib.Path(folder) / "meminfo"
+            sample.write_text("MemTotal: 16473316 kB\nMemAvailable: 15259716 kB\n", encoding="ascii")
+            self.assertEqual(agent_team._meminfo(sample), 15259716 // 1024)
+            sample.write_text("MemTotal: 16473316 kB\n", encoding="ascii")
+            self.assertIsNone(agent_team._meminfo(sample))
+            self.assertIsNone(agent_team._meminfo(pathlib.Path(folder) / "absent"))
+
+    def test_cli_admit(self):
+        run = lambda *argv: run_cli("admit", *argv)
+        code, out, _ = run("--class", "lean", "--running", "3", "--json")
+        decision = json.loads(out)
+        self.assertEqual((code, decision["work_class"], decision["limit"]), (0 if decision["admit"] else 1, "lean", 20))
+        self.assertEqual(decision["host"]["source"], "measured")
+        code, out, _ = run("--class", "heavy", "--running", "20")
+        self.assertEqual(code, 1)
+        self.assertIn("admit heavy: no", out)
+        code, out, err = run("--class", "medium", "--json")
+        self.assertEqual((code, json.loads(out)["admit"]), (2, False))
+        self.assertIn("work class 'medium'", err)
+        self.assertEqual(run("--class", "lean", "--quota-stopped")[0], 1)
+        code, out, _ = run("--class", "lean", "--resume-from", "19", "--running", "9", "--json")
+        self.assertEqual((code, json.loads(out)["limit"]), (1, 9))
+        self.assertEqual(run("--class", "heavy", "--running", "2", "--running-heavy", "3")[0], 2)
+        self.assertEqual(run("--class", "lean", "--running", "-1")[0], 2)
+
+
+class WaveTests(unittest.TestCase):
+    """plan_waves(): every task gets a work class; waves respect admit() and the dependencies."""
+
+    def tasks(self, heavy, lean):
+        return ([{"id": f"h{n}", "acceptance": "python3 -m unittest discover -s tests"} for n in range(heavy)]
+                + [{"id": f"l{n}", "acceptance": "python3 -m unittest tests.test_agent_team"} for n in range(lean)])
+
+    def test_work_classes_come_from_the_acceptance(self):
+        heavy = ["python3 -m unittest discover -s tests", "run the full suite", "npx playwright test",
+                 "headless Chromium screenshot", "render the film at 1080p", "ffmpeg -i in.mov out.mp4", "npm run build"]
+        for text in heavy:
+            with self.subTest(text=text):
+                self.assertEqual(classify({"id": "t", "acceptance": text})[0], "heavy")
+        for text in ("python3 -m unittest tests.test_agent_team", "read the router and review the diff", "edit AGENT_TEAM.md"):
+            with self.subTest(text=text):
+                self.assertEqual(classify({"id": "t", "acceptance": text}), ("lean", "no full suite, browser build or render in its acceptance"))
+        self.assertEqual(classify({"id": "t", "work_class": "lean", "commands": ["python3 -m unittest discover"]}),
+                         ("heavy", "declared lean, but its acceptance runs 'unittest discover'"))
+        self.assertEqual(classify({"id": "t", "work_class": "heavy"}), ("heavy", "declared heavy"))
+        self.assertEqual(classify({"id": "t"})[0], "lean")
+        for bad in ({"id": "t", "work_class": "medium"}, {"id": "t", "acceptance": 3}, {"id": "t", "commands": [1]}, []):
+            with self.subTest(bad=bad), self.assertRaises(AgentTeamError):
+                classify(bad)
+
+    def test_waves_respect_admission_on_four_cpus(self):
+        plan = plan_waves(self.tasks(12, 10), IDLE)
+        self.assertEqual([(w["heavy"], w["lean"]) for w in plan["waves"]], [(8, 10), (4, 0)])
+        self.assertEqual(plan["waves"][0]["tasks"][:8], [f"h{n}" for n in range(8)])
+        self.assertEqual((plan["blocked"], plan["limits"]), ([], {"lean": 20, "heavy": 8, "total": 20}))
+        self.assertEqual(plan["classes"]["h0"]["class"], "heavy")
+        lean = plan_waves(self.tasks(0, 25), IDLE)
+        self.assertEqual([len(w["tasks"]) for w in lean["waves"]], [20, 5])
+        for wave in plan["waves"] + lean["waves"]:
+            self.assertLessEqual(len(wave["tasks"]), 20)
+            self.assertLessEqual(wave["heavy"], 8)
+        on64 = plan_waves(self.tasks(30, 0), idle(64))
+        self.assertEqual([w["heavy"] for w in on64["waves"]], [20, 10])
+
+    def test_gates_and_quota_block_waves_with_a_reason(self):
+        loaded = plan_waves(self.tasks(3, 4), idle(load1=7.0))
+        self.assertEqual([w["tasks"] for w in loaded["waves"]], [["l0", "l1", "l2", "l3"]])
+        self.assertEqual([row["id"] for row in loaded["blocked"]], ["h0", "h1", "h2"])
+        self.assertTrue(all(row["reason"].startswith("load gate") for row in loaded["blocked"]))
+        stopped = plan_waves(self.tasks(1, 2), IDLE, quota={"state": "stopped"})
+        self.assertEqual((stopped["waves"], len(stopped["blocked"])), ([], 3))
+        self.assertTrue(all(row["reason"].startswith("quota") for row in stopped["blocked"]))
+        resumed = plan_waves(self.tasks(0, 12), IDLE, quota={"state": "resumed", "running_at_signal": 19})
+        self.assertEqual([len(w["tasks"]) for w in resumed["waves"]], [9, 3])
+
+    def test_dependencies_order_the_waves(self):
+        tasks = [{"id": "a"}, {"id": "b", "depends_on": ["a"]}, {"id": "c", "depends_on": ["a"]},
+                 {"id": "d", "depends_on": ["b", "c"], "acceptance": "unittest discover"}]
+        self.assertEqual([w["tasks"] for w in plan_waves(tasks, IDLE)["waves"]], [["a"], ["b", "c"], ["d"]])
+        blocked = plan_waves(tasks, idle(load1=9.0))
+        self.assertEqual([row["id"] for row in blocked["blocked"]], ["d"])
+        twenty = orchestrator.plan("gaie-20-layer", now=NOW)
+        waves = plan_waves(twenty["tasks"], IDLE)
+        self.assertEqual([len(w["tasks"]) for w in waves["waves"]], [3, 13, 2, 2])  # the dependency waves, all lean
+        self.assertEqual({row["class"] for row in waves["classes"].values()}, {"lean"})
+        for name, bad in (("cycle", [{"id": "a", "depends_on": ["b"]}, {"id": "b", "depends_on": ["a"]}]),
+                          ("unknown dependency", [{"id": "a", "depends_on": ["z"]}]),
+                          ("self dependency", [{"id": "a", "depends_on": ["a"]}]),
+                          ("duplicate id", [{"id": "a"}, {"id": "a"}]),
+                          ("no id", [{"acceptance": "x"}]),
+                          ("empty", []),
+                          ("too many", [{"id": f"t{n}"} for n in range(agent_team.MAX_TASKS + 1)]),
+                          ("not a list", {"id": "a"})):
+            with self.subTest(name), self.assertRaises(AgentTeamError):
+                plan_waves(bad, IDLE)
 
 
 class DriftTests(unittest.TestCase):
@@ -422,10 +716,7 @@ class StandaloneTests(unittest.TestCase):
 
 class CliTests(unittest.TestCase):
     def run_main(self, *argv):
-        out, err = io.StringIO(), io.StringIO()
-        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
-            code = agent_team.main(list(argv))
-        return code, out.getvalue(), err.getvalue()
+        return run_cli(*argv)
 
     def test_show_check_role_and_evidence(self):
         code, out, _ = self.run_main("show", "--intent", "build", "--cpus", "4")
