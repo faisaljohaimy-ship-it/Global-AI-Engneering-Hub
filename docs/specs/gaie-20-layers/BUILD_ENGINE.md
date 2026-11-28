@@ -81,7 +81,11 @@ Errors: `BuildError` ⊃ `SpecError` ⊃ {`UnsupportedSpec`, `OpenQuestions`}, `
   read without following a link or blocking on a FIFO, as a regular file of bounded size; a
   malformed report fails the suite. Without the full tier a suite is `refused` (with the
   reason) and nothing executes; a refused suite counts as not-run, never as a pass, so the
-  factory stays blocked.
+  factory stays blocked. `refused` always means that nothing executed: a run the governor
+  executed but returned without filesystem and network isolation is `failed` with tier
+  `not-isolated` and its report is not read, and SEC-16's probe reads open for it (review-f5
+  F5C-1). Every suite records `executed` (whether any of its code ran); a browser runner
+  that exits 2 reads `not-run` (its browser tests did not run) with `executed: true`.
   The **browser suite** is refused by default today. Inside the sandbox it would see node's bin
   directory, the `playwright` and `playwright-core` package directories and the browser
   directory (each checked by `governor._trusted_source`), and Chromium would run with

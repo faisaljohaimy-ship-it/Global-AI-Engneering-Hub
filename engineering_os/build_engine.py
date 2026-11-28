@@ -2004,7 +2004,9 @@ def _process_only(argv, *, cwd, env, timeout):
 
 def _run_suite(mode, argv, *, app, private, env, timeout, read_paths=(), memory_mb=SUITE_MEMORY_MB):
     """Run one suite: (result, isolation). result holds returncode, stdout, stderr and limit, or is None when the
-    suite was refused; then nothing executed and isolation["reason"] says why."""
+    suite was refused before running; then nothing executed and isolation["reason"] says why. A run the governor
+    executed but returned without filesystem and network isolation is returned (it ran) with isolation tier
+    "not-isolated" and a reason (review-f5 F5C-1): the caller must never read it as refused or as evidence."""
     from . import governor
     if mode == "process-only":
         return _process_only(argv, cwd=app, env=env, timeout=timeout), _isolation_row(mode, "process-only")
@@ -2026,9 +2028,14 @@ def _run_suite(mode, argv, *, app, private, env, timeout, read_paths=(), memory_
         return None, _isolation_row(mode, "refused", reason=f"the governor refused the sandbox: {denied.reason}")
     except (OSError, ImportError, SyntaxError) as error:  # the launcher could not start: nothing ran
         return None, _isolation_row(mode, "refused", reason=f"the governor sandbox could not start ({type(error).__name__})")
-    if run["fs_isolated"] is not True or run["network_isolated"] is not True:
-        return None, _isolation_row(mode, "refused", reason="the governor did not establish filesystem and network "
-                                                            "isolation")
+    if run.get("fs_isolated") is not True or run.get("network_isolated") is not True:
+        fs = run.get("fs_isolated") is True
+        return run, _isolation_row(mode, "not-isolated", limit=run.get("limit"), fs_isolated=fs,
+                                   network="private-loopback" if run.get("network_isolated") is True else "not-isolated",
+                                   writable=["application copy without .git", "private temporary directory"] if fs
+                                   else "not bounded: the run had no filesystem isolation",
+                                   reason="the governor ran the suite without establishing filesystem and network "
+                                          "isolation")
     return run, _isolation_row(mode, "governor-full", limit=run["limit"])
 
 
@@ -2081,11 +2088,14 @@ def run_suites(target, *, e2e=True, timeout=1200, isolation=None, e2e_isolation=
 
     isolation: 'os' or 'process-only' for both suites (None: detectors.DEFAULT_ISOLATION, 'os'); e2e_isolation
     overrides it for the browser suite. Every suite that was attempted records "isolation" (mode, tier actually used,
-    opt-in); a refused suite has status "refused" and a reason, and executed nothing."""
+    opt-in). Every suite records "executed": whether any of its code ran. A refused suite has status "refused" and a
+    reason, and executed nothing; a run the governor returned without filesystem and network isolation executed, so
+    it reads "failed" (tier "not-isolated"), never "refused"; a browser runner that exits 2 reads "not-run" (its
+    browser tests did not run) although its node code executed."""
     from . import governor
     mode = _suite_mode(isolation, "isolation")
     browser_mode = _suite_mode(e2e_isolation if e2e_isolation is not None else isolation, "e2e_isolation")
-    results = {"python": {"status": "not-run"}, "e2e": {"status": "not-run"}}
+    results = {"python": {"status": "not-run", "executed": False}, "e2e": {"status": "not-run", "executed": False}}
     python = os.path.realpath(sys.executable)
     node = shutil.which("node") if e2e else None
     with tempfile.TemporaryDirectory(prefix="gaie-build-run-") as tmp:
@@ -2105,6 +2115,9 @@ def run_suites(target, *, e2e=True, timeout=1200, isolation=None, e2e_isolation=
         rows = data.get("tests") if data and data.get("schema") == "app.test-report/1" else None
         if run is None:
             results["python"] = {"status": "refused", "command": command, "reason": used["reason"]}
+        elif used["tier"] == "not-isolated":  # it executed outside the isolation asked for: failed, never evidence
+            results["python"] = {"status": "failed", "command": command,
+                                 "error": f"{used['reason']}; {scrub(run['stderr'])}"}
         elif _limit_error(run, timeout):
             results["python"] = {"status": "failed", "command": command, "error": _limit_error(run, timeout)}
         elif isinstance(rows, list) and isinstance(data.get("summary"), dict) and all(
@@ -2116,12 +2129,12 @@ def run_suites(target, *, e2e=True, timeout=1200, isolation=None, e2e_isolation=
                 results["python"]["error"] = scrub(run["stderr"])
         else:
             results["python"] = {"status": "failed", "command": command, "error": scrub(run["stderr"])}
-        results["python"]["isolation"] = used
+        results["python"].update(isolation=used, executed=run is not None)
         if not e2e:
-            results["e2e"] = {"status": "not-run", "reason": "E2E disabled by the caller"}
+            results["e2e"] = {"status": "not-run", "reason": "E2E disabled by the caller", "executed": False}
             return results
         if node is None:
-            results["e2e"] = {"status": "not-run", "reason": "node is not installed"}
+            results["e2e"] = {"status": "not-run", "reason": "node is not installed", "executed": False}
             return results
         command, env, readable = "node tests/e2e/ui.e2e.mjs", _suite_env(browser_private, APP_PYTHON=python), []
         if browser_mode == "os":
@@ -2129,11 +2142,12 @@ def run_suites(target, *, e2e=True, timeout=1200, isolation=None, e2e_isolation=
                 mounts = _browser_mounts(node)
             except governor.GovernorDenied as denied:
                 reason = f"a path the browser suite needs cannot be shown in the sandbox: {denied.reason}"
-                results["e2e"] = {"status": "refused", "command": command, "reason": reason,
+                results["e2e"] = {"status": "refused", "command": command, "reason": reason, "executed": False,
                                   "isolation": _isolation_row(browser_mode, "refused", reason=reason)}
                 return results
             if mounts is None:
-                results["e2e"] = {"status": "not-run", "reason": "Playwright for Node is not resolvable through NODE_PATH"}
+                results["e2e"] = {"status": "not-run", "reason": "Playwright for Node is not resolvable through NODE_PATH",
+                                  "executed": False}
                 return results
             readable, extra = mounts
             env.update(extra)
@@ -2150,7 +2164,8 @@ def run_suites(target, *, e2e=True, timeout=1200, isolation=None, e2e_isolation=
                            "address space, measured, above the governor's memory_mb ceiling; e2e_isolation="
                            "'process-only' runs it on the host on an explicit opt-in)")
                 used["reason"] = reason
-            results["e2e"] = {"status": "refused", "command": command, "reason": reason, "isolation": used}
+            results["e2e"] = {"status": "refused", "command": command, "reason": reason, "isolation": used,
+                              "executed": False}
             return results
         lines = run["stdout"].strip().splitlines()
         try:
@@ -2158,7 +2173,10 @@ def run_suites(target, *, e2e=True, timeout=1200, isolation=None, e2e_isolation=
         except (ValueError, RecursionError):
             data = None
         cases = data.get("cases") if isinstance(data, dict) and data.get("schema") == "app.e2e-report/1" else None
-        if _limit_error(run, timeout):
+        if used["tier"] == "not-isolated":  # it executed outside the isolation asked for: failed, never evidence
+            results["e2e"] = {"status": "failed", "command": command,
+                              "error": f"{used['reason']}; {scrub(run['stderr'] or run['stdout'])}"}
+        elif _limit_error(run, timeout):
             results["e2e"] = {"status": "failed", "command": command, "error": _limit_error(run, timeout)}
         elif isinstance(cases, list) and all(isinstance(row, dict) and isinstance(row.get("id"), str)
                                              and isinstance(row.get("status"), str) for row in cases):
@@ -2172,7 +2190,7 @@ def run_suites(target, *, e2e=True, timeout=1200, isolation=None, e2e_isolation=
                                            for row in cases if row["status"] != "passed"][:20]}
         else:
             results["e2e"] = {"status": "failed", "command": command, "error": scrub(run["stderr"] or run["stdout"])}
-        results["e2e"]["isolation"] = {**used, "browser_sandbox": BROWSER_SANDBOX[browser_mode]}
+        results["e2e"].update(isolation={**used, "browser_sandbox": BROWSER_SANDBOX[browser_mode]}, executed=True)
     return results
 
 
