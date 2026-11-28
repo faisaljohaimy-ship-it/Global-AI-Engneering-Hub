@@ -36,15 +36,19 @@
  },
  "project_server_in_a_plugin_session": {
   "what": "this repository's .mcp.json server (mcp__context7__resolve-library-id) in a session with the plugin loaded",
-  "outcome": "a question naming a registered project was blocked by the plugin hook"
+  "outcome": "a question naming a registered project was blocked by the plugin hook",
+  "note": "recorded before the server moved into the plugin; the repository no longer has a project-scope .mcp.json"
  },
  "unguarded_paths": [
-  "a session without the gaie plugin that loads this repository's .mcp.json (cloud containers built before the setup script, workstations without the plugin)",
-  "shell and HTTP clients (curl, scripts, WebFetch): the environment proxy injects the key for mcp.context7.com and context7.com into any process; the guard covers MCP tool calls only",
-  "the probe itself, which checks its own two fixed arguments with the guard"
+  "a program that reaches the host without naming it in a tool call (the proxy injects the key into any process); the REST host's network secret is not needed by the MCP route and can be removed by the owner",
+  "shell and HTTP clients outside Claude Code, which no hook sees"
  ],
  "not_proven": [
   "the setup script in a freshly built container",
   "use from Codex (PR #33)"
+ ],
+ "closed_since": [
+  "sessions without the plugin: the server now comes only with the plugin (integrations/context7/mcp.json via .claude-plugin/plugin.json), so they have no Context7 server",
+  "Bash, WebFetch and other MCP tool calls naming a Context7 host: blocked by plugin hook 4"
  ]
 }

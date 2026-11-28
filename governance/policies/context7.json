@@ -8,7 +8,7 @@
   "name": "context7",
   "transport": "http",
   "endpoint": "https://mcp.context7.com/mcp",
-  "host_config": ".mcp.json",
+  "host_config": "integrations/context7/mcp.json, loaded only by the gaie plugin (.claude-plugin/plugin.json mcpServers); there is no project-scope .mcp.json, so a session without the plugin has no Context7 server",
   "tools": [
    "resolve-library-id",
    "query-docs"
@@ -27,15 +27,15 @@
   "outbound_guard": {
    "module": "integrations/context7/guard.py",
    "what_it_is": "a heuristic filter for common shapes of code, paths, hosts, secrets, personal data and project names; not a proof that text is safe",
-   "hooks": "hooks/hooks.json of the gaie plugin, each `python3 -I ... || exit 2` with onFailure block: (1) Context7 tools, matcher mcp__.*[Cc][Oo][Nn][Tt][Ee][Xx][Tt]7.*__.*, only mcp__<context7 server>__resolve-library-id or __query-docs; (2) the host's MCP resource tools, reviewed resources only, no directory reads; (3) the Skill tool, a Context7-served skill only if it is a reviewed resource",
-   "active_only": "where the gaie plugin is installed and enabled; a session that loads the project .mcp.json without the plugin is not guarded",
+   "hooks": "hooks/hooks.json of the gaie plugin, each `python3 -I ... || exit 2` with onFailure block: (1) Context7 tools, matcher mcp__.*[Cc][Oo][Nn][Tt][Ee][Xx][Tt]7.*__.*, only mcp__<context7 server>__resolve-library-id or __query-docs; (2) the host's MCP resource tools, reviewed resources only, no directory reads; (3) the Skill tool, a Context7-served skill only if it is a reviewed resource; (4) Bash, WebFetch and other MCP tools: any call naming a Context7 host is blocked, so only the guarded tools reach it (a heuristic on the call's text: a program that builds the host name itself is not visible)",
+   "active_only": "where the gaie plugin is installed and enabled; the server itself comes only with the plugin, so a session without it has no Context7 server",
    "not_wired": ".claude/settings.json is frozen (swarm/phase3/FREEZE.json)"
   },
   "catalog": "catalog/capabilities/context7.json (approved with an exception for a remote service)"
  },
  "credential": {
   "storage": "environment network secret for mcp.context7.com and context7.com, injected by the session proxy; never in Git, .mcp.json, an environment variable file or a receipt",
-  "workstation": "the committed .mcp.json sends no Authorization header; to use your own key, add a local-scope server (see integrations/context7/README.md) that reads CONTEXT7_API_KEY. Never commit the header with a key.",
+  "workstation": "the plugin's server sends no Authorization header; to use your own key, add a local-scope server reading CONTEXT7_API_KEY (see integrations/context7/README.md), which the plugin's hooks also guard. Never commit the header with a key.",
   "cost": "free tier only; a paid Context7 plan needs separate owner approval"
  },
  "data_rules": [
@@ -132,7 +132,7 @@
   },
   "claude-code-integration-engineer": {
    "use": "primary",
-   "when": "owns the Context7 host wiring (.mcp.json, this policy, the probe); current Claude Code and MCP configuration docs"
+   "when": "owns the Context7 host wiring (the plugin's server and hooks, this policy, the probe); current Claude Code and MCP configuration docs"
   }
  }
 }

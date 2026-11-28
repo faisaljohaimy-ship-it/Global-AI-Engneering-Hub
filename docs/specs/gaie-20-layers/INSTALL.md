@@ -18,7 +18,7 @@ Test: `tests/test_gaie_install_scenario_i.py` (classes `ScenarioI`, `ScenarioICl
 | User scope (bootstrap) | `python3 scripts/gaie_bootstrap.py install --scope user --apply` | `~/.claude/skills/`, `~/.claude/agents/` | `~/.claude/skills/gaie-master-router/engine/gaie_router.py` |
 | Plugin | `claude plugin marketplace add <hub path or owner/repo>` then `claude plugin install gaie@gaie-hub --scope project` | the plugin cache copy of the hub, names prefixed `gaie:` | `<plugin root>/hub.py` (the plugin root is a copy of the hub) |
 
-Installing the plugin also brings the hub's remote Context7 MCP server (`.mcp.json`, shown as
+Installing the plugin also brings the hub's remote Context7 MCP server (`integrations/context7/mcp.json`, shown as
 `plugin:gaie:context7`) and its outbound-guard hooks (`hooks/hooks.json`) into that project. The
 key is not part of the plugin: a cloud environment needs network secrets for `mcp.context7.com`
 and `context7.com`, a workstation a local-scope server reading `CONTEXT7_API_KEY`

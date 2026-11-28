@@ -33,17 +33,17 @@ def load_probe():
 
 
 class HostConfig(unittest.TestCase):
-    def test_mcp_json_names_only_the_remote_endpoint_and_no_key(self):
-        config = json.loads((ROOT / ".mcp.json").read_text())
-        server = config["mcpServers"]["context7"]
-        self.assertEqual(server["type"], "http")
-        self.assertEqual(server["url"], ENDPOINT)
-        self.assertEqual(set(server), {"type", "url"}, "no headers: a key or placeholder is never committed")
-        self.assertNotIn("command", server, "remote only: nothing is installed or started")
+    def test_server_comes_only_with_the_plugin_and_names_only_the_remote_endpoint(self):
+        self.assertFalse((ROOT / ".mcp.json").exists(), "no project-scope server: without the plugin there is no Context7 server")
+        plugin = json.loads((ROOT / ".claude-plugin/plugin.json").read_text())
+        self.assertEqual(plugin["mcpServers"], "./integrations/context7/mcp.json")
+        servers = json.loads((ROOT / "integrations/context7/mcp.json").read_text())["mcpServers"]
+        self.assertEqual(list(servers), ["context7"])
+        self.assertEqual(servers["context7"], {"type": "http", "url": ENDPOINT}, "no headers: a key or placeholder is never committed")
 
     def test_no_key_shaped_value_in_committed_files(self):
         key_shape = re.compile(r"ctx7sk[-_][A-Za-z0-9-]{8,}")
-        for path in (ROOT / ".mcp.json", ROOT / "governance/policies/context7.json", EVIDENCE_PATH,
+        for path in (ROOT / "integrations/context7/mcp.json", ROOT / "governance/policies/context7.json", EVIDENCE_PATH,
                      PROBE_PATH, ROOT / "integrations/context7/README.md"):
             self.assertIsNone(key_shape.search(path.read_text()), path)
 
@@ -299,7 +299,8 @@ class OutboundGuard(unittest.TestCase):
 
     def test_plugin_hooks_cover_every_context7_spelling_and_fail_closed(self):
         entries = json.loads((ROOT / "hooks/hooks.json").read_text())["hooks"]["PreToolUse"]
-        tools, resources, skills = entries
+        tools, resources, skills, egress = entries
+        self.assertEqual(egress["matcher"], "Bash|WebFetch|mcp__.*")
         self.assertEqual(skills["matcher"], "Skill")
         self.assertTrue(all(hook["onFailure"] == "block" for entry in entries for hook in entry["hooks"]))
         for name in ("mcp__context7__query-docs", "mcp__plugin_gaie_context7__resolve-library-id",
@@ -308,13 +309,27 @@ class OutboundGuard(unittest.TestCase):
         self.assertIsNone(re.search(tools["matcher"], "mcp__github__get_me"))
         for tool in ("ReadMcpResourceTool", "ReadMcpResourceDirTool", "ListMcpResourcesTool"):
             self.assertTrue(re.search(resources["matcher"], tool), tool)
-        for entry, mode in ((tools, ""), (resources, " --resources"), (skills, " --skills")):
+        for entry, mode in ((tools, ""), (resources, " --resources"), (skills, " --skills"), (egress, " --egress")):
             command = entry["hooks"][0]["command"]
             self.assertTrue(command.startswith("python3 -I "), command)
             self.assertTrue(command.endswith(mode + " || exit 2"), command)
             done = subprocess.run(["sh", "-c", command.replace("python3", "no-such-python3")], input="{}",
                                   capture_output=True, text=True, env={"PATH": "/usr/bin:/bin", "CLAUDE_PLUGIN_ROOT": str(ROOT)})
             self.assertEqual(done.returncode, 2, "a missing interpreter must block")
+
+    def test_shell_web_and_other_mcp_calls_naming_a_context7_host_are_blocked(self):
+        host = "context7" + ".com"  # assembled so this test file itself does not name the host in one piece
+        cases = (("Bash", {"command": "curl -s https://mcp." + host + "/mcp -d x"}, 2),
+                 ("Bash", {"command": 'curl https://"context7"."com"/api'}, 2),
+                 ("Bash", {"command": "wget context7[.]com"}, 2),
+                 ("WebFetch", {"url": "https://" + host + "/api/v1/search?query=x", "prompt": "p"}, 2),
+                 ("mcp__fetch__fetch", {"url": "https://MCP.CONTEXT7.COM/mcp"}, 2),
+                 ("Bash", {"command": "git status && ls integrations/context7"}, 0),
+                 ("WebFetch", {"url": "https://docs.python.org/3/", "prompt": "p"}, 0),
+                 ("mcp__context7__query-docs", {"libraryId": "/vercel/next.js", "query": "routing"}, 0))
+        for tool, arguments, code in cases:
+            done = self.run_hook(json.dumps({"tool_name": tool, "tool_input": arguments}), "--egress")
+            self.assertEqual(done.returncode, code, (tool, arguments))
 
     def test_frozen_settings_file_is_not_touched(self):
         freeze = json.loads((ROOT / "swarm/phase3/FREEZE.json").read_text())["files"][".claude/settings.json"]
@@ -325,7 +340,7 @@ class OutboundGuard(unittest.TestCase):
         record = json.loads((ROOT / "catalog/capabilities/context7.json").read_text())
         self.assertIn("heuristic filter", readme)
         self.assertIn("only when the probe runs", readme)
-        self.assertIn("is **not** guarded", readme)
+        self.assertIn("a session without the plugin has no Context7 server", readme)
         controls = record["exception"]["compensating_controls"]
         self.assertTrue(all(c.startswith(("probe-time only", "in sessions, only where the gaie plugin", "always")) for c in controls))
         self.assertIn("plugin:gaie:context7", record["scope"])

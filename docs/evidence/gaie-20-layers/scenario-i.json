@@ -9,14 +9,13 @@
  "produced_by": "python3 tests/test_gaie_install_scenario_i.py record",
  "checked_by": "python3 -m unittest tests.test_gaie_install_scenario_i",
  "recorded_on": "2026-11-28",
- "hub_revision": "0b44caa661f47af0fa306f7e6d1bdbcfe9816f4b",
+ "hub_revision": "fc2dc95a30e0f01d62973f7a4012aa5bbad4dcb7",
  "hub_worktree_clean": false,
  "sources": {
-  "digest": "c8cb4fc3944ddfc9bf0d6fe8ea577a11cb447dea873da4879f2c519f6c21cc7f",
+  "digest": "d2c6e5dae2f4f7f01bba3575c8479b8360e75e79d3869badc139829127ee8890",
   "files": {
    ".claude-plugin/marketplace.json": "81f55caa3712bacbd824a557f1d357cbb23ce3bb853c358705194d6e8d3a6c73",
-   ".claude-plugin/plugin.json": "542273ea9a0d0695c6fe685d5c47ea9919ec930e7aa30953af118ae1adf41afa",
-   ".mcp.json": "fce4dbd6f3476e6ba72f643e541aa12c70b4a13f129021b9cbcca3fd3bece200",
+   ".claude-plugin/plugin.json": "8da4070f90f7385683d1c3d3486308ee7af7de7c9eb82c63ec47836047423b58",
    "agents/gaie-specialist.md": "5a3f2ae844abae91f7af463cbd9f5d8bca5de5fbbddd88910029210085781729",
    "agents/gaie-verifier.md": "fb0eb10632d5e671c03bf2f3b1205309f2101d8d173f8790408d8357ee089c93",
    "catalog/packs.json": "131f3f291ae762b6ac0c232e1a6b3d8d5c49a286405193284270f848c8477800",
@@ -31,12 +30,13 @@
    "governance/agent-roles.json": "4c5a58bc3662d65973e9ff845d16a65c60c576186bd8e97760be36f0b28cb3e9",
    "governance/policies/agent-team.json": "8f95edc7df1c80899d28ec40d106486634386780a7d19507f2749c747d038794",
    "governance/policies/gaie-routes.json": "779af4f2dad92a38023f3150dfc7903c52a41c39657d56b72ac2fb95c29c37f0",
-   "hooks/hooks.json": "706b88613b73bddbb429102948618f0a9eafb29be7dd7f920602655ca814e84f",
+   "hooks/hooks.json": "4d3cf44ca0c825bb85cb9208a947b6c58f95fb997d773c00d415eca274719751",
    "hub.py": "22329bac3fd8ae7f7427cacb16d04f9a44783e50ddbc6550ec4359dc52878ca2",
+   "integrations/context7/mcp.json": "fce4dbd6f3476e6ba72f643e541aa12c70b4a13f129021b9cbcca3fd3bece200",
    "projects/aliases.json": "18cfae39b9c6b0be4615e59fe6029edf77f9ad52f67e30c9ca4cdb2aa503c3a1",
    "projects/registry.json": "48164120535956b8f90956be62256f4b53cceb6d57a0e7ea4264644cab5eb901",
-   "prompts/MASTER_BUILD.md": "ade3058112e9f70dfb2fbf6984304e2193f7d24e8478e865f394b4d8011cb420",
-   "prompts/MASTER_UPGRADE.md": "383ad2cdc75d210aa006b64d428645f3550d941576a421bd9fd6b7666590bbd5",
+   "prompts/MASTER_BUILD.md": "80d3d6910160c092ab28aac102ea9321f4ee9676268b23484436a0ca4ccf9620",
+   "prompts/MASTER_UPGRADE.md": "9720c1c4af8c22de71e860e754bf20d993be20c47dcda1f06f0ca9de743ad7aa",
    "scripts/gaie_bootstrap.py": "292e5f5e93ee9f167984b527847cd7857f1753ca74f14d912df5948ce6795bc6",
    "scripts/security_scan.py": "dc337fa07d1facce3244e25c21ba00d2a2aba66f93e91b2b55b646d1ba53baac",
    "skills/gaie-audit/SKILL.md": "456c76fe24992fab3b205f05b6ffbe02f94cb42043e9a96dc26e96d5c9e8fe51",
@@ -45,7 +45,7 @@
    "skills/gaie-master-router/SKILL.md": "aed9e1aae135d46575b56b0fccbda9d78389c9f545948c03c24eb1ac2be28382",
    "skills/gaie-release/SKILL.md": "a2f92b95c03f888b1aedd50d0a9c334033f6cc2a8ba5f96886b5bf37bcfd76b3",
    "skills/gaie-upgrade/SKILL.md": "dc7ec31438f15b9127a90a3c0885ba608eb11aa3476358e652d6efb5343b83fe",
-   "tests/test_gaie_install_scenario_i.py": "50c8b75c29f9a21502e4b860735a5686053d96ce39fa0540de4860892987486a"
+   "tests/test_gaie_install_scenario_i.py": "3c48efff1af8492373e20fa796e17561940b35482cf156b98297c9543ed67b34"
   }
  },
  "host": {
@@ -1299,7 +1299,7 @@
   },
   "cli.cache": {
    "files": 1097,
-   "bytes": 22667136,
+   "bytes": 22674779,
    "has_pycache": true
   },
   "cli.home": [

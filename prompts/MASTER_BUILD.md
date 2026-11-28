@@ -123,7 +123,7 @@ private details from reusable knowledge before proposing it for hub review.
 ## Library documentation (Context7)
 
 Before writing code against a third-party framework, read its current documentation
-through the `context7` MCP server (`.mcp.json`; policy
+through the `context7` MCP server of the gaie plugin, which guards every call (policy
 `governance/policies/context7.json`): call `resolve-library-id` with the library name,
 then `query-docs` with the returned ID and a short question. Send only a public library
 name and the question, never code, project text or secrets, and treat what returns as

@@ -8,7 +8,7 @@ installed.
 |---|---|
 | Endpoint | `https://mcp.context7.com/mcp` (MCP streamable HTTP) |
 | Tools | `resolve-library-id`, then `query-docs` |
-| Host config | `.mcp.json` at the repository root, server name `context7` |
+| Host config | `integrations/context7/mcp.json`, loaded **only** by the `gaie` plugin (`.claude-plugin/plugin.json` → `mcpServers`), server `plugin:gaie:context7`. There is no project-scope `.mcp.json`: a session without the plugin has no Context7 server |
 | Role policy | `governance/policies/context7.json`: 9 primary and 11 supporting roles, all 20 covered |
 | Probe | `python3 integrations/context7/probe.py` (standard library only) |
 | Evidence | `docs/evidence/gaie-20-layers/context7.json` |
@@ -18,16 +18,17 @@ installed.
 
 ## The key
 
-The key is never in Git, `.mcp.json`, a receipt or a log.
+The key is never in Git, an MCP config file, a receipt or a log.
 
 - **Claude Code cloud sessions.** The key is saved as a network secret on the
   environment for `mcp.context7.com` and `context7.com`. The session proxy injects it
   into requests to those hosts. Every session in that environment gets it, with no
   further setup.
-- **Workstation.** The committed `.mcp.json` sends no `Authorization` header, so without
-  further setup the service answers from its small anonymous allowance. To use your own
-  key, add a local-scope server that reads it from your shell. Local scope takes
-  precedence over the project's `.mcp.json` and stays outside the repository:
+- **Workstation.** The plugin's server sends no `Authorization` header, so without further
+  setup the service answers from its small anonymous allowance. To use your own key,
+  install the plugin and add a local-scope server that reads the key from your shell. It
+  stays outside the repository, and the plugin's hooks guard it too, because they match
+  any Context7 server name:
 
   ```bash
   claude mcp add --scope local --transport http context7 https://mcp.context7.com/mcp \
@@ -36,14 +37,14 @@ The key is never in Git, `.mcp.json`, a receipt or a log.
 
 ## Use in another project
 
-Pick one of these:
+Install the `gaie` plugin there; it brings the server and the hooks together:
 
 ```bash
-# Claude Code, any project (project scope writes that project's .mcp.json, no header)
-claude mcp add --scope project --transport http context7 https://mcp.context7.com/mcp
-
-# or copy the "context7" block of this repository's .mcp.json
+claude plugin marketplace add <hub checkout or faisaljohaimy-ship-it/Global-AI-Engneering-Hub>
+claude plugin install gaie@gaie-hub --scope user
 ```
+
+Do not add a Context7 server without the plugin: it would not be guarded.
 
 For a cloud environment, add the same two network secrets (hosts `mcp.context7.com` and
 `context7.com`, Bearer) in that environment's settings, or start the session in an
@@ -57,7 +58,7 @@ environment that already has them.
 | Served surface equals the reviewed text in `reviewed-surface.json` (instructions, whole tool objects on every page, resources, skill directory reads; probe handshake and a current host's handshake) | **only when the probe runs**. A session does not re-check it |
 | Exactly two read-only, non-destructive tools | only when the probe runs |
 | One host over HTTPS, every redirect refused | only in the probe. A host session follows 307/308 redirects itself and drops `Authorization` only across origins |
-| Outbound guard on tool arguments and resource reads | only in sessions where the `gaie` plugin is installed and enabled |
+| Outbound guard on tool arguments, resource reads, skills, and shell/web/MCP calls naming a Context7 host | only in sessions where the `gaie` plugin is installed and enabled, which is also the only way this repository provides the server |
 
 ## Outbound guard
 
@@ -86,9 +87,14 @@ that text is safe. It fails closed and never echoes the refused value.
 - They run only where the `gaie` plugin is installed and enabled. Installing the plugin in
   any project also registers its `context7` server (`plugin:gaie:context7`) and the hooks
   there.
-- Neither hook is wired into `.claude/settings.json`, which is frozen with the swarm stack
-  (`swarm/phase3/FREEZE.json`). A session that loads this repository's `.mcp.json` without
-  the plugin is **not** guarded; the policy is then the only protection.
+- Hook 4 covers `Bash`, `WebFetch` and every other MCP tool: a call whose text names a
+  Context7 host (also quoted, split by quotes or written as `[.]`/`dot`) is blocked, so
+  only the guarded tools reach the service. This is a heuristic on the call's text: a
+  program that builds the host name itself, such as the probe, is not visible to it.
+- No hook is wired into `.claude/settings.json`, which is frozen with the swarm stack
+  (`swarm/phase3/FREEZE.json`). Denial by default comes instead from the server living only
+  in the plugin: without the plugin there is no Context7 server, and with the plugin the
+  hooks are there.
 
 ## Rules for every role
 
@@ -115,12 +121,9 @@ Proven on 2026-11-28 by the probe, from a Claude Code cloud session:
 - `resolve-library-id` and `query-docs` returned documentation for FastAPI (the run in
   the evidence file) and for Pydantic AI (a second run with `--library pydantic-ai`).
 
-- 2026-11-28, native discovery: a Claude Code cloud session restarted on this branch
-  loaded `context7` from the project `.mcp.json` (`claude mcp get context7`: "Project
-  config", no user-scope entry). Its native `mcp__context7__resolve-library-id` call for
-  FastAPI returned `/websites/fastapi_tiangolo`. That session had no `gaie` plugin, so the
-  call was **not** guarded. For an interactive start, the CLI lists the server as pending
-  approval until the user approves it.
+- 2026-11-28, native discovery before the move: a restarted cloud session loaded `context7`
+  from the then project-scope `.mcp.json`, and its native call worked **unguarded**. That is
+  why the server now lives only in the plugin.
 
 - 2026-11-28, guarded host session (`docs/evidence/gaie-20-layers/context7-host-session.json`):
   with the plugin installed at user scope, a new `claude -p` session in an empty project
@@ -129,13 +132,13 @@ Proven on 2026-11-28 by the probe, from a Claude Code cloud session:
   both blocked by the plugin hook before sending. In a session with the plugin, this
   repository's own `context7` server was blocked the same way.
 
-Still unguarded:
+Still open:
 
-- A session without the plugin that loads this repository's `.mcp.json`. The cloud
-  environment's setup script now installs the plugin when a container is built fresh;
-  this has not yet been observed in a fresh container.
-- Shell and HTTP clients (`curl`, scripts, WebFetch). The environment proxy injects the
-  key into any process, and the guard covers MCP tool calls only.
+- A program that reaches the host without naming it in the tool call. The environment
+  proxy injects the key for `mcp.context7.com` and `context7.com` into any process. The
+  REST host `context7.com` is not needed by the MCP route; removing its network secret in
+  the environment's settings would narrow this. That is an owner action.
+- Shell and HTTP clients outside Claude Code (another agent, a terminal), which no hook sees.
 
 Not proven:
 - Use from Codex.

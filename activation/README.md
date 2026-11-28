@@ -23,7 +23,7 @@ activation/activate.sh all          # installs under ~/.gaie-tools/activation, r
 Limits of this evidence:
 
 - Context7 has no lock in this folder and needs none. `scripts/security_scan.py dependencies` accepts at most eight npm
-  locks and the repository has eight. Context7 is used as a remote MCP endpoint (`.mcp.json`,
+  locks and the repository has eight. Context7 is used as a remote MCP endpoint (the gaie plugin's `integrations/context7/mcp.json`,
   `integrations/context7/README.md`), so nothing is installed and the scan limit is unchanged. `tools.json` keeps the
   npm package record as measured, with a `remote` field for the route in use.
 

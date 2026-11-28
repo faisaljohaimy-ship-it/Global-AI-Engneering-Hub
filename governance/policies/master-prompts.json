@@ -6,9 +6,9 @@
   "documents": {
     "MASTER_BUILD": {
       "path": "prompts/MASTER_BUILD.md",
-      "version": "1.2.0",
-      "sha256": "ade3058112e9f70dfb2fbf6984304e2193f7d24e8478e865f394b4d8011cb420",
-      "bytes": 9594,
+      "version": "1.2.1",
+      "sha256": "80d3d6910160c092ab28aac102ea9321f4ee9676268b23484436a0ca4ccf9620",
+      "bytes": 9625,
       "installed_as": {
         "pack": ".engineering/gaie/MASTER_BUILD.md",
         "claude": "skills/gaie-build/MASTER_BUILD.md"
@@ -37,14 +37,22 @@
           "approved_by": "owner order: activate Context7 MCP for MASTER_BUILD and MASTER_UPGRADE",
           "reference": "PR #31",
           "chain": "b16b0304007f872364ccf38f9d5940fef5c40bbce8d2fa13e33b58ed4dc2cf3d"
+        },
+        {
+          "version": "1.2.1",
+          "sha256": "80d3d6910160c092ab28aac102ea9321f4ee9676268b23484436a0ca4ccf9620",
+          "date": "2026-11-28",
+          "approved_by": "owner order: Context7 served only through the guarded gaie plugin",
+          "reference": "PR #32",
+          "chain": "b4da09f65e33371f1a7bd2202e2421c03d98645cb997d45fcc414c654029eebb"
         }
       ]
     },
     "MASTER_UPGRADE": {
       "path": "prompts/MASTER_UPGRADE.md",
-      "version": "1.2.0",
-      "sha256": "383ad2cdc75d210aa006b64d428645f3550d941576a421bd9fd6b7666590bbd5",
-      "bytes": 8964,
+      "version": "1.2.1",
+      "sha256": "9720c1c4af8c22de71e860e754bf20d993be20c47dcda1f06f0ca9de743ad7aa",
+      "bytes": 8985,
       "installed_as": {
         "pack": ".engineering/gaie/MASTER_UPGRADE.md",
         "claude": "skills/gaie-upgrade/MASTER_UPGRADE.md"
@@ -73,6 +81,14 @@
           "approved_by": "owner order: activate Context7 MCP for MASTER_BUILD and MASTER_UPGRADE",
           "reference": "PR #31",
           "chain": "a299844733b9cbe7499213a2be61c1a048c92ea2d98df6089da60289f09d4187"
+        },
+        {
+          "version": "1.2.1",
+          "sha256": "9720c1c4af8c22de71e860e754bf20d993be20c47dcda1f06f0ca9de743ad7aa",
+          "date": "2026-11-28",
+          "approved_by": "owner order: Context7 served only through the guarded gaie plugin",
+          "reference": "PR #32",
+          "chain": "5921d5188c690a405062d8e15a9c4293948d3f94eaafaa73f61071d166b370d3"
         }
       ]
     }

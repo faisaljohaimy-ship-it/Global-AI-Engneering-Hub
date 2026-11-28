@@ -226,12 +226,28 @@ def tool_reason(tool_name):
     return f"{tool_name}: not a reviewed Context7 tool"
 
 
-def decide(event, resources=False, skills=False):
+EGRESS = re.compile(r"context7(\.|%2e|\[\.\]|\(\.\)|\s*dot\s*)com", re.I)
+
+
+def check_egress(tool_name, tool_input):
+    """Block a shell, web or other MCP call that names a Context7 host: only the two reviewed tools may reach it."""
+    if tool_reason(tool_name) is None:
+        return []
+    text = nfkc(json.dumps(tool_input, ensure_ascii=False)).casefold()
+    squeezed = re.sub(r"[\"'`\\\s{}()$+]", "", text)
+    if EGRESS.search(text) or EGRESS.search(squeezed):
+        return [f"{tool_name}: names a Context7 host; use the guarded Context7 tools"]
+    return []
+
+
+def decide(event, resources=False, skills=False, egress=False):
     if not isinstance(event, dict):
         return ["event: not an object"]
     tool_name, tool_input = event.get("tool_name"), event.get("tool_input")
     if not isinstance(tool_name, str):
         return ["tool_name: missing"]
+    if egress:
+        return check_egress(tool_name, tool_input)
     if resources:
         return check_resource(tool_name, tool_input)
     if skills:
@@ -243,7 +259,8 @@ def decide(event, resources=False, skills=False):
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     try:
-        reasons = decide(json.loads(sys.stdin.read() or "null"), resources="--resources" in argv, skills="--skills" in argv)
+        reasons = decide(json.loads(sys.stdin.read() or "null"), resources="--resources" in argv, skills="--skills" in argv,
+                         egress="--egress" in argv)
     except BaseException as error:  # fail closed on anything, including RecursionError and KeyboardInterrupt
         reasons = [f"guard error: {type(error).__name__}"]
     if not reasons:

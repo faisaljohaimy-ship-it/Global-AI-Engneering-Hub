@@ -344,7 +344,11 @@ class IntegrityTests(Base):
         self.assertEqual((plugin["name"], market["plugins"][0]["name"], market["plugins"][0]["source"]), ("gaie", "gaie", "./"))
         # No component path fields: Claude Code then reads the plugin's default skills/ and agents/
         # directories, the form `claude plugin details` counts (an explicit "agents" list showed Agents (0)).
-        self.assertFalse({"agents", "skills", "commands", "hooks", "mcpServers"} & set(plugin))
+        self.assertFalse({"agents", "skills", "commands", "hooks"} & set(plugin))
+        # The one allowed path field: the Context7 server lives only in the plugin, so a session without the
+        # plugin has none. The plugin's default MCP file would be the repository's own project-scope .mcp.json.
+        self.assertEqual(plugin.get("mcpServers", "./integrations/context7/mcp.json"), "./integrations/context7/mcp.json")
+        self.assertFalse((ROOT / ".mcp.json").exists())
         agents = [source for source, target in gaie_bootstrap.pack()["files"].items() if target.startswith(".claude/agents/")]
         self.assertIn("agents/gaie-verifier.md", agents)
         for source in agents:
