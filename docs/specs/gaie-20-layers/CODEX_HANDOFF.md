@@ -5,7 +5,7 @@
 | Item | State | Source |
 |---|---|---|
 | Central baseline | Integrated in `main` at `65c84fe784489f0b6dd77eaabbe11afd4bfaf13d` | [main](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/commit/65c84fe784489f0b6dd77eaabbe11afd4bfaf13d) |
-| Final integration | Active draft, synchronized through `d45999a8492e6933b30d0350090d4a79aaa362fc` | [PR #31](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/31) |
+| Final integration | Active draft. The Codex branch incorporates `b6395c1220c8de060d4208acc4b6d3ccae82f799`. | [PR #31](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/31) |
 | Source PRs #27, #30 and #26 | Their observed heads are ancestors of the integration branch. Claude continues to own the cinematic edition and current core fixes. | [#27](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/27) · [#30](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/30) · [#26](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/26) |
 | Source PR #25 | Next-generation baseline is present. The observed #25 tip diverges from #31. Review its remaining commits with the integration owner. | [#25](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/25) |
 | Shared Context7 | In progress in #32. Its owner controls the policy, Claude configuration, shared prompts and registry. | [PR #32](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/32) |
@@ -88,16 +88,30 @@ provides the required boundary, or report the review blocked.
 | Context7 | Native CLI tests dispatched the two allowed tools to a synthetic loopback server and refused a third. The adapter matches the policy staged in #32. Hosted Codex credentials and tools are unverified. |
 | Build and upgrade | At `5e6fc42`, Scenario A passed 4/4 with the pinned Playwright 1.65.1 browser and an independent bilingual Python/SQLite application. Scenario B passed 50/50 in the same network-isolated lab. |
 | D–I and cross-cutting policy | At `5e6fc42`, 279 cases ran across memory, governor, healing, release, orchestration, install, layer, MASTER, motion and team suites. Four documented host-dependent cases were skipped. |
-| Portable install | Native Codex discovered all six installed skills in both project and user scopes. The installer pins the target directory and reconciles interrupted ownership changes with its recovery journal. The scoped tests cover pending recovery, unrelated files and CLI routing in both layouts. |
+| Portable install | Native Codex discovered all six installed skills in both project and user scopes. The installer pins the target directory and reconciles interrupted ownership changes with its recovery journal. Each entry checks its shared reference against the pinned digest before use. Fourteen portable and cross-layout cases passed, including reference drift, missing-file and linked-file refusal. |
 | Checkpoint | Two SHA-256-checked handoffs between the hub and installed Claude memory CLIs over synthetic data. Wrong digest and wrong project were refused. Each leg used a fresh Python process. |
 | Motion | 35 Python and 70 JavaScript checks passed. Chromium rendered all 14 Digital Show scenes in Arabic and English with 392 frame hashes, zero page errors and zero external requests. No GPU host or real mobile-device result was recorded. |
 | Cinematic | At `2e6dd11`, the offline pipeline rendered and decoded a 14-second bilingual 640×360 MP4 and a mobile derivative. The pipeline output passed 21/22 media checks. FFmpeg 7.1.5 omitted BT.709 transfer and primaries tags. A metadata-only remux passed 22/22 with identical decoded audio and video. Claude retains ownership of the pipeline fix and rerun. |
 | Release | Readiness depends on shared lane closure, the latest exact-head suite, independent integration review and owner approval. The full isolation job now gates release at the integration base. [Codex handoff #33](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/33) targets the head of #31. |
 
-The read-only merge check for `d45999a` plus Context7 head `8b2c512` found
+The read-only merge check for `b6395c1` plus Context7 head `c1064da` found
 one conflict in the source-bound Scenario I receipt. Regenerate the receipt
 after the shared Context7 owner integrates that work. Keep the conflict
 resolution in #31. [Context7 PR #32](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/32)
+
+At `b6395c1`, the focused healing, orchestration, layer binding and installation
+tests ran 112 cases, with 109 passes and three host-dependent skips. At
+`c1064da`, the focused Context7, capability-activation and MASTER checks ran
+71 cases, with 70 passes and the hosted Context7 case intentionally disabled.
+The full GitHub Python workflows found four shared-source failures covering
+the memory-journal source pin and the SQLite schema-memory fixtures.
+The integration owner has those findings and reproduction context.
+[CI handoff](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/31#issuecomment-7239570629)
+
+The BT.709 correction was measured using the canonical encoder command and
+synthetic frames and audio. The corrected metadata survives both output
+variants and leaves decoded audio and video identical. The current source
+owner has the repair and regression handoff. [Cinematic handoff](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/27#issuecomment-7239556347)
 
 At `5e6fc42`, 22 registered engines passed `hub.py engine-health`, and the
 twenty layers mapped 115 distinct test files. The activation receipt recorded
