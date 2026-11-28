@@ -394,7 +394,8 @@ class MediaQATests(unittest.TestCase):
                             "-ar", "48000", "-c:a", "aac", "-b:a", "128k"]
             if subtitle:
                 command += ["-map", "2:s", "-c:s", "mov_text"]
-            command += ["-c:v", "libx264", "-profile:v", "high", "-pix_fmt", "yuv420p", "-colorspace", "bt709",
+            command += ["-vf", "setparams=range=limited:color_primaries=bt709:color_trc=bt709:colorspace=bt709",
+                        "-c:v", "libx264", "-profile:v", "high", "-pix_fmt", "yuv420p", "-colorspace", "bt709",
                         "-color_primaries", "bt709", "-color_trc", "bt709"]
             if faststart:
                 command += ["-movflags", "+faststart"]
