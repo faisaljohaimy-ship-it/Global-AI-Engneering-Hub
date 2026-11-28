@@ -965,13 +965,19 @@ def _resolve_program(program, path, cwd):
 
 def _strict_program(program, path, cwd, visible):
     """Resolve cmd[0] on the host for a strict run: (real file to exec, read-only (target, source)
-    mounts for it and for the hub's own interpreter, which is pid 1, from outside `visible`)."""
+    mounts for it and for the hub's own interpreter, which is pid 1, from outside `visible`).
+
+    Only the hub's interpreter file itself is exempt from the ownership rule: another program that is
+    visible only because it lies in a directory mounted for that interpreter (its bin directory) is
+    refused like any other under a home directory or in a directory a non-root user can change."""
     real = _resolve_program(program, path, cwd)
     if real is None:
         raise GovernorDenied("program-not-visible", "the program cannot be resolved to an executable file")
     own = os.path.realpath(sys.executable)
     mounts = _program_mounts(own, visible, own=True)
     if real != own:
+        if not any(_is_inside(real, root) for root in visible):
+            _trusted_source(real)  # shown through the interpreter's own mounts is no exemption (sec-cleanup 5)
         mounts += _program_mounts(real, tuple(visible) + tuple(t for t, s in mounts if t == s), own=False)
     return real, sorted(set(mounts))
 
