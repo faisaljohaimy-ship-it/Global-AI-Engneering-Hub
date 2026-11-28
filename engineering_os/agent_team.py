@@ -39,6 +39,7 @@ import json
 import os
 import pathlib
 import re
+import shlex
 import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -594,14 +595,50 @@ UNKNOWN_WORK = "no acceptance, commands or declared class: assumed heavy (its wo
 # One test target: a dotted test id (tests.test_router.RouteTests) or a test file (tests/test_router.py::test_x).
 _TEST_TARGET = re.compile(r"^(?:[a-z_][\w-]*(?:\.[\w-]+)+|[\w./-]+\.py(?:::\S+)?)$")
 _COMMAND_END = re.compile(r"[\n;&|]")
+_RUNNER_SWITCHES = {
+    "unittest": {"-v", "--verbose", "-q", "--quiet", "-f", "--failfast", "-c", "--catch", "-b", "--buffer", "--locals"},
+    "pytest": {"-v", "-vv", "--verbose", "-q", "-qq", "--quiet", "-x", "--exitfirst", "-s", "--collect-only"},
+}
+_RUNNER_VALUE_OPTIONS = {
+    "unittest": {"-k", "--durations"},
+    "pytest": {"-k", "-m", "-c", "--junitxml", "--junit-xml", "--rootdir"},
+}
+
+
+def _has_test_target(runner, text):
+    """Only count a test-looking positional argument when the surrounding options are understood."""
+    try:
+        arguments = iter(shlex.split(text))
+    except ValueError:
+        return False
+    switches = _RUNNER_SWITCHES.get(runner, ())
+    value_options = _RUNNER_VALUE_OPTIONS.get(runner, ())
+    targeted = False
+    options = True
+    for arg in arguments:
+        if options and arg.startswith("-"):
+            if arg == "--":
+                options = False
+            elif arg not in switches:
+                option, inline, value = arg.partition("=")
+                if option not in value_options:
+                    return False
+                value = value if inline else next(arguments, "")
+                if not value or value.startswith("-"):
+                    return False
+        else:
+            if "test" not in arg or not _TEST_TARGET.fullmatch(arg):
+                return False
+            targeted = True
+    return targeted
 
 
 def _bare_runner(text, runners):
     """A suite runner (unittest, pytest) invoked without a test target runs the whole suite it discovers."""
     for runner in runners:
         for match in re.finditer(r"(?<![a-z0-9_.-])" + re.escape(runner) + r"(?![\w.])", text):
-            arguments = _COMMAND_END.split(text[match.end():], 1)[0].split()
-            if not any(not arg.startswith("-") and "test" in arg and _TEST_TARGET.match(arg) for arg in arguments):
+            arguments = _COMMAND_END.split(text[match.end():], 1)[0]
+            if not _has_test_target(runner, arguments):
                 return f"{runner!r} with no test id (a whole suite)"
     return None
 

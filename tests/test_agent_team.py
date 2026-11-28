@@ -567,6 +567,19 @@ class WaveTests(unittest.TestCase):
             with self.subTest(bad=bad), self.assertRaises(AgentTeamError):
                 classify(bad)
 
+    def test_runner_options_are_not_positional_test_targets(self):
+        for command in ("python3 -m unittest -k tests.test_agent_team",
+                        "pytest --junitxml tests/report.py", "pytest --junit-xml=tests/report.py",
+                        "pytest --unknown tests/test_agent_team.py",
+                        "pytest -k -- tests/test_agent_team.py"):
+            with self.subTest(command=command):
+                self.assertEqual(classify({"commands": [command], "work_class": "lean"})[0], "heavy")
+        for command in ("python3 -m unittest -k tests.test_agent_team tests.test_gaie_router",
+                        "pytest --junitxml=tests/report.py tests/test_agent_team.py",
+                        "pytest -q -k 'admit and not quota' -- tests/test_agent_team.py"):
+            with self.subTest(command=command):
+                self.assertEqual(classify({"commands": [command]})[0], "lean")
+
     def test_waves_respect_admission_on_four_cpus(self):
         plan = plan_waves(self.tasks(12, 10), IDLE)
         self.assertEqual([(w["heavy"], w["lean"]) for w in plan["waves"]], [(8, 10), (4, 0)])
@@ -1063,7 +1076,7 @@ class StandaloneTests(unittest.TestCase):
                 imported.add(node.module.split(".")[0])
             elif isinstance(node, ast.Import):
                 imported.update(alias.name.split(".")[0] for alias in node.names)
-        self.assertLessEqual(imported, {"argparse", "hashlib", "json", "os", "pathlib", "re", "sys"})
+        self.assertLessEqual(imported, {"argparse", "hashlib", "json", "os", "pathlib", "re", "shlex", "sys"})
 
     def test_an_install_without_the_files_raises_not_installed(self):
         with tempfile.TemporaryDirectory() as folder:
