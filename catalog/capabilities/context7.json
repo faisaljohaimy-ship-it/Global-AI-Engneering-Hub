@@ -22,11 +22,36 @@
   "license": "MIT (LICENSE at that revision, Copyright (c) 2021 Upstash, Inc.).",
   "commercial_use": "Free tier only. No paid plan enabled; a paid plan needs separate owner approval.",
   "security": "Independent read-only security reviews of PR #32 by the PR #31 integration session (F1-F7, N1-N3, G1-G7, S1-S4) with fixes on the lane branch. Not a source audit of the hosted service.",
-  "approval": "Owner decision of 2026-11-28 in the Claude Code session that built PR #32: approve Context7 with an exception for a remote service that cannot be pinned, and add the outbound hook."
+  "approval": "Owner decision of 2026-11-28 in the Claude Code session that built PR #32: approve Context7 with an exception for a remote service that cannot be pinned, and add the outbound hook. Owner confirmed F2 and F4 with conditions on 2026-11-28 (owner_approvals)."
  },
  "evidence": [
   "docs/evidence/gaie-20-layers/context7.json",
   "tests/test_context7_integration.py"
  ],
- "approval_reference": "PR #32 (lane of PR #31)"
+ "approval_reference": "PR #32 (lane of PR #31)",
+ "owner_approvals": [
+  {
+   "decision": "F2",
+   "date": "2026-11-28",
+   "approved": true,
+   "text": "Approve Context7 under the free plan, for public documentation only, with service and version changes checked.",
+   "conditions": [
+    "free plan only; any paid plan needs a new owner approval",
+    "public library documentation only: no project, client or private data",
+    "service and version changes are checked: the probe fails on any change to the reviewed surface or server version, and a change needs a new review and pin"
+   ]
+  },
+  {
+   "decision": "F4",
+   "date": "2026-11-28",
+   "approved": true,
+   "text": "Approve the mandatory guard, on condition that unguarded connections and sending private project data or secrets are not allowed.",
+   "conditions": [
+    "Context7 is provided only by the gaie plugin, together with its guard hooks: no unguarded server",
+    "calls that name a Context7 host outside the two guarded tools are blocked",
+    "private project data and secrets are refused by the guard (a heuristic filter) and forbidden by the policy"
+   ],
+   "known_residual": "outside Claude Code tool calls, a program that builds the host name itself or a client outside Claude Code is not seen by the hooks; removing the unused context7.com network secret narrows this (owner action in environment settings)"
+  }
+ ]
 }
