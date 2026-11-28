@@ -23,8 +23,8 @@ continue exactly from here. `RESUME.md` (same folder) keeps the history; this pa
 | #33 Codex (historical) | `2e992d5` | frozen, superseded by #37 | do NOT merge |
 | #34 SQLite fixture | `26c502a` | merged into #31 (`1cba4d1`) | done |
 | #35 governor-bin fixture | `6e9dde1` | merged into #31 (`9cdf90b`) | done |
-| #37 Codex delivery | `645ac89` (reported after the stop; the review was of `268bbb5`) | review of `268bbb5`: not mergeable (GOV-1 high, INT-2 medium, posted on #37). Codex reports `645ac89` passes the seven standard workflows; its only red job is the ownership gate on a base without checker and policy | re-check the delta `268bbb5..645ac89`; owner decides `pull_request_target` |
-| #38 Codex governance bootstrap | `028080c` (+ one-file workflow install `fbb4a4b`, same workflow bytes as #37) | requested after the stop, in a #31 comment from the owner account: adopt the trusted-base checker and policy into #31, then install the protected workflow, and record the resulting #31 SHA so Codex can sync #37 | NOT done: needs an independent review first (it adds the `pull_request_target` workflow that the repository's security guards forbid — owner decision 5), then the gate |
+| #37 Codex delivery | `645ac89` (reported after the stop; the review was of `268bbb5`) | review of `268bbb5`: not mergeable (GOV-1 high, INT-2 medium, posted on #37). Codex reports `645ac89` passes the seven standard workflows; its only red job is the ownership gate on a base without checker and policy | re-check the delta `268bbb5..645ac89` (Codex reports that `645ac89` uses `pull_request` at line 5 of the workflow, not `pull_request_target`; verify) |
+| #38 Codex governance bootstrap | `028080c` (+ one-file workflow install `fbb4a4b`, same workflow bytes as #37) | requested after the stop, in a #31 comment from the owner account: adopt the trusted-base checker and policy into #31, then install the protected workflow, and record the resulting #31 SHA so Codex can sync #37 | NOT done (the session was stopped; Codex asks for it once the owner authorizes this narrow step): independently review `028080c` (no workflow; seven checks passed per Codex) and `fbb4a4b` (workflow with `pull_request` at line 5, per Codex; verify against the repository's trigger guards), merge through the gate, then post the resulting #31 SHA on #31 |
 
 Context7 stays exclusive to Claude Code; Codex works independently on #37. Do not edit Codex
 branches; review them and merge them through the #31 gate.
@@ -63,7 +63,7 @@ Not started (no commits; worktrees were at `2699904`):
   - f5-fixes-2 R2-1 and R2-2;
   - the scanner credential shapes (scan-hardening N2);
   - #32 re-check 4, not finished;
-  - #37 GOV-1 (high) and INT-2 (medium).
+  - #37 GOV-1 (high) and INT-2 (medium) at `268bbb5`. Codex reports both are addressed at `645ac89`; this is not yet re-checked.
 
 ## 5. Owner decisions waiting
 
@@ -71,7 +71,7 @@ Not started (no commits; worktrees were at `2699904`):
 2. Confirm yes/no the Context7 decisions F2 (approve with an exception for an unpinnable remote service) and F4 (outbound guard hook, active only where the gaie plugin is installed; this repository's own sessions are not guarded, because `.claude/settings.json` is frozen).
 3. The browser suite inside the sandbox: raise the governor `memory_mb` ceiling from 65536 to 131072, or add a browser profile. Chromium needs more than 80 GiB of address space. Until then the browser suite is refused by default and runs on the host only by an explicit, recorded opt-in. L16 and scenarios A and C depend on this.
 4. SEC-17: release the reserved `engineering_os/video_pipeline.py`, or have its owner session fix it.
-5. #37: allow a one-file `pull_request_target` allowlist for the ownership gate, or require `pull_request`.
+5. #37/#38: authorize the narrow governance bootstrap (#38 `028080c` plus the one-file workflow `fbb4a4b`) on the integration branch. Codex reports the workflow now uses `pull_request`, so no exception to the trigger policy is requested; the review must confirm this.
 6. Legacy motions: 37 legacy and 65 not ported.
 7. CODEOWNERS and branch protection (#37 touches CODEOWNERS).
 8. The #32 session changed this cloud environment's setup script to install the gaie plugin in new containers.
