@@ -5,10 +5,11 @@ The gaie-factory pack controls the file list. Both hosts use the same verified
 MASTER bytes and portable tools. Codex receives host-specific entry instructions
 plus the original skill as reference. No user config, MCP credentials, Git state,
 or native permissions are changed. Install and uninstall default to a dry run.
-The Hub's tracked projection has its own read-only bootstrap check. Use a trusted
-target and avoid editing its installation files while applying. Interrupted applies
-resume under the installation lock. A process killed before journal publication may
-leave a hidden staging file that Codex will not discover as a skill.
+The Hub's tracked projection has its own read-only bootstrap check. The installation
+lock serializes installer processes. Keep other writers out of the trusted target
+during apply. Interrupted applies resume under the lock. A process killed before
+journal publication may leave a hidden staging file that Codex will not discover
+as a skill.
 SPDX-License-Identifier: MIT.
 """
 import argparse
@@ -238,36 +239,61 @@ def _read_at(root_fd, relative):
         return None
 
 
-def _stage_at(directory, content):
+def _is_staged(info, identity):
+    return info is not None and [info.st_dev, info.st_ino] == identity
+
+
+def _check_staged(directory, name, identity, content):
+    actual, info = _file_at(directory, name)
+    if not _is_staged(info, identity) or actual != content:
+        raise ValueError(f"staged installation file changed before publication: {name}")
+
+
+def _remove_staged(directory, name, identity):
+    try:
+        info = os.stat(name, dir_fd=directory, follow_symlinks=False)
+    except FileNotFoundError:
+        return
+    if not _is_staged(info, identity):
+        raise ValueError(f"refusing to remove a replaced staging file: {name}")
+    os.unlink(name, dir_fd=directory)
+    os.fsync(directory)
+
+
+def _stage_at(directory, content, *, mode=0o644):
     temp = f".gaie-{uuid4().hex}.tmp"
-    fd = os.open(temp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o644, dir_fd=directory)
+    fd = os.open(temp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, mode, dir_fd=directory)
+    identity = None
     try:
         with os.fdopen(fd, "wb") as stream:
+            info = os.fstat(stream.fileno())
+            identity = [info.st_dev, info.st_ino]
+            permissions = stat.S_IMODE(info.st_mode)
+            if (permissions & 0o600) != 0o600:
+                os.fchmod(stream.fileno(), permissions | 0o600)
             stream.write(content)
             stream.flush()
             os.fsync(stream.fileno())
-            info = os.fstat(stream.fileno())
         os.fsync(directory)
     except BaseException:
-        os.unlink(temp, dir_fd=directory)
+        if identity is not None:
+            _remove_staged(directory, temp, identity)
         raise
-    return temp, [info.st_dev, info.st_ino]
+    return temp, identity
 
 
 def _write_at(root_fd, relative, content, before):
-    # Installer metadata is replaced atomically under the .agents lock.
+    # Replace private bookkeeping atomically under the installation lock.
     with parent_at(root_fd, relative) as (directory, name):
-        temporary, _ = _stage_at(directory, content)
+        temporary, identity = _stage_at(directory, content, mode=0o600)
         try:
             if _file_at(directory, name)[0] != before:
                 raise ValueError(f"installer metadata was modified: {relative}")
+            _check_staged(directory, temporary, identity, content)
             os.replace(temporary, name, src_dir_fd=directory, dst_dir_fd=directory)
             os.fsync(directory)
         finally:
-            try:
-                os.unlink(temporary, dir_fd=directory)
-            except FileNotFoundError:
-                pass
+            _remove_staged(directory, temporary, identity)
 
 
 def _read_manifest(raw, desired):
@@ -327,10 +353,6 @@ def _journal_record(raw, desired, owned):
     return record
 
 
-def _is_staged(info, identity):
-    return info is not None and [info.st_dev, info.st_ino] == identity
-
-
 def _reconcile_install(root_fd, path, after, stage, identity):
     try:
         with parent_at(root_fd, path) as (directory, name):
@@ -343,8 +365,7 @@ def _reconcile_install(root_fd, path, after, stage, identity):
             if linked and not (same_stage and stage_info is not None):
                 raise ValueError(f"unexpected hard link during installation recovery: {path}")
             if stage_info is not None:
-                os.unlink(stage, dir_fd=directory)
-                os.fsync(directory)
+                _remove_staged(directory, stage, identity)
             return same_stage and gaie_bootstrap.sha(content) == after
     except FileNotFoundError:
         # The operator may have removed the containing directory after interruption.
@@ -397,9 +418,7 @@ def _apply_change(root_fd, path, before, after):
             # When publication may have succeeded, leave the stage to recovery.
             try:
                 if stage is not None and _read_at(root_fd, JOURNAL) is None:
-                    if _is_staged(_file_at(directory, stage)[1], identity):
-                        os.unlink(stage, dir_fd=directory)
-                        os.fsync(directory)
+                    _remove_staged(directory, stage, identity)
             except (OSError, ValueError):
                 pass
             raise
@@ -408,6 +427,7 @@ def _apply_change(root_fd, path, before, after):
         if after is None:
             os.unlink(name, dir_fd=directory)
         else:
+            _check_staged(directory, stage, identity, after)
             _publish_install(directory, name, stage, before)
         os.fsync(directory)
 
@@ -483,6 +503,10 @@ def _apply_installation(target, relative, desired, command, write):
         try:
             _check_directory(fd)
             fcntl.flock(fd, fcntl.LOCK_EX if write else fcntl.LOCK_SH)
+            current = os.stat(name, dir_fd=parent_fd, follow_symlinks=False)
+            if not os.path.samestat(current, os.fstat(fd)):
+                raise ValueError("installation directory moved while acquiring its lock")
+            _check_directory(fd)
             return _operation(fd, desired, command, write)
         finally:
             os.close(fd)
