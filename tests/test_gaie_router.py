@@ -496,7 +496,7 @@ class ControlPlaneRouteTests(unittest.TestCase):
         self.assertIsNone(plan["grant_template"])
         step = plan["approvals_required"][0]
         self.assertEqual((step["action"], step["side_effect"], step["needs_approval"], step["in_base_grant"]),
-                         ("create-repository", "external-write", True, False))
+                         ("publish", "external-write", True, False))
         self.assertFalse({"ext:github", "write:repo-branch"} & set(plan["permissions"]))
         self.assertEqual(plan["repository_check"]["status"], "not-applicable")
         self.assertEqual(plan["roles"]["lead"], "master-build-engine-engineer")
@@ -569,7 +569,7 @@ class ControlPlaneRouteTests(unittest.TestCase):
             lambda i: i["release"].update(gated_steps=[]),
             lambda i: i["build"].update(max_side_effect="external-write"),
             lambda i: i["build"].update(gated_steps=[]),
-            lambda i: i["build"]["engines"]["master-build"].append("create-repository"),
+            lambda i: i["build"]["engines"]["master-build"].append("publish"),
             lambda i: i["release"]["engines"]["master-release"].remove("promote"),
             lambda i: i["upgrade"]["engines"].pop("master-upgrade"),
             lambda i: i["repair"]["roles"].update(verifier=i["repair"]["roles"]["lead"]),
