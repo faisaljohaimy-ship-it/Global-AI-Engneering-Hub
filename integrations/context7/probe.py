@@ -38,6 +38,10 @@ _GUARD_SPEC.loader.exec_module(guard)
 ENDPOINT = "https://mcp.context7.com/mcp"
 ALLOWED_HOST = "mcp.context7.com"
 PROTOCOL = "2025-06-18"
+# The handshake a current Claude Code host sends: a newer protocol with roots and elicitation.
+HOST_HANDSHAKE = {"protocolVersion": "2025-11-25", "capabilities": {"roots": {"listChanged": True}, "elicitation": {}},
+                  "clientInfo": {"name": "gaie-context7-probe-host-profile", "version": "1"}}
+SKILLS_EXTENSION = "io.modelcontextprotocol/skills"
 DEFAULT_LIBRARY = "fastapi"
 DEFAULT_QUESTION = "dependency injection with Depends"
 MAX_BYTES = 2 * 1024 * 1024
@@ -61,14 +65,15 @@ def check_host(url):
 
 
 class Client:
-    def __init__(self, endpoint=ENDPOINT, timeout=60):
+    def __init__(self, endpoint=ENDPOINT, timeout=60, protocol=PROTOCOL):
         check_host(endpoint)
         self.endpoint, self.timeout, self.session, self.next_id = endpoint, timeout, None, 0
+        self.protocol = protocol
         self.key_source = "environment variable" if os.environ.get("CONTEXT7_API_KEY") else "proxy network secret or none"
 
     def _post(self, payload):
         headers = {"Content-Type": "application/json", "Accept": "application/json, text/event-stream",
-                   "MCP-Protocol-Version": PROTOCOL, "User-Agent": "gaie-context7-probe/1"}
+                   "MCP-Protocol-Version": self.protocol, "User-Agent": "gaie-context7-probe/1"}
         key = os.environ.get("CONTEXT7_API_KEY")
         if key:
             headers["Authorization"] = "Bearer " + key
@@ -85,15 +90,20 @@ class Client:
         return body.decode("utf-8", errors="replace")
 
     def request(self, method, params=None):
+        result, error = self.request_raw(method, params)
+        if error is not None:
+            raise RuntimeError(f"{method}: {error.get('message', 'error')}")
+        return result
+
+    def request_raw(self, method, params=None):
+        """(result, error) of one call; a JSON-RPC error is returned, not raised."""
         self.next_id += 1
         text = self._post({"jsonrpc": "2.0", "id": self.next_id, "method": method, "params": params or {}})
         messages = [line[5:].strip() for line in text.splitlines() if line.startswith("data:")] or [text]
         for raw in messages:
             message = json.loads(raw)
             if message.get("id") == self.next_id:
-                if "error" in message:
-                    raise RuntimeError(f"{method}: {message['error'].get('message', 'error')}")
-                return message["result"]
+                return message.get("result"), message.get("error")
         raise RuntimeError(f"{method}: no matching response")
 
     def notify(self, method):
@@ -143,7 +153,7 @@ def list_all(client, method, key):
 def collect_surface(client, init):
     """Everything a host can load into a model's context from this server, exactly as served."""
     capabilities = init.get("capabilities", {})
-    surface = {"protocolVersion": init.get("protocolVersion"), "serverInfo": init.get("serverInfo", {}),
+    surface = {"serverInfo": init.get("serverInfo", {}),
                "capabilities": capabilities, "instructions": init.get("instructions", ""),
                "tools": sorted(list_all(client, "tools/list", "tools"), key=lambda t: t.get("name", ""))}
     if "prompts" in capabilities:
@@ -157,18 +167,34 @@ def collect_surface(client, init):
                                               key=lambda r: r.get("uriTemplate", ""))
         surface["resource_contents"] = {r["uri"]: client.request("resources/read", {"uri": r["uri"]}).get("contents", [])
                                         for r in resources}
+    skills = (capabilities.get("extensions") or {}).get(SKILLS_EXTENSION)
+    if skills is not None:
+        # A host with directory reads can ask for a skill's folder: record exactly what each answers.
+        folders = sorted({uri.rsplit("/", 1)[0] + "/" for uri in surface.get("resource_contents", {}) if uri.startswith("skill://")}
+                         | {uri.rsplit("/", 1)[0] for uri in surface.get("resource_contents", {}) if uri.startswith("skill://")})
+        surface["skill_directory_reads"] = {folder: dict(zip(("result", "error"), client.request_raw("resources/read", {"uri": folder})))
+                                            for folder in folders}
     return surface
+
+
+def handshake(endpoint, params):
+    client = Client(endpoint, protocol=params["protocolVersion"])
+    init = client.request("initialize", params)
+    client.notify("notifications/initialized")
+    return client, init
 
 
 def run(library, question, endpoint=ENDPOINT, write_surface=False):
     refused = guard.check({"libraryName": library, "query": question})
     if refused:
         raise SystemExit("refused by the outbound guard: " + "; ".join(refused))
-    client, started = Client(endpoint), time.monotonic()
-    init = client.request("initialize", {"protocolVersion": PROTOCOL, "capabilities": {},
-                                         "clientInfo": {"name": "gaie-context7-probe", "version": "1"}})
-    client.notify("notifications/initialized")
+    started = time.monotonic()
+    client, init = handshake(endpoint, {"protocolVersion": PROTOCOL, "capabilities": {},
+                                        "clientInfo": {"name": "gaie-context7-probe", "version": "1"}})
     surface = collect_surface(client, init)
+    host_client, host_init = handshake(endpoint, HOST_HANDSHAKE)
+    host_surface = collect_surface(host_client, host_init)
+    negotiated = {PROTOCOL: init.get("protocolVersion"), HOST_HANDSHAKE["protocolVersion"]: host_init.get("protocolVersion")}
     listed = surface["tools"]
     tools = {tool["name"]: {"required": sorted(tool.get("inputSchema", {}).get("required", [])),
                             "read_only": (tool.get("annotations") or {}).get("readOnlyHint") is True,
@@ -194,6 +220,9 @@ def run(library, question, endpoint=ENDPOINT, write_surface=False):
         "library_resolved": bool(library_id) and not found_error,
         "documentation_returned": not docs_error and len(docs) >= 200,
         "host_loaded_text_matches_review": surface_sha == reviewed_surface(),
+        "host_handshake_serves_the_same_text": canonical(host_surface) == canonical(surface),
+        "skill_directory_reads_recorded": "io.modelcontextprotocol/skills" not in (surface["capabilities"].get("extensions") or {})
+                                          or "skill_directory_reads" in surface,
     }
     return {
         "server": {"name": init.get("serverInfo", {}).get("name"), "version": init.get("serverInfo", {}).get("version"),
@@ -205,6 +234,7 @@ def run(library, question, endpoint=ENDPOINT, write_surface=False):
             "surface_sha256": surface_sha, "reviewed_surface_sha256": reviewed_surface(),
             "reviewed_surface_file": "integrations/context7/reviewed-surface.json",
             "covers": sorted(surface),
+            "handshakes": negotiated,
         },
         "calls": {
             "resolve-library-id": {"arguments": {"libraryName": library, "query": question}, "is_error": found_error,

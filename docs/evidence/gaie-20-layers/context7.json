@@ -2,10 +2,10 @@
  "schema": "gaie.context7-probe/1",
  "endpoint": "https://mcp.context7.com/mcp",
  "transport": "MCP streamable HTTP (remote); nothing installed",
- "generated_at_utc": "2026-11-28T12:45:14Z",
+ "generated_at_utc": "2026-11-28T13:19:32Z",
  "generator": {
   "path": "integrations/context7/probe.py",
-  "sha256": "39ed077170bfc3fee2c6c7dc531791bfa0c81ae0ed104497213088bf7c701e66"
+  "sha256": "184b7214e37e80e5d766ed17f7a77ca9eb1c426e3e681b43d8ec368e9dff8f5d"
  },
  "keys_read_into_output": 0,
  "paid_services": 0,
@@ -41,20 +41,24 @@
   "note": "server instructions and tool descriptions are loaded into the agent's context by the host",
   "instructions_chars": 703,
   "instructions_sha256": "136e3fffcc05f3ee87633ee3fa65277ea261134640b2ceed8d3c055f62f0181d",
-  "surface_sha256": "83e06bde4a9df70835e058d83873a13fe5afc0bd491138221fef9935e59de2ff",
-  "reviewed_surface_sha256": "83e06bde4a9df70835e058d83873a13fe5afc0bd491138221fef9935e59de2ff",
+  "surface_sha256": "eab923bd2490619bdaba52de624ce1aa2ec1ea41f2c29e56dbade9e7e52d4763",
+  "reviewed_surface_sha256": "eab923bd2490619bdaba52de624ce1aa2ec1ea41f2c29e56dbade9e7e52d4763",
   "reviewed_surface_file": "integrations/context7/reviewed-surface.json",
   "covers": [
    "capabilities",
    "instructions",
    "prompts",
-   "protocolVersion",
    "resourceTemplates",
    "resource_contents",
    "resources",
    "serverInfo",
+   "skill_directory_reads",
    "tools"
-  ]
+  ],
+  "handshakes": {
+   "2025-06-18": "2025-06-18",
+   "2025-11-25": "2025-11-25"
+  }
  },
  "calls": {
   "resolve-library-id": {
@@ -63,8 +67,8 @@
     "query": "dependency injection with Depends"
    },
    "is_error": false,
-   "chars": 1628,
-   "sha256": "bfb8b04882feabffde41addea41907a495f336280f1beaf1dbfcfef8f5e7cfd2",
+   "chars": 1650,
+   "sha256": "3495dd559a3de4a7c2c36c0973d4bc48b281228281a46b9af9c9dd5da829512b",
    "library_id": "/websites/fastapi_tiangolo"
   },
   "query-docs": {
@@ -85,9 +89,11 @@
   "only_read_only_lookup_tools": true,
   "library_resolved": true,
   "documentation_returned": true,
-  "host_loaded_text_matches_review": true
+  "host_loaded_text_matches_review": true,
+  "host_handshake_serves_the_same_text": true,
+  "skill_directory_reads_recorded": true
  },
  "status": "passed",
- "duration_s": 3.58,
+ "duration_s": 4.13,
  "key_source": "proxy network secret or none"
 }

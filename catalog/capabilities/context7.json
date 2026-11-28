@@ -4,15 +4,16 @@
  "version": "4.9.1",
  "revision": "f65b49389be58035d302d854a744f0fd329a1579",
  "requested_state": "APPROVED",
- "scope": "Remote Context7 MCP server at https://mcp.context7.com/mcp, two read-only documentation lookups (resolve-library-id, query-docs), for the GAIE engines and the twenty roles under governance/policies/context7.json. Nothing installed. Does not approve the npm stdio package, any paid plan, or sending code or project text.",
+ "scope": "Remote Context7 MCP server at https://mcp.context7.com/mcp, two read-only documentation lookups (resolve-library-id, query-docs), for the GAIE engines and the twenty roles under governance/policies/context7.json. Nothing installed. Does not approve the npm stdio package, any paid plan, or sending code or project text. Installing the gaie plugin in any project also registers its context7 server (plugin:gaie:context7) and the guard hook there.",
  "exception": {
   "rule": "MASTER_BUILD operating rule 2 and MASTER_UPGRADE operating rule 3: approved capabilities with a pinned revision",
   "why": "A remote service cannot be pinned the way a package is: the code that answers can change without a new release. The revision above is the upstream tag @upstash/context7-mcp@4.9.1, matching the server version the endpoint reported; it fixes the reviewed source and license, not the running service.",
   "compensating_controls": [
-   "the text a host loads into every session (server instructions, tool descriptions, schemas, annotations) is pinned by digest in governance/policies/context7.json server.reviewed_surface; the probe fails on any change",
-   "only two read-only, non-destructive tools are accepted",
-   "outbound arguments pass integrations/context7/guard.py, the PreToolUse hook of the gaie plugin (hooks/hooks.json): code, paths, URLs, secret-like tokens, e-mail addresses and registered project names are refused",
-   "one host over HTTPS; redirects refused; the key is an environment network secret, never in Git"
+   "probe-time only: the served surface (instructions, tool objects, resources, skill directory reads, under both the probe's and a host's handshake) must equal the reviewed, committed text pinned in governance/policies/context7.json; a session using the server does not re-check it",
+   "probe-time only: exactly two read-only, non-destructive tools",
+   "probe-time only: one host over HTTPS with every redirect refused; a host session follows 307/308 redirects itself, and only drops Authorization across origins",
+   "in sessions, only where the gaie plugin is installed and enabled: integrations/context7/guard.py, a heuristic filter for common shapes of code, paths, hosts, secrets, personal data and project names, runs as a PreToolUse hook on the two Context7 tools, blocks any other Context7 tool name, and limits the host's MCP resource tools to the reviewed resources; a session that loads the project .mcp.json without the plugin is not guarded",
+   "always: the key is an environment network secret, never in Git"
   ],
   "re_review": "when the probe reports host_loaded_text_matches_review false, when the server version changes, or when Context7's terms or pricing change"
  },
@@ -20,7 +21,7 @@
   "upstream": "github.com/upstash/context7 tag @upstash/context7-mcp@4.9.1 resolves to f65b49389be58035d302d854a744f0fd329a1579 (lightweight tag); the endpoint reported serverInfo.version 4.9.1 on 2026-11-28.",
   "license": "MIT (LICENSE at that revision, Copyright (c) 2021 Upstash, Inc.).",
   "commercial_use": "Free tier only. No paid plan enabled; a paid plan needs separate owner approval.",
-  "security": "Independent read-only security review of PR #32 by the PR #31 integration session: findings F1, F3, F5, F6, F7 fixed in code; F2 closed by this owner approval with the exception above; F4 closed by the outbound guard hook. Not a source audit of the hosted service.",
+  "security": "Independent read-only security reviews of PR #32 by the PR #31 integration session (F1-F7, N1-N3, G1-G7, S1-S4) with fixes on the lane branch. Not a source audit of the hosted service.",
   "approval": "Owner decision of 2026-11-28 in the Claude Code session that built PR #32: approve Context7 with an exception for a remote service that cannot be pinned, and add the outbound hook."
  },
  "evidence": [

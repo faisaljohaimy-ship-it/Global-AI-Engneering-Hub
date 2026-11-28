@@ -1179,7 +1179,7 @@
     "license_review": "approved",
     "security_review": "approved",
     "commercial_review": "approved",
-    "approval_scope": "Remote MCP endpoint, two read-only lookups, free tier; exception for an unpinnable remote service with a pinned surface digest and an outbound guard. See catalog/capabilities/context7.json"
+    "approval_scope": "Remote MCP endpoint, two read-only lookups, free tier; exception for an unpinnable remote service: surface digest checked when the probe runs, outbound guard only where the gaie plugin is installed and enabled. See catalog/capabilities/context7.json"
   },
   {
     "id": "microsoft/playwright-mcp",

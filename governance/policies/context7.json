@@ -17,15 +17,18 @@
   "probe": "python3 integrations/context7/probe.py",
   "evidence": "docs/evidence/gaie-20-layers/context7.json",
   "reviewed_surface": {
-   "sha256": "83e06bde4a9df70835e058d83873a13fe5afc0bd491138221fef9935e59de2ff",
+   "sha256": "eab923bd2490619bdaba52de624ce1aa2ec1ea41f2c29e56dbade9e7e52d4763",
    "file": "integrations/context7/reviewed-surface.json",
-   "covers": "everything a host can load from the server, as served: protocolVersion, serverInfo, capabilities, instructions, every page of tools/list (whole tool objects), prompts, resources, resource templates and the text of every resource",
+   "covers": "everything a host can load from the server, as served under both the probe's handshake (2025-06-18) and a current host's (2025-11-25 with roots and elicitation): serverInfo, capabilities, instructions, every page of tools/list (whole tool objects), prompts, resources, resource templates, the text of every resource, and what each skill directory read returns",
    "reviewed": "2026-11-28, server 4.9.1: the instructions and the context7-mcp skill resource say only when and how to use the two read-only lookup tools; no prompts",
-   "on_change": "the probe fails; run `python3 integrations/context7/probe.py --write-surface`, read the diff of reviewed-surface.json, then update this sha256 in a reviewed change"
+   "on_change": "the probe fails; run `python3 integrations/context7/probe.py --write-surface`, read the diff of reviewed-surface.json, then update this sha256 in a reviewed change",
+   "checked_when": "only when the probe runs; a session using the server does not re-check it"
   },
   "outbound_guard": {
    "module": "integrations/context7/guard.py",
-   "hook": "hooks/hooks.json (gaie plugin, PreToolUse, matcher mcp__.*context7.*__.*)",
+   "what_it_is": "a heuristic filter for common shapes of code, paths, hosts, secrets, personal data and project names; not a proof that text is safe",
+   "hooks": "hooks/hooks.json of the gaie plugin: Context7 tools (matcher mcp__.*[Cc][Oo][Nn][Tt][Ee][Xx][Tt]7.*__.*) and the host's MCP resource tools (reviewed resources only, no directory reads)",
+   "active_only": "where the gaie plugin is installed and enabled; a session that loads the project .mcp.json without the plugin is not guarded",
    "not_wired": ".claude/settings.json is frozen (swarm/phase3/FREEZE.json)"
   },
   "catalog": "catalog/capabilities/context7.json (approved with an exception for a remote service)"

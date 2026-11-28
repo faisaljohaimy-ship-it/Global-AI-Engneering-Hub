@@ -49,27 +49,38 @@ For a cloud environment, add the same two network secrets (hosts `mcp.context7.c
 `context7.com`, Bearer) in that environment's settings, or start the session in an
 environment that already has them.
 
-## What the probe guards
+## What holds, and when
 
-- Exactly one host over HTTPS; every redirect is refused, so a 30x cannot carry the key
-  to another host.
-- The text the host loads into each session (server instructions, tool descriptions,
-  schemas, annotations) is digested. The probe fails when it differs from the digest
-  reviewed in `governance/policies/context7.json`.
-- Only two read-only, non-destructive tools are accepted.
+| Control | When it holds |
+|---|---|
+| Key held as an environment network secret, never in Git | always |
+| Served surface equals the reviewed text in `reviewed-surface.json` (instructions, whole tool objects on every page, resources, skill directory reads; probe handshake and a current host's handshake) | **only when the probe runs**. A session does not re-check it |
+| Exactly two read-only, non-destructive tools | only when the probe runs |
+| One host over HTTPS, every redirect refused | only in the probe. A host session follows 307/308 redirects itself and drops `Authorization` only across origins |
+| Outbound guard on tool arguments and resource reads | only in sessions where the `gaie` plugin is installed and enabled |
 
 ## Outbound guard
 
-`guard.py` checks every call's arguments before they leave. It refuses source code,
-file paths, URLs and internal hosts, secret-like tokens, e-mail addresses, registered
-project names (public aliases and the private registry), unknown arguments and
-multi-line or long text. It fails closed and never echoes the refused value.
+`guard.py` is a heuristic filter for common shapes of source code, file paths, URLs and
+hosts, secrets, personal data and project names in a Context7 call. It is not a proof
+that text is safe. It fails closed and never echoes the refused value.
 
-- It runs automatically wherever the `gaie` plugin is installed: the plugin's
-  `hooks/hooks.json` matches `mcp__.*context7.*__.*`.
-- It is **not** wired into `.claude/settings.json`, which is frozen with the swarm stack
-  (`swarm/phase3/FREEZE.json`). A session in this repository without the plugin is
-  protected by the policy and the probe only.
+- Names come from `engineering_os.project_registry`: public aliases, catalog names in both
+  languages, and the private registry under `GAIE_HOME`. A private registry that is
+  present but cannot be read blocks every call. Matching is done after NFKC, Latin
+  look-alike folding and the hub's Arabic normalisation.
+- Hook 1 (`mcp__.*[Cc][Oo][Nn][Tt][Ee][Xx][Tt]7.*__.*`) allows only `resolve-library-id` and
+  `query-docs`, and checks their arguments.
+- Hook 2 covers the host's MCP resource tools. For a Context7 server it allows listing and
+  reading only the resources in `reviewed-surface.json`, and blocks directory reads. Other
+  servers pass.
+- Both hooks run `python3 -I … || exit 2`, so a missing interpreter or a crash blocks the call.
+- They run only where the `gaie` plugin is installed and enabled. Installing the plugin in
+  any project also registers its `context7` server (`plugin:gaie:context7`) and the hooks
+  there.
+- Neither hook is wired into `.claude/settings.json`, which is frozen with the swarm stack
+  (`swarm/phase3/FREEZE.json`). A session that loads this repository's `.mcp.json` without
+  the plugin is **not** guarded; the policy is then the only protection.
 
 ## Rules for every role
 
@@ -96,10 +107,17 @@ Proven on 2026-11-28 by the probe, from a Claude Code cloud session:
 - `resolve-library-id` and `query-docs` returned documentation for FastAPI (the run in
   the evidence file) and for Pydantic AI (a second run with `--library pydantic-ai`).
 
+- 2026-11-28, native discovery: a Claude Code cloud session restarted on this branch
+  loaded `context7` from the project `.mcp.json` (`claude mcp get context7`: "Project
+  config", no user-scope entry). Its native `mcp__context7__resolve-library-id` call for
+  FastAPI returned `/websites/fastapi_tiangolo`. That session had no `gaie` plugin, so the
+  call was **not** guarded. For an interactive start, the CLI lists the server as pending
+  approval until the user approves it.
+
 Not proven:
 
-- That a Claude Code host discovered `.mcp.json` and exposed the tools natively. This
-  needs a new session started after the merge.
+- Discovery of the plugin's hooks by a session with the `gaie` plugin installed: the guard
+  is tested through its command line, not through a live host.
 - Use from Codex.
 - Which key the service charged. The free service also answers anonymous requests
   within its allowance.

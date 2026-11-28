@@ -28,8 +28,10 @@ class ActivationTests(unittest.TestCase):
         # An activation record is never approval. A tool leaves "discovered" only through a separate
         # owner approval recorded in catalog/capabilities/ for the same id and revision.
         registry = {entry["id"]: entry for entry in json.loads((ROOT / "catalog" / "registry.json").read_text())}
-        approvals = {record["id"]: record for record in
-                     (json.loads(path.read_text()) for path in (ROOT / "catalog" / "capabilities").glob("*.json"))}
+        records = [json.loads(path.read_text()) for path in sorted((ROOT / "catalog" / "capabilities").glob("*.json"))]
+        ids = [record["id"] for record in records]
+        self.assertEqual(len(ids), len(set(ids)), "two capability records share an id")
+        approvals = {record["id"]: record for record in records}
         for name in TOOLS:
             if registry[name]["status"] == "discovered":
                 continue

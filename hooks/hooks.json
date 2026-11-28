@@ -1,13 +1,23 @@
 {
-  "description": "GAIE outbound guard for Context7: blocks a call whose arguments carry code, paths, secrets or project names (integrations/context7/guard.py).",
+  "description": "GAIE outbound guard for Context7 (integrations/context7/guard.py): a heuristic filter on Context7 tool arguments, and a reviewed-resources-only rule for the host's MCP resource tools. Active only where the gaie plugin is installed and enabled.",
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "mcp__.*context7.*__.*",
+        "matcher": "mcp__.*[Cc][Oo][Nn][Tt][Ee][Xx][Tt]7.*__.*",
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/integrations/context7/guard.py\"",
+            "command": "python3 -I \"${CLAUDE_PLUGIN_ROOT}/integrations/context7/guard.py\" || exit 2",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "ReadMcpResourceTool|ReadMcpResourceDirTool|ListMcpResourcesTool",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I \"${CLAUDE_PLUGIN_ROOT}/integrations/context7/guard.py\" --resources || exit 2",
             "timeout": 10
           }
         ]

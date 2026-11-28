@@ -8,7 +8,11 @@ import json
 import os
 import pathlib
 import re
+import subprocess
+import sys
+import tempfile
 import unittest
+import unittest.mock
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 ENDPOINT = "https://mcp.context7.com/mcp"
@@ -16,6 +20,9 @@ POLICY = json.loads((ROOT / "governance/policies/context7.json").read_text())
 ROLES = [role["id"] for role in json.loads((ROOT / "governance/agent-roles.json").read_text())["roles"]]
 EVIDENCE_PATH = ROOT / "docs/evidence/gaie-20-layers/context7.json"
 PROBE_PATH = ROOT / "integrations/context7/probe.py"
+# The example access key from AWS documentation (not a credential), built from two parts so the hub's own
+# secret scan of this file does not report it; the guard must still refuse it.
+AWS_DOC_EXAMPLE = "AKIA" + "IOSFODNN7EXAMPLE"
 
 
 def load_probe():
@@ -99,6 +106,8 @@ class Evidence(unittest.TestCase):
         receipt = json.loads(EVIDENCE_PATH.read_text())
         self.assertEqual(receipt["status"], "passed")
         self.assertTrue(all(receipt["checks"].values()))
+        for check in ("host_handshake_serves_the_same_text", "skill_directory_reads_recorded", "host_loaded_text_matches_review"):
+            self.assertIs(receipt["checks"][check], True, check)
         self.assertEqual((receipt["keys_read_into_output"], receipt["paid_services"], receipt["provider_calls"]), (0, 0, 0))
         self.assertEqual(receipt["endpoint"], ENDPOINT)
         self.assertTrue(receipt["calls"]["resolve-library-id"]["library_id"].startswith("/"))
@@ -178,51 +187,109 @@ def load_guard():
 
 
 class OutboundGuard(unittest.TestCase):
+    """A heuristic filter: these cases pin the shapes it must catch (the review's proofs of concept)."""
+
     ALLOWED = ({"libraryName": "fastapi", "query": "dependency injection with Depends"},
                {"libraryId": "/websites/fastapi_tiangolo", "query": "migrate from v1 to v2"},
-               {"libraryId": "/vercel/next.js/v15.1.0", "query": "app router caching in Next.js 15", "version": "15"},
-               {"libraryName": "three.js", "query": "كيفية إنشاء مشهد ثلاثي الأبعاد"})
-    REFUSED = ({"libraryName": "fastapi", "query": "def handler(x): return x"},
-               {"libraryName": "x", "query": "why does src/app/page.tsx fail"},
-               {"libraryName": "x", "query": "token tok9q8w7e6r5t4y3u2i1o0p9a8s7d"},
-               {"libraryName": "x", "query": "upgrade sadeed dashboard"},
-               {"libraryName": "x", "query": "contact me at a.b@example.com"},
-               {"libraryName": "x", "query": "see https://internal.corp/x"},
-               {"libraryName": "x", "prompt": "an argument the schema does not have"},
-               {"libraryId": "not-an-id", "query": "q"},
-               {"libraryName": "x", "query": "two\nlines"}, {}, None, {"libraryName": 3})
+               {"libraryId": "/vercel/next.js/v15.1.0", "query": "app router caching in Next.js 15", "version": "^15.4.3"},
+               {"libraryName": "three.js", "query": "كيفية إنشاء مشهد ثلاثي الأبعاد"},
+               {"libraryName": "@types/node", "query": "fs promises readFile options"},
+               {"libraryName": "react", "query": "useEffect cleanup and class components"})
+    REFUSED_QUERIES = (
+        "os.system('id')", "open('/etc/passwd').read()", "import os", "def  handler(x)", "C:/Users/me/app",
+        "(/home/user/x)", "see /opt/acme/config", "connect 10.0.0.12:5432", "localhost:8000/admin", "s3://bucket/key",
+        "ftp://host/x", "ｈｔｔｐｓ://example.com", AWS_DOC_EXAMPLE, "key ab12/cd34+ef56gh78ij90kl12mn34op56qr78st",
+        "faisal @example.com", "a.b@localhost", "why does src/app/page.tsx fail", "token tok9q8w7e6r5t4y3u2i1o0p9a8s7d",
+        "upgrade sadeed dashboard", "لسديد", "sаdeed", "ｓａｄｅｅｄ", "sadeed_billing", "SadeedDashboard", "BILTIX pages", "بلتكس",
+        "two\nlines")
+    REFUSED = ({"libraryName": "x", "prompt": "an argument the schema does not have"}, {"libraryId": "not-an-id", "query": "q"},
+               {"libraryId": "/sadeed/billing-module", "query": "q"}, {"libraryId": "/acme-erp/ghp_abcdefghijklmnopqrstuvwx1234", "query": "q"},
+               {"libraryId": "/" + AWS_DOC_EXAMPLE + "/x", "query": "q"}, {"libraryName": "x", "query": "q", "version": "1; rm"},
+               {}, None, {"libraryName": 3})
 
     def test_allows_a_library_name_and_a_plain_question(self):
         guard = load_guard()
         for case in self.ALLOWED:
             self.assertEqual(guard.check(case), [], case)
 
-    def test_refuses_code_paths_secrets_project_names_and_unknown_arguments(self):
+    def test_refuses_the_review_proofs_of_concept(self):
         guard = load_guard()
+        for query in self.REFUSED_QUERIES:
+            self.assertTrue(guard.check({"libraryName": "x", "query": query}), query)
         for case in self.REFUSED:
             self.assertTrue(guard.check(case), case)
 
-    def test_hook_blocks_with_exit_2_without_echoing_the_value(self):
-        import subprocess, sys
-        event = {"tool_name": "mcp__context7__query-docs",
-                 "tool_input": {"libraryId": "/x/y", "query": "token tok9q8w7e6r5t4y3u2i1o0p9a8s7d"}}
-        for stdin, code in ((json.dumps(event), 2), ("not json", 2),
-                            (json.dumps({"tool_input": self.ALLOWED[0]}), 0)):
-            done = subprocess.run([sys.executable, str(ROOT / "integrations/context7/guard.py")], input=stdin,
-                                  capture_output=True, text=True, timeout=30)
-            self.assertEqual(done.returncode, code, stdin)
-            self.assertNotIn("tok9q8w7", done.stderr)
+    def test_private_registry_names_and_slugs_and_an_unreadable_registry(self):
+        guard = load_guard()
+        with tempfile.TemporaryDirectory() as home:
+            env = {**os.environ, "GAIE_HOME": home}
+            (pathlib.Path(home) / "projects.json").write_text(json.dumps({"schema_version": 1, "projects": [{
+                "id": "orbit-ledger", "repository": "https://github.com/example-owner/orbit-ledger-core",
+                "aliases": ["orbit ledger"], "visibility": "private"}]}))
+            with unittest.mock.patch.dict(os.environ, env):
+                self.assertTrue(guard.check({"libraryName": "x", "query": "theming for orbitledger"}))
+                self.assertTrue(guard.check({"libraryId": "/example-owner/orbit-ledger-core", "query": "q"}))
+                self.assertEqual(guard.check(self.ALLOWED[0]), [])
+                (pathlib.Path(home) / "projects.json").write_text("{not json")
+                self.assertTrue(guard.check(self.ALLOWED[0]), "an unreadable private registry blocks every call")
 
-    def test_plugin_hook_runs_the_guard_on_every_context7_tool(self):
-        entry = json.loads((ROOT / "hooks/hooks.json").read_text())["hooks"]["PreToolUse"][0]
-        for tool in ("mcp__context7__query-docs", "mcp__plugin_gaie_context7__resolve-library-id"):
-            self.assertRegex(tool, "^" + entry["matcher"] + "$")
-        self.assertNotRegex("mcp__github__get_me", "^" + entry["matcher"] + "$")
-        self.assertIn("integrations/context7/guard.py", entry["hooks"][0]["command"])
+    def run_hook(self, stdin, *args):
+        return subprocess.run([sys.executable, "-I", str(ROOT / "integrations/context7/guard.py"), *args], input=stdin,
+                              capture_output=True, text=True, timeout=30)
+
+    def test_hook_blocks_with_exit_2_without_echoing_the_value(self):
+        sample = "tok9q8w7e6r5t4y3u2i1o0p9a8s7d"
+        cases = ((json.dumps({"tool_name": "mcp__context7__query-docs", "tool_input": {"libraryId": "/x/y", "query": "token " + sample}}), 2),
+                 (json.dumps({"tool_name": "mcp__context7__brand-new-tool", "tool_input": self.ALLOWED[0]}), 2),
+                 ("not json", 2), ("", 2),
+                 (json.dumps({"tool_name": "mcp__plugin_gaie_context7__resolve-library-id", "tool_input": self.ALLOWED[0]}), 0))
+        for stdin, code in cases:
+            done = self.run_hook(stdin)
+            self.assertEqual(done.returncode, code, stdin)
+            self.assertNotIn(sample, done.stderr)
+
+    def test_resource_tools_reach_only_reviewed_context7_resources(self):
+        uri = json.loads((ROOT / "integrations/context7/reviewed-surface.json").read_text())["resources"][0]["uri"]
+        cases = (("ListMcpResourcesTool", {"server": "context7"}, 0), ("ListMcpResourcesTool", {}, 0),
+                 ("ReadMcpResourceTool", {"server": "context7", "uri": uri}, 0),
+                 ("ReadMcpResourceTool", {"server": "plugin:gaie:Context7", "uri": "skill://sadeed/notes"}, 2),
+                 ("ReadMcpResourceDirTool", {"server": "context7", "uri": "skill://context7-mcp/"}, 2),
+                 ("ReadMcpResourceTool", {"uri": uri}, 2),
+                 ("ReadMcpResourceTool", {"server": "github", "uri": "repo://anything"}, 0))
+        for tool, arguments, code in cases:
+            done = self.run_hook(json.dumps({"tool_name": tool, "tool_input": arguments}), "--resources")
+            self.assertEqual(done.returncode, code, (tool, arguments))
+
+    def test_plugin_hooks_cover_every_context7_spelling_and_fail_closed(self):
+        entries = json.loads((ROOT / "hooks/hooks.json").read_text())["hooks"]["PreToolUse"]
+        tools, resources = entries
+        for name in ("mcp__context7__query-docs", "mcp__plugin_gaie_context7__resolve-library-id",
+                     "mcp__Context7__query-docs", "mcp__claude_ai_Context7__resolve-library-id", "mcp__CONTEXT7__x"):
+            self.assertTrue(re.search(tools["matcher"], name), name)
+        self.assertIsNone(re.search(tools["matcher"], "mcp__github__get_me"))
+        for tool in ("ReadMcpResourceTool", "ReadMcpResourceDirTool", "ListMcpResourcesTool"):
+            self.assertTrue(re.search(resources["matcher"], tool), tool)
+        for entry, mode in ((tools, ""), (resources, " --resources")):
+            command = entry["hooks"][0]["command"]
+            self.assertTrue(command.startswith("python3 -I "), command)
+            self.assertTrue(command.endswith(mode + " || exit 2"), command)
+            done = subprocess.run(["sh", "-c", command.replace("python3", "no-such-python3")], input="{}",
+                                  capture_output=True, text=True, env={"PATH": "/usr/bin:/bin", "CLAUDE_PLUGIN_ROOT": str(ROOT)})
+            self.assertEqual(done.returncode, 2, "a missing interpreter must block")
 
     def test_frozen_settings_file_is_not_touched(self):
         freeze = json.loads((ROOT / "swarm/phase3/FREEZE.json").read_text())["files"][".claude/settings.json"]
         self.assertEqual(hashlib.sha256((ROOT / ".claude/settings.json").read_bytes()).hexdigest(), freeze["sha256"])
+
+    def test_docs_state_where_each_control_holds(self):
+        readme = (ROOT / "integrations/context7/README.md").read_text()
+        record = json.loads((ROOT / "catalog/capabilities/context7.json").read_text())
+        self.assertIn("heuristic filter", readme)
+        self.assertIn("only when the probe runs", readme)
+        self.assertIn("is **not** guarded", readme)
+        controls = record["exception"]["compensating_controls"]
+        self.assertTrue(all(c.startswith(("probe-time only", "in sessions, only where the gaie plugin", "always")) for c in controls))
+        self.assertIn("plugin:gaie:context7", record["scope"])
 
 
 class CatalogApproval(unittest.TestCase):
