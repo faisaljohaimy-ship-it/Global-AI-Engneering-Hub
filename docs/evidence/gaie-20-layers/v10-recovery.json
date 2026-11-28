@@ -26,7 +26,33 @@
       "studio_viewports": 2,
       "studio_frames": 2400,
       "studio_artifact": 15269371988,
+      "studio_artifact_sha256": "b55e90bbcb41c4872d618dfaf467ed71c613d22d93b27144d8568b0e4d767eb3",
+      "fresh_studio_job_seconds": 89,
+      "desktop_lighthouse_lcp_ms": 202.8845,
+      "mobile_lighthouse_lcp_ms": 752.9351,
       "integration_handoff_comment": 7241526603
+    },
+    "corrected_delivery_local_capability_smokes": {
+      "ast_navigation": {
+        "source_path": "engineering_os/agent_team.py",
+        "source_sha256": "94b5031dbc81b9a7de950023717b58af1fcb4a431066f8853272d42cd7b10ffb",
+        "tool_version": "ast-grep 0.51.3",
+        "definition": "admit",
+        "line": 542,
+        "matches": 1,
+        "single_invocation_ms": 16.366
+      },
+      "memory_cache": {
+        "source_path": "engineering_os/memory.py",
+        "source_sha256": "045ce4ab026b316f8b8808394d3c4425e517a6296126a6238cd36aafc6809826",
+        "unchanged_snapshot_reads": 3,
+        "initial_parses": 1,
+        "snapshot_reads_after_atomic_change": 2,
+        "parses_after_atomic_change": 1,
+        "returned_snapshot_mutation_isolated": true,
+        "reopened_snapshot_matches": true
+      },
+      "model_calls": 0
     },
     "local_fixture_and_ownership_cases_passed": 18,
     "local_live_audit_cases_passed": 9,
@@ -55,17 +81,28 @@
     "sqlite_bounds": {
       "pr": 40,
       "source_head": "a38538a9eeb102f7d3240d569a0458b332ad1eec",
-      "head": "1a3506e0977d2e564e1872763f9c9f0d9a2ef9b7",
       "base": "6045e15ae534584719551a9cb513b266fe1f2036",
-      "tested_merge_commit": "9164f024ceaef9dc6d1f15d71c4c62f1e2eb6711",
-      "ownership_run": 46159424287,
-      "verify_run": 46159424228,
-      "operating_system_run": 46159424301,
+      "initial_hosted_checks": {
+        "head": "1a3506e0977d2e564e1872763f9c9f0d9a2ef9b7",
+        "tested_merge_commit": "9164f024ceaef9dc6d1f15d71c4c62f1e2eb6711",
+        "tested_tree": "03f4f49597ff0d10f892efc90f8a8073f38553b3",
+        "ownership_run": 46159424287,
+        "verify_run": 46159424228,
+        "operating_system_run": 46159424301,
+        "unexpected_failures_per_run": 2
+      },
+      "head": "b1a66ecb8f5d11cd7ae2e483496b286a27993d4e",
+      "tested_merge_commit": "0ff516d597fe71b677a5d9114510c08c9f3a0171",
+      "tested_tree": "ccfd860f9498bb32b9f052f86ffd561a27dc0163",
+      "ownership_run": 46160846348,
+      "verify_run": 46160846231,
+      "operating_system_run": 46160846297,
       "splitter_tests_per_sqlite_version": 18,
       "final_query_deadline_tests_per_sqlite_version": 6,
       "sqlite_versions": ["3.46.1", "3.53.1"],
-      "integrated": false,
-      "corrected_delivery_rehearsal_tree": "03f4f49597ff0d10f892efc90f8a8073f38553b3"
+      "corrected_fixture_suite_passed_per_sqlite_version": 10,
+      "independent_concurrent_fixture_assertions_passed": 9,
+      "integrated": false
     }
   },
   "architectural_checkpoint": {

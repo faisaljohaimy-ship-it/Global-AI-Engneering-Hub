@@ -18,9 +18,12 @@
   hardening without the SDK dependency unavailable on the original
   `main` base. The integration owner retains the workflow installation
   and reviews the known checker-only conflict with #31.
-- The independent SQLite audit bounds in #40 at `1a3506e` constrain schema splitting and batched
-  `EXPLAIN` work. It reports incomplete query coverage as partial.
-  Verification covered the 127- and 1,000-argument SQLite variants.
+- The independent SQLite audit bounds in #40 at `b1a66ec` constrain schema
+  splitting and batched `EXPLAIN` work and report incomplete query coverage as
+  partial. Its first hosted candidate had two tests based on the earlier time
+  boundary. The corrected fixtures verify watchdog reaping, preflight outside
+  the deadline and stopping between real SQLite statements. All ten focused
+  cases passed on both the 127- and 1,000-argument SQLite variants.
   Review it separately from #37's fixture corrections.
   [SQLite audit bounds](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/40)
 - The `6045e15` composition verified L02, L07, L10, L13 and L15 with the
@@ -28,6 +31,12 @@
   reported 24 of 24 healthy, and independent source review resolved all
   20 layer contracts. The hosted governor job passed its isolation suite in
   the full sandbox tier. Final release evidence follows the integration gates.
+- On `6045e15`, a pinned `ast-grep` run located the expected Python definition
+  in 16.366 ms, and a separate local run verified cache invalidation after an
+  atomic memory write. Both smoke checks used zero model calls. The Headroom
+  reference-token and cold/warm timings in the evidence file use the same
+  locked launcher, worker and dependency files as this delivery. Provider
+  token usage and credits for the current delivery remain unmeasured.
 
 ## Trusted integration base
 

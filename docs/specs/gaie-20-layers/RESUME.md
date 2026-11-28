@@ -17,7 +17,7 @@ owner received the exact-head evidence for approval.
 
 #39 at `fc98da1` is ready for owner approval after five successful workflows.
 It is the checker-only predecessor for the trusted `main` base. The reviewed
-SQLite audit bounds are in the separately scoped #40 at `1a3506e`.
+SQLite audit bounds are in the separately scoped #40 at `b1a66ec`.
 [Codex handover](HANDOVER_CODEX_V10.md)
 
 ## V10 architectural recovery checkpoint
