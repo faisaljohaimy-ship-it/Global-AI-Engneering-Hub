@@ -4,8 +4,10 @@ workspace_policy._repo_id returned None for https://github%2ecom/<owner>/<repo> 
 (https, http) and Git's own ssh:// and git:// parser decode the host and contact github.com/<owner>/<repo>.
 upgrade_engine.route_command therefore accepted the registered project's own default-branch checkout with such
 an origin as an unrelated explicit local target, which the canonical origin refuses. _repo_id now refuses any
-remote whose host or port holds a %; a % in the user info keeps its meaning. SYNTHETIC local repositories in a
-temporary directory; no network. Which host Git contacts was measured offline with a recording 127.0.0.1 proxy
+remote whose host or port holds a %; a % in the user info of an https, http or scp remote keeps its meaning. A % in
+the user info of ssh:// (and git://) is refused since recheck-remote NEW-1: Git percent-decodes the whole URL before
+it splits the host, so an ssh:// user info of evil.example%2f moves the host before the @. SYNTHETIC local
+repositories in a temporary directory; no network. Which host Git contacts was measured offline with a recording 127.0.0.1 proxy
 (Git 2.43.0, libcurl 8.5.0); that run is not part of this test.
 """
 import os
@@ -38,8 +40,12 @@ PERCENT_REMOTES.update({"percent-encoded port": f"https://github.com:%34%34%33/{
                         "percent in the local proxy host": f"http://local_proxy{AT}127.0.0.%31:8080/git/{SLUG}",
                         "percent host, unrelated path": "https://gitlab%2ecom/example/another-project.git"})
 # A % in the user info is the user's; Git contacts github.com (measured), so these keep the registered id.
+# libcurl splits the host off an https or http authority before it decodes the user info; Git never decodes scp.
 USER_INFO = (f"https://git%2ehub{AT}github.com/{SLUG}.git", f"https://evil%40example{AT}github.com/{SLUG}",
-             f"ssh://git%2e{AT}github.com/{SLUG}.git", f"git%2e{AT}github.com:{SLUG}.git")
+             f"git%2e{AT}github.com:{SLUG}.git")
+# recheck-remote NEW-1: Git decodes a whole ssh:// or git:// URL before it splits the host (git%2e@ becomes git.@,
+# and %2f@ moves the host before the @), so a % in their user info is refused. ssh://git%2e@... was in USER_INFO.
+DECODED_USER_INFO = (f"ssh://git%2e{AT}github.com/{SLUG}.git", f"git://git%2e{AT}github.com/{SLUG}")
 
 
 def git(path, *args):
@@ -69,6 +75,13 @@ class PercentEncodedHost(unittest.TestCase):
         for url in USER_INFO:
             with self.subTest(url=url):
                 self.assertEqual(_repo_id(url), SLUG)
+
+    def test_a_percent_in_the_user_info_git_decodes_is_refused(self):
+        for url in DECODED_USER_INFO:
+            with self.subTest(url=url):
+                with self.assertRaisesRegex(WorkspacePolicyError, "percent-decodes") as caught:
+                    _repo_id(url)
+                self.assertNotIn("%", str(caught.exception), "the remote is never echoed")
 
     def test_a_percent_in_a_local_path_or_plain_name_is_not_a_host(self):
         for value in (f"/srv/git/%67ithub/{SLUG}.git", f"file:///srv/git/%67ithub.com/{SLUG}.git", "owner%2f/demo"):
