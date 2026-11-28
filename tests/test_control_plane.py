@@ -36,6 +36,8 @@ EXPECTED = {
     "memory": "L14", "master-build": "L16", "self-healing": "L17", "master-cinematic": "L18", "economics": "L19",
     # wave 2 (registered by the control-plane integration lane; see tests/test_engine_registry_w2.py)
     "orchestrator": "L03", "security-audit": "L09", "requirements": "L15", "cinematic-production": "L18",
+    # registered after wave 2 (LaterEngineTests below)
+    "release-engine": "L11", "independent-assurance": "L20",
 }
 GOVERNOR_DEPENDENT = {"security-governor", "quality-assurance"}
 TOKEN = "example-token-value"  # a scanner-recognised placeholder: approval tokens in tests are synthetic
@@ -651,6 +653,116 @@ class RealGovernorTests(_StateCase):
         self.assertTrue(out["result"]["fs_isolated"])
         self.assertTrue(out["result"]["network_isolated"])
         contracts.validate_receipt(out["receipt"])
+
+
+def release_fixture():
+    """tests/fixtures/release/scenario_g.py (synthetic Git repository of Scenario G), loaded once per process."""
+    import importlib.util
+    name = "gaie_release_scenario_g_fixture"  # the same module name tests/test_release_engine.py uses
+    if name not in sys.modules:
+        spec = importlib.util.spec_from_file_location(name, ROOT / "tests/fixtures/release/scenario_g.py")
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[name] = module
+        spec.loader.exec_module(module)
+    return sys.modules[name]
+
+
+class LaterEngineTests(_StateCase):
+    """release-engine (L11) and independent-assurance (L20), registered after wave 2, through the real governor."""
+
+    def setUp(self):
+        super().setUp()
+        self.assertIsNotNone(cp.governor, "governor.py exists but the control plane did not import it")
+
+    def invoke(self, engine, action, payload, *, paths=()):
+        spec = {r["id"]: r for r in cp.load_registry()}[engine]["actions"][action]
+        out = cp.invoke(engine, action, payload, ctx=self.ctx,
+                        grant=grant({engine: [action]}, max_side_effect=spec["side_effect"], paths=map(str, paths)))
+        receipt = contracts.validate_receipt(out["receipt"])
+        self.assertEqual(receipt["side_effect"], spec["side_effect"])
+        self.assertEqual(receipt["source_sha256"], cp.describe(engine)["source_sha256"])
+        self.assertEqual(self.ledger()[-1]["engine"], engine)
+        return out["result"]
+
+    def release_payload(self, f, **change):
+        return dict({"root": str(f["repo"]), "profile": copy.deepcopy(self.F.PROFILE), **self.F.inputs(f)}, **change)
+
+    def test_release_engine_decides_records_and_verifies_without_tagging(self):
+        self.F = release_fixture()
+        f = self.F.build(self.base / "release")
+        tags = subprocess.run(["git", "-C", str(f["repo"]), "tag", "--list"], capture_output=True, text=True).stdout
+        for action in ("eligibility", "plan"):
+            result = self.invoke("release-engine", action, self.release_payload(f, now=self.F.NOW) if action == "plan"
+                                 else self.release_payload(f), paths=[f["repo"]])
+            self.assertEqual((result["decision"], result["refusals"]), ("ELIGIBLE", []), action)
+            self.assertEqual(result["performed"], {"tag_created": False, "pushed": False, "published": False,
+                                                    "deployed": False, "network_requests": 0})
+        written = self.invoke("release-engine", "record", self.release_payload(f, now=self.F.NOW),
+                              paths=[f["repo"]])["written"]
+        record = pathlib.Path(written["path"])
+        self.assertEqual(record.parent, self.state / "releases")
+        self.assertEqual(record.stat().st_mode & 0o777, 0o600)
+        verified = self.invoke("release-engine", "verify-record",
+                               {"root": str(f["repo"]), "profile": self.F.PROFILE, "record_path": str(record)},
+                               paths=[f["repo"], self.state])
+        self.assertEqual((verified["status"], verified["reasons"]), ("VERIFIED", []))
+        refused = self.release_payload(f, out=str(self.base / "elsewhere.json"))
+        with self.assertRaisesRegex(cp.EngineFailure, "no output location"):
+            self.invoke("release-engine", "record", refused, paths=[f["repo"], self.base])
+        self.assertFalse((self.base / "elsewhere.json").exists())
+        after = subprocess.run(["git", "-C", str(f["repo"]), "tag", "--list"], capture_output=True, text=True).stdout
+        self.assertEqual(after, tags)  # nothing was tagged
+
+    def test_release_engine_locations_are_canonical_and_inside_the_grant(self):
+        work, outside = self.base / "work", self.base / "outside"
+        work.mkdir(mode=0o700)
+        outside.mkdir(mode=0o700)
+        (work / "link").symlink_to(outside, target_is_directory=True)
+        registry = {r["id"]: r for r in cp.load_registry()}
+        for (engine, action), fields in sorted(adapters.LATER_CANONICAL_PATH_FIELDS.items()):
+            self.assertEqual(cp.describe(engine)["path_fields"][action], list(fields))
+            spec = registry[engine]["actions"][action]
+            for field in fields:
+                inside = {name: str(work / name) for name in fields}
+                for case, value, error, text in (("outside", str(outside), cp.governor.GovernorDenied, "path-outside-grant"),
+                                                 ("symlink", str(work / "link"), cp.ControlPlaneError, "symbolic link"),
+                                                 ("non-canonical", f"{work}/../outside", cp.ControlPlaneError, "canonical")):
+                    with self.subTest(action=action, field=field, case=case), \
+                            mock.patch.object(adapters, "release_engine") as adapter:
+                        with self.assertRaises(error) as caught:
+                            cp.invoke(engine, action, {**inside, field: value}, ctx=self.ctx,
+                                      grant=grant({engine: [action]}, max_side_effect=spec["side_effect"], paths=[str(work)]))
+                        adapter.assert_not_called()
+                        self.assertIn(text, str(getattr(caught.exception, "reason", caught.exception)))
+        self.assertEqual(self.ledger(), [])
+
+    def test_independent_assurance_assigns_records_verifies_and_gates(self):
+        paths = ["engineering_os/assurance.py", "tests/test_assurance.py"]
+        producer = "master-build-engine-engineer"
+        assigned = self.invoke("independent-assurance", "assign", {"producer": producer, "paths": paths})
+        self.assertNotEqual(assigned["reviewer"], producer)
+        with self.assertRaisesRegex(cp.EngineFailure, "(?i)independ|own"):
+            self.invoke("independent-assurance", "assign", {"producer": producer, "reviewer": producer, "paths": paths})
+        review = {"key": "cp-later-engines", "target": "gaie/r-wave2-registry@0000000", "verdict": "approve", "findings": []}
+        self.invoke("independent-assurance", "record",
+                    {"review": review, "producer": producer, "reviewer": assigned["reviewer"], "paths": paths})
+        self.assertTrue((self.state / "assurance/cp-later-engines.json").is_file())
+        self.assertEqual(self.invoke("independent-assurance", "verify", {"key": "cp-later-engines"})["status"], "VERIFIED")
+        self.assertTrue(self.invoke("independent-assurance", "gate", {"items": ["cp-later-engines"]})["passed"])
+        self.assertEqual(self.invoke("independent-assurance", "status", {})["count"], 1)
+
+    def test_independent_assurance_reads_never_create_state(self):
+        self.assertEqual(self.invoke("independent-assurance", "verify", {"key": "absent"})["reason"], "no receipt")
+        self.assertEqual(self.invoke("independent-assurance", "gate", {"items": ["absent"]})["not_approved"], ["absent"])
+        self.assertEqual(self.invoke("independent-assurance", "status", {}), {"count": 0, "rows": []})
+        self.assertFalse((self.state / "assurance").exists())
+
+    def test_unknown_actions_never_reach_the_governor(self):
+        for engine in ("release-engine", "independent-assurance"):
+            with self.subTest(engine=engine), mock.patch.object(cp.governor, "check") as check:
+                with self.assertRaisesRegex(cp.ControlPlaneError, "unknown action"):
+                    cp.invoke(engine, "tag-and-push", {}, grant=grant({engine: ["tag-and-push"]}), ctx=self.ctx)
+                check.assert_not_called()
 
 
 if __name__ == "__main__":

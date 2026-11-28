@@ -79,6 +79,12 @@ SOURCES = {
                      *sorted(f"governance/domains/{p.name}" for p in (ROOT / "governance/domains").glob("*.json"))),
     "cinematic-production": ("engineering_os/video_pipeline.py", "engineering_os/cinematic.py",
                              "packages/motion-engines/registry.json"),
+    # Engines registered after the wave-2 integration.
+    "release-engine": ("engineering_os/release_engine.py", "engineering_os/VERSION", "engineering_os/contracts.py",
+                       "scripts/verify_release.py", "sdk/engineering_sdk.py"),
+    "independent-assurance": ("engineering_os/assurance.py", "engineering_os/orchestrator.py",
+                              "engineering_os/orchestration.py", "engineering_os/layers.py",
+                              "engineering_os/contracts.py", "governance/agent-roles.json"),
 }
 
 # Payload fields that name a filesystem location; the governor checks each one
@@ -115,6 +121,19 @@ CANONICAL_PATH_FIELDS = {
        ("retrieve", "adr-get", "why", "solutions", "failure-recall", "brief", "where", "evidence-status")},
 }
 PATH_FIELDS.update(CANONICAL_PATH_FIELDS)
+# Canonical location fields of the engines registered after the wave-2 integration, checked exactly like
+# CANONICAL_PATH_FIELDS (tests/test_control_plane.py covers them; the wave-2 tables of
+# tests/test_engine_registry_w2.py stay limited to what that integration registered). The governed release
+# record has no output field: it is written only under the private state directory, in releases/.
+# independent-assurance names no location: its `paths` are relative to the trusted Hub checkout.
+LATER_CANONICAL_PATH_FIELDS = {
+    ("release-engine", "eligibility"): ("root",),
+    ("release-engine", "plan"): ("root",),
+    ("release-engine", "record"): ("root",),
+    ("release-engine", "verify-record"): ("root", "record_path"),
+}
+PATH_FIELDS.update(LATER_CANONICAL_PATH_FIELDS)
+CANONICAL_ACTIONS = frozenset(CANONICAL_PATH_FIELDS) | frozenset(LATER_CANONICAL_PATH_FIELDS)
 # Actions that always read the trusted Hub checkout: the grant must cover it.
 HUB_READERS = frozenset({("quality-assurance", "run-tests"), ("security-audit", "audit")})
 
@@ -231,7 +250,7 @@ def request_paths(engine, action, payload):
         if payload.get(field) is not None:
             if engine == "master-audit":
                 paths.append(_audit_directory(payload[field], field))
-            elif (engine, action) in CANONICAL_PATH_FIELDS:
+            elif (engine, action) in CANONICAL_ACTIONS:
                 paths.append(_location(payload[field], field))
             else:
                 paths.append(_string(payload[field], field))
@@ -1216,4 +1235,64 @@ def cinematic_production_health():
         tools = module.health()
         return (f"storyboard validation and planning importable ({plan['frames']} frames for the sample); "
                 f"{native} native motions in the registry; render/qa/probe tools: {tools['detail']}")
+    return _healthy(check)
+
+
+# ---------------------------------------------------------------- engines registered after wave 2
+# ---------------------------------------------------------------- L11 release-engine
+
+RELEASE_ACTIONS = ("eligibility", "plan", "record", "verify-record")
+
+
+def release_engine(action, payload, ctx):
+    """Eligibility, plan and a source-bound record of releasing one exact commit (engineering_os.release_engine).
+    Git is only read; nothing is tagged, pushed, published or deployed. Through the control plane the record
+    is written only under the private state directory, in releases/: a payload-named output is refused."""
+    from . import release_engine as module
+    if action not in RELEASE_ACTIONS:
+        return _unknown("release-engine", action)
+    if not isinstance(payload, dict):
+        raise AdapterError("payload must be an object")
+    if action == "record" and "out" in payload:
+        raise AdapterError("record: no output location is accepted; the record is written under the private state "
+                           "directory, in releases/")
+    located = {field: (_directory if field == "root" else _location)(payload[field], field)
+               for field in ("root", "record_path") if field in payload}
+    try:
+        return module.engine(action, {**payload, **located}, {"state_dir": str(_state(ctx))} if action == "record" else {})
+    except module.ReleaseError as error:
+        raise AdapterError(str(error)) from None
+
+
+def release_engine_health():
+    def check():
+        from . import release_engine as module
+        probe = module.health()
+        if probe["ok"] is not True:
+            raise AdapterError(probe["detail"])
+        return probe["detail"]
+    return _healthy(check)
+
+
+# ---------------------------------------------------------------- L20 independent-assurance
+
+def independent_assurance(action, payload, ctx):
+    """Independent review receipts (engineering_os.assurance). Files are read in the trusted Hub checkout;
+    receipts live under the control plane's private state directory, in assurance/."""
+    from . import assurance as module
+    if action not in module.ENGINE_ACTIONS:
+        return _unknown("independent-assurance", action)
+    try:
+        return module.engine(action, payload, {"state_dir": str(_state(ctx)), "root": ROOT})["result"]
+    except module.AssuranceError as error:
+        raise AdapterError(str(error)) from None
+
+
+def independent_assurance_health():
+    def check():
+        from . import assurance as module
+        report = module.health()
+        if report["ok"] is not True:
+            raise AdapterError(report["detail"])
+        return report["detail"]
     return _healthy(check)
