@@ -1,0 +1,47 @@
+# GAIE OS V10 recovery handover
+
+## Integration
+
+Recovery started from #31 `78cdf847ef51f8ab3eccd09b27d12f86a9bb1dad` and #37
+`268bbb548e6919dabd0ec4e5e30a72c8f91c0414`. Their clean merge tree was
+`ce5e1a5e6986646460a6b5d47ec0e665cd348582`. The published portable installer
+and nested coverage repairs apply to that source. The architecture exposes
+24 engines and 20 layer contracts. The independent registry check resolved
+127 governed actions and 135 unique callable interfaces.
+
+1. Observe the current #31 Actions runs to completion. Match the head SHA
+   and independently review the F5 and concurrent lane deltas before approval.
+2. Use the ownership handoff in #33 `2e992d5` for the Context7 block. Claude
+   Code owns the reconciliation, the guarded host path and the Scenario I
+   evidence after combining the approved code. The free entitlement, credential
+   binding and live safety check remain release gates for hosted activation.
+3. Bring the approved native Codex delivery from #37 through #31. The clean-home CLI
+   receipt and reciprocal synthetic checkpoint describe local host integration.
+   A model-backed fresh session and exact integrated CI remain open.
+   At #37 `268bbb5`, the component-ownership workflow uses
+   `pull_request_target`, which the existing workflow safety test rejects.
+   The protected workflow owner must reconcile the event and trusted-base
+   bootstrap. The #37-based branch `codex/gaie-v10-pr37-recovery` carries the
+   independently reviewed portable installer fix and nested coverage. The
+   native SDK acceptance passed on that branch.
+   #36 is a separate combined draft that predates the current ownership split.
+4. Keep #25 separate under the decision in [MASTER_DOCS.md](MASTER_DOCS.md).
+   Its parallel MASTER gate conflicts with the canonical manifest, and its
+   earlier passing checks describe only its own head.
+5. Follow [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md) after approval. It
+   requires a merge commit, seven main-push workflow results, a fresh dependency
+   audit and owner publication on the exact merge commit.
+
+## Linked projects
+
+The existing Wow-bus #20 patch applied cleanly to `c608dcb`. The resulting
+local candidate `4727a46` passed the locked install, build, type check, lint,
+four runtime assertions and the Vercel v3 Build Output check. The candidate
+also passed BILTIX checks and strict verification of the engineering hub pin.
+The Vercel evidence shows three previews serving the same app under different
+project identities. Verify each candidate's source and root before a deployment
+or a production Git-link change. Existing healthy production deployments and
+the separate BILTIX V2 project provide the known-good comparisons.
+
+[V10 recovery evidence](../../evidence/gaie-20-layers/v10-recovery.json) gives
+commit anchors, observed measurements, and the limits of the local evidence.
