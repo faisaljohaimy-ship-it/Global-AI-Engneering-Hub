@@ -9,10 +9,10 @@
  "produced_by": "python3 tests/test_gaie_install_scenario_i.py record",
  "checked_by": "python3 -m unittest tests.test_gaie_install_scenario_i",
  "recorded_on": "2026-11-28",
- "hub_revision": "3f59df8241097a7b0741731326cdd527f9e8bd64",
- "hub_worktree_clean": true,
+ "hub_revision": "0124f09d2f331121e8cd38942a2fb5f6a0b74192",
+ "hub_worktree_clean": false,
  "sources": {
-  "digest": "3af05bd1914afed7cb7df1b36886564a46530ba6e0caaef0bdb740a92a450027",
+  "digest": "fc999d640053bc6f0acbbf39ad10fa33869a0392ba43363544f7f3f8672e678a",
   "files": {
    ".claude-plugin/marketplace.json": "81f55caa3712bacbd824a557f1d357cbb23ce3bb853c358705194d6e8d3a6c73",
    ".claude-plugin/plugin.json": "542273ea9a0d0695c6fe685d5c47ea9919ec930e7aa30953af118ae1adf41afa",
@@ -30,7 +30,7 @@
    "engineering_os/workspace_policy.py": "6b627ab624b3e180ddbf38091508d527622fd22bb7b8441e74bd0d353c9f674b",
    "governance/agent-roles.json": "02808a9b1237e57a2399dbe362e1a4f23ef5ec6774030d7089c78576026ce8b7",
    "governance/policies/agent-team.json": "e99185999f9b9b3a3895cc99b1d388e7c5aa55749e1aa06f68c3ec1930b2362e",
-   "governance/policies/gaie-routes.json": "be6efb618b524923336ebc18f8b27d036fc30f8a63fc4260f2e3495ba24a72ea",
+   "governance/policies/gaie-routes.json": "30c09c391eb63cf2023421927b5a276c9fd432d87589d4a2058359bc9efc0149",
    "governance/policies/master-prompts.json": "648d8314355d715379f3efab2cacec207d81734a4b5138d2a17a0119f907de3f",
    "hub.py": "23e5c3c80887e78db00d11f94ada24e29702b3bd735fd6405cdb883b825e9798",
    "projects/aliases.json": "18cfae39b9c6b0be4615e59fe6029edf77f9ad52f67e30c9ca4cdb2aa503c3a1",
@@ -43,7 +43,7 @@
    "skills/gaie-build/SKILL.md": "67fd30fd64effbb1ac3da5bc6ea26c836ae8f6e204eafd765991de879ca8d584",
    "skills/gaie-cinematic/SKILL.md": "8fe77b982e4c49bf5904d900c5ecbd01f89dc515cacb520af0c0ab745dcff2fb",
    "skills/gaie-master-router/SKILL.md": "e748a808ab5ad9f9946d71e146238fc358a7704a0e003616d4ca3efb02f1d5d4",
-   "skills/gaie-release/SKILL.md": "fe71d86f7eed35538535dd4d07a4139cf1303da724fcbffca76441629d285ec8",
+   "skills/gaie-release/SKILL.md": "d586eb1fb9ec45d9b5f4b0137adfb34123a957086c989eebf1d787cc6276b810",
    "skills/gaie-upgrade/SKILL.md": "d0e77f6bad393c0943c11674d8bf5364e977fca2f637dd1dd9b8ce0038e7aae3",
    "tests/test_gaie_install_scenario_i.py": "b8be9a7668aee9e018e220ec217a847356e0b80c406ba2d98da1ed96db2503ae"
   }
@@ -1324,8 +1324,8 @@
    "stderr": null
   },
   "cli.cache": {
-   "files": 976,
-   "bytes": 20833172,
+   "files": 918,
+   "bytes": 18384689,
    "has_pycache": true
   },
   "cli.home": [
