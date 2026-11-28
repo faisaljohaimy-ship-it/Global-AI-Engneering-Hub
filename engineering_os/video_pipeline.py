@@ -249,12 +249,54 @@ def _tool(name):
     found = shutil.which(name)
     if not found:
         raise ToolMissing(f"{name} is required and was not found on PATH")
-    return found
+    return os.path.abspath(found)
+
+
+def _configured_path(name, value, *, directory):
+    path = pathlib.Path(value)
+    if not path.is_absolute() or not (path.is_dir() if directory else path.is_file()):
+        kind = "directory" if directory else "file"
+        raise ToolMissing(f"{name} must name an existing absolute {kind}")
+    return str(path.resolve())
+
+
+def _browser_cache():
+    explicit = os.environ.get("PLAYWRIGHT_BROWSERS_PATH")
+    if explicit == "0":  # Playwright's hermetic, package-local install sentinel.
+        return explicit
+    if explicit:
+        return _configured_path("PLAYWRIGHT_BROWSERS_PATH", explicit, directory=True)
+    # Keep Playwright's usual browser lookup when the child uses a private home.
+    if sys.platform == "darwin":
+        base = pathlib.Path.home() / "Library" / "Caches"
+    elif sys.platform == "win32":
+        base = pathlib.Path(os.environ.get("LOCALAPPDATA") or pathlib.Path.home() / "AppData" / "Local")
+    else:
+        base = pathlib.Path(os.environ.get("XDG_CACHE_HOME") or pathlib.Path.home() / ".cache")
+    return str((base / "ms-playwright").resolve())
+
+
+def _child_env(private, *, browser=False):
+    """Project only local tool setup into the renderer. Never forward the session environment."""
+    directory = str(private)
+    env = {"PATH": os.defpath, "LANG": "C.UTF-8", "LC_ALL": "C.UTF-8", "HOME": directory,
+           "TMPDIR": directory, "TMP": directory, "TEMP": directory, "XDG_CACHE_HOME": directory,
+           "XDG_CONFIG_HOME": directory, "XDG_DATA_HOME": directory}
+    if browser:
+        env["PLAYWRIGHT_BROWSERS_PATH"] = _browser_cache()
+        for name, is_directory in (("MOTION_PLAYWRIGHT_PACKAGE", True), ("FONTCONFIG_FILE", False)):
+            value = os.environ.get(name)
+            if value:
+                env[name] = _configured_path(name, value, directory=is_directory)
+    return env
 
 
 def _run(command, *, timeout=600, stdin=None, binary=False):
+    argv = [_tool(command[0]), *command[1:]]
     try:
-        done = subprocess.run(command, input=stdin, capture_output=True, timeout=timeout, check=False)
+        with tempfile.TemporaryDirectory(prefix="gaie-media-child-") as private:
+            done = subprocess.run(argv, input=stdin, capture_output=True, timeout=timeout, check=False,
+                                  env=_child_env(private))
     except FileNotFoundError as error:
         raise ToolMissing(str(error)) from error
     except subprocess.TimeoutExpired as error:
@@ -2148,10 +2190,12 @@ def _job(work, command, *, plan=None, viewport=None, rtl_lines=(), rtl_options=N
 
 
 def _node(work, command, job_path, *, timeout=600):
-    _tool("node")
+    node = _tool("node")
     job = json.loads(pathlib.Path(job_path).read_text("utf-8"))
     _, _, renderer = _browser_files(work, job.get("edition", 1))
-    done = subprocess.run(["node", str(renderer), command, str(job_path)], cwd=str(work), capture_output=True, timeout=timeout)
+    with tempfile.TemporaryDirectory(prefix="node-env-", dir=work) as private:
+        done = subprocess.run([node, str(renderer), command, str(job_path)], cwd=str(work), capture_output=True,
+                              timeout=timeout, env=_child_env(private, browser=True))
     result_path = pathlib.Path(job["result_path"])
     if done.returncode != 0:
         message = done.stderr.decode("utf-8", "replace")[-1500:]
@@ -2243,12 +2287,17 @@ def encode_command(sb, plan, audio_path, outputs, frames_input="pipe:0"):
 
 def _render_frames(work, job_path, command, *, frames, timeout):
     """node (PNG frames on stdout) | ffmpeg (grade + encode); returns the renderer's result."""
-    _tool("ffmpeg")
+    node_executable = _tool("node")
+    encoder_argv = [_tool(command[0]), *command[1:]]
     _, _, renderer = _browser_files(work, json.loads(pathlib.Path(job_path).read_text("utf-8")).get("edition", 1))
-    with open(work / "node.log", "wb") as node_log, open(work / "ffmpeg.log", "wb") as ffmpeg_log:
-        node = subprocess.Popen(["node", str(renderer), "render", str(job_path)], cwd=str(work), stdout=subprocess.PIPE, stderr=node_log)
+    with (tempfile.TemporaryDirectory(prefix="node-env-", dir=work) as node_private,
+          tempfile.TemporaryDirectory(prefix="ffmpeg-env-", dir=work) as encoder_private,
+          open(work / "node.log", "wb") as node_log, open(work / "ffmpeg.log", "wb") as ffmpeg_log):
+        node = subprocess.Popen([node_executable, str(renderer), "render", str(job_path)], cwd=str(work),
+                                stdout=subprocess.PIPE, stderr=node_log, env=_child_env(node_private, browser=True))
         try:
-            encoder = subprocess.Popen(command, cwd=str(work), stdin=node.stdout, stdout=subprocess.DEVNULL, stderr=ffmpeg_log)
+            encoder = subprocess.Popen(encoder_argv, cwd=str(work), stdin=node.stdout, stdout=subprocess.DEVNULL,
+                                       stderr=ffmpeg_log, env=_child_env(encoder_private))
         except FileNotFoundError as error:
             node.kill()
             raise ToolMissing(str(error)) from error
