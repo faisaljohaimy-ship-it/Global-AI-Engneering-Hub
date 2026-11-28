@@ -13,6 +13,7 @@ import json
 import os
 import pathlib
 import shutil
+import socket
 import subprocess
 import tempfile
 import unittest
@@ -27,6 +28,18 @@ pathlib.Path(%(marker)r).write_text("executed")
 pathlib.Path(sys.argv[sys.argv.index("--report") + 1]).write_text(json.dumps(%(report)r))
 print("stub-ran", file=sys.stderr)
 """
+
+
+def _sockets_allowed():
+    """False where socket() is denied (layers.verify's strict profile): the SEC-16 probe needs host listeners."""
+    try:
+        socket.socket(socket.AF_INET, socket.SOCK_STREAM).close()
+    except OSError:
+        return False
+    return True
+
+
+SOCKETS = _sockets_allowed()
 E2E_REPORT = json.dumps({"schema": "app.e2e-report/1", "ok": True, "runner": "stand-in",
                          "cases": [{"id": "e2e:stub", "status": "passed"}]})
 
@@ -153,6 +166,7 @@ class RanWithoutIsolationTests(Application):
         self.assertEqual((e2e["status"], e2e["executed"], e2e["isolation"]["tier"]), ("not-run", True, "process-only"))
 
 
+@unittest.skipUnless(SOCKETS, "socket creation is denied here; the SEC-16 probe opens host TCP listeners")
 class ProbeTests(unittest.TestCase):
     """SEC-16 reads open for a suite that executed without isolation, and measures every suite that executed."""
 

@@ -76,7 +76,11 @@ class LinkTests(unittest.TestCase):
 
     def test_a_socket_is_refused_as_not_regular(self):
         path = self.tmp / "s"  # a short path for AF_UNIX
-        with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as server:
+        try:
+            server = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        except OSError:  # layers.verify's strict profile denies socket()
+            self.skipTest("socket creation is denied here")
+        with server:
             server.bind(str(path))
             os.rename(path, self.app / "tests" / "sock")
             message = self.assert_refused("tests/sock")
