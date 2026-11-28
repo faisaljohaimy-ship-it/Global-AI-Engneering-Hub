@@ -15,6 +15,33 @@ class HubTests(unittest.TestCase):
  def test_preserve(self):
   with tempfile.TemporaryDirectory() as t:
    hub.onboard(t,'a'*40,True);r=hub.onboard(t,'b'*40,True);self.assertEqual(r['capabilities.json'],'preserved');self.assertIn('a'*40,(pathlib.Path(t)/'.engineering/capabilities.json').read_text())
+ def register_main(self,*argv):
+  import contextlib,io,sys
+  out=io.StringIO()
+  with mock.patch.object(sys,'argv',['hub.py','register',*argv]),contextlib.redirect_stdout(out),self.assertRaises(SystemExit) as caught:
+   hub.main()
+  return caught.exception.code,out.getvalue()
+ def test_register_malformed_manifest_is_one_json_error_line(self):
+  """review-wave2-install F3: a non-string path row raised TypeError (a traceback), not one JSON error line."""
+  revision=hub.hublink.head()
+  for path in (['x'],{'p':1},None,7):
+   row={'path':path,'source':'s','mode':'copy','sha256':'0'*64}
+   manifest={'schema_version':1,'hub_revision':revision,'budget_additional_sar':0,'capabilities':[{'id':'skill:x','files':[row,dict(row)]}]}
+   self.assertIn('skill:x has an invalid file entry',hub.hublink.validate_manifest(manifest),path)
+  for path in (['x'],{'p':1},None):
+   with self.subTest(path=path),tempfile.TemporaryDirectory() as t:
+    project=pathlib.Path(t);(project/'.engineering').mkdir()
+    row={'path':path,'source':'s','mode':'copy','sha256':'0'*64}
+    manifest={'schema_version':1,'hub_revision':revision,'budget_additional_sar':0,'capabilities':[{'id':'skill:gaie-master-router','files':[row]}]}
+    (project/'.engineering/capabilities.json').write_text(json.dumps(manifest))
+    code,out=self.register_main(str(project),'--revision',revision,'--capability','skill:gaie-master-router')
+    self.assertEqual(code,1);self.assertEqual(len(out.strip().splitlines()),1)
+    result=json.loads(out);self.assertEqual(result['status'],'error');self.assertIn('invalid file entry',result['error'])
+    self.assertEqual(sorted(p.name for p in project.rglob('*')),['.engineering','capabilities.json'])
+  for error in (TypeError('unhashable'),KeyError('path')):
+   with self.subTest(error=type(error).__name__),tempfile.TemporaryDirectory() as t,mock.patch('hub.hublink.register',side_effect=error):
+    code,out=self.register_main(t,'--revision',revision)
+    self.assertEqual((code,json.loads(out)['status'],len(out.strip().splitlines())),(1,'error',1))
  def test_bad_revision(self):
   with tempfile.TemporaryDirectory() as t:
    with self.assertRaises(ValueError):hub.onboard(t,'main',True)
@@ -129,6 +156,26 @@ class HubCliTests(unittest.TestCase):
   link=base/'link.json';link.symlink_to(anchor)
   run=self.run_hub('audit-anchor','--state-dir',str(state),'--verify',str(link))
   self.assertEqual(run.returncode,1,'a symlinked anchor is refused')
+ def test_audit_anchor_refuses_a_missing_state_dir_and_an_empty_anchor(self):
+  """review-wave2-install F4: a mistyped --state-dir anchored 0 records, and a 0-record anchor verified any log."""
+  from engineering_os import governor
+  base=self.private();state=base/'state';state.mkdir(mode=0o700);anchor=base/'anchor.json'
+  for mode,path in (('--out',anchor),('--verify',anchor)):
+   run=self.run_hub('audit-anchor','--state-dir',str(base/'stat'),mode,str(path))
+   self.assertEqual((run.returncode,json.loads(run.stdout)['status']),(1,'error'),mode)
+   self.assertIn('state directory does not exist',run.stdout);self.assertNotIn('Traceback',run.stderr)
+  self.assertFalse(anchor.exists())
+  run=self.run_hub('audit-anchor','--state-dir',str(state),'--out',str(anchor))
+  self.assertEqual((run.returncode,json.loads(run.stdout)['status']),(1,'error'));self.assertIn('--allow-empty',run.stdout)
+  self.assertFalse(anchor.exists(),'no 0-record anchor is written without --allow-empty')
+  run=self.run_hub('audit-anchor','--state-dir',str(state),'--out',str(anchor),'--allow-empty')
+  self.assertEqual((run.returncode,json.loads(run.stdout)['records']),(0,0),run.stdout+run.stderr)
+  for number in range(3):governor.audit(str(state),{'decision':'allow','reason':f'record {number}'})
+  log=state/governor.AUDIT_FILE;log.write_bytes(b'')  # the real log truncated to nothing
+  run=self.run_hub('audit-anchor','--state-dir',str(state),'--verify',str(anchor))
+  self.assertEqual((run.returncode,json.loads(run.stdout)['status']),(1,'error'));self.assertIn('--allow-empty',run.stdout)
+  run=self.run_hub('audit-anchor','--state-dir',str(state),'--verify',str(anchor),'--allow-empty')
+  self.assertEqual((run.returncode,json.loads(run.stdout)),(0,{'status':'intact','records':0}))
  def test_assurance_delegates_to_the_module_cli(self):
   run=self.run_hub('assurance','assign','--producer','master-build-engine-engineer','--json')
   self.assertEqual(run.returncode,0,run.stderr)

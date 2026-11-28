@@ -247,6 +247,35 @@ class BootstrapTests(Base):
                 gaie_bootstrap.install(claude, False, apply=True)
             self.assertEqual(victim.read_text(), "precious")
 
+    def test_a_fifo_or_directory_at_a_destination_is_preserved_without_blocking(self):
+        """review-wave2-install F5: install read a FIFO at a destination and blocked; a directory gave an error."""
+        import stat
+        command = [sys.executable, str(ROOT / "scripts/gaie_bootstrap.py")]
+        env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
+        for kind, name, make, check in (("fifo", "master_docs.py", os.mkfifo, lambda path: stat.S_ISFIFO(path.lstat().st_mode)),
+                                        ("directory", "master-prompts.json", os.mkdir, os.path.isdir)):
+            project = self.tmp / kind
+            claude, destination = project / ".claude", project / ".claude/skills/gaie-master-router/engine" / name
+            destination.parent.mkdir(parents=True)
+            make(destination)
+            target = ["--scope", "project", "--target", str(project)]
+            for argv, expected in ((["install", *target], "preserved: not a regular file"),
+                                   (["install", *target, "--apply"], "preserved: not a regular file"), (["verify", *target], "modified")):
+                with self.subTest(kind=kind, argv=" ".join(part for part in argv if not part.startswith("/"))):
+                    run = subprocess.run(command + argv, capture_output=True, text=True, timeout=120, env=env)  # a hang guard
+                    report = json.loads(run.stdout)
+                    self.assertEqual((run.returncode, report["ok"]), (1, False), run.stdout + run.stderr)
+                    self.assertEqual(report["files"]["skills/gaie-master-router/engine/" + name], expected)
+            self.assertTrue(check(destination), kind)
+            skill = claude / "skills/gaie-audit/SKILL.md"
+            self.assertEqual(skill.read_bytes(), (ROOT / "skills/gaie-audit/SKILL.md").read_bytes())
+            skill.unlink()
+            make(skill)  # a recorded file replaced by a FIFO or directory is preserved and stays recorded
+            result = gaie_bootstrap.uninstall(claude, apply=True)
+            self.assertEqual(result["skills/gaie-audit/SKILL.md"], "preserved: not a regular file")
+            self.assertTrue(check(skill), kind)
+            self.assertIn("skills/gaie-audit/SKILL.md", json.loads((claude / "gaie-install.json").read_text())["files"])
+
     def test_identical_preexisting_file_and_directories_survive_uninstall(self):
         claude = self.tmp / "w/.claude"
         mine = claude / "skills/gaie-audit/SKILL.md"

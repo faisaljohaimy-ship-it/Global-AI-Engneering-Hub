@@ -26,6 +26,7 @@ import json
 import os
 import pathlib
 import re
+import stat
 import subprocess
 import sys
 
@@ -56,6 +57,24 @@ LOCATION_SKILL = {"router": "gaie-master-router", "build": "gaie-build", "upgrad
 
 def sha(data):
     return hashlib.sha256(data).hexdigest()
+
+
+NOT_REGULAR = "not a regular file"
+
+
+def _existing(path):
+    """The bytes of the regular file at a destination, None when nothing is there, or NOT_REGULAR.
+
+    A FIFO, directory, socket or device is never read: lstat first, then a non-blocking, no-follow open checked
+    with fstat, so a FIFO at a destination is reported instead of blocking the read (review-wave2-install F5)."""
+    try:
+        if not stat.S_ISREG(path.lstat().st_mode):
+            return NOT_REGULAR
+    except (FileNotFoundError, NotADirectoryError):  # as path.exists() was: absent
+        return None
+    descriptor = os.open(path, os.O_RDONLY | os.O_NONBLOCK | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_CLOEXEC", 0))
+    with os.fdopen(descriptor, "rb") as stream:
+        return stream.read() if stat.S_ISREG(os.fstat(stream.fileno()).st_mode) else NOT_REGULAR
 
 
 def pack():
@@ -166,9 +185,12 @@ def install(directory, hub_checkout, apply):
     for relative, source in sorted(files.items()):
         data = (ROOT / source).read_bytes()
         path = _safe(directory, relative)
-        recorded = manifest["files"].get(relative)
-        if path.exists():
-            current = sha(path.read_bytes())
+        recorded, existing = manifest["files"].get(relative), _existing(path)
+        if existing is NOT_REGULAR:
+            result[relative] = "preserved: " + NOT_REGULAR
+            continue
+        if existing is not None:
+            current = sha(existing)
             if current == sha(data):
                 result[relative] = "unchanged" if recorded == current else "unchanged: identical file was already present and stays yours"
                 continue
@@ -178,7 +200,8 @@ def install(directory, hub_checkout, apply):
             if current != recorded:
                 result[relative] = "preserved: locally modified since install"
                 continue
-        result[relative] = ("updated" if path.exists() else "created") if apply else ("would update" if path.exists() else "would create")
+        present = existing is not None
+        result[relative] = ("updated" if present else "created") if apply else ("would update" if present else "would create")
         if apply:
             path.parent.mkdir(parents=True, exist_ok=True)
             _replace(path, data)
@@ -191,12 +214,14 @@ def install(directory, hub_checkout, apply):
 def verify(directory, hub_checkout):
     manifest, result = _manifest(directory), {}
     for relative, source in sorted(plan(hub_checkout).items()):
-        path = _safe(directory, relative)
-        if not path.is_file():
+        existing = _existing(_safe(directory, relative))
+        if existing is None:
             result[relative] = "missing"
-        elif sha(path.read_bytes()) == sha((ROOT / source).read_bytes()):
+        elif existing is NOT_REGULAR:
+            result[relative] = "modified"
+        elif sha(existing) == sha((ROOT / source).read_bytes()):
             result[relative] = "current"
-        elif manifest["files"].get(relative) == sha(path.read_bytes()):
+        elif manifest["files"].get(relative) == sha(existing):
             result[relative] = "outdated"
         else:
             result[relative] = "modified"
@@ -220,9 +245,13 @@ def uninstall(directory, apply):
     manifest, result = _manifest(directory), {}
     for relative, recorded in sorted(manifest["files"].items()):
         path = _safe(directory, relative)
-        if not path.is_file():
+        existing = _existing(path)
+        if existing is None:
             result[relative] = "already absent"
-        elif sha(path.read_bytes()) != recorded:
+        elif existing is NOT_REGULAR:
+            result[relative] = "preserved: " + NOT_REGULAR
+            continue
+        elif sha(existing) != recorded:
             result[relative] = "preserved: locally modified since install"
             continue
         else:
