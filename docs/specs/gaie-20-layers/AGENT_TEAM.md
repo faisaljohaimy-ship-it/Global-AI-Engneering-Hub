@@ -50,10 +50,12 @@ did not (an independent review of 2026-11-28):
   or a render. The policy lists the phrases (`classes.heavy.markers`, for example
   `unittest discover`, `make test`, `cargo test`, `go test`, `npm run test`, `vite build`,
   `playwright`, `puppeteer`, `render`) and the suite runners (`classes.heavy.suite_runners`:
-  `unittest`, `pytest`). A suite runner is heavy unless a single test target follows it, a
-  dotted test id or a test file: `python3 -m unittest tests.test_agent_team` and
-  `pytest tests/test_router.py::test_x` are lean, `python3 -m unittest -v` and `pytest -q`
-  are heavy. A task with no acceptance, no commands and no declared class is `heavy` too: its
+  `unittest`, `pytest`). A suite runner is heavy unless every word it gets is an option, an
+  option's value, a shell redirection or a test target (a `test_*` / `*_test` module or id,
+  or a `test_*.py` / `*_test.py` file with optional `::` node ids), and at least one is a
+  target: `python3 -m unittest tests.test_agent_team` and `pytest -k x tests/test_router.py::test_x`
+  are lean; `python3 -m unittest -v`, `pytest -q`, `pytest tests/ tests/test_a.py`,
+  `pytest -c pytest.ini` and `python3 -m unittest tests.unit` are heavy (team-seams RT-1). A task with no acceptance, no commands and no declared class is `heavy` too: its
   work is unknown, so it is admitted as the heavier class. Otherwise it is `lean`. A declared
   class can raise lean to heavy, never lower heavy to lean.
 * Memory is MemAvailable from `/proc/meminfo`. Where that file is absent, `admit` reads free
@@ -223,8 +225,9 @@ refuses it, and 2 on bad input (an unknown class, a negative count), with a JSON
 under `--json`. `--running N` counts every running agent; for a heavy admission all of them
 count as heavy unless `--running-heavy M` says how many are. After a quota signal run it with
 `--quota-stopped` (refuses everything), and after the reset with `--resume-from N`, where N
-agents ran at the signal. N is 0 to `session_limit`: no session runs more, so a larger N is
-bad input (exit 2), never a way back to the full limit. A route plan names the command for its own install in
+agents ran at the signal. N is 0 to the runner's total limit (`session_limit`, or the
+workflow runner's `min(16, CPUs − 2)` when it is lower): no session or runner runs more, so a
+larger N is bad input (exit 2), never a way back to the full limit (team-seams RT-2). A route plan names the command for its own install in
 `agents.concurrency.admit`.
 
 The skills `gaie-build` (step 3) and `gaie-upgrade` (step 4) carry one Team step: staff
@@ -344,11 +347,16 @@ Also wired: the AGENTS.md rule, the gaie-master-router, gaie-build and gaie-upgr
 the master prompts, `hub.py team`, and shipping of the policy, the loader, the registry and
 the specialist through `catalog/packs.json`.
 
-Not wired yet; their owners still have to apply the change:
+Wired by the team-seams lane (the requests this section used to list):
 
-* AGENTS.md, the gaie-master-router skill and both master prompts still say "waves no larger
-  than `effective`". Since 2.0.0 that number is the heavy cap; lean work may run up to 20.
-* the L03 layer record (`tests/test_agent_team.py` is listed as announced in LAYERS.md) and
-  the role's owned paths in `governance/agent-roles.json`;
-* `docs/evidence/gaie-20-layers/scenario-i.json` binds the policy, the loader, the router and
-  both skills, so it must be re-recorded after this change.
+* AGENTS.md, the gaie-master-router skill and both master prompts (re-pinned 1.3.0) say: start
+  each agent only when `agent_team admit` allows its work class, heavy up to `effective` (the
+  heavy cap), all classes up to the session limit; they no longer say "waves no larger than
+  `effective`".
+* the L03 layer record lists `admit`, `plan_waves`, `team_record` and `check_team_record`
+  beside `load_policy`, `team_for` and `check_staffing`, and binds `tests/test_agent_team.py`
+  and `tests/test_team_seams_agent_team.py`; the orchestration role in
+  `governance/agent-roles.json` owns the evidence script, its evidence file and that test file
+  (the scenario-h plan digest is refreshed with them);
+* `docs/evidence/gaie-20-layers/scenario-i.json`, which binds the policy, the loader, the router
+  and the skills, is re-recorded with its own command after these changes.
