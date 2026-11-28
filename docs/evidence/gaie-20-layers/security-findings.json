@@ -170,8 +170,8 @@
       "title": "Oversized payloads are refused before authorization"
     },
     {
-      "control": "every suite runs on a private copy of the application without .git, in governor.sandbox_run (full tier, loopback profile: own namespaces, no capabilities, private loopback, /etc hidden, writable only the copy and one private directory, exact environment via env -i, the interpreter mounted by the governor); where the full tier is missing each suite is refused and executes nothing; the browser suite is refused by default (Chromium needs more address space than the governor's memory_mb ceiling); isolation/e2e_isolation=\"process-only\" is an explicit opt-in recorded per suite in the build report and the factory testing artifact",
-      "evidence": "probe_build_suites (a planted manage.py test reads a marker outside the application, writes outside it, looks for a caller variable and, from a child process, connects to TCP listeners on the host's loopback and address); tests/test_f5_build_sandbox.py (a hostile manage.py and test in a generated application)",
+      "control": "every suite runs on a private copy of the application without .git, in governor.sandbox_run (full tier, loopback profile: own namespaces, no capabilities, private loopback, /etc hidden, writable only the copy and one private directory, exact environment via env -i, the interpreter mounted by the governor, the whole run ended at the timeout); where the full tier is missing each suite is refused and executes nothing; the browser suite is refused by default: no governor profile hosts Chromium (measured: node aborts in the loopback profile at memory_mb 1024, Chromium's renderers abort at the 65536 ceiling and need more than 80 GiB of address space; a browser profile or a higher ceiling is an owner decision); isolation/e2e_isolation=\"process-only\" is an explicit opt-in recorded per suite in the build report and the factory testing artifact",
+      "evidence": "probe_build_suites (a planted manage.py test and, where node is installed, a planted tests/e2e/ui.e2e.mjs read a marker outside the application, write outside it and look for a caller variable; the Python test also connects, from a child process, to TCP listeners on the host's loopback and address); tests/test_f5_build_sandbox.py (a hostile manage.py and test in a generated application); tests/test_sec_cleanup_build_suites.py",
       "host_dependent": true,
       "id": "SEC-16",
       "kind": "registered",
@@ -182,7 +182,7 @@
       "title": "The build engine ran the generated application's own tests (python3 -I manage.py test, node tests/e2e/ui.e2e.mjs) without the governor's OS sandbox: files the user can read stayed readable and writable"
     },
     {
-      "control": "fixed argument lists (no shell), timeouts, a Playwright route that aborts requests leaving the page's origin; not enforced: environment scrub, filesystem and network isolation. fix: env= with a minimal environment and governor.sandbox_run (owner: cinematic; video_pipeline.py is reserved for the earlier session)",
+      "control": "fixed argument lists (no shell), timeouts, a Playwright route that aborts requests leaving the page's origin; not enforced: environment scrub, filesystem and network isolation. Open, owner decision: engineering_os/video_pipeline.py is reserved for the earlier session, so no other lane may change it; the owner releases it or that session applies env= with a minimal environment in _run, _node and _render_frames (what the probe measures) and governor.sandbox_run, where the node renderer needs the same browser profile as SEC-16's E2E (owner: cinematic)",
       "evidence": "probe_video_children (stand-in node and ffmpeg programs record whether a caller variable reached _run, _node and both children of _render_frames)",
       "host_dependent": true,
       "id": "SEC-17",
@@ -239,10 +239,10 @@
     },
     {
       "function": "_sandbox_init",
-      "id": "private-mode:engineering_os/governor.py:1269",
+      "id": "private-mode:engineering_os/governor.py:1280",
       "justification": "device nodes and bind-mount targets inside the sandbox's private tmpfs root (a new mount namespace with private propagation, read-only after pivot_root), not state files",
       "kind": "static",
-      "location": "engineering_os/governor.py:1269",
+      "location": "engineering_os/governor.py:1280",
       "rule": "private-mode",
       "severity": "medium",
       "status": "accepted",
@@ -250,10 +250,10 @@
     },
     {
       "function": "_sandbox_init",
-      "id": "private-mode:engineering_os/governor.py:1287",
+      "id": "private-mode:engineering_os/governor.py:1298",
       "justification": "device nodes and bind-mount targets inside the sandbox's private tmpfs root (a new mount namespace with private propagation, read-only after pivot_root), not state files",
       "kind": "static",
-      "location": "engineering_os/governor.py:1287",
+      "location": "engineering_os/governor.py:1298",
       "rule": "private-mode",
       "severity": "medium",
       "status": "accepted",

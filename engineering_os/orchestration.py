@@ -142,7 +142,7 @@ def _safe_directory(path):
             raise CoordinationError("Task state must remain outside Git repositories")
     path.mkdir(parents=True, exist_ok=True, mode=0o700)
     info = path.stat()
-    if info.st_uid != os.getuid() or stat.S_IMODE(info.st_mode) & 0o077:
+    if info.st_uid != os.geteuid() or stat.S_IMODE(info.st_mode) & 0o077:
         raise CoordinationError("State directory must be user-owned mode 0700")
     return path
 
@@ -150,7 +150,7 @@ def _safe_directory(path):
 def _open_private(path, flags):
     fd = os.open(path, flags | os.O_NOFOLLOW | os.O_NONBLOCK, 0o600)
     info = os.fstat(fd)
-    if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid() or info.st_nlink != 1 or stat.S_IMODE(info.st_mode) & 0o077:
+    if not stat.S_ISREG(info.st_mode) or info.st_uid != os.geteuid() or info.st_nlink != 1 or stat.S_IMODE(info.st_mode) & 0o077:
         os.close(fd)
         raise CoordinationError("Unsafe state file permissions, owner or links")
     return fd

@@ -755,7 +755,7 @@ class MemoryStore:
                 info = directory.stat()
             except FileNotFoundError:
                 raise MissingMemory("No private memory recorded here") from None
-            if not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o077:
+            if not stat.S_ISDIR(info.st_mode) or info.st_uid != os.geteuid() or info.st_mode & 0o077:
                 raise CoordinationError("State directory must be user-owned mode 0700")
             self.directory = directory
             return
@@ -785,7 +785,7 @@ class MemoryStore:
             raise MissingMemory("No private memory recorded for this project")
         if read_only:
             info = base.stat()
-            if info.st_uid != os.getuid() or stat.S_IMODE(info.st_mode) & 0o077:
+            if info.st_uid != os.geteuid() or stat.S_IMODE(info.st_mode) & 0o077:
                 raise CoordinationError("State directory must be user-owned mode 0700")
             store = cls(target, project=project, read_only=True)
         else:
