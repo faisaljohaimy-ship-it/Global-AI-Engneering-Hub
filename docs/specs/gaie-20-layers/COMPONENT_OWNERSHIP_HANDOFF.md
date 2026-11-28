@@ -1,6 +1,9 @@
 # Component ownership handoff
 
-The owner assigned exclusive Context7 engineering and execution to Claude Code.
+The owner's 2026-11-28 recovery instruction assigned Context7 engineering and
+execution exclusively to Claude Code and authorized Codex to repair the
+governance mechanism. The integration coordinator recorded the ownership split
+in the [#31 handoff](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/31#issuecomment-7240000577).
 The [ownership policy](../../../governance/policies/component-ownership.json)
 makes the decision effective for Codex sessions that read repository instructions.
 PR #32 remains Claude Code's workstream. Codex access is limited to reading status.
@@ -19,9 +22,10 @@ PR #32 remains Claude Code's workstream. Codex access is limited to reading stat
 ## Enforcement
 
 The trusted-base check rejects locked paths, protected gate files and changes
-with locked-component markers in shared config or implementation, outside the
-same-repository `claude/` namespace. Review shared changes for obligations
-that do not contain a recognizable marker. Branch naming is a coordination
+with locked-component markers in the shared paths and prefixes declared in the
+policy, outside the same-repository `claude/` namespace. Independent review covers
+obligations outside those lists and changes without a recognizable marker.
+Branch naming is a coordination
 boundary. Enforced review, protected branches and a required check are
 repository settings. The ordinary pull request workflow checks out the event's
 exact base before it runs the base checker and policy. It fetches the exact head
@@ -37,6 +41,9 @@ source before treating the status as an attestation. Until that is verified, the
 manual owner review remains required for release.
 
 The lock applies to development, execution, integration, testing, evidence
-regeneration, dependency and policy work. Unlock requires the six recorded
-conditions. After verification, Codex may consume and verify native compatibility
+regeneration, dependency and policy work. The restriction applies to Codex-run
+jobs. Claude Code continues to own the dedicated checks and CI for #32.
+Unlock requires the six recorded conditions and a reviewed transition of the
+checker and policy. The current checker fails closed on an unsupported policy
+state. After verification, Codex may consume and verify native compatibility
 with the delivered capability. Claude Code retains development ownership.
