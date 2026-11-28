@@ -7,9 +7,11 @@ SQLITE_LIMIT_SQL_LENGTH, a page limit on main and temp (temp kept in memory) and
 next to the work bound; hitting one is reported as `unsafe-schema-sql`.
 """
 
+from contextlib import closing
 import json
 import pathlib
 import shutil
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -137,6 +139,10 @@ class SchemaMemory(unittest.TestCase):
 # regression fails the test instead of exhausting the host.
 HEAP_CAP_MIB = 1024  # the child's own RLIMIT_AS: a regression ends in MemoryError there, never on the host
 HEAP_BUDGET_MIB = (detectors.SQL_ADDRESS_HEADROOM >> 20) + 32  # growth of the child's peak resident size while it loads
+HEAP_FUNCTION_ARITY = 999
+# A normal result well below SQLite's value limit; it reaches the allocation path even
+# on builds whose parser rejects the wide-arity case. The child tightens its own headroom.
+HEAP_PORTABLE_ALLOCATION = "SELECT hex(zeroblob(384 * 1024));"
 HEAP_ROWS = "WITH RECURSIVE c(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM c LIMIT {n}) "
 HEAP_WIDE = "printf('%.*c', 999000, '{i}')"
 HEAP_HOSTILE = {  # name: (schema, expected refusal)
@@ -147,7 +153,7 @@ HEAP_HOSTILE = {  # name: (schema, expected refusal)
                  "memory limit"),
     "group-by-into-a-table": ("CREATE TABLE t(x); " + HEAP_ROWS.format(n=3000) + "INSERT INTO t SELECT count(*) FROM "
                               "(SELECT printf('%.*c', 999000, 'x') || x AS k FROM c GROUP BY k);", "memory limit"),
-    "function-arguments": ("CREATE TABLE t(x); INSERT INTO t SELECT length(max(" + ", ".join(HEAP_WIDE.format(i=i % 10) for i in range(999))
+    "function-arguments": ("CREATE TABLE t(x); INSERT INTO t SELECT length(max(" + ", ".join(HEAP_WIDE.format(i=i % 10) for i in range(HEAP_FUNCTION_ARITY))
                            + "));", "memory limit"),
     "wide-row": ("SELECT " + ", ".join(HEAP_WIDE.format(i=i % 10) for i in range(1999)) + ";", "memory limit"),
     "nested-views": ("CREATE VIEW v0 AS SELECT " + ", ".join(f"{i} AS c{i}" for i in range(100)) + ";\n"
@@ -160,6 +166,8 @@ sys.path.insert(0, sys.argv[2])
 cap = int(sys.argv[3]) << 20
 resource.setrlimit(resource.RLIMIT_AS, (cap, cap))
 from engineering_os import detectors
+if len(sys.argv) == 5:
+    detectors.SQL_ADDRESS_HEADROOM = int(sys.argv[4])
 limit = resource.getrlimit(resource.RLIMIT_AS)
 start = memory_start()
 try:
@@ -195,7 +203,7 @@ sys.path.insert(0, sys.argv[2])
 from engineering_os import detectors
 base, out = pathlib.Path(sys.argv[1]), {}
 limit = resource.getrlimit(resource.RLIMIT_AS)
-with mock.patch.object(detectors, "SQL_ADDRESS_HEADROOM", 8 << 20):  # small enough to stop the 999 arguments
+with mock.patch.object(detectors, "SQL_ADDRESS_HEADROOM", int(sys.argv[3])):
     conn, problems = detectors.schema_memory(base, ["args.sql"])
 conn.close()
 out["refusal"] = [[p["kind"], p["refused"]] for p in problems]
@@ -216,6 +224,11 @@ print(json.dumps(out))
 HEAP_BOUNDED = detectors._process_memory()[1] is not None  # the address-space bound needs the process size (/proc/self/statm)
 
 
+def supports_wide_function_fixture():
+    with closing(sqlite3.connect(":memory:")) as connection:
+        return connection.getlimit(sqlite3.SQLITE_LIMIT_FUNCTION_ARG) >= HEAP_FUNCTION_ARITY
+
+
 class SchemaHeap(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory(prefix="gaie-sh-", dir="/tmp")
@@ -224,10 +237,12 @@ class SchemaHeap(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
-    def child(self, sql):
+    def child(self, sql, *, headroom=None):
         (self.base / "schema.sql").write_text(sql, encoding="utf-8")
-        done = subprocess.run([sys.executable, "-I", "-c", HEAP_CHILD, str(self.base), str(ROOT), str(HEAP_CAP_MIB)],
-                              capture_output=True, text=True, timeout=120, check=True)
+        command = [sys.executable, "-I", "-c", HEAP_CHILD, str(self.base), str(ROOT), str(HEAP_CAP_MIB)]
+        if headroom is not None:
+            command.append(str(headroom))
+        done = subprocess.run(command, capture_output=True, text=True, timeout=120, check=True)
         return json.loads(done.stdout)
 
     def test_the_reviewers_select_rows_are_never_read(self):
@@ -241,7 +256,10 @@ class SchemaHeap(unittest.TestCase):
     def test_memory_heavy_statements_are_refused_within_a_small_budget(self):
         for name, (sql, reason) in HEAP_HOSTILE.items():
             with self.subTest(name):
-                result = self.child(sql)
+                if name == "function-arguments" and not supports_wide_function_fixture():
+                    result = self.child(HEAP_PORTABLE_ALLOCATION, headroom=0)
+                else:
+                    result = self.child(sql)
                 self.assertIsInstance(result["problems"], list, result)
                 self.assertEqual([(p["kind"], p["refused"]) for p in result["problems"]], [("unsafe-schema-sql", [reason])])
                 self.assertIn("MiB", result["problems"][0]["error"])  # the measured growth and the bounds are stated
@@ -249,11 +267,26 @@ class SchemaHeap(unittest.TestCase):
                 self.assertTrue(result["limit_restored"])
 
     @unittest.skipUnless(HEAP_BOUNDED, "the address-space bound needs /proc/self/statm")
+    def test_the_portable_allocation_is_valid_before_tightening_headroom(self):
+        ordinary = self.child(HEAP_PORTABLE_ALLOCATION)
+        self.assertEqual(ordinary["problems"], [])
+        self.assertTrue(ordinary["limit_restored"])
+        bounded = self.child(HEAP_PORTABLE_ALLOCATION, headroom=0)
+        self.assertEqual([(p["kind"], p["refused"]) for p in bounded["problems"]],
+                         [("unsafe-schema-sql", ["memory limit"])])
+        self.assertIn("MiB", bounded["problems"][0]["error"])
+        self.assertLess(bounded["growth_mib"], HEAP_BUDGET_MIB)
+        self.assertTrue(bounded["limit_restored"])
+
+    @unittest.skipUnless(HEAP_BOUNDED, "the address-space bound needs /proc/self/statm")
     def test_the_address_space_limit_is_restored_and_bounds_the_callers_statements(self):
-        (self.base / "args.sql").write_text(HEAP_HOSTILE["function-arguments"][0], encoding="utf-8")
+        supports_wide_arity = supports_wide_function_fixture()
+        sql = HEAP_HOSTILE["function-arguments"][0] if supports_wide_arity else HEAP_PORTABLE_ALLOCATION
+        headroom = 8 << 20 if supports_wide_arity else 0
+        (self.base / "args.sql").write_text(sql, encoding="utf-8")
         (self.base / "views.sql").write_text(HEAP_HOSTILE["nested-views"][0].rsplit("SELECT * FROM v16;", 1)[0], encoding="utf-8")
-        done = subprocess.run([sys.executable, "-I", "-c", HEAP_LIMITS, str(self.base), str(ROOT)], capture_output=True, text=True,
-                              timeout=120, check=True)
+        done = subprocess.run([sys.executable, "-I", "-c", HEAP_LIMITS, str(self.base), str(ROOT), str(headroom)],
+                              capture_output=True, text=True, timeout=120, check=True)
         self.assertEqual(json.loads(done.stdout), {"refusal": [["unsafe-schema-sql", ["memory limit"]]], "restored_after_refusal": True,
                                                    "views_problems": [], "caller": "SqlMemoryLimit", "restored_after_caller": True,
                                                    "views": 17})
