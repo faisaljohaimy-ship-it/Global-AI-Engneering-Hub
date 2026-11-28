@@ -1331,18 +1331,30 @@ class _LoaderConnection:
             self.stopped, self.stop_reason = detail, stop.reason
             raise _LoaderStopped(stop.reason, detail) from None
 
-    def _request(self, message):
+    def _request(self, message, *, deadline=None):
         """One request of the caller: an error the loader reports is raised as its sqlite3 class."""
         if self._closed:
             raise sqlite3.ProgrammingError("Cannot operate on a closed database.")
         time_limit = message.get("bounds", {}).get("time", SQL_TIME_LIMIT_S)
+        shared_bound = False
+        if deadline is not None:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise TimeoutError("SQL query checks reached their shared time bound")
+            shared_bound = remaining <= time_limit
+            time_limit = message["bounds"]["time"] = min(time_limit, remaining)
         try:
             reply = self._call(message, max(time_limit, 0.0) + SQL_LOADER_MARGIN_S)
         except _LoaderStopped as stop:
-            if stop.reason == "time limit":
-                raise sqlite3.OperationalError(f"interrupted: {stop}") from None
-            raise SqlMemoryLimit(f"memory limit: {stop}") from None
+            if stop.reason != "time limit":
+                raise SqlMemoryLimit(f"memory limit: {stop}") from None
+            if deadline is not None and (shared_bound or time.monotonic() >= deadline):
+                raise TimeoutError("SQL query checks reached their shared time bound") from None
+            raise sqlite3.OperationalError(f"interrupted: {stop}") from None
         if "error" in reply:
+            if (deadline is not None and "time limit" in reply.get("refused", ())
+                    and (shared_bound or time.monotonic() >= deadline)):
+                raise TimeoutError("SQL query checks reached their shared time bound")
             raise _sql_error(reply["error"])
         return reply
 
@@ -1374,14 +1386,8 @@ class _LoaderConnection:
         sql.encode("utf-8")  # a str SQLite cannot take raises here, as in sqlite3 itself
         named = isinstance(parameters, dict)
         params = {str(key): _wire(value) for key, value in parameters.items()} if named else [_wire(value) for value in parameters]
-        bounds = _sql_bounds()
-        if deadline is not None:
-            remaining = deadline - time.monotonic()
-            if remaining <= 0:
-                raise TimeoutError("SQL query checks reached their shared time bound")
-            bounds["time"] = min(bounds["time"], remaining)
         return _LoaderCursor(self, self._request({"op": "execute", "sql": sql, "named": named, "params": params,
-                                                  "bounds": bounds}))
+                                                  "bounds": _sql_bounds()}, deadline=deadline))
 
     def close(self):
         if self._closed:

@@ -527,6 +527,35 @@ class QueryBatchBounds(_Base):
         self.assertEqual((report["status"], report["reason"], report["queries"], report["findings"]), ("ran", None, 1, []))
         self.assertNotIn("queries_checked", report)
 
+    def test_final_query_that_reaches_the_shared_bound_is_reported_partial(self):
+        name = self.write("schema.sql", "CREATE TABLE t(x);")
+        query = ("queries.py", 1, "SELECT x FROM t")
+        for watchdog in (True, False):
+            with self.subTest(watchdog=watchdog):
+                conn, problems = detectors.schema_memory(self.base, [name])
+                self.assertEqual(problems, [])
+                self.addCleanup(conn.close)
+                real_call = conn._call
+
+                def call(message, timeout=None):
+                    if message["op"] != "execute":
+                        return real_call(message, timeout)
+                    if watchdog:
+                        raise detectors._LoaderStopped("time limit", "fixture timeout")
+                    return {"error": {"class": "OperationalError", "message": "fixture timeout",
+                                      "errorname": "SQLITE_INTERRUPT", "errorcode": 9},
+                            "refused": ["time limit"]}
+
+                with (mock.patch.object(detectors, "schema_memory", return_value=(conn, [])),
+                      mock.patch.object(detectors, "SQL_SCRIPTS_TIME_S", 1.0),
+                      mock.patch.object(conn, "_call", side_effect=call)):
+                    with self.assertRaisesRegex(detectors.sqlite3.OperationalError, "fixture timeout"):
+                        conn.execute(query[2])  # the public cursor API keeps its SQLite exception
+                    report = detectors.detect_database(self.base, [name], extra_queries=[query])
+                self.assertEqual((report["status"], report["queries"], report["queries_checked"]), ("partial", 1, 0))
+                self.assertIn("shared time bound (1 s)", report["reason"])
+                self.assertEqual(report["findings"], [])
+
 
 
 # --------------------------------------------------------------------------- re-check 4 (recheck-upgrade-4 resources)
