@@ -1,5 +1,9 @@
 # GAIE OS — resume page for the final integration
 
+For the V10 reconciliation, see [V10-HANDOVER.md](V10-HANDOVER.md). V10
+work is isolated from the active Claude branches. Review a V10 candidate
+against the live #31 head before carrying it forward through #31.
+
 This page is the pick-up point for the last stretch of the twenty-layer work. It is
 hand-written and updated at the end of every stage, then pushed. A new session resumes
 from this page and the branch, not from any conversation.
