@@ -803,14 +803,17 @@ SQL_MODULE_PRAGMAS = frozenset({"page_size", "data_version"})
 SQL_MODULES = frozenset({"fts3", "fts4", "fts5", "rtree", "rtree_i32", "geopoly"})
 SQL_PROGRESS_STEP = 100  # virtual-machine instructions between two progress-handler calls
 SQL_WORK_LIMIT = 20_000_000  # virtual-machine instructions per schema script (and per caller statement)
-SQL_TIME_LIMIT_S = 5.0  # wall-clock bound per schema script (and per caller statement), checked by the same handler
+SQL_TIME_LIMIT_S = 5.0  # wall-clock bound per schema script (and per caller statement): the handler and after every statement
+SQL_SCRIPTS_TIME_S = 4 * SQL_TIME_LIMIT_S  # all target scripts of one schema_memory call together, their splitting included
 SQL_VALUE_LIMIT = 1_000_000  # SQLITE_LIMIT_LENGTH: bytes in one string or blob (and one row)
 SQL_STATEMENT_LIMIT = 1_000_000  # SQLITE_LIMIT_SQL_LENGTH: bytes in one statement
+SQL_LIKE_PATTERN_LIMIT = 1_000  # SQLITE_LIMIT_LIKE_PATTERN_LENGTH: one LIKE/GLOB match is one opcode (about 1 s at this bound)
 SQL_PAGE_LIMIT = 4096  # max_page_count of the main and the temp database (16 MiB each with 4 KiB pages)
 SQL_MEMORY_LIMIT = 64 << 20  # measured resident-memory growth of the loader process while one schema script runs
 SQL_ADDRESS_HEADROOM = 128 << 20  # the loader's RLIMIT_AS soft limit = its current size + this, while one statement runs
 SQL_LOADER_ADDRESS = 256 << 20  # the loader's whole address space: its size once started + this, for its whole life
-SQL_LOADER_TIMEOUT_S = 60.0  # wall-clock backstop for one answer of the loader process (its own bound: SQL_TIME_LIMIT_S)
+SQL_LOADER_MARGIN_S = 2.0  # a script's or statement's answer is awaited for its own time bound + this, then the loader is stopped
+SQL_LOADER_TIMEOUT_S = 60.0  # wall-clock backstop for the loader's start-up and close answers
 SQL_LOADER_FRAME = 64 << 20  # largest answer the engine reads from the loader process
 SQL_FETCH_BYTES = 1 << 20  # string and blob bytes the loader sends per batch of result rows (at least one row)
 
@@ -908,6 +911,7 @@ conn = sqlite3.connect(":memory:", isolation_level=None, cached_statements=0)
 conn.setlimit(sqlite3.SQLITE_LIMIT_ATTACHED, 0)
 conn.setlimit(sqlite3.SQLITE_LIMIT_LENGTH, setup["value"])
 conn.setlimit(sqlite3.SQLITE_LIMIT_SQL_LENGTH, setup["statement"])
+conn.setlimit(sqlite3.SQLITE_LIMIT_LIKE_PATTERN_LENGTH, setup["like"])  # a LIKE/GLOB match runs inside one opcode
 for pragma in ("temp_store = MEMORY", "main.max_page_count = %d" % setup["pages"], "temp.max_page_count = %d" % setup["pages"]):
     conn.execute("PRAGMA " + pragma).fetchall()  # before the authorizer, which refuses every other PRAGMA
 if hasattr(conn, "enable_load_extension"):
@@ -990,6 +994,17 @@ def grown():
         raise SqlMemoryLimit("memory limit: the measured growth passed its bound")
 
 
+def in_time():
+    """Refuse once the budget's work or deadline has passed, checked after every statement too (recheck-upgrade-4 R1):
+    the progress handler runs only once a statement has run STEP instructions, so a script of short statements, or one
+    long opcode (a LIKE, instr or replace over 1 MB values), never reaches it."""
+    reason = ("work limit" if state["work"] > state["bounds"]["work"] else "time limit" if time.monotonic() > state["deadline"]
+              else None)
+    if reason:
+        refused.append(reason)
+        raise sqlite3.OperationalError(f"interrupted: the {reason} was reached")
+
+
 def failure(error):
     if isinstance(error, MemoryError):
         error = SqlMemoryLimit("memory limit: an allocation passed the address-space bound")
@@ -1030,6 +1045,7 @@ while True:
                 try:
                     bounded(conn.execute, statement).close()  # to its first row; rows are never read
                     grown()  # the growth of the whole script so far
+                    in_time()  # and its work and time so far
                 except Exception as error:
                     reply = failure(error)
                     break
@@ -1049,7 +1065,8 @@ while True:
                 cursor = bounded(conn.execute, message["sql"], params)
                 try:
                     grown()
-                except SqlMemoryLimit:
+                    in_time()
+                except sqlite3.OperationalError:
                     cursor.close()
                     raise
             except Exception as error:
@@ -1093,9 +1110,9 @@ def _schema_problem(rel, reply, bounds):
 
     Every form a resource exhaustion takes on some platform (Python's MemoryError, SQLITE_NOMEM by name or code,
     an "out of memory" message, the loader process killed or ended while the script ran) is the refusal
-    ``memory limit``; a value, statement or database past its bound (SQLITE_TOOBIG, SQLITE_FULL, DataError) is
-    ``size limit``; a loader that gave no answer in time is ``time limit``. Only an ordinary SQL error is a
-    ``schema-error``.
+    ``memory limit``; a value, statement, LIKE/GLOB pattern or database past its bound (SQLITE_TOOBIG, SQLITE_FULL,
+    DataError, "pattern too complex") is ``size limit``; a loader that gave no answer in time is ``time limit``. Only
+    an ordinary SQL error is a ``schema-error``.
     """
     error, refused = reply["error"], list(reply.get("refused", ()))
     name, code, message = error.get("errorname") or "", error.get("errorcode"), error["message"] or error["class"]
@@ -1105,8 +1122,8 @@ def _schema_problem(rel, reply, bounds):
           or (isinstance(code, int) and code & 0xFF == 7) or "out of memory" in message.casefold()):
         refused.append("memory limit")
     elif (name in ("SQLITE_TOOBIG", "SQLITE_FULL") or error["class"] == "DataError"
-          or (isinstance(code, int) and code & 0xFF in (13, 18))):
-        refused.append("size limit")
+          or (isinstance(code, int) and code & 0xFF in (13, 18)) or "pattern too complex" in message):
+        refused.append("size limit")  # "LIKE or GLOB pattern too complex": past SQL_LIKE_PATTERN_LIMIT
     detail = message
     if "memory limit" in refused or reply.get("stopped"):
         grown = f"measured growth {reply['grown'] >> 20} MiB; " if "grown" in reply else ""
@@ -1240,8 +1257,9 @@ class _LoaderConnection:
         self._poll = select.poll()
         self._poll.register(self._process.stdout.fileno(), select.POLLIN)
         try:
-            self._call({"value": SQL_VALUE_LIMIT, "statement": SQL_STATEMENT_LIMIT, "pages": SQL_PAGE_LIMIT,
-                        "step": SQL_PROGRESS_STEP, "fetch_bytes": SQL_FETCH_BYTES, "lifetime": SQL_LOADER_ADDRESS,
+            self._call({"value": SQL_VALUE_LIMIT, "statement": SQL_STATEMENT_LIMIT, "like": SQL_LIKE_PATTERN_LIMIT,
+                        "pages": SQL_PAGE_LIMIT, "step": SQL_PROGRESS_STEP, "fetch_bytes": SQL_FETCH_BYTES,
+                        "lifetime": SQL_LOADER_ADDRESS,
                         "pragmas": sorted(SQL_PRAGMAS_ALLOWED),
                         "functions": sorted(SQL_FUNCTIONS_REFUSED), "module_pragmas": sorted(SQL_MODULE_PRAGMAS),
                         "modules": sorted(SQL_MODULES)})
@@ -1261,12 +1279,12 @@ class _LoaderConnection:
                 time.sleep(0.2 * (attempt + 1))
         raise AssertionError("unreachable")
 
-    def _read(self, size, deadline):
+    def _read(self, size, deadline, timeout):
         data, fd = bytearray(), self._process.stdout.fileno()
         while len(data) < size:
             left = deadline - time.monotonic()
             if left <= 0:
-                raise _LoaderStopped("time limit", f"the schema loader gave no answer within {SQL_LOADER_TIMEOUT_S:g} s and was stopped")
+                raise _LoaderStopped("time limit", f"the schema loader gave no answer within {timeout:g} s and was stopped")
             if self._poll.poll(left * 1000):
                 chunk = os.read(fd, min(size - len(data), 1 << 20))
                 if not chunk:
@@ -1274,20 +1292,23 @@ class _LoaderConnection:
                 data += chunk
         return bytes(data)
 
-    def _call(self, message):
+    def _call(self, message, timeout=None):
+        """One answer of the loader, awaited ``timeout`` seconds (its start-up and close: ``SQL_LOADER_TIMEOUT_S``);
+        a loader that gives none in time is stopped (recheck-upgrade-4 R1: one long opcode never reaches its own checks)."""
         if self.stopped:
             raise _LoaderStopped(self.stop_reason, self.stopped)
         data = json.dumps(message).encode("ascii")
-        deadline = time.monotonic() + SQL_LOADER_TIMEOUT_S
+        timeout = SQL_LOADER_TIMEOUT_S if timeout is None else timeout
+        deadline = time.monotonic() + timeout
         try:
             try:
                 view = memoryview(len(data).to_bytes(4, "big") + data)
                 while view:
                     view = view[os.write(self._process.stdin.fileno(), view):]
-                size = int.from_bytes(self._read(4, deadline), "big")
+                size = int.from_bytes(self._read(4, deadline, timeout), "big")
                 if size > SQL_LOADER_FRAME:
                     raise _LoaderStopped("size limit", f"the schema loader answered {size} bytes, past {SQL_LOADER_FRAME >> 20} MiB")
-                return json.loads(self._read(size, deadline))
+                return json.loads(self._read(size, deadline, timeout))
             except OSError:  # the loader is gone (a broken pipe)
                 raise _LoaderStopped("memory limit", "") from None
         except _LoaderStopped as stop:
@@ -1308,7 +1329,7 @@ class _LoaderConnection:
         if self._closed:
             raise sqlite3.ProgrammingError("Cannot operate on a closed database.")
         try:
-            reply = self._call(message)
+            reply = self._call(message, max(SQL_TIME_LIMIT_S, 0.0) + SQL_LOADER_MARGIN_S)  # the statement's own bound
         except _LoaderStopped as stop:
             if stop.reason == "time limit":
                 raise sqlite3.OperationalError(f"interrupted: {stop}") from None
@@ -1317,11 +1338,15 @@ class _LoaderConnection:
             raise _sql_error(reply["error"])
         return reply
 
-    def _script(self, rel, text):
-        """Load one target script; None, or the problem that stopped it (the shape ``schema_memory`` documents)."""
+    def _script(self, rel, text, budget=None):
+        """Load one target script within ``budget`` seconds (at most ``SQL_TIME_LIMIT_S``); None, or the problem that
+        stopped it (the shape ``schema_memory`` documents)."""
         bounds = _sql_bounds()
+        if budget is not None:
+            bounds["time"] = min(bounds["time"], budget)
         try:
-            reply = self._call({"op": "script", "statements": list(_sql_statements(text)), "bounds": bounds})
+            reply = self._call({"op": "script", "statements": list(_sql_statements(text)), "bounds": bounds},
+                               max(bounds["time"], 0.0) + SQL_LOADER_MARGIN_S)
         except _LoaderStopped as stop:
             return _schema_problem(rel, {"stopped": stop.reason, "error": {"class": "", "message": str(stop)}}, bounds)
         return _schema_problem(rel, reply, bounds) if "error" in reply else None
@@ -1356,15 +1381,18 @@ def schema_memory(root, schemas):
     as a refusal (``memory limit``) and never ends the engine. An authorizer denies ATTACH/VACUUM, DETACH,
     load_extension and PRAGMA outside ``SQL_PRAGMAS_ALLOWED``; the attached-database limit is 0 and extension
     loading stays off. Memory and time are bounded too: one value or row at most ``SQL_VALUE_LIMIT`` bytes, one
-    statement ``SQL_STATEMENT_LIMIT``, the main and temp databases ``SQL_PAGE_LIMIT`` pages each (temp kept in
-    memory), and each script ``SQL_WORK_LIMIT`` instructions, ``SQL_TIME_LIMIT_S`` seconds and
-    ``SQL_MEMORY_LIMIT`` bytes of the loader's measured resident growth (the progress handler runs every
-    ``SQL_PROGRESS_STEP`` instructions, and the growth is checked again after every statement); every statement
-    runs under an address-space limit (the loader's size + ``SQL_ADDRESS_HEADROOM``), so the sorter and the
-    DISTINCT, UNION and recursive tables SQLite keeps in memory stay bounded too. The loader keeps no statement
-    cache (a prepared statement is freed when its cursor closes) and its whole address space is capped at its
-    size once started + ``SQL_LOADER_ADDRESS``, so statements cannot pile up past the per-statement bounds; a
-    loader that gives no answer within ``SQL_LOADER_TIMEOUT_S`` is stopped (``time limit``).
+    statement ``SQL_STATEMENT_LIMIT``, one LIKE/GLOB pattern ``SQL_LIKE_PATTERN_LIMIT``, the main and temp databases
+    ``SQL_PAGE_LIMIT`` pages each (temp kept in memory), and each script ``SQL_WORK_LIMIT`` instructions,
+    ``SQL_TIME_LIMIT_S`` seconds and ``SQL_MEMORY_LIMIT`` bytes of the loader's measured resident growth (the
+    progress handler runs every ``SQL_PROGRESS_STEP`` instructions, and the growth, work and time are checked again
+    after every statement); all scripts of one call together get ``SQL_SCRIPTS_TIME_S`` seconds (the scripts after
+    that are not loaded: ``time limit``); every statement runs under an address-space limit (the loader's size +
+    ``SQL_ADDRESS_HEADROOM``), so the sorter and the DISTINCT, UNION and recursive tables SQLite keeps in memory
+    stay bounded too. The loader keeps no statement cache (a prepared statement is freed when its cursor closes)
+    and its whole address space is capped at its size once started + ``SQL_LOADER_ADDRESS``, so statements cannot
+    pile up past the per-statement bounds; a loader that gives no answer to a script or statement within its time
+    bound + ``SQL_LOADER_MARGIN_S`` (one long opcode never reaches the loader's own checks) is stopped
+    (``time limit``).
     A statement runs to its first result row and its rows are never read: a schema needs only the statements'
     effects (a DML statement with RETURNING makes all its changes in that first step), and reading rows is what
     let a SELECT in a schema file hold gigabytes. Returns ``(connection, problems)``: one problem per schema that
@@ -1374,14 +1402,19 @@ def schema_memory(root, schemas):
     per statement.
     """
     connection = _LoaderConnection()
-    problems = []
+    problems, budget = [], SQL_SCRIPTS_TIME_S
     for rel in schemas:
-        text = read_text(root, rel) or ""
         if connection.stopped:
             problems.append({"path": rel, "kind": "unsafe-schema-sql", "refused": [connection.stop_reason],
                              "error": _redact(f"not loaded: {connection.stopped}", 200)})
             continue
-        problem = connection._script(rel, text)
+        if budget <= 0:  # recheck-upgrade-4 R1: k scripts never multiply the per-script bound
+            problems.append({"path": rel, "kind": "unsafe-schema-sql", "refused": ["time limit"],
+                             "error": f"not loaded: the schema scripts together reached their time bound ({SQL_SCRIPTS_TIME_S:g} s)"})
+            continue
+        began = time.monotonic()
+        problem = connection._script(rel, read_text(root, rel) or "", budget)
+        budget -= time.monotonic() - began
         if problem:
             problems.append(problem)
     return connection, problems

@@ -107,11 +107,17 @@ ROUTE → BASELINE → AUDIT → PLAN → APPLY (one receipt per step) → REGRE
    queries are measured; the script itself still cannot state those pragmas (the one residual:
    the read-only `pragma_page_size('main')` function inside a statement that also uses such a
    table, which touches no file). Memory and time are bounded: one string, blob or row at most 1 MB
-   (`SQLITE_LIMIT_LENGTH`), one statement at most 1 MB (`SQLITE_LIMIT_SQL_LENGTH`), the main
+   (`SQLITE_LIMIT_LENGTH`), one statement at most 1 MB (`SQLITE_LIMIT_SQL_LENGTH`), one `LIKE` or
+   `GLOB` pattern at most 1,000 bytes (`SQLITE_LIMIT_LIKE_PATTERN_LENGTH`; a match runs inside one
+   opcode, about 1 second at that bound, and a longer pattern is `size limit`), the main
    and temp databases 4096 pages each (temp kept in memory), and each script 20 million
    instructions, 5 seconds and 64 MiB of resident growth of the loader process, measured
-   (`/proc/self/statm`) by the progress handler every 100 instructions and again after every
-   statement (one of fewer than 100 instructions never reaches the handler). The loader keeps no
+   (`/proc/self/statm`) by the progress handler every 100 instructions and again, with the work
+   and the time, after every statement (one of fewer than 100 instructions never reaches the
+   handler: recheck-upgrade-4 R1, where 30 such statements of a 0.5 s `LIKE` each, or one 82-byte
+   `LIKE` of a 30,000-byte pattern, loaded after 15 to 60 seconds with no refusal). All scripts
+   of one load share 20 seconds (`detectors.SQL_SCRIPTS_TIME_S`); the scripts after that are
+   reported not loaded (`time limit`), so k schema files never multiply the bound. The loader keeps no
    statement cache, so a prepared statement is freed when its cursor closes (with Python's
    128-entry cache, 50 statements of a 0.9 MB schema of nested views held 1.4 GB, and so did 50
    SQL literals of a `.py` file: recheck-upgrade-3 N1; now about 60 MB), and its whole address
@@ -131,7 +137,10 @@ ROUTE → BASELINE → AUDIT → PLAN → APPLY (one receipt per step) → REGRE
    loader: that script is refused with `memory limit`, every later script is reported not loaded,
    and a later statement on the connection raises `detectors.SqlMemoryLimit` (recheck-upgrade-3
    N2: in the engine process the same statement killed the read-only audit, rc 139). A loader
-   that gives no answer within 60 seconds is stopped (`time limit`); one that cannot start makes
+   that gives no answer to a script or statement within its own time bound plus 2 seconds
+   (`detectors.SQL_LOADER_MARGIN_S`; one long opcode such as `instr` or `replace` over 1 MB
+   values never reaches the loader's own checks) is stopped (`time limit`), and so is one that
+   does not start or close within 60 seconds; one that cannot start makes
    every schema `loader unavailable`, never a pass. Every form an exhaustion takes on some
    platform (Python's `MemoryError`, `SQLITE_NOMEM` by name or code, an "out of memory" message,
    a killed loader) is `memory limit`, never `schema-error`. A statement runs to its first

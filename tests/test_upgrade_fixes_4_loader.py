@@ -79,6 +79,10 @@ rows = [row for row in result["audit"]["findings"] + result["audit"]["opportunit
 print(json.dumps({"status": result["status"], "refused": sorted({r for row in rows for r in row["evidence"]["refused"]}),
                   "paths": sorted({row.get("path") or row["location"]["path"] for row in rows})}))
 """
+# The reviewer's N2 statement recurses through a 49,980-byte LIKE pattern; since recheck-upgrade-4 R1 the loader refuses
+# a pattern past SQL_LIKE_PATTERN_LIMIT before it runs ("size limit"), so the crash path is exercised at SQLite's own
+# default pattern bound (50,000 bytes), and the default bound is checked too.
+WIDE_LIKE = "detectors.SQL_LIKE_PATTERN_LIMIT = 50_000\n"
 # A loader that ends itself, or hangs, on a marker: the engine's side of a crash, made deterministic.
 CRASH, HANG = "gaie-test-crash", "gaie-test-hang"
 SCRIPT_LINE = "                    bounded(conn.execute, statement).close()  # to its first row; rows are never read\n"
@@ -106,8 +110,8 @@ class _Base(unittest.TestCase):
         (self.base / name).write_text(text, encoding="utf-8")
         return name
 
-    def child(self, names, cap=CAP_MIB):
-        done = subprocess.run([sys.executable, "-I", "-c", LOAD, str(self.base), str(ROOT), str(cap), *names],
+    def child(self, names, cap=CAP_MIB, script=LOAD):
+        done = subprocess.run([sys.executable, "-I", "-c", script, str(self.base), str(ROOT), str(cap), *names],
                               capture_output=True, text=True, timeout=300)
         self.assertEqual(done.returncode, 0, done.stderr[-2000:])  # the engine's process never dies
         return json.loads(done.stdout)
@@ -116,14 +120,18 @@ class _Base(unittest.TestCase):
 class CrashIsARefusal(_Base):
     @unittest.skipUnless(detectors._process_memory()[1] is not None, "the address-space window needs /proc/self/statm")
     def test_the_reviewers_statement_at_132_to_134_blobs_is_refused_never_a_crash(self):
+        wide = LOAD.replace("from engineering_os import detectors\n", "from engineering_os import detectors\n" + WIDE_LIKE)
+        self.assertNotEqual(wide, LOAD)
         for count in (132, 133, 134):
             with self.subTest(blobs=count):
-                result = self.child([self.write(f"s{count}.sql", blobs_then_like(count))])
+                result = self.child([self.write(f"s{count}.sql", blobs_then_like(count))], script=wide)
                 self.assertEqual([(p["path"], p["kind"]) for p in result["problems"]], [(f"s{count}.sql", "unsafe-schema-sql")])
                 refused = set(result["problems"][0]["refused"])
                 self.assertTrue(refused and refused <= REFUSED, result["problems"])
                 self.assertIn("MiB", result["problems"][0]["error"])  # the bounds are stated
                 self.assertTrue(result["limit_unchanged"])  # the engine's own RLIMIT_AS is never lowered
+                result = self.child([f"s{count}.sql"])  # at the default pattern bound it never runs
+                self.assertEqual([(p["kind"], p["refused"]) for p in result["problems"]], [("unsafe-schema-sql", ["size limit"])])
 
     @unittest.skipUnless(detectors._process_memory()[1] is not None, "the address-space window needs /proc/self/statm")
     def test_the_read_only_audit_of_such_a_target_ends_audited(self):
@@ -132,7 +140,10 @@ class CrashIsARefusal(_Base):
         with open(target / "schema.sql", "a", encoding="utf-8") as stream:
             stream.write("\n" + blobs_then_like(133))
         (self.base / "home").mkdir(mode=0o700)
-        done = subprocess.run([sys.executable, "-I", "-c", AUDIT, str(self.base), str(ROOT), str(CAP_MIB + 512)],
+        audit = AUDIT.replace("from engineering_os.upgrade_engine import upgrade\n",
+                              "from engineering_os.upgrade_engine import upgrade\nfrom engineering_os import detectors\n" + WIDE_LIKE)
+        self.assertNotEqual(audit, AUDIT)
+        done = subprocess.run([sys.executable, "-I", "-c", audit, str(self.base), str(ROOT), str(CAP_MIB + 512)],
                               capture_output=True, text=True, timeout=600)  # audit mode runs no target code
         self.assertEqual(done.returncode, 0, done.stderr[-2000:])
         result = json.loads(done.stdout)
@@ -171,12 +182,15 @@ class CrashIsARefusal(_Base):
             conn.close()
 
     def test_a_loader_that_never_answers_is_stopped_as_a_time_limit(self):
+        # recheck-upgrade-4 R1: a script's answer is awaited for its own time bound + SQL_LOADER_MARGIN_S, not the
+        # 60 s start-up backstop (patched to an hour here: waiting for it would time the test out)
         name = self.write("hang.sql", f"SELECT '{HANG}';")
-        with mock.patch.object(detectors, "SCHEMA_LOADER", hostile_loader()), mock.patch.object(detectors, "SQL_LOADER_TIMEOUT_S", 5.0):
+        with mock.patch.object(detectors, "SCHEMA_LOADER", hostile_loader()), mock.patch.object(detectors, "SQL_LOADER_TIMEOUT_S", 3600.0), \
+                mock.patch.object(detectors, "SQL_TIME_LIMIT_S", 1.0), mock.patch.object(detectors, "SQL_LOADER_MARGIN_S", 1.0):
             conn, problems = detectors.schema_memory(self.base, [name])
         conn.close()
         self.assertEqual([(p["kind"], p["refused"]) for p in problems], [("unsafe-schema-sql", ["time limit"])])
-        self.assertIn("no answer within 5 s", problems[0]["error"])
+        self.assertIn("no answer within 2 s", problems[0]["error"])
 
     def test_a_loader_that_cannot_start_fails_closed(self):
         name = self.write("schema.sql", (FIXTURE / "schema.sql").read_text(encoding="utf-8"))
@@ -417,6 +431,99 @@ class Connection(_Base):
         with self.assertRaises(detectors.sqlite3.ProgrammingError):
             conn.execute("SELECT 1")
         conn.close()  # idempotent
+
+
+
+# --------------------------------------------------------------------------- re-check 4 (recheck-upgrade-4 resources)
+SLOW = "WITH RECURSIVE c(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM c LIMIT 1000000000000) SELECT count(*) FROM c;"
+
+
+class TimeIsBoundedPerStatement(_Base):
+    """R1: the 5 s per-script bound was checked only by the progress handler, which SQLite calls once a statement has run
+    100 instructions: 30 short statements of a 0.5 s LIKE each, or one 82-byte LIKE (one opcode), ran to the engine's
+    60 s backstop with no refusal, and k schema files held the read-only audit for about k x 60 s."""
+
+    def test_a_script_of_short_statements_stops_at_its_time_bound(self):
+        name = self.write("short.sql", "CREATE TABLE a(x); CREATE TABLE b(x); CREATE TABLE c(x);")
+        with mock.patch.object(detectors, "SQL_PROGRESS_STEP", 10 ** 9), mock.patch.object(detectors, "SQL_TIME_LIMIT_S", -1.0):
+            conn, problems = detectors.schema_memory(self.base, [name])  # the progress handler never runs here
+        try:
+            self.assertEqual([(p["kind"], p["refused"]) for p in problems], [("unsafe-schema-sql", ["time limit"])])
+            self.assertEqual(conn.execute("SELECT name FROM sqlite_master").fetchall(), [("a",)])  # stopped after one
+        finally:
+            conn.close()
+        with mock.patch.object(detectors, "SQL_PROGRESS_STEP", 10 ** 9), mock.patch.object(detectors, "SQL_WORK_LIMIT", -1):
+            conn, problems = detectors.schema_memory(self.base, [name])
+        conn.close()
+        self.assertEqual([(p["kind"], p["refused"]) for p in problems], [("unsafe-schema-sql", ["work limit"])])
+        conn, problems = detectors.schema_memory(self.base, [name])
+        conn.close()
+        self.assertEqual(problems, [])
+
+    def test_a_callers_short_statement_past_its_time_bound_is_interrupted(self):
+        conn, problems = detectors.schema_memory(FIXTURE, ["schema.sql"])
+        try:
+            self.assertEqual(problems, [])
+            with mock.patch.object(detectors, "SQL_PROGRESS_STEP", 10 ** 9), mock.patch.object(detectors, "SQL_TIME_LIMIT_S", -1.0), \
+                    self.assertRaises(detectors.sqlite3.OperationalError) as caught:
+                conn.execute("SELECT 1")
+            self.assertIn("time limit", str(caught.exception))
+            self.assertEqual(conn.execute("SELECT 1").fetchone(), (1,))  # a refusal of one statement, not of the loader
+        finally:
+            conn.close()
+
+    def test_a_like_pattern_past_its_bound_is_refused_and_ordinary_patterns_work(self):
+        wide = self.write("like.sql", "SELECT printf('%.*c', 999000, 'a') LIKE '%' || printf('%.*c', 30000, 'a') || 'b';")
+        glob = self.write("glob.sql", "SELECT printf('%.*c', 999000, 'a') GLOB '*' || printf('%.*c', 49990, 'a') || 'b';")
+        conn, problems = detectors.schema_memory(self.base, [wide, glob])  # 29 s and 74 s, one opcode each, before
+        conn.close()
+        self.assertEqual([(p["path"], p["kind"], p["refused"]) for p in problems],
+                         [("like.sql", "unsafe-schema-sql", ["size limit"]), ("glob.sql", "unsafe-schema-sql", ["size limit"])])
+        self.assertIn("pattern too complex", problems[0]["error"])
+        name = self.write("ok.sql", "CREATE TABLE t(x CHECK (x LIKE '%' || 'a' || '%')); INSERT INTO t VALUES ('cat');"
+                                    "SELECT 'abc' GLOB '*b*';")
+        conn, problems = detectors.schema_memory(self.base, [name])
+        try:
+            self.assertEqual((problems, conn.execute(f"SELECT 'x' LIKE '{'_' * 999}'").fetchone()), ([], (0,)))
+        finally:
+            conn.close()
+
+    def test_a_statement_that_gives_no_answer_is_stopped_at_its_own_bound(self):
+        with mock.patch.object(detectors, "SCHEMA_LOADER", hostile_loader()), mock.patch.object(detectors, "SQL_LOADER_TIMEOUT_S", 3600.0), \
+                mock.patch.object(detectors, "SQL_TIME_LIMIT_S", 1.0), mock.patch.object(detectors, "SQL_LOADER_MARGIN_S", 1.0):
+            conn, problems = detectors.schema_memory(FIXTURE, ["schema.sql"])
+            try:
+                self.assertEqual(problems, [])
+                with self.assertRaises(detectors.sqlite3.OperationalError) as caught:  # one long opcode, made deterministic
+                    conn.execute(f"SELECT '{HANG}'")
+                self.assertIn("no answer within 2 s", str(caught.exception))
+            finally:
+                conn.close()
+
+    def test_all_scripts_of_one_call_share_one_time_budget(self):
+        names = [self.write(f"{tag}.sql", f"CREATE TABLE {tag}(x); {SLOW}") for tag in ("a", "b", "c", "d")]
+        with mock.patch.object(detectors, "SQL_WORK_LIMIT", 10 ** 15), mock.patch.object(detectors, "SQL_TIME_LIMIT_S", 0.6), \
+                mock.patch.object(detectors, "SQL_SCRIPTS_TIME_S", 1.0):
+            conn, problems = detectors.schema_memory(self.base, names)  # each script runs until its time bound
+        conn.close()
+        self.assertEqual([(p["path"], p["refused"]) for p in problems], [(name, ["time limit"]) for name in names])
+        self.assertIn("together reached their time bound (1 s)", problems[-1]["error"])  # the budget, not 4 x 0.6 s
+        self.assertIn("not loaded", problems[-1]["error"])
+
+    def test_the_read_only_audit_with_a_slow_like_in_the_schema_ends_audited(self):
+        target = self.base / "target"
+        shutil.copytree(FIXTURE, target)
+        (target / "slow.sql").write_text("SELECT printf('%.*c', 999000, 'a') LIKE '%' || printf('%.*c', 30000, 'a') || 'b';\n",
+                                         encoding="utf-8")
+        manifest = json.loads((target / "gaie-upgrade.json").read_text(encoding="utf-8"))
+        manifest["schema"] = [*manifest["schema"], "slow.sql"]
+        (target / "gaie-upgrade.json").write_text(json.dumps(manifest), encoding="utf-8")
+        (self.base / "home").mkdir(mode=0o700)
+        done = subprocess.run([sys.executable, "-I", "-c", AUDIT, str(self.base), str(ROOT), str(CAP_MIB + 512)],
+                              capture_output=True, text=True, timeout=600)
+        self.assertEqual(done.returncode, 0, done.stderr[-2000:])
+        result = json.loads(done.stdout)  # 116 s for two such files before, problems [] in both loads
+        self.assertEqual((result["status"], result["paths"], result["refused"]), ("audited", ["slow.sql"], ["size limit"]))
 
 
 if __name__ == "__main__":
