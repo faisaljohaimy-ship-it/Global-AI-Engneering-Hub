@@ -1561,8 +1561,10 @@ def _git(cwd, *args, moment=None, env=None, check=True):
                     or any(head.startswith("160000 ") or path == ".gitmodules" for head, path in entries)):
                 raise refuse("a repository with submodules is not handled by the engine")
     command = [*flags, *args]
+    # umask 077 in the child: .git is created 0700 with 0600 (objects 0400) files whatever the caller's umask
+    # (measured under umask 0: directories 0777, files 0666), as _write_files does for the scaffold.
     result = subprocess.run(command, capture_output=True, text=True, env={**base, "GIT_ALLOW_PROTOCOL": allowed},
-                            timeout=120)
+                            timeout=120, umask=0o077)
     if check and result.returncode:
         raise BuildError(f"git {args[0]} failed: {result.stderr.strip()[:300]}")
     return result
@@ -2134,7 +2136,8 @@ def _stage_content(ctx):
 
 def write_factory_evidence(target, ctx):
     root = target / FACTORY_DIR
-    root.mkdir(parents=True, exist_ok=True)
+    root.mkdir(mode=0o700, parents=True, exist_ok=True)
+    os.chmod(root, 0o700)  # directories 0700 and files 0600 whatever the caller's umask, like _write_files
     request = {"schema_version": 1, "project": ctx["spec"]["slug"], "source_revision": ctx["source_commit"],
                "requirements": ctx["requirements"], "targets": TARGETS}
     plan = factory.plan_factory(request)
@@ -2144,8 +2147,16 @@ def write_factory_evidence(target, ctx):
     def write(relative, value):
         data = _json_bytes(value)
         path = root / relative
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(data)
+        directory = root
+        for part in pathlib.PurePosixPath(relative).parts[:-1]:
+            directory = directory / part
+            if not directory.is_dir():
+                directory.mkdir(mode=0o700)
+                os.chmod(directory, 0o700)
+        descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW | os.O_CLOEXEC, 0o600)
+        with os.fdopen(descriptor, "wb") as stream:
+            os.fchmod(stream.fileno(), 0o600)
+            stream.write(data)
         return {"path": relative, "sha256": _sha_bytes(data)}
 
     receipts, by_stage = [], {}
