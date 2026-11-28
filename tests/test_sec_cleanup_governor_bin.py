@@ -5,15 +5,14 @@ Before: _strict_program mounted the hub interpreter's bin directory first and th
 already visible, so _program_mounts returned before _trusted_source: a world-writable `tool` beside a stand-in hub
 interpreter under /tmp was accepted (SP/work/sec-cleanup/item5-before.txt), while governor.sandbox_run's docstring
 says such a program is refused unless it is this interpreter. Now only the interpreter file itself is exempt.
-The stand-in interpreter and standard library live under a temporary prefix; _foreign_writer is mocked only
-where a case needs a trusted (root-owned) layout. No program is launched except in the last case,
+The stand-in interpreter is a script under a temporary directory (sys.executable patched); _foreign_writer is
+mocked only where a case needs a trusted (root-owned) layout. No program is launched except in the last case,
 which runs the real hub interpreter in the strict profile where this host has the full tier.
 """
 import os
 import pathlib
 import shutil
 import sys
-import sysconfig
 import tempfile
 import unittest
 from unittest import mock
@@ -33,21 +32,15 @@ class HubBinProgramTests(unittest.TestCase):
         folder = tempfile.mkdtemp(prefix="gaie-scg-", dir="/tmp" if os.path.isdir("/tmp") else None)
         self.addCleanup(shutil.rmtree, folder, True)
         self.base = pathlib.Path(os.path.realpath(folder))
-        self.prefix = self.base / "py"
-        self.bin = self.prefix / "bin"
+        self.bin = self.base / "py" / "bin"
         self.bin.mkdir(parents=True)
-        self.stdlib = self.prefix / "lib" / f"python{sys.version_info.major}.{sys.version_info.minor}"
-        self.stdlib.mkdir(parents=True)
         for name in ("python3", "tool"):
             (self.bin / name).write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
             os.chmod(self.bin / name, 0o755)
+        self.hub = mock.patch.object(sys, "executable", str(self.bin / "python3"))
 
     def resolve(self, program):
-        with (
-            mock.patch.multiple(sys, executable=str(self.bin / "python3"),
-                                base_prefix=str(self.prefix), base_exec_prefix=str(self.prefix)),
-            mock.patch.object(sysconfig, "get_path", return_value=str(self.stdlib)),
-        ):
+        with self.hub:
             return governor._strict_program(program, str(self.bin), str(self.base), governor.SYSTEM_DIRS)
 
     def test_a_changeable_program_beside_the_hub_interpreter_is_refused(self):
@@ -70,14 +63,18 @@ class HubBinProgramTests(unittest.TestCase):
         self.assertIn((str(self.bin), str(self.bin)), mounts)
 
     def test_a_trusted_program_beside_the_hub_interpreter_is_still_accepted(self):
+        _, interpreter_mounts = self.resolve("python3")
         with mock.patch.object(governor, "_foreign_writer", return_value=None):  # a root-owned, unwritable layout
             real, mounts = self.resolve("tool")
         self.assertEqual(real, str(self.bin / "tool"))
-        self.assertEqual(mounts, [(str(self.bin), str(self.bin)), (str(self.stdlib), str(self.stdlib))])
+        self.assertIn((str(self.bin), str(self.bin)), interpreter_mounts)
+        # Python may need its standard library mounted when installed outside the system roots.
+        self.assertEqual(mounts, interpreter_mounts)
 
     def test_a_program_in_a_system_directory_is_unaffected(self):
         shell = os.path.realpath("/bin/sh")
-        real, _ = self.resolve(shell)
+        with self.hub:
+            real, _ = governor._strict_program(shell, "/usr/bin:/bin", str(self.base), governor.SYSTEM_DIRS)
         self.assertEqual(real, shell)
 
     def test_the_real_hub_interpreter_still_runs_strict(self):
