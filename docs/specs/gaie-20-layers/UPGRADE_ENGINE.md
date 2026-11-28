@@ -114,7 +114,10 @@ ROUTE → BASELINE → AUDIT → PLAN → APPLY (one receipt per step) → REGRE
    SQLite keeps those tables and its sorter in memory, outside the page limit. SQLite checks
    its progress handler only on jumps, so every statement also runs under an address-space
    limit (the loader's `RLIMIT_AS` lowered to its size plus 128 MiB, restored after; the engine's
-   own limit is never changed): straight-line code such as a function with 999 one-megabyte
+   own limits are never changed, so no other thread of the engine and no child it starts meets
+   that window: recheck-upgrade-3 N3, where the window was process-wide, another thread's 200 MB
+   allocations failed 24 times out of 24 during one statement and a child started then kept a
+   limit of about 245 MiB for life): straight-line code such as a function with 999 one-megabyte
    arguments, a 2000-column row or a nested view expanded while it is prepared fails with
    `memory limit` instead of allocating gigabytes. A statement that exhausts the loader's address
    space, by an allocation or by the loader's stack failing to grow (SIGSEGV), ends only the

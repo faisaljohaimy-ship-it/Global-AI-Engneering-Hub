@@ -14,15 +14,20 @@ while each one stayed under its own bound: a 0.9 MB schema (nested views over a 
 loader now has no statement cache, checks the measured growth after every statement as well (a statement of
 fewer than 100 instructions never reaches the progress handler), and its whole address space is capped at its
 start size + ``SQL_LOADER_ADDRESS``.
+
+N3: the lowered RLIMIT_AS was process-wide while a statement ran: another thread's allocations failed and a child
+spawned then kept the low limit for life. The window is now the loader's own; the engine's limits never change.
 """
 
 import errno
 import json
 import pathlib
+import resource
 import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
 from unittest import mock
 
@@ -331,6 +336,53 @@ class NoStatementPileUp(_Base):
         conn, problems = detectors.schema_memory(self.base, [name])
         conn.close()
         self.assertEqual(problems, [])  # within the documented 256 MiB it loads
+
+
+class EngineLimitsUntouched(_Base):
+    @unittest.skipUnless(pathlib.Path("/proc/self/limits").is_file(), "the loader's limits are read from /proc")
+    def test_other_threads_and_children_never_meet_the_statement_window(self):
+        name = self.write("long.sql", "WITH RECURSIVE c(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM c LIMIT 2500000) "
+                                      "SELECT count(*) FROM c;")  # runs to the work bound: about a second under the window
+        limit, processes, stop = resource.getrlimit(resource.RLIMIT_AS), [], threading.Event()
+        seen = {"engine_changed": 0, "windows": 0, "allocated": None, "child_limit": None}
+        spawn = detectors._LoaderConnection._spawn
+
+        def recorded():
+            processes.append(spawn())
+            return processes[-1]
+
+        def watch():  # the reviewer's thread_window2.py, acting while the loader's window is open
+            while not stop.is_set():
+                if resource.getrlimit(resource.RLIMIT_AS) != limit:
+                    seen["engine_changed"] += 1
+                try:
+                    text = pathlib.Path(f"/proc/{processes[0].pid}/limits").read_text(encoding="ascii") if processes else ""
+                except OSError:
+                    text = ""
+                row = next((line.split()[3:5] for line in text.splitlines() if line.startswith("Max address space")), None)
+                if row and row[0] != row[1]:  # soft below hard: a statement is running under its window
+                    seen["windows"] += 1
+                    if seen["allocated"] is None:
+                        block = bytearray(200 << 20)  # failed in 24 of 24 tries while the window was the engine's
+                        seen["allocated"] = len(block) >> 20
+                        del block
+                        done = subprocess.run([sys.executable, "-I", "-c", "import resource; print(list(resource.getrlimit("
+                                               "resource.RLIMIT_AS)))"], capture_output=True, text=True, timeout=60)
+                        seen["child_limit"] = json.loads(done.stdout)
+                stop.wait(0.001)
+
+        watcher = threading.Thread(target=watch)
+        with mock.patch.object(detectors._LoaderConnection, "_spawn", staticmethod(recorded)):
+            watcher.start()
+            try:
+                conn, problems = detectors.schema_memory(self.base, [name])
+                conn.close()
+            finally:
+                stop.set()
+                watcher.join()
+        self.assertEqual([(p["kind"], p["refused"]) for p in problems], [("unsafe-schema-sql", ["work limit"])])
+        self.assertGreater(seen["windows"], 0, seen)  # the window was open, in the loader
+        self.assertEqual((seen["engine_changed"], seen["allocated"], seen["child_limit"]), (0, 200, list(limit)), seen)
 
 
 class Connection(_Base):
