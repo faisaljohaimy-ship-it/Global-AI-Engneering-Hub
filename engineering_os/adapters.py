@@ -54,7 +54,8 @@ SOURCES = {
     "reasoning": ("engineering_os/reasoning.py",),
     "memory": ("engineering_os/memory.py", "engineering_os/orchestration.py"),
     "self-healing": ("engineering_os/healing.py", "engineering_os/detectors.py"),
-    "economics": ("engineering_os/economics.py", "engineering_os/model_router.py", "swarm/phase3/adaptive.py",
+    "economics": ("engineering_os/economics.py", "engineering_os/model_router.py", "engineering_os/master_docs.py",
+                  "swarm/phase3/adaptive.py",
                   "swarm/phase3/economics.py", "swarm/phase3/context_budget.py", "swarm/evidence/ladder.json",
                   "swarm/evidence/tool-audit.json", "swarm/phase2/evidence/stages.json", "swarm/phase2/RESULTS.md",
                   "swarm/phase2/PLAN.json", "swarm/phase3/evidence/team.json", "swarm/phase3/evidence/team2.json",
@@ -736,7 +737,7 @@ ECONOMICS_FIELDS = {
     "estimate-infrastructure": (("assumptions",), ()),
     "estimate-maintenance": (("scope",), ("build_assumptions", "assumptions")),
     "estimate-rework": (("scope",), ("build_assumptions", "assumptions")),
-    "context-footprint": ((), ()),
+    "context-footprint": ((), ("host",)),
     "measured-baseline": ((), ()),
 }
 

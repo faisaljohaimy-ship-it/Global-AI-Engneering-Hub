@@ -157,6 +157,41 @@ class ContextFootprint(unittest.TestCase):
         self.assertEqual(always["chars"], 16 + 40 + 16 + len("swarm-light") + len("lean"))
         self.assertGreater(result["on_demand"]["chars"], always["chars"])
 
+    def test_codex_counts_only_the_native_repository_layout(self):
+        result = engine("context-footprint", {"host": "codex"}, {"root": str(ROOT)})
+        always = result["always_loaded"]
+        self.assertEqual(result["method"]["host"], "codex")
+        self.assertEqual([row["file"] for row in always["instruction_files"]], ["AGENTS.md"])
+        self.assertEqual(
+            {row["file"] for row in always["skill_listing"]},
+            {path.relative_to(ROOT).as_posix() for path in ROOT.glob(".agents/skills/*/SKILL.md")},
+        )
+        self.assertEqual(
+            {row["file"] for row in always["agent_listing"]},
+            {path.relative_to(ROOT).as_posix() for path in ROOT.glob(".codex/agents/*.toml")},
+        )
+        self.assertEqual(result["host_controlled_context"], "unknown")
+        self.assertEqual(result["lean_worker_definitions"], {})
+
+    def test_codex_root_override_precedes_instructions_and_rejects_links(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary) / "repo"
+            root.mkdir()
+            instructions = root / "AGENTS.md"
+            instructions.write_text("Ordinary instructions.", encoding="utf-8")
+            override = root / "AGENTS.override.md"
+            override.write_text("Override.", encoding="utf-8")
+            result = context_footprint(root, host="codex")
+            self.assertEqual([row["file"] for row in result["always_loaded"]["instruction_files"]],
+                             ["AGENTS.override.md"])
+            self.assertEqual(result["always_loaded"]["chars"], len("Override."))
+            override.unlink()
+            external = Path(temporary) / "synthetic-external.md"
+            external.write_text("Synthetic external source.", encoding="utf-8")
+            override.symlink_to(external)
+            with self.assertRaisesRegex(EconomicsError, "AGENTS.override.md"):
+                context_footprint(root, host="codex")
+
 
 class BaselineEvidence(unittest.TestCase):
     @classmethod
