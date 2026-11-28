@@ -756,8 +756,18 @@ def _field_lexicon(knowledge):
     return fields
 
 
-def _scan(tokens, index):
-    variants = [_variants(token) for token in tokens]
+def _removal_variants(token):
+    """_variants plus every clitic-prefix reading of the router (`gaie_router._forms`: «ولا» is also «لا»,
+    «وإلغاء» also «إلغاء») and Arabic sound plurals («المديرين» → «المدير»). Removal parsing only."""
+    out = _variants(token)
+    if _ARABIC.search(token):
+        out |= router._forms(token)
+        out |= {form[:-2] for form in out if len(form) > 4 and form.endswith(("ين", "ون", "ات"))}
+    return out
+
+
+def _scan(tokens, index, variants=None):
+    variants = variants if variants is not None else [_variants(token) for token in tokens]
     hits, seen = [], set()
     for start in range(len(tokens)):
         for variant in sorted(variants[start]):
@@ -828,24 +838,51 @@ _LANGUAGE_NAMES = {"ar": ("arabic", "ar", "عربي", "عربية", "العرب�
                    "en": ("english", "en", "إنجليزي", "إنجليزية", "الإنجليزية", "انجليزي", "انجليزية", "إنكليزي",
                           "إنكليزية")}
 _ROLE_WORDS = ("role", "roles", "دور", "أدوار", "الدور", "الأدوار")
-_REMOVAL_FILLERS = ("the", "a", "an", "any", "both", "and", "or", "nor", "in", "use", "using", "language", "languages",
-                    "locale", "locales", "interface", "ui", "version", "support", "translation", "translations", "اللغة",
-                    "لغة", "اللغتين", "واجهة", "الواجهة", "النسخة", "نسخة", "دعم", "ترجمة")
+_REMOVAL_FILLERS = ("the", "a", "an", "any", "all", "both", "and", "or", "nor", "in", "use", "using", "language",
+                    "languages", "locale", "locales", "interface", "ui", "version", "support", "translation",
+                    "translations", "اللغة", "لغة", "اللغتين", "واجهة", "الواجهة", "النسخة", "نسخة", "دعم", "ترجمة", "كل",
+                    "جميع")
 # Remove and negation wordings the shared lexicon's control words do not list ("stop supporting
 # english", «وإزالة اللغة الإنجليزية», «من غير الإنجليزية»); used only to find locale and role removals.
 _EXTRA_SIGNALS = {"remove": ("stop supporting", "stop", "discontinue", "eliminate", "get rid of", "إزالة", "حذف", "إلغاء",
-                             "أوقف", "إيقاف", "امسح"),
-                  "negations": ("من غير", "بغير", "مش")}
+                             "أوقف", "إيقاف", "امسح", "take out", "take away", "disable", "deactivate", "turn off",
+                             "switch off", "exclude", "purge", "ألغي", "ألغوا", "استبعد", "استبعاد", "تخلص من", "التخلص من",
+                             "شيل", "عطل", "تعطيل", "أسقط"),
+                  "negations": ("من غير", "بغير", "مش", "ما نحتاج", "ما نريد", "ما نبي", "ما نبغى", "ما نبغي",
+                                "ما أحتاج", "ما أريد", "ما أبي", "ما أبغى")}
 # Words allowed only between the remove/negation word and the name ("we dont need english",
-# «لا نريد اللغة العربية», «لا حاجة للإنجليزية», "no longer support english").
-_LEAD_WORDS = ("we", "i", "you", "do", "does", "need", "needs", "want", "wants", "require", "requires", "longer", "for",
-               "of", "to", "supporting", "offering", "providing", "نريد", "أريد", "نحتاج", "أحتاج", "يحتاج", "تحتاج",
-               "نبغى", "حاجة", "إلى", "عن", "توفير")
-# "<name> is not needed" / «الإنجليزية غير مطلوبة»: a name, then (copula) negator need-word, ends its clause.
-_COPULA = ("is", "are", "be", "isnt", "arent")
-_POST_NEGATORS = ("not", "no", "غير", "ليست", "ليس")
+# «لا نريد اللغة العربية», «لا حاجة للإنجليزية», «لا داعي للإنجليزية», "no longer support english").
+_LEAD_WORDS = ("we", "i", "you", "do", "does", "need", "needs", "want", "wants", "require", "requires", "longer", "more",
+               "for", "of", "to", "supporting", "offering", "providing", "نريد", "أريد", "نحتاج", "أحتاج", "يحتاج",
+               "تحتاج", "نبغى", "نبغي", "أبغى", "نبي", "أبي", "نرغب", "أرغب", "نود", "أود", "حاجة", "داعي", "لزوم",
+               "إلى", "عن", "في", "توفير")
+# Words that may follow a name without making it a modifier ("no english please", "don't support
+# english anymore", «احذف الإنجليزية نهائيا»).
+_TRAILING_WORDS = ("anymore", "please", "too", "either", "entirely", "completely", "altogether", "now", "then", "also",
+                   "أيضا", "كذلك", "ثم", "نهائيا", "تماما", "إطلاقا", "أبدا", "بتاتا", "رجاء", "الآن", "حاليا")
+# "<name> is not needed" / «الإنجليزية غير مطلوبة» / «ودور المدير غير مطلوب» / "english should be removed":
+# a name, then modal/copula/negator words and a need-word (after a negator) or a removed-word (without
+# one); only trailing words may follow. «الإنجليزية لا نحتاجها»: a need verb with an object pronoun.
+_COPULA = ("is", "are", "be", "been", "being", "get", "gets", "isnt", "arent", "should", "must", "will", "shall", "can",
+           "could", "may", "to", "need", "needs", "has", "have", "يجب", "ينبغي", "سوف", "أن")
+_POST_NEGATORS = ("not", "no", "غير", "ليست", "ليس", "isnt", "arent", "wasnt", "werent", "shouldnt", "mustnt", "wont",
+                  "لا", "مو", "مش")
 _NOT_NEEDED = ("needed", "required", "wanted", "necessary", "supported", "مطلوب", "مطلوبة", "ضروري", "ضرورية", "لازم",
                "لازمة", "مدعوم", "مدعومة")
+_REMOVED = ("removed", "deleted", "dropped", "eliminated", "disabled", "excluded", "discontinued", "محذوف", "محذوفة",
+            "ملغى", "ملغاة", "ملغية", "مستبعد", "مستبعدة", "معطل", "معطلة", "تحذف", "يحذف", "تلغى", "يلغى", "تزال", "يزال")
+_PRONOUN_SUFFIXES = ("ها", "هم", "ه")
+_PRONOUN_OBJECTS = ("it", "them", "لها", "له", "لهم")
+# Fail-closed scan (an unresolved removal cue becomes an open question): a remove verb after a want or
+# must word is a cue ("we need to remove english", «يجب حذف الإنجليزية»), unless that word is negated;
+# after an unknown word these prepositions end the scan ("remove the export permission from the
+# manager role", «واحذف الأخطاء الإملائية في الإنجليزية»).
+_WANT_WORDS = ("should", "must", "need", "needs", "want", "wants", "have", "has", "يجب", "ينبغي", "لازم", "يلزم", "نريد",
+               "أريد", "نحتاج", "أحتاج", "نرغب", "أرغب", "نود", "أود", "نبي", "أبي", "نبغى", "أبغى", "المطلوب")
+_INFINITIVE_WORDS = ("to", "أن")
+_PREPOSITIONS = ("from", "of", "in", "on", "at", "with", "by", "for", "into", "than", "to", "about", "من", "في", "على",
+                 "مع", "عن", "عند", "لدى", "إلى", "حول", "ضمن", "بين")
+_FAIL_CLOSED_UNKNOWN = 2  # unknown words allowed between a cue and a name before the scan gives up
 
 
 def _normalized(words):
@@ -856,8 +893,12 @@ _LANGUAGE_TOKENS = {key: _normalized(words) for key, words in _LANGUAGE_NAMES.it
 _ROLE_TOKENS = _normalized(_ROLE_WORDS)
 _FILLER_TOKENS = _normalized(_REMOVAL_FILLERS)
 _LEAD_TOKENS = _normalized(_LEAD_WORDS)
+_TRAILING_TOKENS = _normalized(_TRAILING_WORDS)
 _COPULA_TOKENS, _POST_NEGATOR_TOKENS, _NOT_NEEDED_TOKENS = (_normalized(_COPULA), _normalized(_POST_NEGATORS),
                                                             _normalized(_NOT_NEEDED))
+_REMOVED_TOKENS, _PRONOUN_OBJECT_TOKENS = _normalized(_REMOVED), _normalized(_PRONOUN_OBJECTS)
+_WANT_TOKENS, _INFINITIVE_TOKENS = _normalized(_WANT_WORDS), _normalized(_INFINITIVE_WORDS)
+_PREPOSITION_TOKENS = _normalized(_PREPOSITIONS)
 _EXTRA_INDEX = {}
 for _order, (_cat, _phrase) in enumerate((cat, tuple(_words(word))) for cat, words in _EXTRA_SIGNALS.items()
                                           for word in words):
@@ -882,12 +923,14 @@ _Q = {
     "ai_provider": ("الذكاء الاصطناعي يحتاج نموذجًا: نموذج محلي، أم واجهة مدفوعة بموافقة المالك، أم حذف الجزء الذكي؟",
                     "AI needs a model: a local model, an owner-approved paid API, or drop the AI part?"),
     "integration": ("«{name}» خدمة مدفوعة: هل توافق عليها أم تُستبعد؟", "'{name}' is a paid service: approve or exclude it?"),
-    "locale_removal": ("الأمر ينفي اللغة «{name}» في تعديل نظام قائم: هل تُحذف هذه اللغة من النظام أم تبقى؟",
-                       "The command negates the locale '{name}' of an existing system: remove it or keep it?"),
+    "locale_removal": ("الأمر ينفي اللغة «{name}» أو يذكرها مع كلمة حذف لا تُحسم آليًا: هل تُحذف هذه اللغة من النظام أم تبقى؟",
+                       "The command negates the locale '{name}', or names it with a removal word that is not resolved: "
+                       "remove it or keep it?"),
     "locale_needed": ("«{name}» هي اللغة الوحيدة للنظام فلا يمكن حذفها: أكّد إبقاءها أو أضف لغة أخرى في الأمر.",
                       "'{name}' is the only locale of the system and cannot be removed: confirm keeping it, or add another locale in the command."),
-    "role_removal": ("الأمر ينفي الدور «{name}» في تعديل نظام قائم: هل يُحذف هذا الدور أم يبقى؟",
-                     "The command negates the role '{name}' of an existing system: remove it or keep it?"),
+    "role_removal": ("الأمر ينفي الدور «{name}» أو يذكره مع كلمة حذف لا تُحسم آليًا: هل يُحذف هذا الدور أم يبقى؟",
+                     "The command negates the role '{name}', or names it with a removal word that is not resolved: "
+                     "remove it or keep it?"),
     "role_needed": ("الدور «{name}» لا يُحذف: هو الدور الوحيد أو دور الصلاحيات الكاملة (*) الوحيد. أكّد إبقاءه.",
                     "The role '{name}' cannot be removed: it is the only role or the only full-permission (*) role. Confirm keeping it."),
     "role_or_entity": ("«{name}» اسم دور واسم كيان معًا: هل يقصد الأمر الدور (role) أم الكيان وسجلاته (entity)؟",
@@ -1335,7 +1378,8 @@ class _Builder:
             if len(spec["locales"]) == 1:
                 self.ask("locale_needed", ["keep"], key, key)
                 continue
-            if how == "negated" and change and self.ask("locale_removal", ["remove", "keep"], key, key) != "remove":
+            if (how == "unresolved" or (how == "negated" and change)) and \
+                    self.ask("locale_removal", ["remove", "keep"], key, key) != "remove":
                 continue
             spec["locales"] = [locale for locale in spec["locales"] if locale != key]
             self.note("removed" if change else "excluded", "locale-" + key, name=key)
@@ -1357,7 +1401,8 @@ class _Builder:
             if not others or ("*" in role["permissions"] and not any("*" in r["permissions"] for r in others)):
                 self.ask("role_needed", ["keep"], key, key)
                 continue
-            if how == "negated" and change and self.ask("role_removal", ["remove", "keep"], key, key) != "remove":
+            if (how == "unresolved" or (how == "negated" and change)) and \
+                    self.ask("role_removal", ["remove", "keep"], key, key) != "remove":
                 continue
             spec["roles"] = others
             self.removed_roles.append(key)
@@ -1376,11 +1421,17 @@ class _Builder:
         of a longer label: «دور العضو»). Without that word, a role name that an entity name covers
         entirely (the member role and the Member entity) is ambiguous: an open question role_or_entity
         decides, and until it is answered neither the role nor the entity changes.
+
+        Tokens are read with every clitic-prefix form (`_removal_variants`). A cue next to a name that
+        these rules do not resolve is not ignored: the fail-closed pass records it as "unresolved", which
+        locales()/roles() always turn into locale_removal/role_removal (see REQUIREMENTS.md).
         """
         removals, role_words = {"locale": [], "role": []}, set()
         lexicon_roles = {row["id"]: row for row in self.lexicon["roles"]}
         phrases, heads = [], {}
-        for role in spec["roles"]:
+        present = {role["id"] for role in spec["roles"]}
+        # lexicon roles the spec lacks are named too, so a negated one is never added («ولا نحتاج دور المدقق»)
+        for role in spec["roles"] + [row for row in self.lexicon["roles"] if row["id"] not in present]:
             words = [role["id"].replace("-", " ").replace("_", " ")]
             if isinstance(role.get("label"), dict):
                 words += [role["label"][lang] for lang in LOCALES if role["label"].get(lang)]
@@ -1392,18 +1443,39 @@ class _Builder:
                     phrases.append((phrase, role["id"], word in [w for lang in LOCALES for w in keywords.get(lang, [])]))
                     heads.setdefault(phrase[0], set()).add(role["id"])
         phrases.sort(key=lambda row: -len(row[0]))
+        control = {}
+        for order, (cat, word) in enumerate((cat, word) for cat, words in self.lexicon["control"].items()
+                                            for lang in LOCALES for word in words[lang]):
+            phrase = tuple(_words(word))
+            control.setdefault(phrase[0], []).append({"cat": cat, "phrase": phrase, "order": order})
+        late = []
         for index, sentence in enumerate(sentences):
             words = sentence["raw"]
-            variants = [_variants(word) for word in words]
+            variants = [_removal_variants(word) for word in words]
             entities = [(h["pos"], h["end"], h["key"][1]) for h in sentence["hits"] if h["cat"] == "entity"]
-            signals = [(h["pos"], h["end"], h["key"]) for h in sentence["hits"]
-                       if h["cat"] in ("signal:remove", "signal:negations", "signal:coordinators")]
+            objects = {k for h in sentence["hits"] if not h["cat"].startswith("signal:") and h["cat"] not in ("role", "locale")
+                       for k in range(h["pos"], h["end"])}
+            signals = []
             for start, end in sentence.get("clauses", []):
-                signals += [(start + k, start + k + n, row["cat"]) for k, n, row in _scan(words[start:end], _EXTRA_INDEX)]
+                for table in (control, _EXTRA_INDEX):
+                    signals += [(start + k, start + k + n, row["cat"])
+                                for k, n, row in _scan(words[start:end], table, variants[start:end])]
 
             def free(k, end):  # the name ending before k modifies nothing after it
-                return k >= end or bool(variants[k] & (_FILLER_TOKENS | _ROLE_TOKENS)) or any(
+                return k >= end or bool(variants[k] & (_FILLER_TOKENS | _ROLE_TOKENS | _TRAILING_TOKENS)) or any(
                     variants[k] & tokens for tokens in _LANGUAGE_TOKENS.values())
+
+            def language_at(q):
+                return next((key for key, tokens in _LANGUAGE_TOKENS.items() if variants[q] & tokens), None)
+
+            def wanted(s, start):
+                """A remove verb after a want/must word that no negation covers ("we need to remove", «يجب حذف»)."""
+                k = s - 1
+                while k >= start and variants[k] & _INFINITIVE_TOKENS:
+                    k -= 1
+                if k < start or not variants[k] & _WANT_TOKENS:
+                    return False
+                return not any(cat == "negations" and a <= k < b + 1 for a, b, cat in signals)
 
             def role_at(q, end, role_word):
                 """(role id, end, lexicon keyword?) of the role named at q: a whole id/label/keyword phrase or,
@@ -1418,6 +1490,9 @@ class _Builder:
                 return None
 
             def take_role(q, after, key, explicit, how):
+                if key not in present:  # only keeps a negated lexicon role out of the spec; names no entity
+                    removals["role"].append((key, how))
+                    return
                 covered = any(s <= q and e >= after for s, e, _ in entities)
                 if covered and not explicit:
                     text = " ".join(words[q:after])
@@ -1443,7 +1518,7 @@ class _Builder:
                         if variants[q] & _ROLE_TOKENS:
                             role_word, q = True, q + 1
                             continue
-                        language = next((key for key, tokens in _LANGUAGE_TOKENS.items() if variants[q] & tokens), None)
+                        language = language_at(q)
                         if language is not None:
                             if not free(q + 1, end):
                                 break
@@ -1463,35 +1538,93 @@ class _Builder:
                             continue
                         break
                 # "<name> is not needed": the name opens the clause or follows a coordinator ("and english",
-                # «والإنجليزية»), then only fillers, a copula, a negator and a need-word end the clause
+                # «والإنجليزية», «ودور المدير»), then only fillers, modal/copula words, a negator and a need-word
+                # (or, without a negator, a removed-word: "english should be removed"); trailing words may follow
                 subjects = {start} | {c + 1 for c in coordinators} | {k for k in range(start, end) if words[k][:1] in "وف"}
                 for q in sorted(subjects):
-                    while q < end and q not in coordinators and variants[q] & _FILLER_TOKENS:
+                    role_word = False
+                    while q < end and q not in coordinators and variants[q] & (_FILLER_TOKENS | _ROLE_TOKENS):
+                        role_word = role_word or bool(variants[q] & _ROLE_TOKENS)
                         q += 1
                     if q >= end:
                         continue
-                    language = next((key for key, tokens in _LANGUAGE_TOKENS.items() if variants[q] & tokens), None)
-                    found = None if language is not None else role_at(q, end, False)
+                    language = language_at(q)
+                    found = None if language is not None else role_at(q, end, role_word)
                     after = q + 1 if language is not None else (found[1] if found else None)
                     if after is None:
                         continue
-                    k, role_word = after, False
+                    k = after
                     while k < end and variants[k] & (_FILLER_TOKENS | _ROLE_TOKENS):
                         role_word = role_word or bool(variants[k] & _ROLE_TOKENS)
                         k += 1
-                    if k < end and variants[k] & _COPULA_TOKENS:
-                        k += 1
-                    if not (k < end and variants[k] & _POST_NEGATOR_TOKENS):
+                    negator, weak = False, False
+                    while k < end and variants[k] & (_COPULA_TOKENS | _POST_NEGATOR_TOKENS):
+                        negator = negator or bool(variants[k] & _POST_NEGATOR_TOKENS)
+                        weak = weak or bool(variants[k] & {"can", "could", "may"})
+                        k += 2 if negator and k + 1 < end and "longer" in variants[k + 1] else 1  # "no longer needed"
+                    if k >= end or not all(variants[j] & (_TRAILING_TOKENS | _PRONOUN_OBJECT_TOKENS) for j in range(k + 1, end)):
                         continue
-                    k += 2 if k + 1 < end and "longer" in variants[k + 1] else 1  # "not needed", "no longer needed"
-                    if k + 1 == end and variants[k] & _NOT_NEEDED_TOKENS:
-                        if language is not None:
-                            removals["locale"].append((language, "negated"))
-                        else:
-                            take_role(q, after, found[0], role_word, "negated")
+                    bare = {form[:-len(suffix)] for form in variants[k] for suffix in _PRONOUN_SUFFIXES
+                            if form.endswith(suffix) and len(form) - len(suffix) >= 3}
+                    if negator and (variants[k] & _NOT_NEEDED_TOKENS or (bare | variants[k]) & _LEAD_TOKENS):
+                        how = "negated"
+                    elif not negator and variants[k] & _REMOVED_TOKENS:
+                        how = "unresolved" if weak else "remove"
+                    else:
+                        continue
+                    if language is not None:
+                        removals["locale"].append((language, how))
+                    else:
+                        take_role(q, after, found[0], role_word, how)
+            # fail closed: a removal cue followed, within its clause, by a locale or role name that the
+            # rules above did not resolve (unknown words between, a remove verb after a want word) is
+            # asked about (how "unresolved"), never ignored
+            for start, end in sentence.get("clauses", []):
+                coordinators = {s for s, e, cat in signals if cat == "coordinators" and start <= s < end}
+                stops = {s for s, e, cat in signals if cat in ("remove", "negations", "add", "change") and start <= s < end}
+                for s, signal_end, cat in sorted({row for row in signals if row[2] in ("remove", "negations")
+                                                  and start <= row[0] < end}):
+                    if cat == "remove" and not (s == start or (s - 1) in coordinators or words[s][:1] in "وف"
+                                                or wanted(s, start)):
+                        continue
+                    q, role_word, unknown, lead, previous = signal_end, False, 0, False, "cue"
+                    while q < end and q not in stops:
+                        if variants[q] & _ROLE_TOKENS:
+                            role_word, previous, q = True, "role", q + 1
+                            continue
+                        if variants[q] & (_FILLER_TOKENS | _TRAILING_TOKENS):
+                            previous, q = "filler", q + 1
+                            continue
+                        if variants[q] & _LEAD_TOKENS and not (unknown and variants[q] & _PREPOSITION_TOKENS):
+                            lead, previous, q = True, "lead", q + 1
+                            continue
+                        language = language_at(q)
+                        found = None if language is not None else role_at(q, end, role_word)
+                        if language is not None or found is not None:
+                            after = q + 1 if language is not None else found[1]
+                            possessor = previous == "unknown" and bool(_ARABIC.search(words[q]))  # «موافقة المدير»
+                            if free(after, end) and not possessor and (cat == "remove" or lead or not unknown):
+                                if language is not None:
+                                    late.append(("locale", language, None))
+                                else:
+                                    explicit = role_word or (after < end and bool(variants[after] & _ROLE_TOKENS))
+                                    late.append(("role", found[0], (take_role, q, after, explicit)))
+                            break
+                        if q in objects or variants[q] & _PREPOSITION_TOKENS or unknown >= _FAIL_CLOSED_UNKNOWN:
+                            break
+                        unknown, previous, q = unknown + 1, "unknown", q + 1
+            for kind, key, role in late:
+                if any(item[0] == key for item in removals[kind]):
+                    continue
+                if role is None:
+                    removals["locale"].append((key, "unresolved"))
+                else:
+                    take, q, after, explicit = role
+                    take(q, after, key, explicit, "unresolved")
+            late.clear()
         for key in removals:
             seen, unique = set(), []
-            for item in removals[key]:
+            for item in sorted(removals[key], key=lambda item: item[1] == "unresolved"):  # a resolved reading wins
                 if item[0] not in seen:
                     seen.add(item[0])
                     unique.append(item)

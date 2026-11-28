@@ -68,12 +68,18 @@ owner text ──► gaie_router.route()           (which engine? build / upgrad
    «وإزالة اللغة الإنجليزية», "stop supporting english", "without english", «من غير
    الإنجليزية», «لا نريد اللغة العربية», "remove the user role", «احذف دور المستخدم», «وأزل دور
    العضو», "without managers", «بدون مدير المشروع». So is a name that opens its clause (or
-   follows "and"/و) and is followed only by "is not needed/required" or «غير مطلوبة/ضرورية»
-   ("english is not needed"). Besides the lexicon's control words, `requirements.py` knows a
-   few more remove/negation wordings for this purpose only (`_EXTRA_SIGNALS`: «إزالة», «حذف»,
-   «إلغاء», "stop (supporting)", «من غير», …). A role is named by its id, label or lexicon
+   follows "and"/و, also after the word role/دور: «ودور المدير غير مطلوب») and is followed only
+   by "is not needed/required", «غير مطلوبة/ضرورية» or «لا نحتاجها» ("english is not needed"),
+   or, without a negator, by "should be removed" (applied). Besides the lexicon's control words,
+   `requirements.py` knows more remove/negation wordings for this purpose only (`_EXTRA_SIGNALS`:
+   «إزالة», «حذف», «إلغاء», «استبعد», «تخلص من», «شيل», "stop (supporting)", "take out", "disable",
+   «من غير», «ما نحتاج», «ما نبي», …), and trailing words ("please", "anymore", «نهائيا») may follow
+   the name. Removal parsing reads every clitic-prefix form of a token (router `_forms`: «ولا» is
+   also «لا», «وإلغاء» also «إلغاء») and Arabic sound plurals («المديرين» → «المدير»); general
+   lexicon matching keeps `_variants`. A role is named by its id, label or lexicon
    keywords; next to the word role/دور also by the first word of its label («دور العضو» → the
-   member role). A role name is then not read as an entity. Without the word role/دور, a role
+   member role); a lexicon role the spec lacks is recognised too, so a negated one is not added.
+   A role name is then not read as an entity. Without the word role/دور, a role
    name that an entity name covers entirely ("remove members": the member role and the Member
    entity) is ambiguous: it becomes the open question `role_or_entity:<role>` and neither changes
    until it is answered; a longer role label wins over the entity word inside it ("remove project
@@ -81,6 +87,15 @@ owner text ──► gaie_router.route()           (which engine? build / upgrad
    `excluded:role-<id>`); a change removes it (`removed:…`, which `diff_specs` flags as
    breaking). A negation in a change command, or a removal of the only locale, the only role or
    the only `*` role, is never applied silently: it becomes the open question below.
+   Fail closed: a remove verb (at a command position, or after a want/must word that is not
+   negated: "we need to remove english", «يجب حذف الإنجليزية») or a negation followed in its
+   clause by a locale or role name that the rules above do not resolve (up to two unknown words
+   between; after a negation only with a want/need word) becomes `locale_removal:<id>` /
+   `role_removal:<id>`, in a new system too. The scan stops at another control verb, a lexicon
+   phrase, a preposition after an unknown word ("remove the export permission **from** the
+   manager role") and an Arabic name right after an unknown word (a possessor: «بدون موافقة
+   المدير»); a name followed by a non-filler word names something else ("remove the english
+   typos"). Negated verbs keep the name ("don't remove english", «لا نريد حذف الإنجليزية»).
    A field or feature attaches to the entity named right after it when a linking word joins
    them ("add priority **to** tasks", «أولوية **المهام**», «**للمهام**»), or to the entity
    before it when that entity "has" it ("tasks **with** priority", «المهام **مع** الأولوية»,
@@ -143,7 +158,7 @@ plurals and `acceptance_ar` everywhere.
 | `ai_use_case` | lexicon use cases | `refine` |
 | `ai_provider` | `local-model`, `approved-paid-api`, `drop` | `refine` (`drop` removes the AI part) |
 | `integration:<id>` | `approve`, `exclude` | `refine` |
-| `locale_removal:<locale>` / `role_removal:<role>` | `remove`, `keep` | `refine` (a negation in a change command) |
+| `locale_removal:<locale>` / `role_removal:<role>` | `remove`, `keep` | `refine` (a negation in a change command, or a removal cue that is not resolved) |
 | `locale_needed:<locale>` / `role_needed:<role>` | `keep` | `refine` (the only locale, the only role or the only `*` role cannot be removed) |
 | `role_or_entity:<role>` | `role`, `entity` | `refine` (a removed or negated name is both that role and an entity: `role` applies it to the role, `entity` to the entity) |
 
