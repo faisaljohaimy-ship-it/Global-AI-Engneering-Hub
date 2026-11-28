@@ -12,7 +12,7 @@ record of how far it got. `tools.json` is the record; the run that backs it is i
 | Playwright MCP | `@playwright/mcp` 0.0.85 | six checks passed through a stdio probe |
 | Chrome DevTools MCP | 1.13.0 | six checks passed through a stdio probe |
 | Inspect AI | 0.3.289 | three cases passed against its mock model, after the owner allowed the tokenizer host |
-| Context7 | remote `https://mcp.context7.com/mcp`; npm `@upstash/context7-mcp` 4.7.0 not used | `resolve-library-id` and `query-docs` returned documentation through `integrations/context7/probe.py` with the owner's key as an environment network secret (`docs/evidence/gaie-20-layers/context7.json`) |
+| Context7 | remote `https://mcp.context7.com/mcp`; npm `@upstash/context7-mcp` 4.7.0 not used | `resolve-library-id` and `query-docs` returned documentation through `integrations/context7/probe.py` with a key held as an environment network secret (`docs/evidence/gaie-20-layers/context7.json`) |
 
 Run it again:
 

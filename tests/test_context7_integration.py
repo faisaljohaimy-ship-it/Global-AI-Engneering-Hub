@@ -114,11 +114,49 @@ class Evidence(unittest.TestCase):
         receipt = json.loads(EVIDENCE_PATH.read_text())
         loaded = receipt["host_loaded_text"]
         self.assertEqual(loaded["surface_sha256"], POLICY["server"]["reviewed_surface"]["sha256"],
-                         "server instructions or tool descriptions changed: review the new text, then re-pin")
+                         "server text changed: review the new text, then re-pin")
         self.assertEqual(loaded["reviewed_surface_sha256"], loaded["surface_sha256"])
         self.assertTrue(receipt["checks"]["host_loaded_text_matches_review"])
-        for name, tool in receipt["tools"].items():
-            self.assertRegex(tool["description_sha256"], "^[0-9a-f]{64}$", name)
+
+
+class ReviewedSurface(unittest.TestCase):
+    """The pin is recomputed from committed text, so a pin and receipt set to the same made-up value fail."""
+
+    TEXT = (ROOT / "integrations/context7/reviewed-surface.json").read_text(encoding="utf-8")
+    SURFACE = json.loads(TEXT)
+
+    def test_pin_is_the_digest_of_the_committed_text(self):
+        pin = POLICY["server"]["reviewed_surface"]
+        self.assertEqual(pin["file"], "integrations/context7/reviewed-surface.json")
+        self.assertEqual(hashlib.sha256(self.TEXT.encode()).hexdigest(), pin["sha256"])
+        self.assertEqual(load_probe().canonical(self.SURFACE), self.TEXT, "not in canonical form")
+
+    def test_reviewed_text_has_only_two_read_only_tools_and_no_prompts(self):
+        tools = {tool["name"]: tool for tool in self.SURFACE["tools"]}
+        self.assertEqual(set(tools), {"resolve-library-id", "query-docs"})
+        for name, tool in tools.items():
+            self.assertIs(tool["annotations"]["readOnlyHint"], True, name)
+            self.assertIs(tool["annotations"]["destructiveHint"], False, name)
+            self.assertLessEqual(set(tool["inputSchema"]["properties"]), set(load_guard().ALLOWED), name)
+        self.assertEqual(self.SURFACE["prompts"], [])
+        self.assertEqual([r["uri"] for r in self.SURFACE["resources"]], ["skill://context7-mcp/SKILL.md"])
+        self.assertEqual(self.SURFACE["serverInfo"]["version"], json.loads(EVIDENCE_PATH.read_text())["server"]["version"])
+
+    def test_surface_covers_every_list_the_server_advertises(self):
+        covered = set(json.loads(EVIDENCE_PATH.read_text())["host_loaded_text"]["covers"])
+        self.assertLessEqual({"capabilities", "instructions", "tools", "serverInfo"}, covered)
+        for capability, key in (("prompts", "prompts"), ("resources", "resource_contents")):
+            if capability in self.SURFACE["capabilities"]:
+                self.assertIn(key, covered, capability)
+
+    def test_probe_refuses_an_endless_cursor_chain(self):
+        probe = load_probe()
+
+        class Endless:
+            def request(self, method, params=None):
+                return {"tools": [], "nextCursor": "again"}
+        with self.assertRaises(RuntimeError):
+            probe.list_all(Endless(), "tools/list", "tools")
 
     def test_receipt_was_made_by_the_committed_probe(self):
         receipt = json.loads(EVIDENCE_PATH.read_text())

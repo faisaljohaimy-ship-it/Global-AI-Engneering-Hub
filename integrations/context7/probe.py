@@ -112,21 +112,55 @@ def digest(text):
     return hashlib.sha256(text.encode()).hexdigest()
 
 
+HERE = pathlib.Path(__file__).resolve().parent
+SURFACE_FILE = HERE / "reviewed-surface.json"
+MAX_PAGES = 10
+MAX_RESOURCES = 10
+
+
 def reviewed_surface():
-    policy = pathlib.Path(__file__).resolve().parents[2] / "governance" / "policies" / "context7.json"
+    policy = HERE.parents[1] / "governance" / "policies" / "context7.json"
     return json.loads(policy.read_text())["server"]["reviewed_surface"]["sha256"]
 
 
-def surface_digest(instructions, listed):
-    """One digest over everything the host puts in the model's context: instructions, tool names, descriptions, schemas."""
-    surface = {"instructions": instructions,
-               "tools": sorted(({"name": t["name"], "description": t.get("description", ""),
-                                 "inputSchema": t.get("inputSchema", {}), "annotations": t.get("annotations", {})}
-                                for t in listed), key=lambda t: t["name"])}
-    return digest(json.dumps(surface, sort_keys=True, ensure_ascii=False))
+def canonical(surface):
+    """The committed form of a surface: sorted keys, one-space indent, trailing newline."""
+    return json.dumps(surface, sort_keys=True, ensure_ascii=False, indent=1) + "\n"
 
 
-def run(library, question, endpoint=ENDPOINT):
+def list_all(client, method, key):
+    """Every page of a list method; refuses an endless or oversized cursor chain."""
+    items, cursor = [], None
+    for _ in range(MAX_PAGES):
+        result = client.request(method, {"cursor": cursor} if cursor else {})
+        items.extend(result.get(key, []))
+        cursor = result.get("nextCursor")
+        if not cursor:
+            return items
+    raise RuntimeError(f"{method}: more than {MAX_PAGES} pages")
+
+
+def collect_surface(client, init):
+    """Everything a host can load into a model's context from this server, exactly as served."""
+    capabilities = init.get("capabilities", {})
+    surface = {"protocolVersion": init.get("protocolVersion"), "serverInfo": init.get("serverInfo", {}),
+               "capabilities": capabilities, "instructions": init.get("instructions", ""),
+               "tools": sorted(list_all(client, "tools/list", "tools"), key=lambda t: t.get("name", ""))}
+    if "prompts" in capabilities:
+        surface["prompts"] = sorted(list_all(client, "prompts/list", "prompts"), key=lambda p: p.get("name", ""))
+    if "resources" in capabilities:
+        resources = sorted(list_all(client, "resources/list", "resources"), key=lambda r: r.get("uri", ""))
+        if len(resources) > MAX_RESOURCES:
+            raise RuntimeError(f"resources/list: more than {MAX_RESOURCES} resources")
+        surface["resources"] = resources
+        surface["resourceTemplates"] = sorted(list_all(client, "resources/templates/list", "resourceTemplates"),
+                                              key=lambda r: r.get("uriTemplate", ""))
+        surface["resource_contents"] = {r["uri"]: client.request("resources/read", {"uri": r["uri"]}).get("contents", [])
+                                        for r in resources}
+    return surface
+
+
+def run(library, question, endpoint=ENDPOINT, write_surface=False):
     refused = guard.check({"libraryName": library, "query": question})
     if refused:
         raise SystemExit("refused by the outbound guard: " + "; ".join(refused))
@@ -134,15 +168,18 @@ def run(library, question, endpoint=ENDPOINT):
     init = client.request("initialize", {"protocolVersion": PROTOCOL, "capabilities": {},
                                          "clientInfo": {"name": "gaie-context7-probe", "version": "1"}})
     client.notify("notifications/initialized")
-    listed = client.request("tools/list").get("tools", [])
+    surface = collect_surface(client, init)
+    listed = surface["tools"]
     tools = {tool["name"]: {"required": sorted(tool.get("inputSchema", {}).get("required", [])),
                             "read_only": (tool.get("annotations") or {}).get("readOnlyHint") is True,
                             "destructive": (tool.get("annotations") or {}).get("destructiveHint") is not False,
                             "description_sha256": digest(tool.get("description", "")),
                             "input_schema_sha256": digest(json.dumps(tool.get("inputSchema", {}), sort_keys=True))}
              for tool in listed}
-    instructions = init.get("instructions", "")
-    surface = surface_digest(instructions, listed)
+    instructions = surface["instructions"]
+    surface_sha = digest(canonical(surface))
+    if write_surface:
+        SURFACE_FILE.write_text(canonical(surface), encoding="utf-8")
     found, found_error = client.call("resolve-library-id", {"libraryName": library, "query": question})
     match = LIBRARY_ID.search(found)
     library_id = match.group(1) if match else None
@@ -156,7 +193,7 @@ def run(library, question, endpoint=ENDPOINT):
                                        and all(v["read_only"] and not v["destructive"] for v in tools.values()),
         "library_resolved": bool(library_id) and not found_error,
         "documentation_returned": not docs_error and len(docs) >= 200,
-        "host_loaded_text_matches_review": surface == reviewed_surface(),
+        "host_loaded_text_matches_review": surface_sha == reviewed_surface(),
     }
     return {
         "server": {"name": init.get("serverInfo", {}).get("name"), "version": init.get("serverInfo", {}).get("version"),
@@ -165,7 +202,9 @@ def run(library, question, endpoint=ENDPOINT):
         "host_loaded_text": {
             "note": "server instructions and tool descriptions are loaded into the agent's context by the host",
             "instructions_chars": len(instructions), "instructions_sha256": digest(instructions),
-            "surface_sha256": surface, "reviewed_surface_sha256": reviewed_surface(),
+            "surface_sha256": surface_sha, "reviewed_surface_sha256": reviewed_surface(),
+            "reviewed_surface_file": "integrations/context7/reviewed-surface.json",
+            "covers": sorted(surface),
         },
         "calls": {
             "resolve-library-id": {"arguments": {"libraryName": library, "query": question}, "is_error": found_error,
@@ -186,9 +225,11 @@ def main(argv=None):
     parser.add_argument("--library", default=DEFAULT_LIBRARY)
     parser.add_argument("--question", default=DEFAULT_QUESTION)
     parser.add_argument("--out", type=pathlib.Path, help="also write the receipt to this JSON file")
+    parser.add_argument("--write-surface", action="store_true",
+                        help="write the served surface to reviewed-surface.json for human review (does not change the pin)")
     args = parser.parse_args(argv)
     try:
-        result = run(args.library, args.question)
+        result = run(args.library, args.question, write_surface=args.write_surface)
     except (OSError, RuntimeError, ValueError) as error:
         result = {"status": "failed", "error": type(error).__name__ + ": " + str(error)[:200]}
     receipt = {

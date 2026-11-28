@@ -26,11 +26,11 @@ The key is never in Git, `.mcp.json`, a receipt or a log.
   further setup.
 - **Workstation.** The committed `.mcp.json` sends no `Authorization` header, so without
   further setup the service answers from its small anonymous allowance. To use your own
-  key, add a user-scope server that reads it from your shell; it stays outside the
-  repository:
+  key, add a local-scope server that reads it from your shell. Local scope takes
+  precedence over the project's `.mcp.json` and stays outside the repository:
 
   ```bash
-  claude mcp add --scope user --transport http context7 https://mcp.context7.com/mcp \
+  claude mcp add --scope local --transport http context7 https://mcp.context7.com/mcp \
     --header 'Authorization: Bearer ${CONTEXT7_API_KEY}'
   ```
 
