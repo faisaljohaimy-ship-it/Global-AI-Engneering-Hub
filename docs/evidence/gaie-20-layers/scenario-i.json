@@ -9,10 +9,10 @@
  "produced_by": "python3 tests/test_gaie_install_scenario_i.py record",
  "checked_by": "python3 -m unittest tests.test_gaie_install_scenario_i",
  "recorded_on": "2026-11-28",
- "hub_revision": "06b113802a2dfaf56804c24880dadd91ef2c0376",
+ "hub_revision": "571551b714d4e7c3d0796fb8aa446e7a0807cc33",
  "hub_worktree_clean": true,
  "sources": {
-  "digest": "421bbfca32cb0ed28c60221d73911a05decba73aa6431fed0810b60d16b81489",
+  "digest": "898c3c01c4afe14fe77a634fc2be563f70872df01c74c7d2dba33f46285ad405",
   "files": {
    ".claude-plugin/marketplace.json": "81f55caa3712bacbd824a557f1d357cbb23ce3bb853c358705194d6e8d3a6c73",
    ".claude-plugin/plugin.json": "542273ea9a0d0695c6fe685d5c47ea9919ec930e7aa30953af118ae1adf41afa",
@@ -30,10 +30,10 @@
    "engineering_os/orchestration.py": "757d2abc70f704e25596dc984864d190a26b0ba06eaad412bf14adc66b457dee",
    "engineering_os/project_registry.py": "d902e32ed41dfefdc228ef7ef8a532cbce26b7a991ab4f6c58354fa7bdff9118",
    "engineering_os/workspace_policy.py": "6b627ab624b3e180ddbf38091508d527622fd22bb7b8441e74bd0d353c9f674b",
-   "governance/agent-roles.json": "4c5a58bc3662d65973e9ff845d16a65c60c576186bd8e97760be36f0b28cb3e9",
+   "governance/agent-roles.json": "02808a9b1237e57a2399dbe362e1a4f23ef5ec6774030d7089c78576026ce8b7",
    "governance/policies/agent-team.json": "e3b27e6b5a6f36d533b4383780ab0dcf8cbf935b84cbdf3c690bd5e576d14f72",
    "governance/policies/context7.json": "c473b384d90a55ab4c96a6a066c0802d61c74aacdcedbed9f7a1719337fbd8f9",
-   "governance/policies/gaie-routes.json": "779af4f2dad92a38023f3150dfc7903c52a41c39657d56b72ac2fb95c29c37f0",
+   "governance/policies/gaie-routes.json": "b62fd6f2fd4deabcffc01f5f620d5e7302f7a2391547c25ea43d5aba13612415",
    "governance/policies/master-prompts.json": "56678f3d75b54c762a830588e2770b978c213eb9bde4ec532667ad6dbcf490f7",
    "hooks/hooks.json": "da43b18a68b790f116aa7b8c97f8881f9942601bd7e74b38a5307d90afed6a8c",
    "hub.py": "2dcc8571a34b1e49f5a9306f06c571ee97bd07e77f317f9f733058ce1da4eb77",
@@ -1329,8 +1329,8 @@
    "stderr": null
   },
   "cli.cache": {
-   "files": 904,
-   "bytes": 15290977,
+   "files": 957,
+   "bytes": 17613922,
    "has_pycache": true
   },
   "cli.home": [
