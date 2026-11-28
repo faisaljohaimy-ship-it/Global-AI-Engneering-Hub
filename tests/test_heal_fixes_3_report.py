@@ -95,6 +95,19 @@ class IsolationTextTests(unittest.TestCase):
         self.assertIn("runs that executed", limits)
 
 
+class UpgradeSandboxDocumentationTests(unittest.TestCase):
+    """recheck-heal-2 NEW-2: section 5 said the upgrade report lacked the sandbox summary; d71b398 added it."""
+
+    def test_section_5_says_the_upgrade_reports_carry_the_summary(self):
+        text = (pathlib.Path(__file__).resolve().parents[1] / "docs" / "specs" / "gaie-20-layers" / "SELF_HEALING.md").read_text(encoding="utf-8")
+        self.assertNotIn("does not carry the summary yet", text)
+        self.assertIn("upgrade engine's reports (`upgrade_engine.upgrade`, audit mode included) carry the same\n  `sandbox` summary", text)
+        source = pathlib.Path(upgrade_engine.__file__).read_text(encoding="utf-8")
+        self.assertEqual(source.count("sandbox, guarantees, limits = _isolation(run)"), 2)  # audit and upgrade reports
+        self.assertIn("healing._network_guard(sandbox)", source)
+        self.assertIn("healing._isolation_limit(sandbox)", source)
+
+
 class MixedTierHealTests(unittest.TestCase):
     """The reviewer's mixed_tier.py: one governor.sandbox_run call refused, the others in the full tier."""
 

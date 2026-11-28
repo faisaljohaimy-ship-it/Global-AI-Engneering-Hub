@@ -231,7 +231,10 @@ pass VALIDATE, so in practice an `unrepaired` one).
   `target-code-not-run` only when none executed; `limits` also counts the refused runs
   ("The sandbox refused 1 run, which executed nothing"). The per-run
   `isolation` records stay in each `Sandbox` result and the runtime detector reports. The
-  upgrade engine's own report does not carry the summary yet (requested from its owner).
+  upgrade engine's reports (`upgrade_engine.upgrade`, audit mode included) carry the same
+  `sandbox` summary, with `os_sandbox_claimed`, `network_guard` and the isolation sentence
+  of `limits` derived by the same helpers; a run that used no sandbox tier says in
+  `limits` that no target code ran.
 - Only Python `unittest` suites are run; flaky tests are detected by two baseline
   runs only.
 - The artifact check (`verify_repair`, reused by VALIDATE) refuses text with control
