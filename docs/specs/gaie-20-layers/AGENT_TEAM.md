@@ -214,7 +214,8 @@ refuses it, and 2 on bad input (an unknown class, a negative count), with a JSON
 under `--json`. `--running N` counts every running agent; for a heavy admission all of them
 count as heavy unless `--running-heavy M` says how many are. After a quota signal run it with
 `--quota-stopped` (refuses everything), and after the reset with `--resume-from N`, where N
-agents ran at the signal. A route plan names the command for its own install in
+agents ran at the signal. N is 0 to `session_limit`: no session runs more, so a larger N is
+bad input (exit 2), never a way back to the full limit. A route plan names the command for its own install in
 `agents.concurrency.admit`.
 
 The skills `gaie-build` (step 3) and `gaie-upgrade` (step 4) carry one Team step: staff

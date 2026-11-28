@@ -399,7 +399,8 @@ def _quota(quota, policy):
         _need(set(quota) == {"state"}, "quota: a stopped state has no other field")
         return {"state": "stopped"}
     _need(set(quota) == {"state", "running_at_signal"}, "quota: a resumed state names running_at_signal")
-    at = _int(quota["running_at_signal"], "quota.running_at_signal", 0, 4096)
+    # no session runs more than session_limit agents, so a larger count at the signal is bad input, not "resume at 20"
+    at = _int(quota["running_at_signal"], "quota.running_at_signal", 0, policy["session_limit"])
     rules = policy["concurrency"]["quota"]
     return {"state": "resumed", "running_at_signal": at,
             "limit": max(rules["resume_minimum"], at // rules["resume_divisor"])}

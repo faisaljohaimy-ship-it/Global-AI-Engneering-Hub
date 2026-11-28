@@ -391,6 +391,18 @@ class AdmissionTests(unittest.TestCase):
         self.assertEqual(admit("heavy", 0, IDLE, quota={"state": "resumed", "running_at_signal": 6})["limit"], 3)
         self.assertEqual(admit("heavy", 0, IDLE, quota=resumed)["limit"], 8)  # half of 19 is above the heavy cap
         self.assertEqual(admit("lean", 0, IDLE, quota={"state": "resumed", "running_at_signal": 0})["limit"], 1)
+        self.assertEqual(admit("lean", 0, IDLE, quota={"state": "resumed", "running_at_signal": 20})["limit"], 10)
+        # review-concurrency-20 CC20-3: no session ran more than session_limit agents, so a larger count is refused
+        # instead of turning "resume at half" into the full session limit
+        for count in (21, 40, 4096, 4097):
+            with self.subTest(running_at_signal=count), self.assertRaisesRegex(AgentTeamError, "from 0 to 20"):
+                admit("lean", 19, IDLE, quota={"state": "resumed", "running_at_signal": count})
+        lowered = mutated(session_limit=10, rosters__build=list(ROLE_IDS[:9]) + ["independent-assurance-engineer"],
+                          rosters__upgrade=list(ROLE_IDS[:9]) + ["independent-assurance-engineer"],
+                          concurrency__workflow_runner__cap=10)
+        self.assertEqual(class_limits(4, quota={"state": "resumed", "running_at_signal": 10}, policy=lowered)["total"], 5)
+        with self.assertRaisesRegex(AgentTeamError, "from 0 to 10"):
+            class_limits(4, quota={"state": "resumed", "running_at_signal": 11}, policy=lowered)
 
     def test_never_more_than_twenty_or_the_tools_own_limit(self):
         greedy = mutated(concurrency__agents_per_cpu=64)
@@ -468,6 +480,13 @@ class AdmissionTests(unittest.TestCase):
         self.assertEqual((code, json.loads(out)["limit"]), (1, 9))
         self.assertEqual(run("--class", "heavy", "--running", "2", "--running-heavy", "3")[0], 2)
         self.assertEqual(run("--class", "lean", "--running", "-1")[0], 2)
+        for count in ("21", "40", "4096"):  # CC20-3: --resume-from above the session limit is bad input (exit 2)
+            with self.subTest(resume_from=count):
+                code, out, err = run("--class", "lean", "--running", "19", "--resume-from", count, "--json")
+                self.assertEqual((code, json.loads(out)["admit"]), (2, False))
+                self.assertIn("quota.running_at_signal: an integer from 0 to 20", err)
+        code, out, _ = run("--class", "lean", "--running", "19", "--resume-from", "20", "--json")
+        self.assertEqual((code, json.loads(out)["limit"]), (1, 10))
 
 
 class WaveTests(unittest.TestCase):
