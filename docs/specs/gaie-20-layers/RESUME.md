@@ -1,5 +1,36 @@
 # GAIE OS — resume page for the final integration
 
+## V12 verification evidence anchor
+
+The candidate is [#43](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/43)
+at `ddad1f5`, with GitHub's identical merge-test tree checked out as
+`14ce8d6`. The [V12 evidence record](../../evidence/gaie-20-layers/v12-certification.json)
+anchors the exact-head results and separates source reuse from fresh execution.
+All eight hosted workflows passed and both broad jobs cleared the five
+regressions with 2,596 cases per job and no unexpected failures. The candidate
+is ready for independent review. The hosted
+Scenario A ran four cases without a skip, using full Python isolation and the
+explicit browser mode inside a loopback-only network namespace.
+[Scenario A run](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46175451861)
+
+L01 and L20 have separate source-bound receipts on the full host. L01 records
+one expected skip in aggregate mode and one reviewed process-only test file.
+The designated 92-case Governor job ran without skips. Exact plain-host
+receipts also cover L02, L05, L13 and L15.
+[L01 and L20 receipts](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46176159688)
+
+The exact isolated QA call passed nine contract tests with filesystem and
+network isolation. The separate synthetic healing action repaired an isolated
+copy, preserved the source and verified its 25-entry receipt chain.
+[Governed QA and healing run](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46176568118)
+
+Keep `codex/v12-final-integration` as the only final merge path. Use the
+[coordination ledger](V12_COORDINATION.md) for the second session's isolated
+contributions. The existing protected assignment is still in force while the
+separate proposal awaits owner review. SEC-17's production isolation and the
+whole-release approval, final main-push checks and provenance remain gates.
+[Review-only assignment proposal](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/tree/codex/v12-context7-governance-proposal)
+
 ## V12 active integration
 
 PR #31 merged into `main` at `a738357`. Two CI workflows on that SHA reported
