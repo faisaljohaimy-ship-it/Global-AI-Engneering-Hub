@@ -192,6 +192,21 @@ class ContextFootprint(unittest.TestCase):
             with self.assertRaisesRegex(EconomicsError, "AGENTS.override.md"):
                 context_footprint(root, host="codex")
 
+    def test_codex_context_refuses_linked_repository_roots(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            parent = Path(temporary)
+            repository = parent / "real" / "repo"
+            repository.mkdir(parents=True)
+            (repository / "AGENTS.md").write_text("Fixture instructions.", encoding="utf-8")
+            linked_root = parent / "linked-root"
+            linked_root.symlink_to(repository, target_is_directory=True)
+            linked_parent = parent / "linked-parent"
+            linked_parent.symlink_to(repository.parent, target_is_directory=True)
+            for candidate in (linked_root, linked_parent / "repo"):
+                with self.subTest(candidate=candidate.name):
+                    with self.assertRaisesRegex(EconomicsError, "root must not traverse a symbolic link"):
+                        context_footprint(candidate, host="codex")
+
 
 class BaselineEvidence(unittest.TestCase):
     @classmethod

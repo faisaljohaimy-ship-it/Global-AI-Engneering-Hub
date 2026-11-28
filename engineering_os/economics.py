@@ -1380,7 +1380,11 @@ def _tokenizers_importable():
 
 
 def _codex_context_inputs(root, budget):
-    """Read the Codex declarations at the repository root, without resolving links."""
+    """Read bounded Codex declarations from a trusted, stable repository root."""
+    root = root.absolute()
+    if any(path.is_symlink() for path in (*reversed(root.parents), root)):
+        raise EconomicsError("Codex context root must not traverse a symbolic link")
+
     def read(path):
         label = path.relative_to(root).as_posix()
         state, _, data = master_docs._read(root, label, CODEX_CONTEXT_FILE_LIMIT)

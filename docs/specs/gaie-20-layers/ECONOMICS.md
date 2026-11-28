@@ -194,7 +194,8 @@ estimates the repository-root Codex footprint from `AGENTS.override.md` or
 `context-footprint` action accepts `{"host": "codex"}` in its payload.
 Both entry points default to the historical Claude layout. The Codex estimate covers
 declared repository sources. Host-controlled context and actual loading remain
-unknown.
+unknown. Take the measurement from a trusted, stable checkout. It checks for
+symbolic links in the root path and the selected declaration paths before reading.
 
 ## 8. Limits
 
