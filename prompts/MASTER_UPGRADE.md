@@ -82,6 +82,16 @@ Within scope, improve every relevant dimension:
 - Integrations, quality and delivery: working call paths, tests, CI, preview,
   rollback.
 
+## Library documentation (Context7)
+
+For every dependency the plan moves, read its changelog and migration notes between
+the measured and target versions. Use the hosted `context7` lookup only when
+`governance/policies/context7.json` records approved F2 and F4 decisions and the
+session is separately authorized with an enforced outbound guard. If authorized,
+call `resolve-library-id`, then `query-docs` with the returned ID and a short public
+question. Send only public documentation queries, never code, project text or
+secrets. A measured test confirms the documented change.
+
 ## Step 5 — Self-healing
 
 For every defect found (dead code, broken routes or APIs, duplicate components,

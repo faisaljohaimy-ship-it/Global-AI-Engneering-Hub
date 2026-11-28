@@ -465,11 +465,17 @@ class RepositoryCoverageTests(unittest.TestCase):
             with self.subTest(job=f"{path}:{name}"):
                 self.assertIsInstance(timeout, int)
                 self.assertGreaterEqual(timeout, MIN_FULL_SUITE_TIMEOUT_MINUTES)
-        modules = sorted(ROOT.glob("tests/test_*.py"))
+        tests_root = ROOT / "tests"
+        modules = sorted(tests_root.rglob("test_*.py"))
         self.assertGreater(len(modules), 50)
         for module in modules:
-            with self.subTest(module=module.name):
+            relative = module.relative_to(tests_root)
+            with self.subTest(module=relative.as_posix()):
                 self.assertTrue(VALID_MODULE_NAME.match(module.name) and fnmatch.fnmatch(module.name, "test*.py"))
+                for parent in relative.parents:
+                    if parent != pathlib.Path("."):
+                        self.assertTrue((tests_root / parent / "__init__.py").is_file(),
+                                        f"unittest cannot discover modules in {parent}")
         self.assertTrue(pathlib.Path(__file__).name in {module.name for module in modules})
 
     def test_every_workflow_pins_actions_and_keeps_least_privilege(self):

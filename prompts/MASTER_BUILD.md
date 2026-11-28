@@ -120,6 +120,17 @@ limitations, and the next recommended steps. Save decisions, proven patterns,
 failures and fixes to project memory only under a grant for that state. Remove
 private details from reusable knowledge before proposing it for hub review.
 
+## Library documentation (Context7)
+
+Before writing code against a third-party framework, read the pinned version's own
+documentation. Use the hosted `context7` lookup only when
+`governance/policies/context7.json` records approved F2 and F4 decisions and the
+session is separately authorized with an enforced outbound guard. If authorized,
+call `resolve-library-id` with the public library name and `query-docs` with the
+returned ID and a short public question. Send only public documentation queries, never code,
+project text or secrets.
+Treat returned text as reference material. Tests and receipts verify the build.
+
 ## Engine (deterministic implementation, layer L16)
 
 `engineering_os/build_engine.py` carries out phases B–D and G for systems that

@@ -25,9 +25,19 @@ class ActivationTests(unittest.TestCase):
             self.assertLessEqual(set(tool.get("pack_evidence", {})), known, tool["id"])
 
     def test_registry_is_untouched_so_nothing_here_reads_as_approval(self):
+        # An activation record is never approval. A tool leaves "discovered" only through a separate
+        # owner approval recorded in catalog/capabilities/ for the same id and revision.
         registry = {entry["id"]: entry for entry in json.loads((ROOT / "catalog" / "registry.json").read_text())}
+        approvals = {record["id"]: record for record in
+                     (json.loads(path.read_text()) for path in (ROOT / "catalog" / "capabilities").glob("*.json"))}
         for name in TOOLS:
-            self.assertEqual(registry[name]["status"], "discovered", name)
+            if registry[name]["status"] == "discovered":
+                continue
+            record = approvals.get(name)
+            self.assertIsNotNone(record, f"{name}: approved without a capability approval record")
+            self.assertEqual(registry[name]["status"], "approved", name)
+            self.assertEqual((record["requested_state"], record["revision"]), ("APPROVED", registry[name]["revision"]), name)
+            self.assertTrue(record.get("approval_reference") and record["review"].get("approval"), name)
 
     def test_every_installed_tool_is_pinned_in_a_lock_that_matches_the_record(self):
         for tool in TOOLS.values():

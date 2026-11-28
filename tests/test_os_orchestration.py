@@ -1,11 +1,15 @@
+import contextlib
 import copy
 import json
 import os
 import pathlib
 import subprocess
 import tempfile
+import threading
 import time
 import unittest
+from concurrent.futures import ThreadPoolExecutor
+from unittest import mock
 
 from engineering_os.orchestration import SECRET, CoordinationError, TaskStore, canonical, sha, verify_state, _read_private
 
@@ -51,6 +55,33 @@ class OrchestrationTests(unittest.TestCase):
         for path in self.store.directory.iterdir():
             self.assertEqual(path.stat().st_mode & 0o777, 0o600)
         self.assertTrue(verify_state(resumed.snapshot()))
+
+    def test_concurrent_ensure_task_records_one_create_and_matches_full_specification(self):
+        ready = threading.Barrier(2)
+        specification = {**self.spec(), "paths": ["src/second.py", "src/module.py"]}
+
+        def ensure(store):
+            ready.wait(timeout=5)
+            return store.ensure_task(specification, LEAD)
+
+        separate_store = TaskStore(self.store.directory, clock=lambda: self.clock[0])
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            workers = [executor.submit(ensure, store) for store in (self.store, separate_store)]
+            (first, first_created), (second, second_created) = [worker.result(timeout=5) for worker in workers]
+
+        self.assertEqual(first, second)
+        self.assertEqual(sorted([first_created, second_created]), [False, True])
+        normalized = {**specification, "paths": sorted(specification["paths"]), "role": "development", "engine": None}
+        self.assertEqual(self.store.ensure_task(normalized, LEAD), (first, False))
+        with self.assertRaisesRegex(CoordinationError, "different task"):
+            self.store.ensure_task({**normalized, "title": "Different work"}, LEAD)
+        with self.assertRaisesRegex(CoordinationError, "Only orchestrator"):
+            self.store.ensure_task(normalized, CODER)
+        with self.assertRaises(CoordinationError):
+            self.create(normalized)
+        snapshot = self.store.snapshot()
+        self.assertEqual(snapshot["tasks"], {first["id"]: first})
+        self.assertEqual([event["operation"] for event in snapshot["events"]], ["create"])
 
     def test_handover_between_engines_fences_old_worker(self):
         active = self.claim()
@@ -106,6 +137,28 @@ class OrchestrationTests(unittest.TestCase):
         self.assertNotEqual(new["lease"]["id"], task["lease"]["id"])
         with self.assertRaises(CoordinationError):
             self.store.fail(task["id"], CODER, new["version"], task["lease"]["id"], RECEIPTS)
+
+    def test_renew_waiting_for_store_lock_cannot_revive_expired_lease(self):
+        task = self.claim(ttl=10)
+        lock = self.store._locked
+        waiting = threading.Event()
+
+        @contextlib.contextmanager
+        def contended_lock():
+            waiting.set()
+            with lock():
+                yield
+
+        with ThreadPoolExecutor(max_workers=1) as executor:
+            with lock(), mock.patch.object(self.store, "_locked", contended_lock):
+                renewal = executor.submit(self.store.renew, task["id"], CODER, task["version"], task["lease"]["id"])
+                self.assertTrue(waiting.wait(timeout=5))
+                self.clock[0] = task["lease"]["expires_at"]
+            with self.assertRaisesRegex(CoordinationError, "stale or foreign task lease"):
+                renewal.result(timeout=5)
+
+        self.assertEqual(self.store.snapshot()["tasks"][task["id"]], task)
+        self.assertEqual(self.store.snapshot()["revision"], 2)
 
     def test_branch_ownership_prevents_parallel_git_collisions(self):
         one = self.create()

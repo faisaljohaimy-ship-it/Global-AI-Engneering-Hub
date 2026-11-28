@@ -360,34 +360,43 @@ class TaskStore:
                 return task
         return None
 
-    def _mutate(self, operation, task_id, actor, expected_version, change, expected_revision=None, details=None):
+    def _mutate(self, operation, task_id, actor, expected_version, change, details=None):
         actor = _actor(actor)
-        now = _number(self.clock())
         with self._locked():
             state = self._load()
-            if expected_revision is not None and state["revision"] != _version(expected_revision):
-                raise CoordinationError("Stale store revision")
             task = state["tasks"].get(task_id)
-            if task is not None:
-                if task["version"] != _version(expected_version):
-                    raise CoordinationError("Stale task version")
-            elif operation != "create":
+            if task is None:
                 raise CoordinationError("Unknown task")
+            if task["version"] != _version(expected_version):
+                raise CoordinationError("Stale task version")
+            # Sample after lock contention and state loading, before checking the lease.
+            now = _number(self.clock())
             result = change(state, task, actor, now)
-            result["version"] = 1 if task is None else task["version"] + 1
-            result["updated_at"] = now
-            state["tasks"][task_id] = result
-            event = {"sequence": state["revision"] + 1, "at": now,
-                     "operation": operation, "task": task_id, "actor": actor,
-                     "details": details or {}, "tasks_sha256": sha(state["tasks"]),
-                     "previous": state["events"][-1]["sha256"] if state["events"] else "0" * 64}
-            event["sha256"] = sha(event)
-            state["events"].append(event)
-            state["revision"] += 1
-            _atomic_write(self.path, state)
-            return copy.deepcopy(result)
+            return self._commit_task(state, operation, result, actor, now, details)
+
+    def _commit_task(self, state, operation, task, actor, now, details=None):
+        task["version"] = task.get("version", 0) + 1
+        task["updated_at"] = now
+        state["tasks"][task["id"]] = task
+        event = {"sequence": state["revision"] + 1, "at": now,
+                 "operation": operation, "task": task["id"], "actor": actor,
+                 "details": details or {}, "tasks_sha256": sha(state["tasks"]),
+                 "previous": state["events"][-1]["sha256"] if state["events"] else "0" * 64}
+        event["sha256"] = sha(event)
+        state["events"].append(event)
+        state["revision"] += 1
+        _atomic_write(self.path, state)
+        return copy.deepcopy(task)
 
     def create_task(self, specification, actor, expected_revision):
+        task, _ = self._create_task(specification, actor, expected_revision=expected_revision)
+        return task
+
+    def ensure_task(self, specification, actor):
+        """Return (task, created), atomically reusing a task with the same specification."""
+        return self._create_task(specification, actor, idempotent=True)
+
+    def _create_task(self, specification, actor, *, expected_revision=None, idempotent=False):
         required = {"id", "project", "branch", "paths", "title", "priority"}
         if not isinstance(specification, dict) or not required <= set(specification) or not set(specification) <= required | {"role", "engine"}:
             raise CoordinationError("Task specification has unknown or missing fields")
@@ -401,14 +410,25 @@ class TaskStore:
             raise CoordinationError("Invalid role or engine constraint")
         if type(specification["priority"]) is not int or not 0 <= specification["priority"] <= 3:
             raise CoordinationError("Priority must be P0 through P3 as integer")
-        def change(state, task, owner, now):
-            if owner["role"] != "orchestrator" or task is not None:
-                raise CoordinationError("Only orchestrator creates a new unique task")
-            return {**copy.deepcopy(specification), "paths": scope, "role": role, "engine": engine, "status": "pending",
-                    "created_at": now, "updated_at": now, "owner": None, "lease": None,
+        specification = {**specification, "paths": scope, "role": role, "engine": engine}
+        actor = _actor(actor)
+        if actor["role"] != "orchestrator":
+            raise CoordinationError("Only orchestrator creates a task")
+        with self._locked():
+            state = self._load()
+            if expected_revision is not None and state["revision"] != _version(expected_revision):
+                raise CoordinationError("Stale store revision")
+            existing = state["tasks"].get(specification["id"])
+            if existing is not None:
+                if not idempotent:
+                    raise CoordinationError("Only orchestrator creates a new unique task")
+                if any(existing[key] != value for key, value in specification.items()):
+                    raise CoordinationError("A different task with this id is already queued")
+                return copy.deepcopy(existing), False
+            now = _number(self.clock())
+            task = {**specification, "status": "pending", "created_at": now, "owner": None, "lease": None,
                     "receipts": [], "approvals": {}, "handover": None, "failures": 0}
-        return self._mutate("create", specification["id"], actor, 0, change,
-                            expected_revision=expected_revision)
+            return self._commit_task(state, "create", task, actor, now), True
 
     @staticmethod
     def _lease(task, actor, lease_id, now):

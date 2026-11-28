@@ -163,7 +163,7 @@ row's scenario is bound, and when the assurance module is listed by a layer whil
 
 ## Test files outside the registry
 
-Every `tests/test_*.py` and `tests/test_*.mjs` file is either listed by a layer or named here
+Every `test_*.py` and `test_*.mjs` file under `tests/` is either listed by a layer or named here
 with its reason; `tests/test_layer_scenarios.py` fails on a file that is neither. An `unbound`
 row names files in this tree that no layer runs (a glob row covers only the files no layer
 lists). An `announced` row names a file another lane of this integration is adding; it may be
@@ -171,6 +171,7 @@ absent here and is bound, or moved to `unbound` with a reason, in the next regis
 
 | Test file | Kind | Reason |
 |---|---|---|
+| `tests/codex/test_*.py` | unbound | The native adapter and independent-layout suites run in full CI discovery. Native Codex CLI checks require their own host, and the hosted Context7 route stays disabled. |
 | `tests/test_p3_*.py` | unbound | Frozen phase-3 swarm suite pinned by `swarm/phase3/FREEZE.json`; timing-sensitive on a loaded host. CI runs it in `python3 -m unittest discover -s tests`. `tests/test_p3_cage.py`, `tests/test_p3_team.py` (L09) and `tests/test_p3_context_budget.py` (L19) are bound. |
 | `tests/test_chromium_stack_runtime.mjs` | unbound | Browser proof: needs Playwright Chromium from `motion-library/chromium-stack`; run by `.github/workflows/operating-system.yml`. |
 | `tests/test_motion_lab_browser.mjs` | unbound | Browser proof: needs Playwright from `motion-library/verify`; run by `.github/workflows/verify.yml`. |
@@ -327,10 +328,10 @@ Responsibilities:
 - **Tools:** `python3`
 - **Skills:** `skills/engineering-sdk/SKILL.md`
 - **Agents:** `control-plane-integration-engineer`, `claude-code-integration-engineer`
-- **Tests:** `tests/test_sdk.py`, `tests/test_os_control.py`, `tests/test_engine_motion_link.py`
+- **Tests:** `tests/test_sdk.py`, `tests/test_os_control.py`, `tests/test_engine_motion_link.py`, `tests/test_context7_integration.py`
 - **Scenarios:** none bound
-- **Evidence boundary:** Local MCP/CLI implemented; other protocols remain per-adapter candidates
-- **Evidence status:** VERIFIED — 3/3 test files, 35 test cases passed; 7 sources bound (`source_sha256` 96d58b1bed188d94…).
+- **Evidence boundary:** Local MCP/CLI and offline Context7 policy checks. Hosted Context7 requires decisions F2 and F4 and separate host verification.
+- **Previous baseline evidence:** 3/3 local MCP/CLI test files, 35 test cases passed, 7 sources bound (`source_sha256` 96d58b1bed188d94…). Run the layer verifier for the expanded test list.
 
 ### L06 Software Engineering — هندسة البرمجيات
 

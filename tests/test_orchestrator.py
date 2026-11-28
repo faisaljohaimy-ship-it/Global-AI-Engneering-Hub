@@ -476,6 +476,18 @@ class LifecycleTests(unittest.TestCase):
         with self.assertRaises(OrchestratorError):
             lifecycle(self.task, state_dir=ROOT / "never-inside-git")
 
+    def test_lifecycle_refuses_a_same_id_task_for_another_project(self):
+        stored = self.make()
+        stored.enqueue()
+        other = self.make({**self.task, "project": "other-project"})
+
+        for operation in (other.enqueue, other.status, other.lease):
+            with self.subTest(operation=operation.__name__), self.assertRaisesRegex(LifecycleError, "different task"):
+                operation()
+
+        self.assertEqual(stored.state(), "queued")
+        self.assertEqual(stored.store.snapshot()["revision"], 1)
+
     def test_resume_from_checkpoint_in_a_fresh_process(self):
         task_file = self.root / "task.json"
         task_file.write_text(json.dumps(self.task))
