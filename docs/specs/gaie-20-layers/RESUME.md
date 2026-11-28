@@ -4,7 +4,24 @@ This page is the pick-up point for the last stretch of the twenty-layer work. It
 hand-written and updated at the end of every stage, then pushed. A new session resumes
 from this page and the branch, not from any conversation.
 
-Last updated: 2026-11-28, stage 4 (lanes landing, all five reviews in).
+Last updated: 2026-11-28. The V10 recovery checkpoint below supersedes the earlier
+CI and coordination snapshot. The stage records preserve their original scope.
+
+## V10 recovery checkpoint
+
+* #31 remains the integration route. At `9cdf90b` it contains the reviewed
+  journal pin `3484298`, SQLite test portability from #34, F5 build suite
+  sandboxing and the governor portability fix from #35.
+* Follow the exact-head checks and independent review on #31. The candidate
+  requires green release gates and the owner publication step in
+  [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md).
+* #32 remains under Claude Code's recorded Context7 ownership lock. Independent
+  verification, reconciliation of Scenario I and the final receipt belong to
+  that handoff. #33 awaits an approved delivery that respects the ownership
+  policy. Keep #25 outside this release under the MASTER architecture decision.
+* [HANDOVER.md](HANDOVER.md) records the next checks and evidence locations.
+  [V10 recovery evidence](../../evidence/gaie-20-layers/v10-recovery.json) records
+  the source and limits of the local measurements.
 
 ## Where the work lives
 
