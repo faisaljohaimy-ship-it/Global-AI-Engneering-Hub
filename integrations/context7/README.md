@@ -132,6 +132,11 @@ Proven on 2026-11-28 by the probe, from a Claude Code cloud session:
   both blocked by the plugin hook before sending. In a session with the plugin, this
   repository's own `context7` server was blocked the same way.
 
+- 2026-11-28, fresh container (same evidence file): a new cloud session on this environment,
+  created on head `eb66f56`, had the plugin installed by the setup script before it
+  started. Context7 was reachable only as `plugin:gaie:context7`. A plain question passed;
+  a project-name question and a `curl` to the Context7 host were blocked by the plugin hooks.
+
 Still open:
 
 - A program that reaches the host without naming it in the tool call. The environment

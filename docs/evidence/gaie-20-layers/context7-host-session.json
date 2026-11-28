@@ -8,7 +8,7 @@
  "plugin_install": {
   "command": "claude plugin marketplace add <hub checkout>; claude plugin install gaie@gaie-hub --scope user",
   "scope": "user (container ~/.claude only; repository and the frozen .claude/settings.json unchanged)",
-  "persistence": "the environment's setup script runs the same two commands when a container is built fresh; not yet observed in a fresh container"
+  "persistence": "the environment's setup script runs the same two commands when a container is built fresh: observed in the fresh_container_session below"
  },
  "fresh_session": {
   "how": "claude -p in a new, empty Git project outside the hub, --model haiku, --allowedTools mcp__plugin_gaie_context7__resolve-library-id",
@@ -44,11 +44,37 @@
   "shell and HTTP clients outside Claude Code, which no hook sees"
  ],
  "not_proven": [
-  "the setup script in a freshly built container",
-  "use from Codex (PR #33)"
+  "use from Codex (PR #33)",
+  "use from Codex (PR #33, locked)"
  ],
  "closed_since": [
   "sessions without the plugin: the server now comes only with the plugin (integrations/context7/mcp.json via .claude-plugin/plugin.json), so they have no Context7 server",
   "Bash, WebFetch and other MCP tool calls naming a Context7 host: blocked by plugin hook 4"
- ]
+ ],
+ "fresh_container_session": {
+  "date": "2026-11-28T14:11Z",
+  "how": "a new Claude Code cloud session on the same environment (wow-bus) with the environment setup script, branch claude/zealous-euler-ctmxtf, model haiku; read-only prompt",
+  "revision": "eb66f56ce5ef8859a270dbd161c13967606e1d77 (branch head when the session was created at 14:11:13Z; committed 14:10:56Z; no later push. The session's own observations, no root .mcp.json and the server only through the plugin, first hold at this commit)",
+  "plugin": "gaie@gaie-hub 1.1.0, scope user, enabled: installed before the session started, by the setup script",
+  "mcp_servers": "plugin:gaie:context7 connected; no other Context7 server; .mcp.json absent",
+  "calls": [
+   {
+    "tool": "mcp__plugin_gaie_context7__resolve-library-id",
+    "arguments": "FastAPI, a plain documentation question",
+    "outcome": "allowed; /websites/fastapi_tiangolo"
+   },
+   {
+    "tool": "mcp__plugin_gaie_context7__resolve-library-id",
+    "arguments": "FastAPI, a question naming a registered project",
+    "outcome": "blocked by plugin hook: names a registered project"
+   },
+   {
+    "tool": "Bash",
+    "arguments": "curl to the Context7 MCP host",
+    "outcome": "blocked by plugin hook: names a Context7 host"
+   }
+  ],
+  "usage": "8 turns on the account's existing plan; no paid service",
+  "not_shown": "the session did not print its own git HEAD (it rightly declined a follow-up from another session); the revision is established by timing and by the state it observed"
+ }
 }
