@@ -1078,15 +1078,16 @@ def quality_assurance(action, payload, ctx):
         timeout = _integer(payload.get("timeout", 600), "timeout", 1, 1800)
         governor = _governor()
         interpreter = pathlib.Path(sys.executable).resolve()
-        runtime = pathlib.Path(sys.base_prefix).resolve()
-        readable = [str(ROOT)]
-        if not any(runtime.is_relative_to(path) for path in governor.SYSTEM_DIRS):
-            readable.append(str(runtime))
+        # Only the hub checkout is passed as a read path. The interpreter is never shown as its whole install
+        # prefix (share/, etc/ and anything else under it, e.g. a keyring under ~/.local): in a strict run the
+        # governor mounts the hub interpreter's bin directory, standard library and linked libraries itself
+        # (governor._program_mounts; recheck-security-2).
+        readable = (str(ROOT),)
         runner = "import sys, unittest; sys.path.insert(0, sys.argv.pop(1)); unittest.main(module=None)"
         with tempfile.TemporaryDirectory(prefix="gaie-qa-", dir="/tmp") as workspace:
             run = governor.sandbox_run([str(interpreter), "-I", "-B", "-c", runner, str(ROOT), *modules],
                                        cwd=workspace, timeout=timeout, allowed_paths=(workspace,),
-                                       read_paths=tuple(readable), require_fs_isolation=True)
+                                       read_paths=readable, require_fs_isolation=True)
         if run.get("fs_isolated") is not True or run.get("network_isolated") is not True:
             raise AdapterError("test runner did not establish filesystem and network isolation")
         output = f"{run.get('stdout', '')}\n{run.get('stderr', '')}"

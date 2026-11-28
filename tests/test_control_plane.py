@@ -105,6 +105,19 @@ def _make_fake_governor():
     return module
 
 
+DECOY = "DECOY-SECRET-not-for-tests"  # planted under a stand-in interpreter prefix; never a real credential
+
+
+def decoy_prefix(base):
+    """A stand-in interpreter install prefix outside the system directories, like ~/.local or a conda root,
+    holding the kind of files a whole-prefix mount would show to test code (recheck-security-2)."""
+    prefix = pathlib.Path(base) / "prefix"
+    for relative in ("share/keyrings/login.keyring", "etc/credentials"):
+        (prefix / relative).parent.mkdir(parents=True, exist_ok=True)
+        (prefix / relative).write_text(DECOY, encoding="utf-8")
+    return prefix
+
+
 def grant(engines, *, max_side_effect="state-write", paths=(), expires="2099-01-01T00:00:00Z", approvals=()):
     return {"grant_id": "g-test-control-plane", "role": "control-plane-integration-engineer",
             "engines": engines, "paths": list(paths), "max_side_effect": max_side_effect,
@@ -344,6 +357,17 @@ class AllowedInvokeTests(_FakeCase):
         self.assertTrue(checked["engines"]["valid"] and checked["passed"])
         with self.assertRaises(cp.EngineFailure):
             cp.invoke("quality-assurance", "run-tests", {"modules": ["tests.test_contracts; rm -rf /"]}, grant=g, ctx=self.ctx)
+
+    def test_test_runner_never_shows_the_interpreter_install_prefix(self):
+        prefix = decoy_prefix(self.base)
+        g = grant({"quality-assurance": ["run-tests"]}, max_side_effect="workspace-write", paths=[str(ROOT)])
+        with mock.patch.object(sys, "base_prefix", str(prefix)), mock.patch.object(sys, "base_exec_prefix", str(prefix)):
+            out = cp.invoke("quality-assurance", "run-tests", {"modules": ["tests.test_contracts"]}, grant=g, ctx=self.ctx)
+        self.assertTrue(out["result"]["passed"], out["result"])
+        _, _, readable, strict = self.gov.sandbox_calls[-1]
+        self.assertEqual(tuple(readable), (str(ROOT),))  # the governor mounts the interpreter itself
+        self.assertTrue(strict)
+        self.assertFalse(any(str(prefix) in path or path in str(prefix) for path in readable if path != str(ROOT)))
 
     def test_test_runner_refuses_no_filesystem_isolation(self):
         g = grant({"quality-assurance": ["run-tests"]}, max_side_effect="workspace-write", paths=[str(ROOT)])
@@ -641,6 +665,37 @@ class RealGovernorTests(_StateCase):
                       ctx=self.ctx)
         self.assertEqual(self.ledger(), [])
         self.assertFalse((self.state / "memory").exists())
+
+    def test_real_strict_test_run_cannot_read_an_interpreter_prefix_decoy(self):
+        """recheck-security-2: with the hub interpreter's prefix outside the system directories (~/.local, conda),
+        run-tests once mounted that whole prefix, so a test read share/keyrings and etc/credentials there."""
+        if cp.governor.isolation_probe()["tier"] != "full":
+            self.skipTest("the strict sandbox needs the governor's full tier on this host")
+        prefix = decoy_prefix(self.base)
+        seen, real = [], cp.governor.sandbox_run
+
+        def spy(cmd, **kwargs):
+            seen.append(kwargs)
+            return real(cmd, **kwargs)
+
+        g = grant({"quality-assurance": ["run-tests"]}, max_side_effect="workspace-write", paths=[str(ROOT)])
+        with mock.patch.object(sys, "base_prefix", str(prefix)), mock.patch.object(sys, "base_exec_prefix", str(prefix)), \
+                mock.patch.object(cp.governor, "sandbox_run", spy):
+            out = cp.invoke("quality-assurance", "run-tests", {"modules": ["tests.test_contracts"]}, grant=g, ctx=self.ctx)
+        self.assertTrue(out["result"]["passed"] and out["result"]["fs_isolated"], out["result"])
+        readable = tuple(seen[-1]["read_paths"])
+        self.assertEqual(readable, (str(ROOT),))
+        probe = ("import sys\ntry:\n    print('LEAK:' + open(sys.argv[1]).read())\n"
+                 "except OSError as error:\n    print('DENIED:' + type(error).__name__)\n")
+        secrets = [prefix / "share/keyrings/login.keyring", prefix / "etc/credentials"]
+        for extra, expect_leak in (((), False), ((str(prefix),), True)):  # the second run is the control
+            for secret in secrets:
+                with self.subTest(secret=secret.name, control=expect_leak), \
+                        tempfile.TemporaryDirectory(prefix="gaie-qa-", dir="/tmp") as work:
+                    run = real([os.path.realpath(sys.executable), "-I", "-c", probe, str(secret)], cwd=work, timeout=60,
+                               allowed_paths=(work,), read_paths=readable + extra, require_fs_isolation=True)
+                    self.assertEqual(run["returncode"], 0, run)
+                    self.assertEqual(DECOY in run["stdout"], expect_leak, run["stdout"])
 
     def test_real_sandbox_runs_the_test_runner(self):
         g = grant({"quality-assurance": ["run-tests"]}, max_side_effect="workspace-write", paths=[str(ROOT)])
