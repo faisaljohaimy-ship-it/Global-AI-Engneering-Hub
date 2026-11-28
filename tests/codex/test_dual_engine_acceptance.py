@@ -65,21 +65,29 @@ class DualEngineAcceptanceTests(unittest.TestCase):
         ]
         for request, expected, status in cases:
             with self.subTest(request=request):
-                plans = [self.run_engine(engine, "gaie_router.py", "route", request, status=status)
-                         for engine in self.layouts]
-                self.assertEqual(plans[0].get("engine_id"), expected)
+                codex = self.run_engine("codex", "gaie_codex_route.py", "--", request, status=status)
+                claude = self.run_engine("claude-code", "gaie_router.py", "route", request, status=status)
+                self.assertEqual(codex.get("engine_id"), expected)
                 keys = ("status", "decision", "intent", "engine_id", "project", "read_only",
                         "write_allowed", "grant_template", "executable_by_route")
-                self.assertEqual({k: plans[0].get(k) for k in keys}, {k: plans[1].get(k) for k in keys})
-                self.assertFalse(plans[0]["write_allowed"])
-                self.assertFalse(plans[0]["executable_by_route"])
-                grant = plans[0]["grant_template"]
+                self.assertEqual({k: codex.get(k) for k in keys}, {k: claude.get(k) for k in keys})
+                self.assertFalse(codex["write_allowed"])
+                self.assertFalse(codex["executable_by_route"])
+                grant = codex["grant_template"]
                 if expected == "master-audit":
-                    self.assertTrue(plans[0]["read_only"])
+                    self.assertTrue(codex["read_only"])
                     self.assertEqual(grant["max_side_effect"], "none")
                     self.assertEqual(set(grant["engines"]), {"master-audit"})
                 else:
                     self.assertIsNone(grant)
+                for native, canonical in zip(codex.get("targets", []), claude.get("targets", []), strict=True):
+                    scope = canonical["execution_scope"]
+                    expected_scope = dict(scope)
+                    if scope["kind"] == "repo-branch":
+                        prefix, _, suffix = scope["branch"].partition("/")
+                        self.assertEqual(prefix, "claude")
+                        expected_scope["branch"] = f"codex/{suffix}"
+                    self.assertEqual(native["execution_scope"], expected_scope)
 
     def test_k_installed_layouts_match_the_same_pinned_master_documents(self):
         manifest = master_docs.load_manifest()

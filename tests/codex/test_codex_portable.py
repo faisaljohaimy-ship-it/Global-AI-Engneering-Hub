@@ -117,7 +117,7 @@ class CodexPortableTests(unittest.TestCase):
             self.assertIn(gaie_bootstrap.sha((ROOT / relative).read_bytes()).encode(), wrapper)
             reference = relative.replace("/SKILL.md", "/REFERENCE.md")
             self.assertEqual(projected[reference], (ROOT / relative).read_bytes())
-        self.assertIn(b"engine/gaie_router.py", wrappers["skills/gaie-master-router/SKILL.md"])
+        self.assertIn(b"engine/gaie_codex_route.py", wrappers["skills/gaie-master-router/SKILL.md"])
         self.assertIn(b"independently enforced read-only", wrappers["skills/gaie-audit/SKILL.md"])
 
     def test_hub_and_other_hub_checkouts_are_refused(self):

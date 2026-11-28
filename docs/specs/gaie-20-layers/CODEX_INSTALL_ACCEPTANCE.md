@@ -25,7 +25,12 @@ python3 scripts/gaie_codex_portable.py verify --scope project --target /path/to/
 python3 scripts/gaie_codex_portable.py uninstall --scope project --target /path/to/project
 ```
 
-User installation uses `--scope user`. Review an update before applying it.
+Portable installation uses POSIX directory descriptors and file locking. User
+installation uses `--scope user`. Review an update before applying it.
+Use an operator-owned, reviewed target with no group or other write access.
+Use the same trusted hub checkout to resume an interrupted apply. Keep the
+temporary installation recovery record in place until the next apply reconciles
+it. Only use bookkeeping records created by your trusted installation.
 Whenever a canonical skill or pinned policy changes, use the Hub check and
 render commands to review and refresh its projections, then run the parity checks. Read and validate
 the existing MASTER pin before using it. Routes describe intent and target.
@@ -35,12 +40,16 @@ All write operations still need separately approved, isolated execution.
 
 | Item | Check | Evidence boundary |
 | --- | --- | --- |
-| J | Standalone route calls from both installed layouts agree in Arabic and English, preserve audit-only grants and leave ambiguous repositories unresolved. | CLI policy behavior. |
+| J | Standalone route calls from both installed layouts agree in Arabic and English, preserve audit-only grants and leave ambiguous repositories unresolved. Write-branch suggestions use the calling engine's own namespace. | CLI policy behavior. |
 | K | Both layouts contain the same pinned MASTER documents. The Codex loader and generated Hub skill verifier enforce the pin and detect copy drift. | Installed text and verification, separate from model behavior. |
 | L | Both layouts resolve build and upgrade through the existing twenty-role policy. | Team discovery, separate from actual staffing and concurrency. |
-| M | A native Codex client lists and calls the two permitted tools on a credential-free loopback fixture. | Streamable HTTP and tool filtering. The hosted profile stays disabled. |
+| M | A native Codex client lists and calls the two permitted tools on a loopback fixture using a synthetic bearer. | Streamable HTTP and tool filtering. The hosted profile stays disabled. |
 | N | The portable Codex layout copies the central motion policy. The existing validator requires every current motion to have a defined classification. | Shared policy, with runtime rendering evidenced separately. |
 | O | Fresh CLI processes restore checkpoints into separate stores in both directions and accept each handover under the new engine label. | Private state integrity and recovery, separate from interactive host-to-host model transfer. |
+
+The Hub checkout provides the two native Codex agent definitions. The portable
+layouts install skills and the shared role planner. Native user or project skill
+discovery and the planner do not launch the twenty-role roster.
 
 ```sh
 python3 -m unittest tests.codex.test_codex_portable tests.codex.test_dual_engine_acceptance tests.codex.test_codex_context7
