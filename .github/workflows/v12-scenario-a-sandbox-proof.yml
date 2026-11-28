@@ -13,8 +13,6 @@ jobs:
     name: Scenario A on exact #43 source
     runs-on: ubuntu-24.04
     timeout-minutes: 25
-    env:
-      PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/gaie-v12-a-browsers
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -29,6 +27,8 @@ jobs:
       - name: Confirm the reviewed checkout and install locked Chromium dependencies
         run: |
           set -euo pipefail
+          export PLAYWRIGHT_BROWSERS_PATH="$RUNNER_TEMP/gaie-v12-a-browsers"
+          printf 'PLAYWRIGHT_BROWSERS_PATH=%s\n' "$PLAYWRIGHT_BROWSERS_PATH" >> "$GITHUB_ENV"
           test "$(git rev-parse HEAD)" = ddad1f5b17ce256a4eda7387697a9d0ca750367c
           git rev-parse HEAD 'HEAD^{tree}'
           node <<'JS'
