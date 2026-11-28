@@ -711,6 +711,17 @@ class TeamRecordTests(unittest.TestCase):
             "session limit 21": changed(session_limit=21),
             "not a record": [],
         }
+        # review-concurrency-20 CC20-6: a non-string omitted role is refused (it raised TypeError), and every reviewer
+        # is the one the policy's review rule names, not merely some other role
+        nineteen = {r: v for r, v in good["reviewers"].items() if r in twenty[:19]}
+        for name, role in (("omitted role 7", 7), ("omitted role list", ["x"]), ("omitted role None", None),
+                           ("omitted role upper case", "GPU")):
+            cases[name] = changed(roles=twenty[:19], omitted=[{"role": role, "reason": "x"}], reviewers=nineteen)
+        architect = "chief-engineering-architect"
+        cases["every reviewer is the chief architect"] = changed(reviewers={
+            rid: architect if rid != architect else "independent-assurance-engineer" for rid in good["roles"]})
+        cases["one reviewer off the rule"] = changed(reviewers=dict(good["reviewers"], **{twenty[6]: "testing-self-healing-engineer"}))
+        cases["reviewer not a string"] = changed(reviewers=dict(good["reviewers"], **{twenty[6]: ["independent-assurance-engineer"]}))
         for name, record in cases.items():
             with self.subTest(name), self.assertRaises(AgentTeamError):
                 agent_team.check_team_record(record)

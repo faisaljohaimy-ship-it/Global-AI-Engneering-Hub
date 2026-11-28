@@ -259,7 +259,8 @@ CI enforces the policy and the plan records. These rules are enforced:
 * the orchestrator and router limits come from the policy;
 * every build and upgrade route plan, build plan and upgrade plan, audit and upgrade report
   carries a team record valid against the policy; a record or route with more than 20 roles
-  or an unknown role is refused;
+  or an unknown role is refused, a record whose staffed or omitted role is not a role id is
+  refused, and each reviewer in a record must be the one the review rule names;
 * the two skills carry the Team step, and their `.claude` mirrors are identical;
 * staffing refuses an oversized team or an unknown role and lists omitted roles with reasons;
 * the reviewer is never the producer;

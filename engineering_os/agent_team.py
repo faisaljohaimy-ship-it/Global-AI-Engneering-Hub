@@ -751,9 +751,10 @@ def team_record(intent, *, policy=None, registry=None):
 def check_team_record(record, *, policy=None, registry=None):
     """Return a team record when it matches the current policy; raise AgentTeamError otherwise.
 
-    Refused: unknown fields, more roles than the session limit, an unknown or repeated role, a role
-    outside the intent's roster, a registry role neither staffed nor omitted with a reason, a role
-    reviewing itself, and a policy version, digest or concurrency that differs from the policy."""
+    Refused: unknown fields, more roles than the session limit, an unknown or repeated role (staffed or
+    omitted), a role outside the intent's roster, a registry role neither staffed nor omitted with a
+    reason, a role reviewing itself, a reviewer other than the one reviewer_for() names, and a policy
+    version, digest or concurrency that differs from the policy."""
     document = _registry(registry)
     policy = validate(_policy(policy), document)
     _need(isinstance(record, dict) and set(record) == RECORD_FIELDS,
@@ -779,6 +780,7 @@ def check_team_record(record, *, policy=None, registry=None):
     omitted = record["omitted"]
     _need(isinstance(omitted, list) and all(isinstance(row, dict) and set(row) == {"role", "reason"} for row in omitted),
           "team record: omitted is a list of {role, reason}")
+    _ids([row["role"] for row in omitted], "team record omitted", empty=True)  # role ids before they are compared
     for row in omitted:
         _text(row["reason"], f"team record: omitted {row['role']} reason", 400)
     named = roles + [row["role"] for row in omitted]
@@ -787,7 +789,10 @@ def check_team_record(record, *, policy=None, registry=None):
     reviewers = record["reviewers"]
     _need(isinstance(reviewers, dict) and set(reviewers) == set(roles), "team record: one reviewer per staffed role")
     for rid, reviewer in reviewers.items():
-        _need(reviewer in known and reviewer != rid, f"team record: {rid} is reviewed by {reviewer!r}, not by itself")
+        _need(isinstance(reviewer, str) and reviewer in known and reviewer != rid,
+              f"team record: {rid} is reviewed by {reviewer!r}, not by itself")
+        expected = reviewer_for(rid, policy=policy, registry=document)
+        _need(reviewer == expected, f"team record: {rid} is reviewed by {reviewer!r}; the policy's review rule names {expected}")
     _need(record["session_limit"] == policy["session_limit"] and record["policy_file"] == POLICY_FILE,
           "team record: session limit and policy file of the current policy")
     _need((record["policy_version"], record["policy_sha256"]) == (policy["policy_version"], digest(policy)),

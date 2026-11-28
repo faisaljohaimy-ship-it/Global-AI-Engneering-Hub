@@ -9,10 +9,10 @@
  "network": "none",
  "produced_by": "python3 scripts/agent_team_concurrency.py record",
  "checked_by": "python3 -m unittest tests.test_agent_team.ConcurrencyEvidenceTests",
- "recorded_at": "2026-11-28T13:14:00Z",
+ "recorded_at": "2026-11-28T13:17:22Z",
  "sources": {
   "governance/policies/agent-team.json": "df8d7e3fbc3076cdef2c724ad773da13a0ed5a10d2147eb82f04400a2e5e6863",
-  "engineering_os/agent_team.py": "37b7408237098e0d09a070fc370211a2932c12b7989cf85d4d49b4e6499c56f6",
+  "engineering_os/agent_team.py": "94b5031dbc81b9a7de950023717b58af1fcb4a431066f8853272d42cd7b10ffb",
   "scripts/agent_team_concurrency.py": "e1c3475554263a8896aa777810f672db17f50c7da3ac513f742d2bf647473c35"
  },
  "policy": {
@@ -22,8 +22,8 @@
  },
  "host": {
   "cpus": 4,
-  "load1": 5.14,
-  "mem_available_mib": 14631,
+  "load1": 3.12,
+  "mem_available_mib": 14914,
   "how": "measured by this command: os.cpu_count(), os.getloadavg()[0] rounded to 2 decimals, MemAvailable in /proc/meminfo in MiB"
  },
  "admission_on_this_host": {
