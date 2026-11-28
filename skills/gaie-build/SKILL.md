@@ -27,13 +27,17 @@ argument-hint: "[what to build]"
 3. Staff the build with the standing team of `governance/policies/agent-team.json`
    (Team step). Staff `agents.team` from the plan; record each role without work as
    omitted with a reason. Start each staffed role as a `gaie-specialist` agent with its
-   role id and one work item, then that role's reviewer, never the role itself. Before
-   every start run the plan's `agents.concurrency.admit` command, in the folder of the
+   role id and one work item, then, as `agents.reviewers` names it, that role's
+   reviewer, never the role itself. Before every start run the plan's
+   `agents.concurrency.admit` command, in the folder of the
    `hub.py` or `gaie_router.py` that made the plan, with `--class heavy` for work that
    runs a full suite, a browser build or a render, `--class lean` otherwise, and
    `--running` the number of agents running now; start only on exit 0. On a rate-limit
    or usage-limit message start nothing more and let running agents finish; after the
-   reset add `--resume-from N` (N agents ran at the signal).
+   reset add `--resume-from N` (N agents ran at the signal). If it refuses with
+   `memory unknown`, this host cannot measure free memory (no `/proc/meminfo`, no
+   `os.sysconf` page count): start no agent, do the work items one at a time in this
+   session, and report that limitation.
 4. Repository creation is a separate, owner-approved `external-write` action.
    Confirm no repository exists for the system and obtain a grant covering that
    exact action, owner and repository. GitHub access alone leaves this step

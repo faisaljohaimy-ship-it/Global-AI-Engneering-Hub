@@ -205,6 +205,13 @@ class NegativeTests(unittest.TestCase):
         cases["heavy without the load gate"] = mutated(concurrency__classes=dict(classes, heavy=dict(classes["heavy"], gates=["memory"])))
         cases["lean without the memory gate"] = mutated(concurrency__classes=dict(classes, lean=dict(classes["lean"], gates=[])))
         cases["no heavy markers"] = mutated(concurrency__classes=dict(classes, heavy=dict(classes["heavy"], markers=[])))
+        cases["no suite runners"] = mutated(concurrency__classes=dict(classes, heavy=dict(classes["heavy"], suite_runners=[])))
+        cases["suite runner with a space"] = mutated(concurrency__classes=dict(classes, heavy=dict(classes["heavy"],
+                                                                                                suite_runners=["py test"])))
+        cases["heavy without suite runners"] = mutated(concurrency__classes=dict(classes, heavy={
+            k: v for k, v in classes["heavy"].items() if k != "suite_runners"}))
+        cases["lean with suite runners"] = mutated(concurrency__classes=dict(classes, lean=dict(classes["lean"],
+                                                                                              suite_runners=["pytest"])))
         cases["load gate 0"] = mutated(concurrency__load_gate__max_load1_per_cpu=0)
         cases["load gate true"] = mutated(concurrency__load_gate__max_load1_per_cpu=True)
         cases["heavy floor below lean"] = mutated(concurrency__memory_gate__min_available_mib={"lean": 4096, "heavy": 1024})
@@ -362,7 +369,8 @@ class AdmissionTests(unittest.TestCase):
         self.assertTrue(admit("lean", 0, idle(mem_available_mib=1500))["admit"])
         for work in ("lean", "heavy"):
             unmeasured = admit(work, 0, idle(mem_available_mib=None))
-            self.assertEqual((unmeasured["admit"], unmeasured["reason"]), (False, "memory gate: MemAvailable is not measurable"))
+            self.assertEqual((unmeasured["admit"], unmeasured["reason"]), (False, agent_team.MEMORY_UNKNOWN))
+            self.assertIn("memory unknown", unmeasured["reason"])
 
     def test_quota_signal_stops_launching_and_resumes_at_half(self):
         stopped = {"state": "stopped"}
@@ -384,6 +392,18 @@ class AdmissionTests(unittest.TestCase):
         self.assertEqual(admit("heavy", 0, IDLE, quota={"state": "resumed", "running_at_signal": 6})["limit"], 3)
         self.assertEqual(admit("heavy", 0, IDLE, quota=resumed)["limit"], 8)  # half of 19 is above the heavy cap
         self.assertEqual(admit("lean", 0, IDLE, quota={"state": "resumed", "running_at_signal": 0})["limit"], 1)
+        self.assertEqual(admit("lean", 0, IDLE, quota={"state": "resumed", "running_at_signal": 20})["limit"], 10)
+        # review-concurrency-20 CC20-3: no session ran more than session_limit agents, so a larger count is refused
+        # instead of turning "resume at half" into the full session limit
+        for count in (21, 40, 4096, 4097):
+            with self.subTest(running_at_signal=count), self.assertRaisesRegex(AgentTeamError, "from 0 to 20"):
+                admit("lean", 19, IDLE, quota={"state": "resumed", "running_at_signal": count})
+        lowered = mutated(session_limit=10, rosters__build=list(ROLE_IDS[:9]) + ["independent-assurance-engineer"],
+                          rosters__upgrade=list(ROLE_IDS[:9]) + ["independent-assurance-engineer"],
+                          concurrency__workflow_runner__cap=10)
+        self.assertEqual(class_limits(4, quota={"state": "resumed", "running_at_signal": 10}, policy=lowered)["total"], 5)
+        with self.assertRaisesRegex(AgentTeamError, "from 0 to 10"):
+            class_limits(4, quota={"state": "resumed", "running_at_signal": 11}, policy=lowered)
 
     def test_never_more_than_twenty_or_the_tools_own_limit(self):
         greedy = mutated(concurrency__agents_per_cpu=64)
@@ -444,6 +464,41 @@ class AdmissionTests(unittest.TestCase):
             self.assertIsNone(agent_team._meminfo(sample))
             self.assertIsNone(agent_team._meminfo(pathlib.Path(folder) / "absent"))
 
+    def test_memory_falls_back_to_sysconf_and_else_refuses_as_unknown(self):
+        """review-concurrency-20 CC20-4: without /proc/meminfo (macOS, Windows) admit used to refuse every class."""
+        pages = {"SC_AVPHYS_PAGES": 524288, "SC_PAGE_SIZE": 4096}  # 2048 MiB free
+        with mock.patch.object(agent_team, "_meminfo", return_value=None), \
+                mock.patch.object(agent_team.os, "sysconf", side_effect=lambda name: pages[name]):
+            facts = host_facts()
+            self.assertEqual(facts["mem_available_mib"], 2048)
+            self.assertTrue(facts["how"].endswith(agent_team.MEMORY_HOW["sysconf"]))
+            self.assertIn("lower bound", facts["how"])
+            self.assertIn(run_cli("admit", "--class", "lean", "--running", "0", "--json")[0], (0, 1))
+            self.assertTrue(admit("lean", 0)["gates"]["memory"]["open"])
+        for missing in (ValueError("SC_AVPHYS_PAGES"), AttributeError("sysconf"), OSError(22, "EINVAL")):
+            with self.subTest(sysconf=type(missing).__name__), mock.patch.object(agent_team, "_meminfo", return_value=None), \
+                    mock.patch.object(agent_team.os, "sysconf", side_effect=missing):
+                facts = host_facts()
+                self.assertIsNone(facts["mem_available_mib"])
+                self.assertTrue(facts["how"].endswith(agent_team.MEMORY_HOW[None]))
+                for work in ("lean", "heavy"):
+                    decision = admit(work, 0)
+                    self.assertFalse(decision["admit"])
+                    if work == "lean":  # heavy may first meet the live load gate; lean meets only the memory gate
+                        self.assertEqual(decision["reason"], agent_team.MEMORY_UNKNOWN)
+                code, out, _ = run_cli("admit", "--class", "lean", "--running", "0")
+                self.assertEqual(code, 1)
+                self.assertIn("memory unknown", out)
+        with mock.patch.object(agent_team.os, "sysconf", side_effect=lambda name: {"SC_AVPHYS_PAGES": -1, "SC_PAGE_SIZE": 4096}[name]):
+            self.assertIsNone(agent_team._sysconf_mib())
+        # the evidence command records MemAvailable from /proc/meminfo only, so its label stays true
+        with mock.patch.object(agent_team, "_meminfo", return_value=None), \
+                mock.patch.object(agent_team.os, "sysconf", side_effect=lambda name: pages[name]), \
+                tempfile.TemporaryDirectory(prefix="gaie-atm-") as folder:
+            with self.assertRaisesRegex(AgentTeamError, "no readable /proc/meminfo"):
+                concurrency_generator().record(pathlib.Path(folder) / "evidence.json")
+            self.assertEqual(list(pathlib.Path(folder).iterdir()), [])
+
     def test_cli_admit(self):
         run = lambda *argv: run_cli("admit", *argv)
         code, out, _ = run("--class", "lean", "--running", "3", "--json")
@@ -461,6 +516,13 @@ class AdmissionTests(unittest.TestCase):
         self.assertEqual((code, json.loads(out)["limit"]), (1, 9))
         self.assertEqual(run("--class", "heavy", "--running", "2", "--running-heavy", "3")[0], 2)
         self.assertEqual(run("--class", "lean", "--running", "-1")[0], 2)
+        for count in ("21", "40", "4096"):  # CC20-3: --resume-from above the session limit is bad input (exit 2)
+            with self.subTest(resume_from=count):
+                code, out, err = run("--class", "lean", "--running", "19", "--resume-from", count, "--json")
+                self.assertEqual((code, json.loads(out)["admit"]), (2, False))
+                self.assertIn("quota.running_at_signal: an integer from 0 to 20", err)
+        code, out, _ = run("--class", "lean", "--running", "19", "--resume-from", "20", "--json")
+        self.assertEqual((code, json.loads(out)["limit"]), (1, 10))
 
 
 class WaveTests(unittest.TestCase):
@@ -473,16 +535,34 @@ class WaveTests(unittest.TestCase):
     def test_work_classes_come_from_the_acceptance(self):
         heavy = ["python3 -m unittest discover -s tests", "run the full suite", "npx playwright test",
                  "headless Chromium screenshot", "render the film at 1080p", "ffmpeg -i in.mov out.mp4", "npm run build"]
+        # review-concurrency-20 CC20-2: common full-suite and browser-build commands (bare runners discover a suite)
+        heavy += ["python3 -m unittest", "python3 -m unittest -v", "python3 -m pytest", "pytest -q", "pytest tests/",
+                  "make test", "tox", "cargo test", "go test ./...", "npm run test", "yarn test", "pnpm test",
+                  "npx vite build", "next build", "puppeteer screenshot", "python3 -m unittest -k router",
+                  "python3 -m unittest tests.test_agent_team && python3 -m unittest", "/usr/bin/python3 -m pytest -x",
+                  "pytest -c setup.cfg"]
         for text in heavy:
             with self.subTest(text=text):
                 self.assertEqual(classify({"id": "t", "acceptance": text})[0], "heavy")
-        for text in ("python3 -m unittest tests.test_agent_team", "read the router and review the diff", "edit AGENT_TEAM.md"):
+        self.assertEqual(classify({"id": "t", "acceptance": "python3 -m pytest"})[1],
+                         "its acceptance runs 'pytest' with no test id (a whole suite)")
+        for text in ("python3 -m unittest tests.test_agent_team", "read the router and review the diff", "edit AGENT_TEAM.md",
+                     "python3 -m unittest -v tests.test_agent_team.WaveTests", "python3 -m unittest tests/test_agent_team.py",
+                     "pytest tests/test_agent_team.py::WaveTests::test_dependencies_order_the_waves",
+                     "python3 -m pytest -q tests/test_gaie_router.py", "use unittest.mock to patch the loader",
+                     ["python3 -m unittest tests.test_agent_team", "python3 -m unittest tests.test_gaie_router"]):
             with self.subTest(text=text):
                 self.assertEqual(classify({"id": "t", "acceptance": text}), ("lean", "no full suite, browser build or render in its acceptance"))
+        pytest_wave = plan_waves([{"id": f"t{n}", "acceptance": "python3 -m pytest"} for n in range(20)], IDLE)
+        self.assertEqual([(w["heavy"], w["lean"]) for w in pytest_wave["waves"]], [(8, 0), (8, 0), (4, 0)])
         self.assertEqual(classify({"id": "t", "work_class": "lean", "commands": ["python3 -m unittest discover"]}),
                          ("heavy", "declared lean, but its acceptance runs 'unittest discover'"))
         self.assertEqual(classify({"id": "t", "work_class": "heavy"}), ("heavy", "declared heavy"))
-        self.assertEqual(classify({"id": "t"})[0], "lean")
+        # fail closed: a task that says nothing about its work is heavy; only a declared lean class keeps it lean
+        for bare in ({"id": "t"}, {"id": "t", "acceptance": ""}, {"id": "t", "acceptance": [], "commands": [" "]}):
+            with self.subTest(bare=bare):
+                self.assertEqual(classify(bare), ("heavy", agent_team.UNKNOWN_WORK))
+        self.assertEqual(classify({"id": "t", "work_class": "lean"}), ("lean", "declared lean"))
         for bad in ({"id": "t", "work_class": "medium"}, {"id": "t", "acceptance": 3}, {"id": "t", "commands": [1]}, []):
             with self.subTest(bad=bad), self.assertRaises(AgentTeamError):
                 classify(bad)
@@ -513,15 +593,26 @@ class WaveTests(unittest.TestCase):
         self.assertEqual([len(w["tasks"]) for w in resumed["waves"]], [9, 3])
 
     def test_dependencies_order_the_waves(self):
-        tasks = [{"id": "a"}, {"id": "b", "depends_on": ["a"]}, {"id": "c", "depends_on": ["a"]},
+        tasks = [{"id": "a", "work_class": "lean"}, {"id": "b", "depends_on": ["a"], "work_class": "lean"},
+                 {"id": "c", "depends_on": ["a"], "work_class": "lean"},
                  {"id": "d", "depends_on": ["b", "c"], "acceptance": "unittest discover"}]
         self.assertEqual([w["tasks"] for w in plan_waves(tasks, IDLE)["waves"]], [["a"], ["b", "c"], ["d"]])
         blocked = plan_waves(tasks, idle(load1=9.0))
         self.assertEqual([row["id"] for row in blocked["blocked"]], ["d"])
+        # The orchestrator's development lanes run full suites and carry no acceptance text, so they are heavy:
+        # the 13-lane dependency wave B-F splits at the heavy cap (8 on 4 CPUs), as the policy's waves.size says.
         twenty = orchestrator.plan("gaie-20-layer", now=NOW)
+        numbers = sorted({t["wave"] for t in twenty["tasks"]})
+        self.assertEqual([sum(1 for t in twenty["tasks"] if t["wave"] == n) for n in numbers], [3, 13, 2, 2])
         waves = plan_waves(twenty["tasks"], IDLE)
-        self.assertEqual([len(w["tasks"]) for w in waves["waves"]], [3, 13, 2, 2])  # the dependency waves, all lean
-        self.assertEqual({row["class"] for row in waves["classes"].values()}, {"lean"})
+        self.assertEqual([len(w["tasks"]) for w in waves["waves"]], [3, 8, 5, 2, 2])
+        self.assertEqual([w["heavy"] for w in waves["waves"]], [3, 8, 5, 2, 2])
+        self.assertEqual({row["class"] for row in waves["classes"].values()}, {"heavy"})
+        self.assertEqual({row["reason"] for row in waves["classes"].values()}, {agent_team.UNKNOWN_WORK})
+        cap = concurrency(4)["effective"]
+        self.assertEqual(cap, orchestrator.host_cap(4)["cap"])
+        self.assertLessEqual(max(len(w["tasks"]) for w in waves["waves"]), cap)
+        self.assertIn("13 ready full-suite development lanes run 8+5 at the heavy cap", POLICY["waves"]["size"])
         for name, bad in (("cycle", [{"id": "a", "depends_on": ["b"]}, {"id": "b", "depends_on": ["a"]}]),
                           ("unknown dependency", [{"id": "a", "depends_on": ["z"]}]),
                           ("self dependency", [{"id": "a", "depends_on": ["a"]}]),
@@ -620,6 +711,17 @@ class TeamRecordTests(unittest.TestCase):
             "session limit 21": changed(session_limit=21),
             "not a record": [],
         }
+        # review-concurrency-20 CC20-6: a non-string omitted role is refused (it raised TypeError), and every reviewer
+        # is the one the policy's review rule names, not merely some other role
+        nineteen = {r: v for r, v in good["reviewers"].items() if r in twenty[:19]}
+        for name, role in (("omitted role 7", 7), ("omitted role list", ["x"]), ("omitted role None", None),
+                           ("omitted role upper case", "GPU")):
+            cases[name] = changed(roles=twenty[:19], omitted=[{"role": role, "reason": "x"}], reviewers=nineteen)
+        architect = "chief-engineering-architect"
+        cases["every reviewer is the chief architect"] = changed(reviewers={
+            rid: architect if rid != architect else "independent-assurance-engineer" for rid in good["roles"]})
+        cases["one reviewer off the rule"] = changed(reviewers=dict(good["reviewers"], **{twenty[6]: "testing-self-healing-engineer"}))
+        cases["reviewer not a string"] = changed(reviewers=dict(good["reviewers"], **{twenty[6]: ["independent-assurance-engineer"]}))
         for name, record in cases.items():
             with self.subTest(name), self.assertRaises(AgentTeamError):
                 agent_team.check_team_record(record)
@@ -644,6 +746,10 @@ class TeamRecordTests(unittest.TestCase):
                                      "python3 -m engineering_os.agent_team admit --class lean|heavy --running N")
                     self.assertLessEqual(len(agents["team"]), agents["maximum"])
                     self.assertEqual(check_staffing({"intent": intent, "roles": agents["team"]})["counts"]["staffed"], 20)
+                    # CC20-7: the route's team block names each staffed role's reviewer by the policy's review rule
+                    self.assertEqual(agents["reviewers"], agent_team.team_record(intent)["reviewers"])
+                    self.assertEqual(set(agents["reviewers"]), set(agents["team"]))
+                    self.assertTrue(all(agents["reviewers"][rid] == reviewer_for(rid) != rid for rid in agents["team"]))
                     for word in HOST_WORDS:
                         self.assertNotIn(f'"{word}"', json.dumps(agents))
         plan = gaie_router.route("build a new system", environ=self.env)
@@ -656,6 +762,19 @@ class TeamRecordTests(unittest.TestCase):
             with self.subTest(name), self.assertRaises(gaie_router.RouteError):
                 gaie_router._enforce(broken)
         self.assertFalse((self.base / "home" / "projects").exists())
+        # review-concurrency-20 CC20-7: a route plan carries a team block, the engines carry the team record;
+        # the policy's claims say which is which, and the route block is not passed off as a record
+        claims = [row["claim"] for row in POLICY["declared_vs_enforced"]["enforced_in_ci"]]
+        route = [claim for claim in claims if "route plan" in claim]
+        self.assertEqual(len(route), 1)
+        self.assertIn("team block", route[0])
+        self.assertIn("reviewer", route[0])
+        self.assertNotIn("team record", route[0])
+        record = [claim for claim in claims if "team record valid against this policy" in claim]
+        self.assertEqual(len(record), 1)
+        self.assertNotIn("route", record[0])
+        with self.assertRaises(AgentTeamError):
+            agent_team.check_team_record(plan["agents"])
 
     def test_passes_without_a_roster_still_carry_the_admission_rule(self):
         from engineering_os import gaie_router
@@ -748,7 +867,8 @@ class ConcurrencyEvidenceTests(unittest.TestCase):
         self.assertEqual(set(host), {"cpus", "load1", "mem_available_mib", "how"})
         self.assertIsInstance(host["cpus"], int)
         self.assertIn("measured by this command", host["how"])
-        for phrase in ("No agent was started", "not a measured throughput optimum", "policy floors", "frozen .claude/settings.json"):
+        for phrase in ("No agent was started", "not a measured throughput optimum", "policy floors", "frozen .claude/settings.json",
+                       "CI does not re-measure the host facts"):
             self.assertTrue(any(phrase in claim for claim in doc["claims_not_made"]), phrase)
         for needle in ("/tmp/", "/home/", "/root/", "/Users/", str(ROOT)):
             self.assertNotIn(needle, self.text)
@@ -772,6 +892,27 @@ class ConcurrencyEvidenceTests(unittest.TestCase):
             self.gen.evidence(dict(self.doc["host"], cpus=0), self.doc["recorded_at"])
         with self.assertRaises(AgentTeamError):
             self.gen.evidence(self.doc["host"], "yesterday")
+
+    def test_ci_claims_the_recomputation_only_and_declares_the_host_facts(self):
+        """review-concurrency-20 CC20-5: CI recomputes derived figures; it cannot tell measured host facts from invented ones."""
+        evidence_file = self.gen.EVIDENCE
+        split = POLICY["declared_vs_enforced"]
+        enforced = [row["claim"] for row in split["enforced_in_ci"] if evidence_file in row["claim"]]
+        self.assertEqual(len(enforced), 1)
+        self.assertIn("recomputed in CI from the host facts it records", enforced[0])
+        self.assertNotIn("measured", enforced[0])
+        declared = [row for row in split["declared_only"] if evidence_file in row["claim"]]
+        self.assertEqual(len(declared), 1)
+        self.assertIn("recorded_at", declared[0]["claim"])
+        self.assertIn("invented facts", declared[0]["why"])
+        # the declared limit, pinned: a file with invented host facts and the same label passes the check
+        invented = self.gen.evidence({"cpus": 64, "load1": 0.0, "mem_available_mib": 999999}, self.doc["recorded_at"])
+        self.assertEqual(invented["host"]["how"], self.doc["host"]["how"])
+        with tempfile.TemporaryDirectory(prefix="gaie-atv-") as folder:
+            path = pathlib.Path(folder) / "evidence.json"
+            path.write_text(json.dumps(invented), encoding="utf-8")
+            self.assertEqual(self.gen.check(path), [])
+        self.assertIn("cannot tell measured facts from invented ones", (ROOT / "scripts/agent_team_concurrency.py").read_text(encoding="utf-8"))
 
 
 class DriftTests(unittest.TestCase):
@@ -1005,7 +1146,9 @@ class WiringTests(unittest.TestCase):
                                "`hub.py` or\n   `gaie_router.py` that made the plan" if skill == "gaie-upgrade"
                                else "`hub.py` or `gaie_router.py` that made the plan",
                                "`--class heavy`", "a full\n   suite" if skill == "gaie-upgrade" else "runs a full suite",
-                               "`--class lean`", "`--running`", "exit 0", "rate-limit", "`--resume-from N`"):
+                               "`--class lean`", "`--running`", "exit 0", "rate-limit", "`--resume-from N`",
+                               "`memory unknown`", "start no agent", "one at a time in this",
+                               "`agents.reviewers` names it, that role's"):
                     self.assertIn(phrase, step)
                 self.assertNotIn("no larger than `effective`", text)
                 self.assertEqual(step.count("Team step"), 1)
