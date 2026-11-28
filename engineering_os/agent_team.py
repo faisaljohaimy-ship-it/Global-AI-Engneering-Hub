@@ -2,22 +2,33 @@
 and how many of them may run at the same moment on a host.
 
 `governance/policies/agent-team.json` names the twenty registry roles, the roster per intent, the
-session limit and the concurrency rule, with the evidence file behind every number. This module
+session limit and the admission model by work class, with the evidence behind every number (a file
+in the tree, or an orchestrator observation the policy records with its UTC time). This module
 loads it strictly (duplicate keys, unknown fields and out-of-range numbers are refused), resolves
-the team and the concurrency for an intent and a host, and checks a plan's staffing: every roster
-role is staffed or listed as omitted with a reason, never more than the session limit, never an
-unknown role, never a reviewer that produced the work it reviews.
+the team and the concurrency for an intent and a host, admits one more agent of a work class or
+refuses it, and checks a plan's staffing: every roster role is staffed or listed as omitted with a
+reason, never more than the session limit, never an unknown role, never a reviewer that produced
+the work it reviews.
 
     load_policy(path=None) -> validated policy
     validate(policy, registry=None) -> policy (AgentTeamError when it breaks a rule)
     team_for(intent, cpus=None) -> {"roles", "omitted", "policy_version", "policy_sha256", "concurrency"}
+    team_record(intent) -> the deterministic team record a build or upgrade result carries
+    admit(work_class, running, host=None) -> {"admit", "limit", "reason", ...}
+    plan_waves(tasks, host=None) -> tasks with work classes, in waves admit() allows
     check_staffing(plan, intent=None) -> staffed and omitted roles with reasons
     role_card(role_id) -> owned paths, default grant and reviewer of one role
+
+Work classes: `lean` (reading, reviewing, editing, targeted tests one at a time) runs up to the
+session limit; `heavy` (full suites, builds with browsers, renders) runs up to agents_per_cpu x
+CPUs and only below the load gate; every class needs MemAvailable above its floor; a model
+rate-limit or usage-limit signal stops launching, and work resumes at half the concurrency.
 
 Standalone and standard library only: it is vendored beside the router into other projects. It
 finds its policy and the role registry beside itself (vendored layout) or under the hub root, and
 imports nothing else from engineering_os. A team here is a staffing plan: nothing in this module
-starts an agent, calls a model or runs a command.
+starts an agent, calls a model or runs a command. admit() reads three host facts
+(os.cpu_count, os.getloadavg, /proc/meminfo) unless the caller injects them.
 SPDX-License-Identifier: MIT
 """
 import argparse
@@ -37,10 +48,18 @@ IMPLEMENTATION = "engineering_os/agent_team.py"
 HARD_SESSION_LIMIT = 20
 MAX_BYTES = 1024 * 1024
 RUNNERS = ("agent", "workflow")
-SUPPORTS = ("session_limit", "agents_per_cpu", "start", "workflow_runner")
-EVIDENCE_KINDS = ("measured", "policy", "documented")
+CLASSES = ("lean", "heavy")
+GATES = ("load", "memory")
+CLASS_LIMITS = {"lean": "session_limit", "heavy": "min(session_limit, agents_per_cpu x cpus)"}
+SUPPORTS = ("session_limit", "agents_per_cpu", "start", "workflow_runner", "load_gate", "memory_gate", "quota")
+EVIDENCE_KINDS = ("measured", "policy", "documented", "observed")
 READS = ("session_limit", "concurrency.agents_per_cpu", "concurrency.start", "concurrency.workflow_runner",
-         "rosters", "mandatory_roles", "review", "omission")
+         "concurrency.classes", "rosters", "mandatory_roles", "review", "omission", "team_record")
+CONCURRENCY_FIELDS = {"agents_per_cpu", "start", "workflow_runner", "classes", "load_gate", "memory_gate", "quota",
+                      "measurement", "rule", "labels", "observed", "evidence"}
+ADMIT_COMMAND = "python3 -m engineering_os.agent_team admit --class lean|heavy --running N"
+SPECIALIST = "gaie-specialist"
+MAX_TASKS = 256
 FIELDS = {"schema_version", "policy_version", "implementation", "authority", "registry", "roles", "rosters",
           "intents_without_roster", "mandatory_roles", "session_limit", "concurrency", "waves", "omission", "review",
           "consumers", "declared_vs_enforced"}
@@ -48,6 +67,10 @@ _ID = re.compile(r"^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$")
 _VERSION = re.compile(r"^(?:0|[1-9]\d{0,3})\.(?:0|[1-9]\d{0,3})\.(?:0|[1-9]\d{0,3})$")
 _REL = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9_.@+-]*(?:/[A-Za-z0-9_.@+-]+)*$")
 _TEST = re.compile(r"^tests\.test_\w+\.[A-Z]\w*\.test_\w+$")
+_OBSERVER = re.compile(r"^orchestrator-observed-\d{4}-\d{2}-\d{2}$")
+_UTC = r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}Z"
+_AT = re.compile(rf"^{_UTC}(?:/{_UTC})?$")
+_TASK_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,119}$")
 
 
 class AgentTeamError(ValueError):
@@ -155,21 +178,62 @@ def _registry(registry):
 
 # ---------------------------------------------------------------- policy
 
-def _evidence(rows):
+def _number(value, name, low, high):
+    _need(isinstance(value, (int, float)) and not isinstance(value, bool) and low <= value <= high,
+          f"{name}: a number from {low} to {high}")
+    return value
+
+
+def _observed(rows):
+    """Orchestrator observations the policy cites: id, source, UTC time, the fact in words and its numbers."""
+    _need(isinstance(rows, list) and 0 < len(rows) <= 32, "concurrency.observed: a list of 1-32 observations")
+    seen = {}
+    for row in rows:
+        _need(isinstance(row, dict) and set(row) == {"id", "source", "at", "fact", "values"},
+              "concurrency.observed: id, source, at, fact and values")
+        _need(isinstance(row["id"], str) and _ID.match(row["id"]) and row["id"] not in seen,
+              f"concurrency.observed: id {row['id']!r} is a unique slug")
+        _need(isinstance(row["source"], str) and _OBSERVER.match(row["source"]),
+              f"observed {row['id']}: source orchestrator-observed-YYYY-MM-DD")
+        _need(isinstance(row["at"], str) and _AT.match(row["at"]),
+              f"observed {row['id']}: at is a UTC time YYYY-MM-DDTHH:MMZ or an interval start/end")
+        _text(row["fact"], f"observed {row['id']}: fact", 400)
+        values = row["values"]
+        _need(isinstance(values, dict) and 0 < len(values) <= 8, f"observed {row['id']}: 1-8 values")
+        for key, value in values.items():
+            _need(isinstance(key, str) and re.match(r"^[a-z][a-z0-9_]{0,39}$", key), f"observed {row['id']}: value name {key!r}")
+            _number(value, f"observed {row['id']}.{key}", 0, 1_000_000)
+        seen[row["id"]] = row
+    return seen
+
+
+def _evidence(rows, observed):
     _need(isinstance(rows, list) and rows, "concurrency.evidence: a non-empty list")
     for row in rows:
-        _need(isinstance(row, dict) and {"supports", "kind", "file"} <= set(row)
-              and set(row) <= {"supports", "kind", "file", "pointer", "value", "contains"},
+        _need(isinstance(row, dict) and row.get("kind") in EVIDENCE_KINDS,
+              f"evidence: kind one of {', '.join(EVIDENCE_KINDS)}")
+        _need(row.get("supports") in SUPPORTS, f"evidence: supports one of {', '.join(SUPPORTS)}")
+        _need(("value" in row) != ("contains" in row), f"evidence {row.get('file') or row.get('observation')}: "
+              "exactly one of value or contains")
+        if "contains" in row:
+            _text(row["contains"], "evidence: contains", 200)
+        if row["kind"] == "observed":
+            _need(set(row) <= {"supports", "kind", "observation", "key", "value", "contains"} and "observation" in row,
+                  "observed evidence: supports, kind, observation and a key with value, or contains")
+            _need(row["observation"] in observed, f"observed evidence: no observation {row['observation']!r}")
+            if "value" in row:
+                _need(isinstance(row.get("key"), str), f"observed evidence {row['observation']}: a value needs a key")
+                _number(row["value"], f"observed evidence {row['observation']}", 0, 1_000_000)
+            else:
+                _need("key" not in row, f"observed evidence {row['observation']}: contains reads the fact, not a key")
+            continue
+        _need({"supports", "kind", "file"} <= set(row) and set(row) <= {"supports", "kind", "file", "pointer", "value", "contains"},
               "evidence: supports, kind, file and a pointer with value or contains")
-        _need(row["supports"] in SUPPORTS, f"evidence: supports one of {', '.join(SUPPORTS)}")
-        _need(row["kind"] in EVIDENCE_KINDS, f"evidence: kind one of {', '.join(EVIDENCE_KINDS)}")
         _need(isinstance(row["file"], str) and _REL.match(row["file"]) and ".." not in row["file"].split("/"),
               f"evidence: {row['file']!r} must be a relative path in the tree")
-        _need(("value" in row) != ("contains" in row), f"evidence {row['file']}: exactly one of value or contains")
         if "value" in row:
-            _need("pointer" in row and isinstance(row["value"], (int, bool, str)), f"evidence {row['file']}: a value needs a pointer")
-        else:
-            _text(row["contains"], f"evidence {row['file']}: contains", 200)
+            _need("pointer" in row and isinstance(row["value"], (int, float, bool, str)),
+                  f"evidence {row['file']}: a value needs a pointer")
         if "pointer" in row:
             _need(isinstance(row["pointer"], list) and 0 < len(row["pointer"]) <= 8 and all(
                 isinstance(part, str) or (isinstance(part, int) and not isinstance(part, bool) and part >= 0)
@@ -179,6 +243,49 @@ def _evidence(rows):
     _need(any(row["supports"] == "session_limit" and row["kind"] == "measured" for row in rows),
           "concurrency.evidence: the session limit needs a measured source")
     return rows
+
+
+def _classes(classes):
+    _keys(classes, "concurrency.classes", set(CLASSES))
+    for name in CLASSES:
+        row = classes[name]
+        _keys(row, f"concurrency.classes.{name}", {"work", "limit", "gates"} | ({"markers"} if name == "heavy" else set()))
+        _text(row["work"], f"concurrency.classes.{name}.work", 300)
+        _need(row["limit"] == CLASS_LIMITS[name], f"concurrency.classes.{name}.limit: {CLASS_LIMITS[name]}")
+        gates = row["gates"]
+        _need(isinstance(gates, list) and len(set(gates)) == len(gates) and set(gates) <= set(GATES),
+              f"concurrency.classes.{name}.gates: a subset of {', '.join(GATES)}")
+        _need("memory" in gates, f"concurrency.classes.{name}.gates: the memory gate applies to every class")
+    _need("load" in classes["heavy"]["gates"], "concurrency.classes.heavy.gates: heavy work needs the load gate")
+    markers = classes["heavy"]["markers"]
+    _need(isinstance(markers, list) and 0 < len(markers) <= 32 and len(set(markers)) == len(markers) and all(
+        isinstance(m, str) and re.match(r"^[a-z0-9][a-z0-9 ._-]{1,39}$", m) for m in markers),
+          "concurrency.classes.heavy.markers: 1-32 distinct lowercase phrases")
+    return classes
+
+
+def _gates(concurrency, limit):
+    load = _keys(concurrency["load_gate"], "concurrency.load_gate", {"max_load1_per_cpu", "measure"})
+    _number(load["max_load1_per_cpu"], "concurrency.load_gate.max_load1_per_cpu", 0.1, 16)
+    _text(load["measure"], "concurrency.load_gate.measure", 300)
+    memory = _keys(concurrency["memory_gate"], "concurrency.memory_gate", {"min_available_mib", "measure"})
+    floors = _keys(memory["min_available_mib"], "concurrency.memory_gate.min_available_mib", set(CLASSES))
+    for name in CLASSES:
+        _int(floors[name], f"concurrency.memory_gate.min_available_mib.{name}", 64, 1024 * 1024)
+    _need(floors["heavy"] >= floors["lean"], "concurrency.memory_gate: the heavy floor is at least the lean floor")
+    _text(memory["measure"], "concurrency.memory_gate.measure", 300)
+    quota = _keys(concurrency["quota"], "concurrency.quota",
+                  {"signals", "on_signal", "resume", "resume_divisor", "resume_minimum"})
+    _need(isinstance(quota["signals"], list) and 0 < len(quota["signals"]) <= 16, "concurrency.quota.signals: 1-16 phrases")
+    for signal in quota["signals"]:
+        _text(signal, "concurrency.quota.signals", 80)
+    _text(quota["on_signal"], "concurrency.quota.on_signal", 300)
+    _text(quota["resume"], "concurrency.quota.resume", 300)
+    _int(quota["resume_divisor"], "concurrency.quota.resume_divisor", 2, 8)
+    _int(quota["resume_minimum"], "concurrency.quota.resume_minimum", 1, limit)
+    _text(concurrency["measurement"], "concurrency.measurement", 400)
+    _need("never start a model-backed agent" in concurrency["measurement"].lower(),
+          "concurrency.measurement: says that no model-backed agent is started to test concurrency")
 
 
 def validate(policy, registry=None):
@@ -214,18 +321,19 @@ def validate(policy, registry=None):
     _need(not set(without) & set(rosters), "intents_without_roster: an intent has a roster or a reason, not both")
     for intent, reason in without.items():
         _text(reason, f"intents_without_roster.{intent}", 300)
-    concurrency = _keys(policy["concurrency"], "concurrency",
-                        {"agents_per_cpu", "start", "workflow_runner", "rule", "labels", "evidence"})
+    concurrency = _keys(policy["concurrency"], "concurrency", CONCURRENCY_FIELDS)
     _int(concurrency["agents_per_cpu"], "concurrency.agents_per_cpu", 1, 64)
     _int(concurrency["start"], "concurrency.start", 1, limit)
     runner = _keys(concurrency["workflow_runner"], "concurrency.workflow_runner", {"cap", "reserved_cpus"})
     _int(runner["cap"], "concurrency.workflow_runner.cap", 1, limit)
     _int(runner["reserved_cpus"], "concurrency.workflow_runner.reserved_cpus", 0, 64)
-    _text(concurrency["rule"], "concurrency.rule", 1000)
+    _classes(concurrency["classes"])
+    _gates(concurrency, limit)
+    _text(concurrency["rule"], "concurrency.rule", 1400)
     labels = _keys(concurrency["labels"], "concurrency.labels", set(SUPPORTS))
     for name in SUPPORTS:
         _text(labels[name], f"concurrency.labels.{name}", 300)
-    _evidence(concurrency["evidence"])
+    _evidence(concurrency["evidence"], _observed(concurrency["observed"]))
     for section, keys in (("waves", {"order", "size", "next", "implementation"}),
                           ("omission", {"rule", "default_reason", "implementation"})):
         for key in sorted(_keys(policy[section], section, keys)):
@@ -275,25 +383,266 @@ def _policy(policy):
 
 # ---------------------------------------------------------------- team and concurrency
 
-def concurrency(cpus=None, *, runner="agent", policy=None):
-    """How many agents may run at the same moment on a host with `cpus` CPUs."""
+def _quota(quota, policy):
+    """None (no signal), {"state": "stopped"} or {"state": "resumed", "running_at_signal": n}."""
+    if quota is None:
+        return None
+    _need(isinstance(quota, dict) and quota.get("state") in ("stopped", "resumed"),
+          "quota: None, {state: stopped} or {state: resumed, running_at_signal: N}")
+    if quota["state"] == "stopped":
+        _need(set(quota) == {"state"}, "quota: a stopped state has no other field")
+        return {"state": "stopped"}
+    _need(set(quota) == {"state", "running_at_signal"}, "quota: a resumed state names running_at_signal")
+    at = _int(quota["running_at_signal"], "quota.running_at_signal", 0, 4096)
+    rules = policy["concurrency"]["quota"]
+    return {"state": "resumed", "running_at_signal": at,
+            "limit": max(rules["resume_minimum"], at // rules["resume_divisor"])}
+
+
+def class_limits(cpus, *, runner="agent", quota=None, policy=None):
+    """Per-class limits on a host with `cpus` CPUs (policy arithmetic; the gates are applied by admit)."""
     policy = _policy(policy)
-    cpus = (os.cpu_count() or 1) if cpus is None else cpus
     _int(cpus, "cpus", 1, 4096)
     _need(runner in RUNNERS, f"runner: one of {', '.join(RUNNERS)}")
+    rules, limit = policy["concurrency"], policy["session_limit"]
+    if runner == "workflow":
+        spare = cpus - rules["workflow_runner"]["reserved_cpus"]
+        _need(spare >= 1, f"the workflow runner's documented cap is not positive on {cpus} CPU(s)")
+        tool = min(rules["workflow_runner"]["cap"], spare)
+    else:
+        tool = limit  # the Agent tool accepted 20 and refused calls past the twentieth
+    total = min(limit, tool)
+    heavy = min(total, cpus * rules["agents_per_cpu"])
+    state = _quota(quota, policy)
+    if state is not None:
+        total = 0 if state["state"] == "stopped" else min(total, state["limit"])
+        heavy = min(heavy, total)
+    return {"lean": total, "heavy": heavy, "total": total, "tool_limit": tool, "session_limit": limit,
+            "cpus": cpus, "runner": runner, "quota": state}
+
+
+def concurrency(cpus=None, *, runner="agent", policy=None):
+    """How many agents may run at the same moment on a host with `cpus` CPUs, per work class.
+
+    `effective` is the heavy cap: the orchestrator's development lanes run full suites."""
+    policy = _policy(policy)
+    cpus = (os.cpu_count() or 1) if cpus is None else cpus
+    limits = class_limits(cpus, runner=runner, policy=policy)
     rules = policy["concurrency"]
-    limit = policy["session_limit"]
-    host_cap = min(limit, cpus * rules["agents_per_cpu"])
+    host_cap = min(policy["session_limit"], cpus * rules["agents_per_cpu"])
     spare = cpus - rules["workflow_runner"]["reserved_cpus"]
     workflow = min(rules["workflow_runner"]["cap"], spare) if spare >= 1 else None
-    if runner == "workflow":
-        _need(workflow is not None, f"the workflow runner's documented cap is not positive on {cpus} CPU(s)")
-        effective = min(host_cap, workflow)
-    else:
-        effective = host_cap
-    return {"session_limit": limit, "effective": effective, "start": min(rules["start"], effective),
+    effective = limits["heavy"]
+    return {"session_limit": policy["session_limit"], "effective": effective, "start": min(rules["start"], effective),
             "workflow_runner": workflow, "host_cap": host_cap, "cpus": cpus, "agents_per_cpu": rules["agents_per_cpu"],
-            "runner": runner, "rule": rules["rule"], "basis": "policy numbers and the CPU count; nothing was started"}
+            "runner": runner, "classes": {"lean": limits["lean"], "heavy": limits["heavy"]}, "rule": rules["rule"],
+            "basis": "policy numbers and the CPU count; nothing was started"}
+
+
+def class_rules(policy=None):
+    """The admission rules per work class as policy numbers, with no host fact: what a plan carries."""
+    policy = _policy(policy)
+    rules, limit = policy["concurrency"], policy["session_limit"]
+    floors = rules["memory_gate"]["min_available_mib"]
+    runner = rules["workflow_runner"]
+    return {"session_limit": limit,
+            "lean": {"work": rules["classes"]["lean"]["work"], "limit": limit,
+                     "min_available_mib": floors["lean"]},
+            "heavy": {"work": rules["classes"]["heavy"]["work"],
+                      "limit": f"min({limit}, {rules['agents_per_cpu']} x cpus)",
+                      "agents_per_cpu": rules["agents_per_cpu"],
+                      "max_load1_per_cpu": rules["load_gate"]["max_load1_per_cpu"],
+                      "min_available_mib": floors["heavy"]},
+            "workflow_runner": f"min({runner['cap']}, cpus - {runner['reserved_cpus']})",
+            "quota": {"on_signal": rules["quota"]["on_signal"], "resume_divisor": rules["quota"]["resume_divisor"],
+                      "resume_minimum": rules["quota"]["resume_minimum"]},
+            "admit": ADMIT_COMMAND}
+
+
+def _meminfo(path="/proc/meminfo"):
+    try:
+        with open(path, encoding="ascii") as handle:
+            for line in handle:
+                if line.startswith("MemAvailable:"):
+                    fields = line.split()
+                    if len(fields) == 3 and fields[2] == "kB" and fields[1].isdigit():
+                        return int(fields[1]) // 1024
+    except (OSError, UnicodeDecodeError):
+        return None
+    return None
+
+
+HOST_KEYS = {"cpus", "load1", "mem_available_mib"}
+
+
+def host_facts(host=None):
+    """The three facts admit() uses. Injected (tests, a caller that measured them) or measured here.
+
+    A fact that cannot be measured is None, and the gate that needs it stays closed."""
+    if host is not None:
+        _need(isinstance(host, dict) and HOST_KEYS <= set(host) <= HOST_KEYS | {"source", "how"},
+              f"host: {', '.join(sorted(HOST_KEYS))}")
+        _int(host["cpus"], "host.cpus", 1, 4096)
+        if host["load1"] is not None:
+            _number(host["load1"], "host.load1", 0, 100_000)
+        if host["mem_available_mib"] is not None:
+            _int(host["mem_available_mib"], "host.mem_available_mib", 0, 1 << 40)
+        return {"cpus": host["cpus"], "load1": host["load1"], "mem_available_mib": host["mem_available_mib"],
+                "source": "injected"}
+    try:
+        load1 = round(os.getloadavg()[0], 2)
+    except (OSError, AttributeError):
+        load1 = None
+    return {"cpus": os.cpu_count() or 1, "load1": load1, "mem_available_mib": _meminfo(), "source": "measured",
+            "how": "os.cpu_count(), os.getloadavg()[0], MemAvailable in /proc/meminfo"}
+
+
+def _running(running):
+    """`running` is the number of agents running now (all counted as heavy for a heavy admission),
+    or {"lean": a, "heavy": b}."""
+    if isinstance(running, dict):
+        _need(set(running) == set(CLASSES), "running: {lean: N, heavy: N}")
+        lean = _int(running["lean"], "running.lean", 0, 4096)
+        heavy = _int(running["heavy"], "running.heavy", 0, 4096)
+        return {"total": lean + heavy, "heavy": heavy}
+    total = _int(running, "running", 0, 4096)
+    return {"total": total, "heavy": total}
+
+
+def admit(work_class, running, host=None, *, quota=None, runner="agent", policy=None):
+    """May one more agent of `work_class` start now? {"admit", "limit", "reason", ...}; fails closed.
+
+    Refused: a quota stop, a full session (all classes, the runner's own limit), a full heavy cap,
+    a 1-minute load at or above the load gate (heavy), MemAvailable below the class floor or not
+    measurable. An unknown class, a bad count or a bad host fact raises AgentTeamError."""
+    policy = _policy(policy)
+    _need(work_class in CLASSES, f"work class {work_class!r}: one of {', '.join(CLASSES)}")
+    counts = _running(running)
+    facts = host_facts(host)
+    limits = class_limits(facts["cpus"], runner=runner, quota=quota, policy=policy)
+    rules = policy["concurrency"]
+    limit = limits[work_class]
+    gates = {}
+    if "load" in rules["classes"][work_class]["gates"]:
+        ceiling = round(rules["load_gate"]["max_load1_per_cpu"] * facts["cpus"], 2)
+        gates["load"] = {"ceiling": ceiling, "load1": facts["load1"],
+                         "open": facts["load1"] is not None and facts["load1"] < ceiling}
+    floor = rules["memory_gate"]["min_available_mib"][work_class]
+    gates["memory"] = {"floor_mib": floor, "available_mib": facts["mem_available_mib"],
+                       "open": facts["mem_available_mib"] is not None and facts["mem_available_mib"] >= floor}
+    state = limits["quota"]
+    if state is not None and state["state"] == "stopped":
+        reason = "quota: a rate-limit or usage-limit signal is active; stop launching and let running agents finish"
+    elif counts["total"] >= limits["total"]:
+        reason = (f"session: {counts['total']} agents running, limit {limits['total']} "
+                  f"(session {limits['session_limit']}, {runner} runner {limits['tool_limit']}"
+                  + (f", resumed at half: {state['limit']}" if state else "") + ")")
+    elif work_class == "heavy" and counts["heavy"] >= limit:
+        reason = f"heavy cap: {counts['heavy']} heavy agents running, limit {limit} ({rules['agents_per_cpu']} x {facts['cpus']} CPUs)"
+    elif "load" in gates and not gates["load"]["open"]:
+        reason = ("load gate: the 1-minute load average is not measurable" if facts["load1"] is None else
+                  f"load gate: 1-minute load {facts['load1']} is at or above {gates['load']['ceiling']} "
+                  f"({rules['load_gate']['max_load1_per_cpu']} x {facts['cpus']} CPUs)")
+    elif not gates["memory"]["open"]:
+        reason = ("memory gate: MemAvailable is not measurable" if facts["mem_available_mib"] is None else
+                  f"memory gate: MemAvailable {facts['mem_available_mib']} MiB is below the {work_class} floor {floor} MiB")
+    else:
+        reason = None
+    admitted = reason is None
+    if admitted:
+        reason = (f"{work_class}: {counts['total']} running of {limits['total']}"
+                  + (f", {counts['heavy']} heavy of {limits['heavy']}" if work_class == "heavy" else "")
+                  + ", gates open")
+    return {"admit": admitted, "limit": limit, "reason": reason, "work_class": work_class, "running": counts,
+            "limits": {"lean": limits["lean"], "heavy": limits["heavy"], "total": limits["total"],
+                       "tool_limit": limits["tool_limit"]}, "gates": gates, "quota": state, "host": facts,
+            "runner": runner, "policy_version": policy["policy_version"],
+            "basis": "admission check from host facts and the agent-team policy; nothing was started"}
+
+
+def classify(task, policy=None):
+    """(work class, reason) of one task: heavy when its acceptance or commands run a full suite, a build
+    with browsers or a render; a declared class can raise lean to heavy, never lower heavy to lean."""
+    policy = _policy(policy)
+    _need(isinstance(task, dict), "task: a JSON object")
+    declared = task.get("work_class")
+    _need(declared is None or declared in CLASSES, f"task {task.get('id')}: work_class one of {', '.join(CLASSES)}")
+    texts = []
+    for key in ("acceptance", "commands"):
+        value = task.get(key)
+        if value is None:
+            continue
+        rows = [value] if isinstance(value, str) else value
+        _need(isinstance(rows, list) and all(isinstance(row, str) and len(row) <= 2000 for row in rows),
+              f"task {task.get('id')}: {key} is text or a list of text")
+        texts += rows
+    text = "\n".join(texts).lower()
+    found = next((marker for marker in policy["concurrency"]["classes"]["heavy"]["markers"]
+                  if re.search(r"(?<![a-z0-9])" + re.escape(marker), text)), None)
+    if declared == "heavy":
+        return "heavy", "declared heavy"
+    if found:
+        return "heavy", (f"declared lean, but its acceptance runs {found!r}" if declared == "lean"
+                         else f"its acceptance runs {found!r}")
+    return "lean", "declared lean" if declared == "lean" else "no full suite, browser build or render in its acceptance"
+
+
+def plan_waves(tasks, host=None, *, quota=None, runner="agent", policy=None):
+    """Assign each task a work class and order the tasks in waves that admit() allows on this host.
+
+    Tasks are {"id", "depends_on"?, "work_class"?, "acceptance"?, "commands"?}; a task joins a wave
+    only after every task it depends on. The host facts are one snapshot: admit() is run again on
+    the live host before each launch. Tasks no wave can admit are returned as blocked with the reason."""
+    policy = _policy(policy)
+    _need(isinstance(tasks, list) and 0 < len(tasks) <= MAX_TASKS, f"tasks: a list of 1-{MAX_TASKS} tasks")
+    ids, order = set(), []
+    for task in tasks:
+        _need(isinstance(task, dict) and isinstance(task.get("id"), str) and _TASK_ID.match(task["id"]),
+              "tasks: every task has an id")
+        _need(task["id"] not in ids, f"tasks: duplicate id {task['id']!r}")
+        ids.add(task["id"])
+        order.append(task)
+    classes, needs = {}, {}
+    for task in order:
+        depends = task.get("depends_on") or []
+        _need(isinstance(depends, list) and all(isinstance(d, str) for d in depends),
+              f"task {task['id']}: depends_on is a list of ids")
+        unknown = sorted(set(depends) - ids)
+        _need(not unknown, f"task {task['id']}: depends on unknown task(s) {unknown}")
+        _need(task["id"] not in depends, f"task {task['id']}: depends on itself")
+        needs[task["id"]] = set(depends)
+        work, why = classify(task, policy)
+        classes[task["id"]] = {"class": work, "reason": why}
+    facts = host_facts(host)
+    limits = class_limits(facts["cpus"], runner=runner, quota=quota, policy=policy)
+    waves, done, remaining, blocked = [], set(), list(order), []
+    while remaining:
+        wave, counts, refusals = [], {"lean": 0, "heavy": 0}, {}
+        for task in remaining:
+            if not needs[task["id"]] <= done:
+                continue
+            work = classes[task["id"]]["class"]
+            decision = admit(work, dict(counts), facts, quota=quota, runner=runner, policy=policy)
+            if decision["admit"]:
+                wave.append(task["id"])
+                counts[work] += 1
+            else:
+                refusals[task["id"]] = decision["reason"]
+        if not wave:
+            _need(refusals, "tasks: a dependency cycle leaves no task ready "
+                  f"({', '.join(sorted(t['id'] for t in remaining))})")
+            for task in remaining:
+                reason = refusals.get(task["id"]) or "waits for a blocked task it depends on"
+                blocked.append({"id": task["id"], "class": classes[task["id"]]["class"], "reason": reason})
+            break
+        waves.append({"tasks": wave, "lean": counts["lean"], "heavy": counts["heavy"]})
+        done |= set(wave)
+        remaining = [task for task in remaining if task["id"] not in done]
+    return {"waves": waves, "classes": classes, "blocked": blocked,
+            "limits": {"lean": limits["lean"], "heavy": limits["heavy"], "total": limits["total"]},
+            "host": facts, "quota": limits["quota"], "runner": runner, "policy_version": policy["policy_version"],
+            "rule": "Run admit() on the live host before each launch; a wave is an upper bound, not an order to start.",
+            "basis": "wave plan from host facts and the agent-team policy; nothing was started"}
 
 
 def team_for(intent, cpus=None, *, runner="agent", policy=None, registry=None):
@@ -309,8 +658,90 @@ def team_for(intent, cpus=None, *, runner="agent", policy=None, registry=None):
                for rid in policy["roles"] if rid not in roster]
     return {"intent": intent, "roles": list(roster), "size": len(roster), "omitted": omitted,
             "mandatory": list(policy["mandatory_roles"]), "policy_version": version, "policy_sha256": digest(policy),
-            "concurrency": concurrency(cpus, runner=runner, policy=policy), "waves": policy["waves"]["size"],
-            "basis": "staffing plan from the agent-team policy; no agent was started"}
+            "concurrency": concurrency(cpus, runner=runner, policy=policy), "classes": class_rules(policy),
+            "waves": policy["waves"]["size"], "basis": "staffing plan from the agent-team policy; no agent was started"}
+
+
+RECORD_FIELDS = {"intent", "status", "roles", "omitted", "mandatory", "reviewers", "session_limit", "policy_file",
+                 "policy_version", "policy_sha256", "concurrency", "spawn", "basis"}
+
+
+def team_record(intent, *, policy=None, registry=None):
+    """The team record a build or upgrade result carries: roles staffed, roles omitted with a reason,
+    each role's reviewer, the policy version and digest, and the concurrency per work class.
+
+    Deterministic: it holds policy numbers only, never a host fact. An intent without a roster gets
+    status no-roster and every registry role omitted with the policy's reason; an intent the policy
+    does not name, or a broken policy, raises AgentTeamError."""
+    document = _registry(registry)
+    policy = validate(_policy(policy), document)
+    _need(isinstance(intent, str), "intent: a string")
+    try:
+        team = team_for(intent, 1, policy=policy, registry=document)
+        status, roles, omitted, mandatory = "staffed", team["roles"], team["omitted"], team["mandatory"]
+    except NoStandingTeam as error:
+        status, roles, mandatory = "no-roster", [], []
+        omitted = [{"role": rid, "reason": str(error)} for rid in policy["roles"]]
+    record = {"intent": intent, "status": status, "roles": list(roles), "omitted": omitted, "mandatory": list(mandatory),
+              "reviewers": {rid: reviewer_for(rid, policy=policy, registry=document) for rid in roles},
+              "session_limit": policy["session_limit"], "policy_file": POLICY_FILE,
+              "policy_version": policy["policy_version"], "policy_sha256": digest(policy),
+              "concurrency": class_rules(policy),
+              "spawn": {"agent_type": SPECIALIST, "admit": ADMIT_COMMAND,
+                        "rule": "Start each staffed role as a gaie-specialist agent only when admit allows its work class; "
+                                "start its reviewer after it, never the role itself."},
+              "basis": "staffing record from the agent-team policy; no agent was started"}
+    return check_team_record(record, policy=policy, registry=document)
+
+
+def check_team_record(record, *, policy=None, registry=None):
+    """Return a team record when it matches the current policy; raise AgentTeamError otherwise.
+
+    Refused: unknown fields, more roles than the session limit, an unknown or repeated role, a role
+    outside the intent's roster, a registry role neither staffed nor omitted with a reason, a role
+    reviewing itself, and a policy version, digest or concurrency that differs from the policy."""
+    document = _registry(registry)
+    policy = validate(_policy(policy), document)
+    _need(isinstance(record, dict) and set(record) == RECORD_FIELDS,
+          f"team record: exactly {', '.join(sorted(RECORD_FIELDS))}")
+    intent, roles = record["intent"], record["roles"]
+    _need(intent in policy["rosters"] or intent in policy["intents_without_roster"],
+          f"team record: intent {intent!r} is not in the agent-team policy")
+    _need(isinstance(roles, list) and len(roles) <= policy["session_limit"],
+          f"team record: at most {policy['session_limit']} roles (session limit)")
+    _ids(roles, "team record roles", limit=policy["session_limit"], empty=True)
+    known = [role["id"] for role in document["roles"]]
+    unknown = sorted(set(roles) - set(known))
+    _need(not unknown, f"team record: unknown role(s) {unknown}")
+    if intent in policy["rosters"]:
+        _need(record["status"] == "staffed" and roles, "team record: an intent with a roster is staffed")
+        outside = [rid for rid in roles if rid not in policy["rosters"][intent]]
+        _need(not outside, f"team record: role(s) {outside} are not in the {intent} roster")
+        _need(record["mandatory"] == policy["mandatory_roles"] and set(record["mandatory"]) <= set(roles),
+              "team record: every mandatory role is staffed")
+    else:
+        _need(record["status"] == "no-roster" and roles == [] and record["mandatory"] == [],
+              f"team record: {intent} has no standing team")
+    omitted = record["omitted"]
+    _need(isinstance(omitted, list) and all(isinstance(row, dict) and set(row) == {"role", "reason"} for row in omitted),
+          "team record: omitted is a list of {role, reason}")
+    for row in omitted:
+        _text(row["reason"], f"team record: omitted {row['role']} reason", 400)
+    named = roles + [row["role"] for row in omitted]
+    _need(sorted(named) == sorted(known) and len(set(named)) == len(named),
+          "team record: every registry role is staffed or omitted with a reason, once")
+    reviewers = record["reviewers"]
+    _need(isinstance(reviewers, dict) and set(reviewers) == set(roles), "team record: one reviewer per staffed role")
+    for rid, reviewer in reviewers.items():
+        _need(reviewer in known and reviewer != rid, f"team record: {rid} is reviewed by {reviewer!r}, not by itself")
+    _need(record["session_limit"] == policy["session_limit"] and record["policy_file"] == POLICY_FILE,
+          "team record: session limit and policy file of the current policy")
+    _need((record["policy_version"], record["policy_sha256"]) == (policy["policy_version"], digest(policy)),
+          "team record: policy version and digest differ from the current policy")
+    _need(record["concurrency"] == class_rules(policy), "team record: concurrency differs from the policy's work classes")
+    _need(isinstance(record["spawn"], dict) and record["spawn"].get("agent_type") == SPECIALIST
+          and record["spawn"].get("admit") == ADMIT_COMMAND, "team record: spawn names the specialist and the admit command")
+    return record
 
 
 def reviewer_for(role_id, *, policy=None, registry=None):
@@ -428,11 +859,25 @@ def check_staffing(plan, intent=None, *, policy=None, registry=None):
 # ---------------------------------------------------------------- evidence
 
 def evidence_status(policy=None, root=ROOT):
-    """Compare every cited evidence value with the file it names; files absent from a vendored copy are 'absent'."""
+    """Compare every cited evidence value with its source; files absent from a vendored copy are 'absent'.
+
+    A file row reads the file in the tree; an observed row reads the observation the policy records."""
     policy = _policy(policy)
     root = pathlib.Path(root)
+    observed = {row["id"]: row for row in policy["concurrency"]["observed"]}
     rows = []
     for row in policy["concurrency"]["evidence"]:
+        if row["kind"] == "observed":
+            source = observed[row["observation"]]
+            result = {"supports": row["supports"], "observation": row["observation"], "source": source["source"],
+                      "at": source["at"], "key": row.get("key")}
+            if "value" in row:
+                found = source["values"].get(row["key"])
+                ok = found == row["value"] and type(found) is type(row["value"])
+            else:
+                found = ok = row["contains"] in source["fact"]
+            rows.append(dict(result, status="ok" if ok else "mismatch", found=found))
+            continue
         path = root / row["file"]
         result = {"supports": row["supports"], "file": row["file"], "pointer": row.get("pointer")}
         if not path.is_file():
@@ -469,6 +914,10 @@ def _print(command, value, as_json):
         workflow = "n/a" if c["workflow_runner"] is None else c["workflow_runner"]
         print(f"concurrency on {c['cpus']} CPU(s), {c['runner']} runner: session limit {c['session_limit']}, "
               f"effective {c['effective']}, start {c['start']}, workflow runner {workflow}")
+        rules = value["classes"]
+        print(f"work classes: lean up to {c['classes']['lean']}; heavy up to {c['classes']['heavy']} "
+              f"while load1 < {rules['heavy']['max_load1_per_cpu']} x CPUs; MemAvailable floors "
+              f"{rules['lean']['min_available_mib']}/{rules['heavy']['min_available_mib']} MiB; check with {ADMIT_COMMAND}")
         print("roles: " + ", ".join(value["roles"]))
         for row in value["omitted"]:
             print(f"omitted {row['role']}: {row['reason']}")
@@ -479,13 +928,17 @@ def _print(command, value, as_json):
             print(f"staffed {row['role']}: {len(row['work_items'])} work item(s)")
         for row in value["omitted"]:
             print(f"omitted {row['role']}: {row['reason']}")
+    elif command == "admit":
+        print(f"admit {value['work_class']}: {'yes' if value['admit'] else 'no'} (limit {value['limit']}, "
+              f"{value['running']['total']} running): {value['reason']}")
     elif command == "role":
         print(f"{value['role']} (team {value['team']}): reviewer {value['reviewer']}, "
               f"max side effect {value['default_grant'].get('max_side_effect')}")
         print("owns: " + (", ".join(value["owns"]) or "nothing"))
     else:
         for row in value:
-            print(f"{row['status']:8} {row['supports']:15} {row['file']} {row.get('pointer') or ''}")
+            where = row.get("file") or f"{row['source']} {row['observation']} at {row['at']}"
+            print(f"{row['status']:8} {row['supports']:15} {where} {row.get('pointer') or row.get('key') or ''}")
 
 
 def main(argv=None):
@@ -502,12 +955,29 @@ def main(argv=None):
     role = commands.add_parser("role", help="owned paths, default grant and reviewer of one role")
     role.add_argument("role_id")
     commands.add_parser("evidence", help="compare every cited number with its evidence file")
-    for sub in (show, check, role, commands.choices["evidence"]):
+    gate = commands.add_parser("admit", help="may one more agent of a work class start on this host now")
+    gate.add_argument("--class", dest="work_class", required=True,
+                      help="lean (reading, reviewing, editing, targeted tests) or heavy (full suites, browser builds, renders)")
+    gate.add_argument("--running", type=int, default=0, help="agents running now (default 0)")
+    gate.add_argument("--running-heavy", type=int, help="how many of them are heavy (default: all, for a heavy admission)")
+    gate.add_argument("--runner", choices=RUNNERS, default="agent")
+    signal = gate.add_mutually_exclusive_group()
+    signal.add_argument("--quota-stopped", action="store_true", help="a rate-limit or usage-limit signal is active")
+    signal.add_argument("--resume-from", type=int, metavar="N", help="the limit reset; N agents ran when the signal came")
+    for sub in (show, check, role, gate, commands.choices["evidence"]):
         sub.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
     try:
         policy = load_policy(args.policy)
-        if args.command == "show":
+        if args.command == "admit":
+            running = args.running
+            if args.running_heavy is not None:
+                _need(0 <= args.running_heavy <= args.running, "--running-heavy: from 0 to --running")
+                running = {"lean": args.running - args.running_heavy, "heavy": args.running_heavy}
+            quota = ({"state": "stopped"} if args.quota_stopped else None if args.resume_from is None
+                     else {"state": "resumed", "running_at_signal": args.resume_from})
+            value = admit(args.work_class, running, quota=quota, runner=args.runner, policy=policy)
+        elif args.command == "show":
             value = team_for(args.intent, args.cpus, runner=args.runner, policy=policy)
         elif args.command == "check":
             value = check_staffing(_read(args.plan), args.intent, policy=policy)
@@ -516,9 +986,13 @@ def main(argv=None):
         else:
             value = evidence_status(policy)
     except AgentTeamError as error:
+        if args.command == "admit" and args.json:  # a caller parsing the answer reads a refusal, not a crash
+            print(json.dumps({"admit": False, "limit": 0, "reason": f"refused: {error}"}, ensure_ascii=False))
         print(f"agent-team: {error}", file=sys.stderr)
         return 2
     _print(args.command, value, args.json)
+    if args.command == "admit":
+        return 0 if value["admit"] else 1
     return 1 if args.command == "evidence" and any(row["status"] == "mismatch" for row in value) else 0
 
 

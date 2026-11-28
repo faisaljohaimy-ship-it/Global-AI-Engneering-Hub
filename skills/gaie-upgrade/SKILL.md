@@ -25,12 +25,16 @@ argument-hint: "[project] [scope]"
    `.engineering/gaie/MASTER_UPGRADE.md` (registered project) and `prompts/MASTER_UPGRADE.md`
    (hub checkout); then report that its bytes were not verified.
 4. Staff an upgrade route (`intent: upgrade`) with the standing team of
-   `governance/policies/agent-team.json` (`agents.team` in the plan;
-   `python3 -m engineering_os.agent_team show --intent upgrade` in a hub checkout,
-   `agent_team.py show --intent upgrade` beside the installed router). Give each work
-   item to one role through the `gaie-specialist` agent and record roles without work
-   as omitted with a reason (`agent_team check PLAN.json --intent upgrade`). Run waves
-   no larger than `effective`. A reviewer never reviews its own work. A performance or
+   `governance/policies/agent-team.json` (Team step). Staff `agents.team` from the
+   plan; record each role without work as omitted with a reason. Start each staffed
+   role as a `gaie-specialist` agent with its role id and one work item, then that
+   role's reviewer, never the role itself. Before every start, in every pass, run the
+   plan's `agents.concurrency.admit` command, in the folder of the `hub.py` or
+   `gaie_router.py` that made the plan, with `--class heavy` for work that runs a full
+   suite, a browser build or a render, `--class lean` otherwise, and `--running` the
+   number of agents running now; start only on exit 0. On a rate-limit or usage-limit
+   message start nothing more and let running agents finish; after the reset add
+   `--resume-from N` (N agents ran at the signal). A performance or
    repair pass has no standing team: staff it from the plan's workstreams.
 5. Start with the inventory and complete its coverage matrix; record a measured
    baseline before changing anything. Run the first that exists:

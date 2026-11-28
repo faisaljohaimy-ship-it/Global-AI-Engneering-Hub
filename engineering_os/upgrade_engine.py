@@ -219,6 +219,16 @@ def _verified_origin_checkout(row, workspace, intent):
     return True
 
 
+def _team_record(intent):
+    """The agent-team record a plan and a report carry (governance/policies/agent-team.json, L03):
+    the upgrade roster for an upgrade, no-roster with every role omitted and the reason otherwise."""
+    from . import agent_team
+    try:
+        return agent_team.team_record(intent)
+    except agent_team.AgentTeamError as error:
+        raise UpgradeError(f"agent-team policy refused: {error}") from None
+
+
 def route_command(command, *, environ=None, workspace=None):
     """Classify an owner command with the master router; refuse what the upgrade engine must never do.
 
@@ -1922,7 +1932,8 @@ class _Run:
                                                                                  "total_minutes": decomposition["total_minutes"],
                                                                                  "receipt": decomposition["receipt"]},
                                 "trade_offs": [o["evidence"]["trade_off"] | {"finding": o["id"]} for o in self.opportunities if o["kind"] == "unindexed-filter"],
-                                "mode": "deterministic", "model_calls": 0}}
+                                "mode": "deterministic", "model_calls": 0},
+                  "team": _team_record(self.route["intent"])}
         self.plan_report = result
         self.receipt("PLAN", {"opportunities": sorted(o["id"] for o in self.opportunities), "areas": self.route["areas"]},
                      {"order": order, "steps": [[s["id"], s["status"]] for s in candidates]}, "ok")
@@ -2733,6 +2744,7 @@ def _audit_report(run, extra, started):
               "route": run.route, "command": run.route_command, "language": run.route["language"],
               "target": {"original_sha256": sha(before), "files": len(before), "unchanged": unchanged},
               "baseline": run.baseline_report, "audit": run.audit_report, "plan": run.plan_report,
+              "team": run.plan_report["team"],
               "steps": [], "applied": [], "changes_made": False, "no_change_proof": proof, "patch": None, "artifacts": {},
               "memory": {"written": False, "reason": "audit is read-only"}, "usage": _usage(run, started),
               "receipts": run.receipts, "receipt_chain_valid": verify_receipts(run.receipts),
@@ -2802,6 +2814,7 @@ def _final_report(run, started):
         "target": {"original_sha256": sha(run.original), "files": len(run.original), "unchanged": regression["checks"]["original-unchanged"]},
         "run_dir": str(run.run_dir), "upgraded_copy": str(run.candidate), "tests": run.tests, "policy": run.policy,
         "baseline": run.baseline_report, "audit": run.audit_report, "plan": run.plan_report, "steps": run.steps,
+        "team": run.plan_report["team"],
         "applied": [s["id"] for s in applied], "rejected": [s["id"] for s in troubled], "changes_made": bool(run.changed),
         "unmet_requests": run.requested.get("unmet", []),
         "regression": regression, "decision": run.decision, "blocked": run.blocked,
