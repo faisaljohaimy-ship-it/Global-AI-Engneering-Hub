@@ -32,11 +32,12 @@ class DualEngineAcceptanceTests(unittest.TestCase):
             cls.layouts[engine] = project / directory
 
     @classmethod
-    def run_cli(cls, script, *args, cwd, status=0):
+    def run_cli(cls, script, *args, cwd, status=0, suppress_bytecode=True):
         env = {"PATH": os.defpath, "HOME": str(cls.root), "LANG": "C.UTF-8",
                "GAIE_HOME": str(cls.root / "private")}
+        interpreter_flags = ["-B"] if suppress_bytecode else []
         result = subprocess.run(
-            [sys.executable, "-B", str(script), *map(str, args)], cwd=cwd, env=env,
+            [sys.executable, *interpreter_flags, str(script), *map(str, args)], cwd=cwd, env=env,
             text=True, capture_output=True, timeout=30,
         )
         if result.returncode != status:
@@ -46,6 +47,23 @@ class DualEngineAcceptanceTests(unittest.TestCase):
     def run_engine(self, engine, script, *args, status=0):
         layout = self.layouts[engine]
         return self.run_cli(layout / RUNTIME / script, *args, cwd=layout.parent, status=status)
+
+    def test_j_standalone_codex_audit_does_not_write_project_files(self):
+        layout = self.layouts["codex"]
+        project = layout.parent
+
+        def snapshot():
+            return {path.relative_to(project): path.read_bytes() for path in project.rglob("*") if path.is_file()}
+
+        before = snapshot()
+        plan = self.run_cli(layout / RUNTIME / "gaie_codex_route.py", "افحص سديد",
+                            cwd=project, suppress_bytecode=False)
+        self.assertEqual(plan["engine_id"], "master-audit")
+        self.assertTrue(plan["read_only"])
+        self.assertFalse(plan["write_allowed"])
+        after = snapshot()
+        self.assertEqual(set(after), set(before))
+        self.assertEqual(after, before)
 
     def test_j_natural_language_plans_agree_and_never_grant_writes(self):
         cases = [

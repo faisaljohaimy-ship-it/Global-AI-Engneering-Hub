@@ -10,6 +10,9 @@ import json
 from pathlib import Path
 import sys
 
+if __name__ == "__main__":
+    sys.dont_write_bytecode = True
+
 if __package__:
     from engineering_os import gaie_router
 else:
