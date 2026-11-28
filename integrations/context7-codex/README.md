@@ -1,39 +1,40 @@
 # Context7 in Codex
 
-This optional Streamable HTTP profile exposes `resolve-library-id` and
-`query-docs` only. It uses the official Context7 endpoint, refers to a
-Codex-side environment variable for its bearer token, requests host approval
-prompts, and starts disabled. The bundled profile makes no account, installation, or
-cost change. [Context7 client documentation](https://context7.com/docs/clients/codex) · [Codex MCP configuration](https://developers.openai.com/codex/mcp/)
+The optional `guarded-config.toml` profile exposes `resolve-library-id` and
+`query-docs` through a local stdio process and starts disabled. The process
+uses the shared Context7 outbound guard and reviewed HTTPS client. It checks
+catalogue approval and the reviewed remote surface before the first lookup. It
+exposes local tool schemas and returns documentation as third-party reference
+text. [Codex MCP configuration](https://developers.openai.com/codex/mcp/)
 
-Use the fragment in an isolated Codex profile or merge its single
-`mcp_servers.context7` table into an authorized trusted project's
-`.codex/config.toml`. Preserve an existing server entry for review. In managed
-Codex Cloud, configure the connection and secret through the supported
-environment settings for that Codex surface. The expected secret name is
-`GAIE_CODEX_CONTEXT7_TOKEN`. Keep the value in the Codex-side secret store.
+Use a trusted GAIE checkout containing the integrated shared Context7 policy and
+the reviewed surface from PR #32. Update the profile's example absolute path to
+that checkout's `guarded.py`. Merge the server table into the authorized Codex
+configuration and preserve an existing entry for review. Before enabling it,
+verify the current Context7 free entitlement, set `GAIE_CODEX_CONTEXT7_FREE_TIER=1`
+and bind `GAIE_CODEX_CONTEXT7_TOKEN` from the Codex host's own secret store. The
+adapter refuses to start without both settings and the reviewed shared files.
+It transfers the Codex credential into the shared client's process-local slot
+and returns a fixed error when a lookup cannot be made safely.
+If the host cannot run local stdio servers with these bindings, keep the profile
+disabled.
 
-Enable the entry only after the shared `governance/policies/context7.json`
-is integrated, and the hosted endpoint, an existing free entitlement, and a
-credential in the Codex runtime have been approved. Codex can fall back
-to an anonymous connection after manual enablement if no credential resolves.
-Send only a public library name, its version, and a public documentation
-topic. Keep source code, private identifiers, and credentials out of tool
-arguments. Review returned snippets as third-party data before use.
+Open a dedicated session scoped to public documentation. Send public library
+names, versions, and short public questions. The guard checks the shape and
+known markers in outgoing arguments. Keep source code, private identifiers and
+credentials out of the session and tool arguments. Resolve the
+library first in the same session so the adapter can check its ID before querying.
+The shared client bounds the remote response body and the adapter caps returned
+documentation text. Review returned snippets before use.
 
-Run `python3 -m unittest discover -s tests -p 'test_codex_context7.py'`
-for the host adapter checks. The endpoint and tool list are compared with the
-shared policy whenever it is present. Set `GAIE_CHECK_CODEX_CONTEXT7=1` on a Linux host with
-Codex installed and loopback connections permitted. The native checks first
-read the disabled profile in a fresh home, then dispatch both tools through a
-fresh ephemeral Codex app-server thread to a synthetic loopback HTTP fixture.
-The fixture verifies bearer transmission and that Codex rejects a third tool.
-These checks run without a model turn, a service credential, or a hosted
-Context7 call. Host prompt behavior and hosted MCP activation require separate
-evidence.
+Run `python3 -m unittest discover -s tests -p 'test_codex_context7*.py'` for
+the adapter checks. The guarded tests exercise public lookups with a synthetic
+transport and verify refusal before network use. `config.toml` remains a disabled
+Streamable HTTP transport reference for the native loopback checks. With
+`GAIE_CHECK_CODEX_CONTEXT7=1` on a Linux host with Codex and loopback connections,
+those checks verify bearer transmission and refuse a third tool in a fresh Codex
+app-server thread. Keep the direct HTTP reference disabled for hosted use.
 
-The repository's existing Context7 evidence concerns an npm/stdio probe and
-an anonymous hosted quota restriction. Keep that record separate from
-this HTTP client profile. Authenticated Codex tool calls stay pending a
-reviewed Codex-side credential and an authorized connection to the hosted
-service. This profile does not read or install Claude Code settings.
+The native loopback and guarded tests use no model turn, service credential, or
+hosted Context7 call. Live Codex Context7 acceptance requires a hosted run with
+the Codex-side credential and free entitlement.
