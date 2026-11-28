@@ -109,6 +109,8 @@ def _strict_json(text):
         return json.loads(text, object_pairs_hook=_pairs, parse_constant=_refuse_constant)
     except json.JSONDecodeError as error:
         raise AgentTeamError(f"invalid JSON: {error.msg} at line {error.lineno}") from None
+    except RecursionError:  # review RT-3: a deeply nested plan file crashed the checker
+        raise AgentTeamError("invalid JSON: nested too deeply") from None
 
 
 def _read(path):
@@ -795,6 +797,7 @@ def check_team_record(record, *, policy=None, registry=None):
     _need(isinstance(record, dict) and set(record) == RECORD_FIELDS,
           f"team record: exactly {', '.join(sorted(RECORD_FIELDS))}")
     intent, roles = record["intent"], record["roles"]
+    _need(isinstance(intent, str), "team record: intent is a string")  # review RT-3: a list or dict raised TypeError
     _need(intent in policy["rosters"] or intent in policy["intents_without_roster"],
           f"team record: intent {intent!r} is not in the agent-team policy")
     _need(isinstance(roles, list) and len(roles) <= policy["session_limit"],
@@ -886,7 +889,11 @@ def _plan_roles(plan, known):
                           f"plan task {row.get('id')}: review names a reviewer")
                     _need(review["reviewer"] != row["role"],
                           f"plan task {row.get('id')}: the reviewer {review['reviewer']} produced the work item")
-                    for rid in {review["reviewer"], *(review.get("panel") or {}).values()}:
+                    panel = review.get("panel") or {}
+                    # review RT-3: a list panel raised AttributeError, a non-string member TypeError
+                    _need(isinstance(panel, dict) and all(isinstance(rid, str) for rid in panel.values()),
+                          f"plan task {row.get('id')}: review.panel maps seats to role ids")
+                    for rid in {review["reviewer"], *panel.values()}:
                         roles.append(rid)
                         reviewing.setdefault(rid, set()).add(str(row.get("id")))
     listed = plan.get("roles", [])
@@ -920,8 +927,11 @@ def check_staffing(plan, intent=None, *, policy=None, registry=None):
     agents = len(plan["agents"]) if isinstance(plan.get("agents"), list) else len(items)
     _need(agents <= limit, f"plan: {agents} agents; the agent-team policy allows at most {limit} in one session")
     declared = {}
-    for row in plan.get("omitted", []):
-        _need(isinstance(row, dict) and set(row) == {"role", "reason"} and row["role"] in roster,
+    rows = plan.get("omitted", [])
+    _need(isinstance(rows, list), "plan.omitted: a list of {role, reason}")  # review RT-3: 3 or null raised TypeError
+    for row in rows:
+        _need(isinstance(row, dict) and set(row) == {"role", "reason"} and isinstance(row["role"], str)
+              and row["role"] in roster,
               "plan.omitted: {role, reason} for a roster role")
         _need(row["role"] not in items, f"plan.omitted: {row['role']} has work in the plan")
         _need(row["role"] not in declared, f"plan.omitted: {row['role']} listed twice")

@@ -87,5 +87,43 @@ class ResumeBoundTests(unittest.TestCase):
         self.assertTrue(decision["admit"])
 
 
+class CheckerCrashTests(unittest.TestCase):
+    """RT-3: malformed plans and records are refused with AgentTeamError, never a crash."""
+
+    def task(self, **review):
+        return {"id": "t1", "role": "master-build-engine-engineer",
+                "review": dict({"reviewer": "independent-assurance-engineer"}, **review)}
+
+    def test_staffing_refuses_bad_omitted_and_panel_values(self):
+        plans = [{"intent": "build", "omitted": 3}, {"intent": "build", "omitted": None},
+                 {"intent": "build", "omitted": {"role": "x"}},
+                 {"intent": "build", "omitted": [{"role": ["x"], "reason": "r"}]},
+                 {"intent": "build", "tasks": [self.task(panel=["chief-engineering-architect"])]},
+                 {"intent": "build", "tasks": [self.task(panel={"seat": ["chief-engineering-architect"]})]},
+                 {"intent": "build", "tasks": [self.task(panel="chief-engineering-architect")]}]
+        for plan in plans:
+            with self.subTest(plan=plan), self.assertRaises(AgentTeamError):
+                agent_team.check_staffing(plan)
+
+    def test_team_record_refuses_a_non_string_intent(self):
+        record = agent_team.team_record("build")
+        for intent in (["build"], {"build": 1}, None, 3):
+            bad = copy.deepcopy(record)
+            bad["intent"] = intent
+            with self.subTest(intent=intent), self.assertRaisesRegex(AgentTeamError, "intent"):
+                agent_team.check_team_record(bad)
+        self.assertEqual(agent_team.check_team_record(copy.deepcopy(record)), record)
+
+    def test_check_cli_refuses_a_deeply_nested_plan(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for name, text in (("deep.json", "[" * 100_000), ("omitted.json", '{"intent": "build", "omitted": 3}')):
+                path = pathlib.Path(tmp, name)
+                path.write_text(text, encoding="utf-8")
+                err = io.StringIO()
+                with self.subTest(name=name), redirect_stdout(io.StringIO()), redirect_stderr(err):
+                    self.assertEqual(agent_team.main(["check", str(path)]), 2)
+                    self.assertTrue(err.getvalue().startswith("agent-team: "), err.getvalue())
+
+
 if __name__ == "__main__":
     unittest.main()
