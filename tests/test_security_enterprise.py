@@ -965,9 +965,10 @@ EXEC_SANDBOX_EXCEPTIONS = {
                           "(an edited one runs strict), so no payload shows it reaching the sandbox on every host",
     ("context-intelligence", "optimize"): "tools/headroom_context.py runs the local SDK in a plain subprocess with a "
                                          "private environment, not in the governor sandbox",
-    ("master-build", "build"): "SEC-16 open: build_engine.run_suites runs the generated browser E2E without the OS "
-                               "sandbox, and the Python suite too where the full tier is missing (on the full tier the "
-                               "Python suite reaches governor.sandbox_run, loopback profile)",
+    ("master-build", "build"): "host-dependent (SEC-16 fixed on the full tier): build_engine.run_suites runs the "
+                               "generated suites through governor.sandbox_run on the full tier (the browser suite only "
+                               "where the governor admits Chromium's address space) and refuses elsewhere unless "
+                               "process-only is chosen explicitly, which a control-plane payload cannot do",
     ("master-upgrade", "upgrade"): "host-dependent (SEC-07 fixed on the full tier): upgrade_engine runs the target's "
                                    "tests through detectors.Sandbox, which reaches governor.sandbox_run on the full tier "
                                    "and refuses elsewhere unless process-only is chosen explicitly (a scrubbed subprocess "
@@ -978,9 +979,9 @@ EXEC_SANDBOX_EXCEPTIONS = {
                               "subreaper that ends every helper the run leaves)",
     ("security-audit", "audit"): "runs each probe's planted program through the path it measures: detectors.Sandbox "
                                  "and layers._run reach governor.sandbox_run on the full tier (the SEC-12 probe also runs "
-                                 "one pinned exception as a scrubbed subprocess), build_engine.run_suites and the video "
-                                 "pipeline do not (SEC-16, SEC-17 open); a probe catches every exception, so a payload "
-                                 "cannot show the sandbox being reached",
+                                 "one pinned exception as a scrubbed subprocess), and so does build_engine.run_suites "
+                                 "(SEC-16 fixed); the video pipeline does not (SEC-17 open); a probe catches every "
+                                 "exception, so a payload cannot show the sandbox being reached",
     ("master-cinematic", "probe"): "SEC-17 open: the video pipeline starts node and ffmpeg without the OS sandbox",
     ("master-cinematic", "render"): "SEC-17 open: the video pipeline starts node and ffmpeg without the OS sandbox",
     ("master-cinematic", "qa"): "SEC-17 open: the video pipeline starts ffprobe and ffmpeg without the OS sandbox",
