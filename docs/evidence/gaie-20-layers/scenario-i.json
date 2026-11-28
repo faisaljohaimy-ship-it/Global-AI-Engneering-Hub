@@ -9,7 +9,7 @@
  "produced_by": "python3 tests/test_gaie_install_scenario_i.py record",
  "checked_by": "python3 -m unittest tests.test_gaie_install_scenario_i",
  "recorded_on": "2026-11-28",
- "hub_revision": "b36504b4eac59546d0ee0a1c6fe6f079588dde96",
+ "hub_revision": "ca715c8d0a1f40711296a4093839f2f960d2b8bc",
  "hub_worktree_clean": true,
  "sources": {
   "digest": "cfc5be35fa2a48ccab60b265d78fe2957352164c3294199906b852fe4e059ba7",
