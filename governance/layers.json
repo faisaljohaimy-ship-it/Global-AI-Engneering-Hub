@@ -1059,7 +1059,12 @@
       "tests/test_upgrade_fixes_sql.py",
       "tests/test_upgrade_fixes_wal.py",
       "tests/test_sec_fixes_2_build.py",
-      "tests/test_build_fixes_recheck_app.py"
+      "tests/test_build_fixes_recheck_app.py",
+      "tests/test_f5_fixes_2_copy_links.py",
+      "tests/test_f5_fixes_2_cross_suite.py",
+      "tests/test_f5_fixes_2_docs.py",
+      "tests/test_f5_fixes_2_executed.py",
+      "tests/test_f5_fixes_2_run_base.py"
     ],
     "scenarios": [
       {
