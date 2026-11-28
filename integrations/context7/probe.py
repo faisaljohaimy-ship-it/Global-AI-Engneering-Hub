@@ -29,6 +29,12 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+import importlib.util
+
+_GUARD_SPEC = importlib.util.spec_from_file_location("gaie_context7_guard", pathlib.Path(__file__).resolve().parent / "guard.py")
+guard = importlib.util.module_from_spec(_GUARD_SPEC)  # the outbound guard the PreToolUse hook runs; loaded by path
+_GUARD_SPEC.loader.exec_module(guard)
+
 ENDPOINT = "https://mcp.context7.com/mcp"
 ALLOWED_HOST = "mcp.context7.com"
 PROTOCOL = "2025-06-18"
@@ -36,7 +42,6 @@ DEFAULT_LIBRARY = "fastapi"
 DEFAULT_QUESTION = "dependency injection with Depends"
 MAX_BYTES = 2 * 1024 * 1024
 LIBRARY_ID = re.compile(r"Context7-compatible library ID:\s*(/[\w.\-]+/[\w.\-/]+)")
-SAFE_TEXT = re.compile(r"^[\w .,:/@+#'()\-]{1,200}$")
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -122,9 +127,9 @@ def surface_digest(instructions, listed):
 
 
 def run(library, question, endpoint=ENDPOINT):
-    for value in (library, question):
-        if not SAFE_TEXT.match(value):
-            raise SystemExit("refused: library and question must be short plain text (no code, no project text)")
+    refused = guard.check({"libraryName": library, "query": question})
+    if refused:
+        raise SystemExit("refused by the outbound guard: " + "; ".join(refused))
     client, started = Client(endpoint), time.monotonic()
     init = client.request("initialize", {"protocolVersion": PROTOCOL, "capabilities": {},
                                          "clientInfo": {"name": "gaie-context7-probe", "version": "1"}})

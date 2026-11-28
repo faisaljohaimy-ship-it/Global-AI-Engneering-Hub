@@ -1174,11 +1174,12 @@
     "id": "upstash/context7",
     "source": "https://github.com/upstash/context7",
     "category": "ai",
-    "status": "discovered",
-    "revision": null,
-    "license_review": "pending",
-    "security_review": "pending",
-    "commercial_review": "pending"
+    "status": "approved",
+    "revision": "f65b49389be58035d302d854a744f0fd329a1579",
+    "license_review": "approved",
+    "security_review": "approved",
+    "commercial_review": "approved",
+    "approval_scope": "Remote MCP endpoint, two read-only lookups, free tier; exception for an unpinnable remote service with a pinned surface digest and an outbound guard. See catalog/capabilities/context7.json"
   },
   {
     "id": "microsoft/playwright-mcp",

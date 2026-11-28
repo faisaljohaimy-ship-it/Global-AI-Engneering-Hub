@@ -2,10 +2,10 @@
  "schema": "gaie.context7-probe/1",
  "endpoint": "https://mcp.context7.com/mcp",
  "transport": "MCP streamable HTTP (remote); nothing installed",
- "generated_at_utc": "2026-11-28T12:27:16Z",
+ "generated_at_utc": "2026-11-28T12:39:47Z",
  "generator": {
   "path": "integrations/context7/probe.py",
-  "sha256": "d7ea0aae5475d75281cb6c4c9aad21d681ad007ed4cd5cabc2fd2dcb2b3b3528"
+  "sha256": "bca2cb9aad1fae11a900a5742ff2189ad7403621291be64409108e53d73ad8a6"
  },
  "keys_read_into_output": 0,
  "paid_services": 0,
@@ -51,8 +51,8 @@
     "query": "dependency injection with Depends"
    },
    "is_error": false,
-   "chars": 1629,
-   "sha256": "bf72d1f5831a82898d3bc142dbb1d4a9be9dc031d287b20ea28773017a29444b",
+   "chars": 1628,
+   "sha256": "bfb8b04882feabffde41addea41907a495f336280f1beaf1dbfcfef8f5e7cfd2",
    "library_id": "/websites/fastapi_tiangolo"
   },
   "query-docs": {
@@ -61,9 +61,9 @@
     "query": "dependency injection with Depends"
    },
    "is_error": false,
-   "chars": 6562,
-   "sha256": "72d7c25510e86c09c46981a21eb15b9bd0231c1f3cb98e435360208f28bc893c",
-   "first_heading": "### Example using Depends with Annotated"
+   "chars": 6366,
+   "sha256": "2d34939e9f1d7e893028586dab74fe6c470a5e4885fcbf4832a53125a6747427",
+   "first_heading": "### fastapi.Depends"
   }
  },
  "checks": {
@@ -76,6 +76,6 @@
   "host_loaded_text_matches_review": true
  },
  "status": "passed",
- "duration_s": 3.01,
+ "duration_s": 3.25,
  "key_source": "proxy network secret or none"
 }

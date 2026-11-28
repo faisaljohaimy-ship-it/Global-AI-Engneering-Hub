@@ -12,6 +12,8 @@ installed.
 | Role policy | `governance/policies/context7.json`: 9 primary and 11 supporting roles, all 20 covered |
 | Probe | `python3 integrations/context7/probe.py` (standard library only) |
 | Evidence | `docs/evidence/gaie-20-layers/context7.json` |
+| Outbound guard | `integrations/context7/guard.py`, run as a `PreToolUse` hook by the `gaie` plugin (`hooks/hooks.json`) |
+| Catalog | `approved` with an exception for a remote service: `catalog/capabilities/context7.json` |
 | Cost | free tier; a paid plan needs separate owner approval |
 
 ## The key
@@ -55,6 +57,19 @@ environment that already has them.
   schemas, annotations) is digested. The probe fails when it differs from the digest
   reviewed in `governance/policies/context7.json`.
 - Only two read-only, non-destructive tools are accepted.
+
+## Outbound guard
+
+`guard.py` checks every call's arguments before they leave. It refuses source code,
+file paths, URLs and internal hosts, secret-like tokens, e-mail addresses, registered
+project names (public aliases and the private registry), unknown arguments and
+multi-line or long text. It fails closed and never echoes the refused value.
+
+- It runs automatically wherever the `gaie` plugin is installed: the plugin's
+  `hooks/hooks.json` matches `mcp__.*context7.*__.*`.
+- It is **not** wired into `.claude/settings.json`, which is frozen with the swarm stack
+  (`swarm/phase3/FREEZE.json`). A session in this repository without the plugin is
+  protected by the policy and the probe only.
 
 ## Rules for every role
 

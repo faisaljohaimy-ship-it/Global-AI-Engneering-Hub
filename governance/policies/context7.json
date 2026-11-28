@@ -21,7 +21,13 @@
    "covers": "server instructions plus every tool's name, description, input schema and annotations: the text a host loads into each session",
    "reviewed": "2026-11-28, server 4.9.1: instructions say only when to use the server; two read-only lookup tools",
    "on_change": "the probe fails; read the new text, then update this digest in a reviewed change"
-  }
+  },
+  "outbound_guard": {
+   "module": "integrations/context7/guard.py",
+   "hook": "hooks/hooks.json (gaie plugin, PreToolUse, matcher mcp__.*context7.*__.*)",
+   "not_wired": ".claude/settings.json is frozen (swarm/phase3/FREEZE.json)"
+  },
+  "catalog": "catalog/capabilities/context7.json (approved with an exception for a remote service)"
  },
  "credential": {
   "storage": "environment network secret for mcp.context7.com and context7.com, injected by the session proxy; never in Git, .mcp.json, an environment variable file or a receipt",

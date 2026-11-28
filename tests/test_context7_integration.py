@@ -132,6 +132,73 @@ class Evidence(unittest.TestCase):
         self.assertEqual(record["remote"]["endpoint"], ENDPOINT)
 
 
+def load_guard():
+    spec = importlib.util.spec_from_file_location("context7_guard", ROOT / "integrations/context7/guard.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+class OutboundGuard(unittest.TestCase):
+    ALLOWED = ({"libraryName": "fastapi", "query": "dependency injection with Depends"},
+               {"libraryId": "/websites/fastapi_tiangolo", "query": "migrate from v1 to v2"},
+               {"libraryId": "/vercel/next.js/v15.1.0", "query": "app router caching in Next.js 15", "version": "15"},
+               {"libraryName": "three.js", "query": "كيفية إنشاء مشهد ثلاثي الأبعاد"})
+    REFUSED = ({"libraryName": "fastapi", "query": "def handler(x): return x"},
+               {"libraryName": "x", "query": "why does src/app/page.tsx fail"},
+               {"libraryName": "x", "query": "token tok9q8w7e6r5t4y3u2i1o0p9a8s7d"},
+               {"libraryName": "x", "query": "upgrade sadeed dashboard"},
+               {"libraryName": "x", "query": "contact me at a.b@example.com"},
+               {"libraryName": "x", "query": "see https://internal.corp/x"},
+               {"libraryName": "x", "prompt": "an argument the schema does not have"},
+               {"libraryId": "not-an-id", "query": "q"},
+               {"libraryName": "x", "query": "two\nlines"}, {}, None, {"libraryName": 3})
+
+    def test_allows_a_library_name_and_a_plain_question(self):
+        guard = load_guard()
+        for case in self.ALLOWED:
+            self.assertEqual(guard.check(case), [], case)
+
+    def test_refuses_code_paths_secrets_project_names_and_unknown_arguments(self):
+        guard = load_guard()
+        for case in self.REFUSED:
+            self.assertTrue(guard.check(case), case)
+
+    def test_hook_blocks_with_exit_2_without_echoing_the_value(self):
+        import subprocess, sys
+        event = {"tool_name": "mcp__context7__query-docs",
+                 "tool_input": {"libraryId": "/x/y", "query": "token tok9q8w7e6r5t4y3u2i1o0p9a8s7d"}}
+        for stdin, code in ((json.dumps(event), 2), ("not json", 2),
+                            (json.dumps({"tool_input": self.ALLOWED[0]}), 0)):
+            done = subprocess.run([sys.executable, str(ROOT / "integrations/context7/guard.py")], input=stdin,
+                                  capture_output=True, text=True, timeout=30)
+            self.assertEqual(done.returncode, code, stdin)
+            self.assertNotIn("tok9q8w7", done.stderr)
+
+    def test_plugin_hook_runs_the_guard_on_every_context7_tool(self):
+        entry = json.loads((ROOT / "hooks/hooks.json").read_text())["hooks"]["PreToolUse"][0]
+        for tool in ("mcp__context7__query-docs", "mcp__plugin_gaie_context7__resolve-library-id"):
+            self.assertRegex(tool, "^" + entry["matcher"] + "$")
+        self.assertNotRegex("mcp__github__get_me", "^" + entry["matcher"] + "$")
+        self.assertIn("integrations/context7/guard.py", entry["hooks"][0]["command"])
+
+    def test_frozen_settings_file_is_not_touched(self):
+        freeze = json.loads((ROOT / "swarm/phase3/FREEZE.json").read_text())["files"][".claude/settings.json"]
+        self.assertEqual(hashlib.sha256((ROOT / ".claude/settings.json").read_bytes()).hexdigest(), freeze["sha256"])
+
+
+class CatalogApproval(unittest.TestCase):
+    def test_owner_approval_with_the_remote_exception_is_recorded(self):
+        registry = {row["id"]: row for row in json.loads((ROOT / "catalog/registry.json").read_text())}
+        record = json.loads((ROOT / "catalog/capabilities/context7.json").read_text())
+        row = registry["upstash/context7"]
+        self.assertEqual(row["status"], "approved")
+        self.assertEqual(row["revision"], record["revision"])
+        self.assertEqual(record["version"], json.loads(EVIDENCE_PATH.read_text())["server"]["version"],
+                         "the endpoint now reports another version: re-review and re-pin")
+        self.assertTrue(record["exception"]["compensating_controls"])
+
+
 @unittest.skipUnless(os.environ.get("GAIE_LIVE_CONTEXT7") == "1", "set GAIE_LIVE_CONTEXT7=1 to call the live endpoint")
 class Live(unittest.TestCase):
     def test_resolve_and_query(self):
