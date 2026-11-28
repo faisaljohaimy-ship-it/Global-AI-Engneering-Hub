@@ -91,8 +91,8 @@ def git(path, *args, extra=None, check=True):
 
 
 class SshUserPart(unittest.TestCase):
-    def assertRefused(self, url):
-        with self.assertRaisesRegex(WorkspacePolicyError, REFUSED) as caught:
+    def assertRefused(self, url, pattern=REFUSED):
+        with self.assertRaisesRegex(WorkspacePolicyError, pattern) as caught:
             _repo_id(url)
         self.assertNotIn(E, str(caught.exception), "the remote is never echoed")
 
@@ -106,7 +106,9 @@ class SshUserPart(unittest.TestCase):
     def test_shell_metacharacters_and_controls_in_an_ssh_user_are_refused(self):
         for label, url in ALSO_REFUSED.items():
             with self.subTest(form=label):
-                self.assertRefused(url)
+                # A control character is refused for any remote user since UR-3, before the ssh rule is reached.
+                self.assertRefused(url, f"{REFUSED}|Unicode line separator" if "control" in label or "separator" in label
+                                   else REFUSED)
 
     def test_ordinary_users_and_the_registered_spellings_still_match(self):
         for label, url in {**KEPT, **AUTHORITY_TESTS.LEGITIMATE, **AUTHORITY_TESTS.SPELLINGS}.items():

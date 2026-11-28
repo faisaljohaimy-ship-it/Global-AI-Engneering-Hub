@@ -65,6 +65,11 @@ ASCII_LOWER = str.maketrans(string.ascii_uppercase, string.ascii_lowercase)
 # one with a shell metacharacter, a backslash, whitespace or a control character.
 SSH_SCHEMES = frozenset({"ssh", "git+ssh", "ssh+git"})
 SSH_USER_REFUSED = re.compile(r"^(?i:telnet):|[,;$`|&<>(){}'\"!*\\\x00-\x20\x7f]")
+# str.splitlines() also ends a line at \x0b, \x0c, \x1c-\x1e, \x85, U+2028 and U+2029, and Git, libcurl and OpenSSH keep
+# those characters in a user name and still contact github.com (recheck-remote-2 UR-3). A line-based reader of
+# `git remote -v` then sees no registered remote. Git output is split at \n only here (_lines), and a user part of any
+# form with a C0 or C1 control character or a Unicode line or paragraph separator is refused.
+USER_LINE_BREAKS = re.compile(r"[\x00-\x1f\x7f-\x9f\u2028\u2029]")
 DEFAULT_PORTS = {"https": {"", "443"}, "http": {"", "80"}, "git": {"", "9418"},
                  **{scheme: {"", "22", "443"} for scheme in ("ssh", "git+ssh", "ssh+git")}}  # ssh.github.com:443
 BRANCH = re.compile(r"(?:codex|claude)/[A-Za-z0-9][A-Za-z0-9._/-]{0,119}")
@@ -98,6 +103,7 @@ def _repo_id(value):
     which Git supports as ssh clients, read it as another destination or a command.
     A git:// URL with user info is refused (recheck-remote-2 UR-2): Git never strips it, and resolves (or hands to
     core.gitProxy) the whole "user@host".
+    A user part with a C0 or C1 control character, U+2028 or U+2029 is refused (recheck-remote-2 UR-3, USER_LINE_BREAKS).
     """
     if not isinstance(value, str):
         return None
@@ -125,6 +131,9 @@ def _repo_id(value):
     if authority and "@" in authority[0]:
         scheme, _, rest = authority[0].partition("://") if "://" in authority[0] else ("", "", authority[0])
         user = rest.rpartition("@")[0]
+        if USER_LINE_BREAKS.search(user):
+            raise WorkspacePolicyError("A remote user with a control character or a Unicode line separator is split into "
+                                       "several lines by line-based readers of Git's output; refused.")
         if (not scheme or scheme.translate(ASCII_LOWER) in SSH_SCHEMES) and SSH_USER_REFUSED.search(user):
             raise WorkspacePolicyError("An ssh remote user that PuTTY or Dropbear reads as another destination, a protocol "
                                        "or a command makes the host ambiguous; refused.")
@@ -243,6 +252,11 @@ def _git(path, *args, absent=False):
     return result.stdout
 
 
+def _lines(output):
+    """Lines of Git's output, split at \\n only: str.splitlines() also splits names and URLs (USER_LINE_BREAKS)."""
+    return output.removesuffix("\n").split("\n") if output else []
+
+
 def _registry_scope(path, registered_path):
     if registered_path is None:
         return path
@@ -278,8 +292,8 @@ def _linked_git_identity(path):
             if any(DENIED_CONFIG.fullmatch(name) for name in names):
                 raise WorkspacePolicyError("Git includes, URL rewrites, filters and hooks, remote programs, "
                                            "partial-clone and protocol settings are refused for write scopes.")
-    actual = _git(path, "rev-parse", "--path-format=absolute", "--show-toplevel", "--git-dir",
-                  "--git-common-dir").splitlines()
+    actual = _lines(_git(path, "rev-parse", "--path-format=absolute", "--show-toplevel", "--git-dir",
+                         "--git-common-dir"))
     if actual != [str(path), str(metadata), str(common)]:
         raise WorkspacePolicyError("Git reported a different checkout or worktree identity.")
     return common
@@ -303,11 +317,11 @@ def _push_targets_are_origin(path, common, expected):
         if legacy.is_symlink() or (legacy.exists() and (not legacy.is_dir() or any(legacy.iterdir()))):
             raise WorkspacePolicyError("A write worktree may not hold legacy remote definitions "
                                        "(.git/remotes, .git/branches).")
-    for name in _git(path, "remote").splitlines():
+    for name in _lines(_git(path, "remote")):
         if name == "origin":
             continue
         for args in (("--all",), ("--push", "--all")):
-            urls = _git(path, "remote", "get-url", *args, name).splitlines()
+            urls = _lines(_git(path, "remote", "get-url", *args, name))
             if not urls or any(not REMOTE.fullmatch(url) or _repo_id(url) != expected for url in urls):
                 raise WorkspacePolicyError("Every other remote of a write worktree must be the registered repository.")
 
@@ -323,7 +337,7 @@ def _linked_workspace(path, expected_repository, registered_path, require_clean)
         raise WorkspacePolicyError("Use an isolated codex/ or claude/ branch for the linked worktree.")
     # The origin is checked before any command that reads objects (rev-parse --verify, status).
     for args in [("remote", "get-url", "--all", "origin"), ("remote", "get-url", "--push", "--all", "origin")]:
-        urls = _git(path, *args).splitlines()
+        urls = _lines(_git(path, *args))
         if len(urls) != 1 or not REMOTE.fullmatch(urls[0]) or _repo_id(urls[0]) != expected:
             raise WorkspacePolicyError("The worktree must have a single matching registered fetch and push origin.")
     default = _git(path, "symbolic-ref", "--quiet", "refs/remotes/origin/HEAD", absent=True).strip()
