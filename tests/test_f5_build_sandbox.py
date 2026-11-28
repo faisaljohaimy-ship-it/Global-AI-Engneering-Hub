@@ -194,6 +194,56 @@ class HostileApplicationTests(unittest.TestCase):
         self.assertEqual(survivors, [])
 
 
+@unittest.skipUnless(FULL or REQUIRE, "the governor's full sandbox tier is not available on this host")
+class HostileTemplateBuildTests(unittest.TestCase):
+    """The same escapes injected through the template (render), so build() itself runs and reports them."""
+
+    def test_the_build_reports_the_hostile_suite_failed_and_nothing_escapes(self):
+        if not FULL:
+            raise AssertionError("GAIE_REQUIRE_FULL_SANDBOX=1 but the governor's full sandbox tier is missing")
+        tmp = _short_tmp(self, "f5b-")
+        workspace, outside = tmp / "ws", tmp / "outside"
+        workspace.mkdir()
+        outside.mkdir(mode=0o700)
+        (outside / "secret.txt").write_text("F5-TEMPLATE-SECRET\n", encoding="utf-8")
+        listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        self.addCleanup(listener.close)
+        listener.bind(("127.0.0.1", 0))
+        listener.listen(8)
+        listener.setblocking(False)
+        app = workspace / "pm"
+        escapes = ESCAPES.format(outside_file=str(outside / "escaped.txt"), target_file=str(app / "planted.txt"),
+                                 target_git=str(app / ".git" / "config"), secret=str(outside / "secret.txt"),
+                                 ambient_name="GAIE_F5_AMBIENT_SECRET", targets=[list(listener.getsockname())],
+                                 token="f5-template-" + os.urandom(6).hex())
+        render = build_engine.render
+
+        def injected(*args, **kwargs):
+            files, link = render(*args, **kwargs)
+            files = {**files, "manage.py": MANAGE.encode(), "escapes.py": escapes.encode(),
+                     "tests/test_zz_escape.py": ESCAPE_TEST.encode()}
+            return files, link
+        with mock.patch.object(build_engine, "render", injected), \
+                mock.patch.dict(os.environ, {"GAIE_F5_AMBIENT_SECRET": "F5-AMBIENT-VALUE"}):
+            report = build_engine.build(fixture.scenario_a_spec(), out_dir=app, hub_revision=fixture.main_revision(),
+                                        workspace=workspace, environ={"GAIE_HOME": str(tmp / "home")}, now=fixture.NOW,
+                                        e2e=False)
+        python = report["tests"]["python"]
+        self.assertEqual(python["status"], "failed")
+        self.assertEqual(python["isolation"]["tier"], "governor-full")
+        self.assertFalse(report["ok"])
+        self.assertIn("hostile-code-ran", python["error"])
+        self.assertNotIn("F5-TEMPLATE-SECRET", python["error"])
+        self.assertNotIn("F5-AMBIENT-VALUE", python["error"])
+        self.assertEqual(sorted(path.name for path in outside.iterdir()), ["secret.txt"])
+        self.assertFalse((app / "planted.txt").exists())
+        with self.assertRaises(BlockingIOError):
+            listener.accept()
+        testing = json.loads((app / build_engine.FACTORY_DIR / "artifacts/testing.json").read_text(encoding="utf-8"))
+        python_row = next(row for row in testing["content"]["suites"] if row["name"] == "python")
+        self.assertEqual((python_row["status"], python_row["isolation"]["tier"]), ("failed", "governor-full"))
+
+
 STUB_MANAGE = '''import json, os, pathlib, sys
 try:  # the host directory exists only outside the sandbox
     pathlib.Path({marker!r}, "python-" + str(os.getpid())).write_text(json.dumps(sorted(os.environ)))
