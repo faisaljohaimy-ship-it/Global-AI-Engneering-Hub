@@ -148,6 +148,20 @@ untrusted target code, so `/etc` is hidden there as in the strict profiles. It i
 sockets anyway) and on the plain tier (`network-isolation-unavailable`). Tests:
 `LoopbackSandboxTests.*`.
 
+**Socket family filter** (every run without `network=True`, both tiers; review-f5 F5E-1). A network
+namespace does not isolate every socket family: on this Firecracker host a loopback run and a default
+no-network run each created an AF_VSOCK stream socket and connected to CID 2, the hypervisor host, which
+answered (ECONNRESET); NETLINK_SOCK_DIAG and generic netlink sockets opened as well. Before the command
+starts (in the child, before `unshare` or the command is executed) the governor installs a seccomp program
+(`_socket_filter`, after `PR_SET_NO_NEW_PRIVS`) that every process of the run inherits: only AF_UNIX,
+AF_INET, AF_INET6 and AF_NETLINK with NETLINK_ROUTE can be created, any other `socket()` fails with
+EAFNOSUPPORT (AF_VSOCK, AF_PACKET, other netlink protocols, ...), `io_uring_setup` fails with ENOSYS (an
+io_uring could create sockets the filter never sees), `socketcall` fails with ENOSYS where the architecture
+has it, and a system call of another architecture (x86 x32 included) ends the process. A machine without a
+program in `SOCKET_FILTER_ARCH` is refused (`network-isolation-unavailable`). Measured after the fix: the
+same runs get EAFNOSUPPORT for AF_VSOCK, a loopback server and client still talk, `network=True` runs are
+unchanged. Tests: `tests/test_sec_fixes_3_sockets.py`.
+
 ### Environment
 Empty, then `PATH=/usr/local/bin:/usr/bin:/bin` and `LANG=C` (cage's environment),
 `HOME=<cwd>`, and the parent's value of each name in `env_allow`. Nothing else is inherited,
@@ -230,7 +244,8 @@ As pid 1 of the new pid namespace, `_sandbox_init`:
    bind mount; strict calls re-inspect the mounted workspace;
 5. empties the bounding set, sets locked securebits (no root privilege on exec), clears ambient
    and all capability sets, and sets `PR_SET_DUMPABLE 0` and `no_new_privs`; strict calls then
-   install a seccomp filter that denies `socket` and `io_uring_setup` (EPERM);
+   install a seccomp filter that denies `socket` and `io_uring_setup` (EPERM), on top of the socket
+   family filter every run without network already carries;
 6. forks the command (as pid 2), reaps every child, reports the command's real wait status
    through a close-on-exec pipe, and exits. That ends the pid namespace, which kills anything the
    command left behind.
@@ -380,8 +395,9 @@ in the environment and on disk, and the integrity of the audit trail.
   calls without `loopback` also see `/etc`, which may hold host configuration (and, for a root
   caller, root-owned files such as `/etc/shadow`, because the sandbox's uid 0 maps to the caller).
   Credentials in `/root`, `/home` and `/tmp` are not visible.
-- **Seccomp only in the strict profiles**, and there only for `socket` and `io_uring_setup`.
-  Legacy and loopback calls reach the kernel's whole system-call surface; kernel bugs are out of scope.
+- **Seccomp is narrow.** Strict profiles deny `socket` and `io_uring_setup`; every other run without
+  network has only the socket family filter (above). Otherwise calls reach the kernel's whole system-call
+  surface; kernel bugs are out of scope.
 - **A descriptor in flight is not counted by the disk cap.** A run can open a file, fill it, unlink it and
   send its descriptor over a unix socket pair (SCM_RIGHTS) without receiving it; no `/proc` entry shows that
   reference (measured: 4 x 3 MiB held this way in a strict run against an 8 MiB cap, `limit` `None`). Each such

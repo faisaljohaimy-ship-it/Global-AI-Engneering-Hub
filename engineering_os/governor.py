@@ -439,6 +439,84 @@ _IFREQ = "16sH22x"  # struct ifreq: interface name, then ifr_flags at the start 
 SYS_PIVOT_ROOT = {"x86_64": 155, "amd64": 155, "aarch64": 41, "arm64": 41, "riscv64": 41,
                   "loongarch64": 41, "ppc64le": 203, "ppc64": 203, "s390x": 217, "i686": 217,
                   "i386": 217, "armv7l": 218, "armv6l": 218}
+# The socket family filter of every run without network (review-f5 F5E-1). A network namespace isolates AF_INET,
+# AF_INET6, AF_UNIX (abstract names) and NETLINK_ROUTE, but not every family: AF_VSOCK is not namespaced, and from a
+# loopback run on a Firecracker host a stream socket to CID 2 (the hypervisor host) was answered (ECONNRESET). Without
+# network only these families can be created: AF_UNIX (1), AF_INET (2), AF_INET6 (10), and AF_NETLINK (16) with
+# protocol NETLINK_ROUTE (0) only; every other socket() fails with EAFNOSUPPORT, io_uring_setup (whose IORING_OP_SOCKET
+# seccomp cannot see) fails with ENOSYS, and so does socketcall where the architecture has it (its arguments lie in
+# memory seccomp cannot read). A system call of another architecture (x86 x32 included) ends the process.
+# machine: (AUDIT_ARCH_*, socket, socketcall or None, big endian)
+SOCKET_FILTER_ARCH = {"x86_64": (0xC000003E, 41, None, False), "amd64": (0xC000003E, 41, None, False),
+                      "aarch64": (0xC00000B7, 198, None, False), "arm64": (0xC00000B7, 198, None, False),
+                      "riscv64": (0xC00000F3, 198, None, False), "loongarch64": (0xC0000102, 198, None, False),
+                      "ppc64le": (0xC0000015, 326, 102, False), "ppc64": (0x80000015, 326, 102, True),
+                      "s390x": (0x80000016, 359, 102, True), "i686": (0x40000003, 359, 102, False),
+                      "i386": (0x40000003, 359, 102, False), "armv7l": (0x40000028, 281, None, False),
+                      "armv6l": (0x40000028, 281, None, False)}
+SOCKET_FAMILIES = (socket.AF_UNIX, socket.AF_INET, socket.AF_INET6)
+AF_NETLINK, NETLINK_ROUTE, SYS_IO_URING_SETUP = 16, 0, 425
+X32_SYSCALL_BIT = 0x40000000
+
+
+def _socket_filter():
+    """The classic BPF program (bytes of struct sock_filter[]) of the socket family filter above."""
+    machine = platform.machine()
+    if machine in ("x86_64", "amd64") and sys.maxsize < 1 << 32:
+        machine = "i686"  # a 32-bit interpreter on a 64-bit kernel makes i386 system calls
+    if machine not in SOCKET_FILTER_ARCH:
+        raise GovernorDenied("network-isolation-unavailable", f"no socket family filter for {_safe(machine, 40)}")
+    arch, number, socketcall, big = SOCKET_FILTER_ARCH[machine]
+    allow, kill = 0x7FFF0000, 0x80000000  # SECCOMP_RET_ALLOW, SECCOMP_RET_KILL_PROCESS
+    refuse, absent = 0x00050000 | errno.EAFNOSUPPORT, 0x00050000 | errno.ENOSYS  # SECCOMP_RET_ERRNO
+    low = 4 if big else 0  # offset of the low 32 bits of a 64-bit argument
+
+    def arg(index):  # struct seccomp_data: nr (0), arch (4), instruction_pointer (8), args[6] (16)
+        return 16 + 8 * index + low
+    load, jeq, jset, ret = 0x20, 0x15, 0x45, 0x06  # BPF_LD|W|ABS, BPF_JMP|JEQ|K, BPF_JMP|JSET|K, BPF_RET|K
+    # (label, code, jump-if-true label, jump-if-false label, k); a None label is the next instruction
+    code = [(None, load, None, None, 4), (None, jeq, None, "kill", arch), (None, load, None, None, 0)]
+    if machine in ("x86_64", "amd64"):
+        code.append((None, jset, "kill", None, X32_SYSCALL_BIT))
+    code.append((None, jeq, "absent", None, SYS_IO_URING_SETUP))
+    if socketcall is not None:
+        code.append((None, jeq, "absent", None, socketcall))
+    code += [(None, jeq, None, "allow", number), (None, load, None, None, arg(0))]
+    code += [(None, jeq, "allow", None, family) for family in SOCKET_FAMILIES]
+    code += [(None, jeq, None, "refuse", AF_NETLINK), (None, load, None, None, arg(2)),
+             (None, jeq, "allow", "refuse", NETLINK_ROUTE),
+             ("refuse", ret, None, None, refuse), ("absent", ret, None, None, absent),
+             ("kill", ret, None, None, kill), ("allow", ret, None, None, allow)]
+    where = {label: index for index, (label, *_rest) in enumerate(code) if label}
+
+    def jump(index, label):
+        return 0 if label is None else where[label] - index - 1
+    return b"".join(struct.pack("=HBBI", op, jump(index, jt), jump(index, jf), k)
+                    for index, (_, op, jt, jf, k) in enumerate(code))
+
+
+class _SockFprog(ctypes.Structure):  # struct sock_fprog
+    _fields_ = [("len", ctypes.c_ushort), ("filter", ctypes.c_void_p)]
+
+
+def _socket_filter_installer():
+    """A function that installs the socket family filter on the calling process (PR_SET_NO_NEW_PRIVS first); every
+    process it starts inherits the filter and cannot remove it. Everything is prepared here, so the function only
+    calls prctl twice: it is meant for a child between fork and exec (preexec_fn)."""
+    program = _socket_filter()
+    buffer = ctypes.create_string_buffer(program, len(program))
+    fprog = _SockFprog(len(program) // 8, ctypes.addressof(buffer))
+    prctl = ctypes.CDLL(None, use_errno=True).prctl
+    prctl.argtypes = [ctypes.c_int, ctypes.c_ulong, ctypes.c_ulong, ctypes.c_ulong, ctypes.c_ulong]
+
+    def install():
+        keep = (buffer, fprog)  # noqa: F841  (alive until the filter is loaded)
+        if prctl(38, 1, 0, 0, 0) != 0:  # PR_SET_NO_NEW_PRIVS
+            raise OSError(ctypes.get_errno(), "PR_SET_NO_NEW_PRIVS")
+        if prctl(22, 2, ctypes.addressof(fprog), 0, 0) != 0:  # PR_SET_SECCOMP, SECCOMP_MODE_FILTER
+            raise OSError(ctypes.get_errno(), "the socket family filter could not be installed")
+    return install
+
 
 @functools.lru_cache(maxsize=1)
 def _cage():
@@ -698,12 +776,14 @@ def _held_deleted(root_pid, devices, exclude=(), budget=None):
     return total
 
 
-def _launch(argv, *, cwd, env, timeout, limits, net_in_child, pass_fds=()):
+def _launch(argv, *, cwd, env, timeout, limits, net_in_child, pass_fds=(), socket_filter=False):
     """Start argv in a process group of its own with cage's limits; returns (proc, out, err, limit).
     limits["watch"] (the writable paths) may grow by limits["disk_mb"] at most (limit "disk"); with a
-    watch, no single file may grow past that cap either (RLIMIT_FSIZE, inherited by every child)."""
+    watch, no single file may grow past that cap either (RLIMIT_FSIZE, inherited by every child).
+    socket_filter=True installs the socket family filter (_socket_filter) before argv starts (F5E-1)."""
     import time
     cage = _cage()
+    install = _socket_filter_installer() if socket_filter else None
     watch, cap = tuple(limits.get("watch") or ()), limits.get("disk_mb")
     baseline = _disk_usage(watch) if watch and cap else 0
     if baseline is None:
@@ -715,6 +795,12 @@ def _launch(argv, *, cwd, env, timeout, limits, net_in_child, pass_fds=()):
     captured = {(info.st_dev, info.st_ino) for info in (os.fstat(out.fileno()), os.fstat(err.fileno()))}
     preexec = cage._child(limits["memory_mb"], limits["cpu_seconds"], file_mb, limits["nofile"],
                           32, False, net_in_child, cage.UNPRIVILEGED)
+    if install:
+        caged = preexec
+
+        def preexec():
+            caged()
+            install()  # after cage's network namespace, so the filter never blocks setting it up
     limit = None
     try:
         proc = subprocess.Popen(argv, cwd=cwd, env=env, stdin=subprocess.DEVNULL, stdout=out, stderr=err,
@@ -830,7 +916,7 @@ def _run_full(cmd, *, cwd, timeout, network, env, allowed, readable, limits, str
             "--", sys.executable, "-I", "-B", "-S", "-c", _BOOT, ROOT, json.dumps(dict(spec, aliases=aliases))]
     try:
         proc, out, err, limit = _launch(argv, cwd="/", env=env, timeout=timeout, limits=limits,
-                                        net_in_child=False, pass_fds=(status_w,))
+                                        net_in_child=False, pass_fds=(status_w,), socket_filter=not network)
     except BaseException:
         os.close(status_r)
         raise
@@ -1176,7 +1262,8 @@ def _run_plain(cmd, *, cwd, timeout, network, env, limits, probe):
             argv = [shutil.which("unshare", path=_cage().ENV["PATH"]), "--user", "--map-root-user", "--net", "--"] + argv
         else:
             raise GovernorDenied("network-isolation-unavailable", "no network namespace can be made on this host")
-    proc, out, err, limit = _launch(argv, cwd=cwd, env=env, timeout=timeout, limits=limits, net_in_child=in_child)
+    proc, out, err, limit = _launch(argv, cwd=cwd, env=env, timeout=timeout, limits=limits, net_in_child=in_child,
+                                    socket_filter=not network)
     code = proc.returncode
     return {"returncode": code, "stdout": _text(out), "stderr": _text(err),
             "limit": _classify(code, limit, None, limits["cpu_seconds"]),
@@ -1258,6 +1345,10 @@ def sandbox_run(cmd, *, cwd, timeout, network=False, env_allow=(), allowed_paths
     for untrusted code, so /etc is hidden as in the strict profiles (name the interpreter file
     itself: a link through /etc/alternatives dangles). It is refused where the full sandbox cannot
     be built; the default is unchanged (no interface is up, /etc stays readable).
+
+    Every run without network (both tiers, loopback or not) starts under the socket family filter
+    (_socket_filter): only AF_UNIX, AF_INET, AF_INET6 and NETLINK_ROUTE sockets can be created, so a
+    family no network namespace isolates (AF_VSOCK to the hypervisor host) is out of reach.
 
     Only the last OUTPUT_TAIL_BYTES of stdout and of stderr are read back. allowed_paths may grow
     by disk_mb at most (default DISK_FACTOR * file_mb), files the run holds open after deleting them
