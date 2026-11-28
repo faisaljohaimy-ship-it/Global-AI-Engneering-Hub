@@ -94,12 +94,12 @@ EVIDENCE_BOUNDARY = {
     "L12": "Read-only discovery and reviewed update proposals; no automatic execution",
     "L13": "Deterministic ranking of supplied alternatives and schedules; no model reasoning or inferred causality",
     "L14": "Private file-backed memory outside Git; lexical retrieval, not embeddings; checksums detect corruption only",
-    "L15": "Deterministic command parsing and bounded request validation; engineering_os/requirements.py is wave 2",
-    "L16": "Plans and checks artifacts against supplied receipts; generates no complete application and deploys nothing",
-    "L17": "Repair proposals and fixed declarative checks; candidate code is never executed",
+    "L15": "Deterministic command parsing, requirement specs and bounded request validation; no model interprets the command",
+    "L16": "Generates, tests and evidences independent applications in a private workspace; publishing is approval-gated and nothing is deployed",
+    "L17": "Bounded repairs validated by the target's tests on an isolated copy; that code runs as child processes, OS isolation per SEC-07",
     "L18": "Source-bound inventory and engine-motion resolution; every render needs its own browser receipt",
     "L19": "Offline accounting over supplied ledgers; tokens, cost and subscription quota stay separate",
-    "L20": "Source-bound test receipts; engineering_os/assurance.py is not yet integrated; hashes do not authenticate reviewers",
+    "L20": "Source-bound test, scenario and review receipts; a reviewer never reviews its own work or its owned paths; hashes do not authenticate reviewers",
 }
 
 # Subprocess programs. Each imports only what it is asked to and writes JSON to a result file,
