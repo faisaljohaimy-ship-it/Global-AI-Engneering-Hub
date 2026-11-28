@@ -9,10 +9,10 @@
  "produced_by": "python3 tests/test_gaie_install_scenario_i.py record",
  "checked_by": "python3 -m unittest tests.test_gaie_install_scenario_i",
  "recorded_on": "2026-11-28",
- "hub_revision": "fc2dc95a30e0f01d62973f7a4012aa5bbad4dcb7",
- "hub_worktree_clean": false,
+ "hub_revision": "96c284e19023862a866f2bf71eabc30994314059",
+ "hub_worktree_clean": true,
  "sources": {
-  "digest": "d2c6e5dae2f4f7f01bba3575c8479b8360e75e79d3869badc139829127ee8890",
+  "digest": "14705939b2556deda2abe25529a4c3066778f33317a62be835b1bc2b2df0089c",
   "files": {
    ".claude-plugin/marketplace.json": "81f55caa3712bacbd824a557f1d357cbb23ce3bb853c358705194d6e8d3a6c73",
    ".claude-plugin/plugin.json": "8da4070f90f7385683d1c3d3486308ee7af7de7c9eb82c63ec47836047423b58",
@@ -30,7 +30,7 @@
    "governance/agent-roles.json": "4c5a58bc3662d65973e9ff845d16a65c60c576186bd8e97760be36f0b28cb3e9",
    "governance/policies/agent-team.json": "8f95edc7df1c80899d28ec40d106486634386780a7d19507f2749c747d038794",
    "governance/policies/gaie-routes.json": "779af4f2dad92a38023f3150dfc7903c52a41c39657d56b72ac2fb95c29c37f0",
-   "hooks/hooks.json": "4d3cf44ca0c825bb85cb9208a947b6c58f95fb997d773c00d415eca274719751",
+   "hooks/hooks.json": "6b95f17489f6d7732668faf229a247fc150cac1c785c42880e185fd04e5ba81a",
    "hub.py": "22329bac3fd8ae7f7427cacb16d04f9a44783e50ddbc6550ec4359dc52878ca2",
    "integrations/context7/mcp.json": "fce4dbd6f3476e6ba72f643e541aa12c70b4a13f129021b9cbcca3fd3bece200",
    "projects/aliases.json": "18cfae39b9c6b0be4615e59fe6029edf77f9ad52f67e30c9ca4cdb2aa503c3a1",
@@ -1298,8 +1298,8 @@
    "stderr": null
   },
   "cli.cache": {
-   "files": 1097,
-   "bytes": 22674779,
+   "files": 869,
+   "bytes": 15332616,
    "has_pycache": true
   },
   "cli.home": [
