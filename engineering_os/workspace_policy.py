@@ -96,6 +96,8 @@ def _repo_id(value):
     The user part of an ssh-family URL or of the scp form may not start with telnet: or hold a comma, a shell
     metacharacter, whitespace or a control character (recheck-remote-2 UR-1, SSH_USER_REFUSED): PuTTY and Dropbear,
     which Git supports as ssh clients, read it as another destination or a command.
+    A git:// URL with user info is refused (recheck-remote-2 UR-2): Git never strips it, and resolves (or hands to
+    core.gitProxy) the whole "user@host".
     """
     if not isinstance(value, str):
         return None
@@ -117,6 +119,9 @@ def _repo_id(value):
         if "%" in url_authority and scheme.translate(ASCII_LOWER) not in ("http", "https"):
             raise WorkspacePolicyError("Git percent-decodes a whole ssh:// or git:// remote URL before it splits the "
                                        "host from the path, so a percent sign in its authority makes the host ambiguous; refused.")
+        if "@" in url_authority and scheme.translate(ASCII_LOWER) == "git":
+            raise WorkspacePolicyError("Git keeps the user info of a git:// remote in the host name it resolves, so the "
+                                       "host is not the one after the @; refused.")
     if authority and "@" in authority[0]:
         scheme, _, rest = authority[0].partition("://") if "://" in authority[0] else ("", "", authority[0])
         user = rest.rpartition("@")[0]
