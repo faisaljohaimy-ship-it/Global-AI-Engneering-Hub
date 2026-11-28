@@ -30,6 +30,12 @@ two stale Codex skill hashes. Their canonical regeneration is recorded at
 `a2e10bd`. All 51 Codex tests passed on that rehearsal with the native SDK
 test enabled.
 
+The subsequent Codex rehearsal `e111e9e` preserves the latest #31 shutdown
+handover, adds governance regression coverage, and fixes umask-dependent Codex
+test fixtures. All 55 targeted tests passed under umask 0002. The ownership
+gate passed with the reviewed bootstrap and workflow in a simulated base.
+The real receiving branch is still awaiting authorized adoption.
+
 The [handover](HANDOVER.md) records verification and remaining release gates.
 The [evidence record](../../evidence/gaie-20-layers/v10-recovery.json) names
 the precise source used for each check.

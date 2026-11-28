@@ -44,6 +44,16 @@ and nested coverage repairs apply to that source. The architecture exposes
    regenerates both source hashes and passed all 51 Codex tests, including
    native SDK acceptance. This source is staged independently while the
    #31 team-fixes head goes through its own broad CI.
+   Rehearsal `e111e9e` reconciles the later #31 shutdown handover without
+   removing any Claude Code text, adds four synthetic governance cases and
+   passes all 55 Codex and governance tests under umask 0002. Its gate passed
+   with both reviewed ownership stages installed in a local synthetic base.
+   The [bootstrap request](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/31#issuecomment-7240575622)
+   was acknowledged. The coordinator is waiting for the scoped reopening
+   under the owner's safe-shutdown order.
+   The advisory classifier fix `7afb0ee` has its own measured receipt and
+   independent review. Its adoption also depends on a fresh Scenario I
+   receipt from the integration owner.
    #36 is a separate combined draft that predates the current ownership split.
 4. Keep #25 separate under the decision in [MASTER_DOCS.md](MASTER_DOCS.md).
    Its parallel MASTER gate conflicts with the canonical manifest, and its

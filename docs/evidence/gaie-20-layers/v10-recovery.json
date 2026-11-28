@@ -22,6 +22,22 @@
     "bootstrap_workflows_passed": 7,
     "bootstrap_status": "Ready for trusted-base owner review. Workflow activation is a protected owner step.",
     "workflow_installation_artifact": "fbb4a4be89bea4d8956844d81e90c9c2b67bd168",
+    "coordinator_bootstrap_request_comment": 7240575622,
+    "coordinator_safe_shutdown_reply_comment": 7240580689,
+    "coordinator_trigger_correction_comment": 7240593222,
+    "latest_governance_rehearsal": {
+      "observed_integration_base": "e3d2c762ee374bba6c851269828638ffdd1a6f70",
+      "source": "e111e9e9db0aaf801dc813aefb8fe90ddc77064d",
+      "tree": "9c72388e2f4c359f87d9e3f50b584e4f986c50d2",
+      "synthetic_trusted_base_tree": "3077fbbccf20fcd9b26bfcb424f0e6e1619685ea",
+      "synthetic_ownership_check_passed": true,
+      "targeted_tests_passed_under_umask_0002": 55,
+      "real_trusted_base_installed": false
+    },
+    "agent_admission_advisory": {
+      "source": "7afb0eed5a000b81ce75f7209ae101f8e51e9bbe",
+      "status": "Separate repair. Needs a refreshed Scenario I receipt before adoption."
+    },
     "integration_checks": {
       "tested_merge_commit": "9225be184223182b76afcfb5a9819323b43496c1",
       "required_workflows_passed": 7,
