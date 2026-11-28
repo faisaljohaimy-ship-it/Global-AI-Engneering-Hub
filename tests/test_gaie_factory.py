@@ -276,6 +276,28 @@ class BootstrapTests(Base):
             self.assertTrue(check(skill), kind)
             self.assertIn("skills/gaie-audit/SKILL.md", json.loads((claude / "gaie-install.json").read_text())["files"])
 
+    def test_a_non_regular_or_deeply_nested_install_manifest_is_refused_before_writing(self):
+        """scan-hardening N7: a directory or FIFO manifest read as "no install yet" (files written, then the record
+        replace failed and left them unowned); deeply nested JSON escaped as a RecursionError traceback."""
+        command = [sys.executable, str(ROOT / "scripts/gaie_bootstrap.py")]
+        env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
+        for kind, make in (("directory", os.mkdir), ("fifo", os.mkfifo),
+                           ("nested", lambda path: path.write_text("[" * 100000 + "]" * 100000))):
+            project = self.tmp / ("manifest-" + kind)
+            claude = project / ".claude"
+            claude.mkdir(parents=True)
+            make(claude / "gaie-install.json")
+            for argv in (["install", "--apply"], ["install"], ["verify"], ["uninstall", "--apply"]):
+                with self.subTest(kind=kind, argv=argv):
+                    run = subprocess.run(command + [argv[0], "--scope", "project", "--target", str(project), *argv[1:]],
+                                         capture_output=True, text=True, timeout=120, env=env)  # a hang guard
+                    self.assertEqual(run.returncode, 1, run.stdout + run.stderr)
+                    self.assertEqual(run.stderr, "")
+                    report = json.loads(run.stdout)
+                    self.assertEqual(report["status"], "error")
+                    self.assertIn("not a regular file" if kind != "nested" else "nested too deeply", report["error"])
+            self.assertEqual(sorted(path.name for path in claude.iterdir()), ["gaie-install.json"], "nothing was installed")
+
     def test_identical_preexisting_file_and_directories_survive_uninstall(self):
         claude = self.tmp / "w/.claude"
         mine = claude / "skills/gaie-audit/SKILL.md"
