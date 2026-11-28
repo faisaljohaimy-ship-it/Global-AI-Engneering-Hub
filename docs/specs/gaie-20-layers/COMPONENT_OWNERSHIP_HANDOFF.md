@@ -10,7 +10,7 @@ PR #32 remains Claude Code's workstream. Codex access is limited to reading stat
 - Shared handoff reference `c1064dab364c0d6423cf75e49ab51e8cf254ddc8`.
 - Historical guarded Codex source `c56ebc42324a8ffd23b2bd8a8bf69688fd5088e4`
   remains in PR #33 history. Exclude it from the independent Codex delivery.
-- [Prior offline evidence and outstanding gates](CODEX_HANDOFF.md) remain
+- [Prior offline evidence and outstanding gates](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/blob/c0c9c2f9bf8703c036019699753f5a2a450868fc/docs/specs/gaie-20-layers/CODEX_HANDOFF.md) remain
   available for Claude Code. They include the Scenario I conflict, F2/F4,
   argument guarding and the independent credential binding requirement.
 - The private coordination checkpoint retains paths to the historical local
