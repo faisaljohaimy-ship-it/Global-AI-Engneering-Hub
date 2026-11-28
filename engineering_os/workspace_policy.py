@@ -195,10 +195,11 @@ GIT_OFFLINE_ENV = {"GIT_ALLOW_PROTOCOL": "", "GIT_NO_LAZY_FETCH": "1", "GIT_TERM
 # Canonical config names (section and key lower case) that name a program, a hook, a fetch source or a
 # protocol policy. extensions.worktreeConfig and extensions.objectFormat are the only repository
 # extensions a write scope accepts; extensions.partialClone and remote.<x>.promisor or
-# .partialCloneFilter make object lookups fetch.
+# .partialCloneFilter make object lookups fetch. The remote name may be empty or absent: Git also reads
+# [remote ""] (remote..promisor, remote..uploadpack) and [remote] (remote.promisor) (recheck-remote NEW-3).
 DENIED_CONFIG = re.compile(
     r"(include|includeif|url|filter|protocol)\..*|core\.(hookspath|sshcommand|gitproxy)"
-    r"|remote\..+\.(promisor|partialclonefilter|uploadpack|receivepack|vcs)"
+    r"|remote\.(?:.*\.)?(promisor|partialclonefilter|uploadpack|receivepack|vcs)"
     r"|extensions\.(?!(worktreeconfig|objectformat)$).*",
     re.DOTALL,
 )
