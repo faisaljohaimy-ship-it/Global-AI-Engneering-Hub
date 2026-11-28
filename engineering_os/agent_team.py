@@ -250,7 +250,8 @@ def _classes(classes):
     _keys(classes, "concurrency.classes", set(CLASSES))
     for name in CLASSES:
         row = classes[name]
-        _keys(row, f"concurrency.classes.{name}", {"work", "limit", "gates"} | ({"markers"} if name == "heavy" else set()))
+        _keys(row, f"concurrency.classes.{name}", {"work", "limit", "gates"}
+              | ({"markers", "suite_runners"} if name == "heavy" else set()))
         _text(row["work"], f"concurrency.classes.{name}.work", 300)
         _need(row["limit"] == CLASS_LIMITS[name], f"concurrency.classes.{name}.limit: {CLASS_LIMITS[name]}")
         gates = row["gates"]
@@ -262,6 +263,10 @@ def _classes(classes):
     _need(isinstance(markers, list) and 0 < len(markers) <= 32 and len(set(markers)) == len(markers) and all(
         isinstance(m, str) and re.match(r"^[a-z0-9][a-z0-9 ._-]{1,39}$", m) for m in markers),
           "concurrency.classes.heavy.markers: 1-32 distinct lowercase phrases")
+    runners = classes["heavy"]["suite_runners"]
+    _need(isinstance(runners, list) and 0 < len(runners) <= 8 and len(set(runners)) == len(runners) and all(
+        isinstance(r, str) and re.match(r"^[a-z][a-z0-9_-]{1,39}$", r) for r in runners),
+          "concurrency.classes.heavy.suite_runners: 1-8 distinct lowercase command names")
     return classes
 
 
@@ -562,6 +567,19 @@ def admit(work_class, running, host=None, *, quota=None, runner="agent", policy=
 
 
 UNKNOWN_WORK = "no acceptance, commands or declared class: assumed heavy (its work is unknown)"
+# One test target: a dotted test id (tests.test_router.RouteTests) or a test file (tests/test_router.py::test_x).
+_TEST_TARGET = re.compile(r"^(?:[a-z_][\w-]*(?:\.[\w-]+)+|[\w./-]+\.py(?:::\S+)?)$")
+_COMMAND_END = re.compile(r"[\n;&|]")
+
+
+def _bare_runner(text, runners):
+    """A suite runner (unittest, pytest) invoked without a test target runs the whole suite it discovers."""
+    for runner in runners:
+        for match in re.finditer(r"(?<![a-z0-9_.-])" + re.escape(runner) + r"(?![\w.])", text):
+            arguments = _COMMAND_END.split(text[match.end():], 1)[0].split()
+            if not any(not arg.startswith("-") and "test" in arg and _TEST_TARGET.match(arg) for arg in arguments):
+                return f"{runner!r} with no test id (a whole suite)"
+    return None
 
 
 def classify(task, policy=None):
@@ -584,13 +602,14 @@ def classify(task, policy=None):
               f"task {task.get('id')}: {key} is text or a list of text")
         texts += rows
     text = "\n".join(texts).lower()
-    found = next((marker for marker in policy["concurrency"]["classes"]["heavy"]["markers"]
-                  if re.search(r"(?<![a-z0-9])" + re.escape(marker), text)), None)
+    heavy = policy["concurrency"]["classes"]["heavy"]
+    found = next((repr(marker) for marker in heavy["markers"]
+                  if re.search(r"(?<![a-z0-9])" + re.escape(marker), text)), None) or _bare_runner(text, heavy["suite_runners"])
     if declared == "heavy":
         return "heavy", "declared heavy"
     if found:
-        return "heavy", (f"declared lean, but its acceptance runs {found!r}" if declared == "lean"
-                         else f"its acceptance runs {found!r}")
+        return "heavy", (f"declared lean, but its acceptance runs {found}" if declared == "lean"
+                         else f"its acceptance runs {found}")
     if declared == "lean":
         return "lean", "declared lean"
     if not text.strip():

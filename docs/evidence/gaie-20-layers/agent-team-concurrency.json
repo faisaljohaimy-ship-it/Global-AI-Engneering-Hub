@@ -9,21 +9,21 @@
  "network": "none",
  "produced_by": "python3 scripts/agent_team_concurrency.py record",
  "checked_by": "python3 -m unittest tests.test_agent_team.ConcurrencyEvidenceTests",
- "recorded_at": "2026-11-28T12:55:53Z",
+ "recorded_at": "2026-11-28T13:00:51Z",
  "sources": {
-  "governance/policies/agent-team.json": "61c7e4d791a7376c581c3e20cc1d1eb99f7d89659f987658b02489851fea504b",
-  "engineering_os/agent_team.py": "b28ed07180e87c3afa03419c2c27b781b47924968d9d4381566023fe556a1db1",
+  "governance/policies/agent-team.json": "2742c778741759c7cd3444ca7d73d474c60ee4917b22cee2b838203e30901874",
+  "engineering_os/agent_team.py": "70c0a38edee0ea2906a896c06c985e3b75bec81806f39979dfba8bab42c81153",
   "scripts/agent_team_concurrency.py": "16421922c0fb866c7c97d671941fb910350d72fc9a093e05198b71acb5955816"
  },
  "policy": {
   "file": "governance/policies/agent-team.json",
   "version": "2.1.0",
-  "sha256": "f2cdce049d70ef041e29fbe2eb6f54273f3b788fe30d58d236ea6742cbfce98c"
+  "sha256": "23745c58ac1029f23968d0d0f37e4a0f57984f9f726fe571b85019724dfc1292"
  },
  "host": {
   "cpus": 4,
-  "load1": 1.77,
-  "mem_available_mib": 14804,
+  "load1": 3.16,
+  "mem_available_mib": 14690,
   "how": "measured by this command: os.cpu_count(), os.getloadavg()[0] rounded to 2 decimals, MemAvailable in /proc/meminfo in MiB"
  },
  "admission_on_this_host": {

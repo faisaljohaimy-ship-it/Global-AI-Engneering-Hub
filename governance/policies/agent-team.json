@@ -2,7 +2,7 @@
   "schema_version": 1,
   "policy_version": "2.1.0",
   "implementation": "engineering_os/agent_team.py",
-  "authority": "Owner order of 2026-11-28: every build and every upgrade is staffed by a standing team of up to twenty specialist roles that work in parallel within the security and resource policy. This file is the one place to change that team: edit it, raise policy_version, and run python3 -m unittest tests.test_agent_team. A team listed here is a staffing plan; it does not start an agent. Version 2.0.0 (owner order of 2026-11-28, second lane) replaces the single CPU-based concurrency number with admission by work class, a load gate, memory floors and a quota back-off. Version 2.1.0 (independent review of 2026-11-28) fails closed where 2.0.0 did not: a task with no acceptance, commands or declared class is heavy.",
+  "authority": "Owner order of 2026-11-28: every build and every upgrade is staffed by a standing team of up to twenty specialist roles that work in parallel within the security and resource policy. This file is the one place to change that team: edit it, raise policy_version, and run python3 -m unittest tests.test_agent_team. A team listed here is a staffing plan; it does not start an agent. Version 2.0.0 (owner order of 2026-11-28, second lane) replaces the single CPU-based concurrency number with admission by work class, a load gate, memory floors and a quota back-off. Version 2.1.0 (independent review of 2026-11-28) fails closed where 2.0.0 did not: a task with no acceptance, commands or declared class is heavy, and more full-suite and browser-build commands mark heavy work, including unittest and pytest run without a test id.",
   "registry": "governance/agent-roles.json",
   "roles": [
     "chief-engineering-architect",
@@ -98,7 +98,8 @@
         "work": "Full local suites, builds with browsers, and renders. A task with no acceptance, no commands and no declared class is heavy too: its work is unknown.",
         "limit": "min(session_limit, agents_per_cpu x cpus)",
         "gates": ["load", "memory"],
-        "markers": ["unittest discover", "full suite", "full local suite", "whole suite", "npm test", "npm run build", "playwright", "chromium", "headless browser", "lighthouse", "render", "ffmpeg", "blender"]
+        "markers": ["unittest discover", "full suite", "full local suite", "whole suite", "npm test", "npm run test", "npm run build", "yarn test", "pnpm test", "make test", "tox", "cargo test", "go test", "vite build", "next build", "playwright", "puppeteer", "chromium", "headless browser", "lighthouse", "render", "ffmpeg", "blender"],
+        "suite_runners": ["unittest", "pytest"]
       }
     },
     "load_gate": {

@@ -45,8 +45,13 @@ did not (an independent review of 2026-11-28):
 * Both classes together never exceed `session_limit` (20) or the runner's own limit. Inside
   the workflow runner that is `min(16, CPUs − 2)`, which is 2 on 4 CPUs.
 * A task is `heavy` when its acceptance or commands run a full suite, a build with browsers
-  or a render (the policy lists the phrases, for example `unittest discover`, `playwright`,
-  `render`). A task with no acceptance, no commands and no declared class is `heavy` too: its
+  or a render. The policy lists the phrases (`classes.heavy.markers`, for example
+  `unittest discover`, `make test`, `cargo test`, `go test`, `npm run test`, `vite build`,
+  `playwright`, `puppeteer`, `render`) and the suite runners (`classes.heavy.suite_runners`:
+  `unittest`, `pytest`). A suite runner is heavy unless a single test target follows it, a
+  dotted test id or a test file: `python3 -m unittest tests.test_agent_team` and
+  `pytest tests/test_router.py::test_x` are lean, `python3 -m unittest -v` and `pytest -q`
+  are heavy. A task with no acceptance, no commands and no declared class is `heavy` too: its
   work is unknown, so it is admitted as the heavier class. Otherwise it is `lean`. A declared
   class can raise lean to heavy, never lower heavy to lean.
 * A gate whose fact cannot be measured (no load average, no `/proc/meminfo`) stays closed.
@@ -160,8 +165,8 @@ staffed and 15 omitted, each with a reason.
 The policy lives in one file, `governance/policies/agent-team.json`. To change it:
 
 1. Edit the file. For example, trim a roster, lower `session_limit`, change `agents_per_cpu`,
-   `start`, the load gate, a memory floor or the heavy phrases, or add a roster for another
-   intent.
+   `start`, the load gate, a memory floor, the heavy phrases or suite runners, or add a
+   roster for another intent.
 2. Raise `policy_version`. Use a minor step for a number and a major step for a roster or
    rule change.
 3. Run `python3 -m unittest tests.test_agent_team`. It must pass.

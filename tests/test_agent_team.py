@@ -205,6 +205,13 @@ class NegativeTests(unittest.TestCase):
         cases["heavy without the load gate"] = mutated(concurrency__classes=dict(classes, heavy=dict(classes["heavy"], gates=["memory"])))
         cases["lean without the memory gate"] = mutated(concurrency__classes=dict(classes, lean=dict(classes["lean"], gates=[])))
         cases["no heavy markers"] = mutated(concurrency__classes=dict(classes, heavy=dict(classes["heavy"], markers=[])))
+        cases["no suite runners"] = mutated(concurrency__classes=dict(classes, heavy=dict(classes["heavy"], suite_runners=[])))
+        cases["suite runner with a space"] = mutated(concurrency__classes=dict(classes, heavy=dict(classes["heavy"],
+                                                                                                suite_runners=["py test"])))
+        cases["heavy without suite runners"] = mutated(concurrency__classes=dict(classes, heavy={
+            k: v for k, v in classes["heavy"].items() if k != "suite_runners"}))
+        cases["lean with suite runners"] = mutated(concurrency__classes=dict(classes, lean=dict(classes["lean"],
+                                                                                              suite_runners=["pytest"])))
         cases["load gate 0"] = mutated(concurrency__load_gate__max_load1_per_cpu=0)
         cases["load gate true"] = mutated(concurrency__load_gate__max_load1_per_cpu=True)
         cases["heavy floor below lean"] = mutated(concurrency__memory_gate__min_available_mib={"lean": 4096, "heavy": 1024})
@@ -473,12 +480,26 @@ class WaveTests(unittest.TestCase):
     def test_work_classes_come_from_the_acceptance(self):
         heavy = ["python3 -m unittest discover -s tests", "run the full suite", "npx playwright test",
                  "headless Chromium screenshot", "render the film at 1080p", "ffmpeg -i in.mov out.mp4", "npm run build"]
+        # review-concurrency-20 CC20-2: common full-suite and browser-build commands (bare runners discover a suite)
+        heavy += ["python3 -m unittest", "python3 -m unittest -v", "python3 -m pytest", "pytest -q", "pytest tests/",
+                  "make test", "tox", "cargo test", "go test ./...", "npm run test", "yarn test", "pnpm test",
+                  "npx vite build", "next build", "puppeteer screenshot", "python3 -m unittest -k router",
+                  "python3 -m unittest tests.test_agent_team && python3 -m unittest", "/usr/bin/python3 -m pytest -x",
+                  "pytest -c setup.cfg"]
         for text in heavy:
             with self.subTest(text=text):
                 self.assertEqual(classify({"id": "t", "acceptance": text})[0], "heavy")
-        for text in ("python3 -m unittest tests.test_agent_team", "read the router and review the diff", "edit AGENT_TEAM.md"):
+        self.assertEqual(classify({"id": "t", "acceptance": "python3 -m pytest"})[1],
+                         "its acceptance runs 'pytest' with no test id (a whole suite)")
+        for text in ("python3 -m unittest tests.test_agent_team", "read the router and review the diff", "edit AGENT_TEAM.md",
+                     "python3 -m unittest -v tests.test_agent_team.WaveTests", "python3 -m unittest tests/test_agent_team.py",
+                     "pytest tests/test_agent_team.py::WaveTests::test_dependencies_order_the_waves",
+                     "python3 -m pytest -q tests/test_gaie_router.py", "use unittest.mock to patch the loader",
+                     ["python3 -m unittest tests.test_agent_team", "python3 -m unittest tests.test_gaie_router"]):
             with self.subTest(text=text):
                 self.assertEqual(classify({"id": "t", "acceptance": text}), ("lean", "no full suite, browser build or render in its acceptance"))
+        pytest_wave = plan_waves([{"id": f"t{n}", "acceptance": "python3 -m pytest"} for n in range(20)], IDLE)
+        self.assertEqual([(w["heavy"], w["lean"]) for w in pytest_wave["waves"]], [(8, 0), (8, 0), (4, 0)])
         self.assertEqual(classify({"id": "t", "work_class": "lean", "commands": ["python3 -m unittest discover"]}),
                          ("heavy", "declared lean, but its acceptance runs 'unittest discover'"))
         self.assertEqual(classify({"id": "t", "work_class": "heavy"}), ("heavy", "declared heavy"))
