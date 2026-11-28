@@ -14,6 +14,21 @@ tree before the integration owner approves the merge.
 
 [Bootstrap confirmation](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/31#issuecomment-7240661910)
 
+## Security review closure
+
+The trigger and hardened Git diff fixes close GOV-1 and INT-2. The
+governance test covers protected paths, added and removed markers, fork
+namespace isolation, and invalid revisions with synthetic inputs. The
+portable installer and fixture-permission changes preserve file-integrity
+and ownership checks.
+
+The native role profiles disable Apps, plugins and permission requests.
+The verifier additionally disables memories. The invoking host still
+enforces the sandbox, network, approvals and MCP boundary. The role profiles
+record that requirement. The installed ownership policy retains its exact
+whole-file protections, configured shared-path scope and fail-closed lock
+state. A policy change requires a separate owner review.
+
 ## Earlier verification and source checkpoints
 
 Recovery started from #31 `78cdf847ef51f8ab3eccd09b27d12f86a9bb1dad` and #37
