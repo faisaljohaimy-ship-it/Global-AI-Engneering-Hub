@@ -746,6 +746,10 @@ class TeamRecordTests(unittest.TestCase):
                                      "python3 -m engineering_os.agent_team admit --class lean|heavy --running N")
                     self.assertLessEqual(len(agents["team"]), agents["maximum"])
                     self.assertEqual(check_staffing({"intent": intent, "roles": agents["team"]})["counts"]["staffed"], 20)
+                    # CC20-7: the route's team block names each staffed role's reviewer by the policy's review rule
+                    self.assertEqual(agents["reviewers"], agent_team.team_record(intent)["reviewers"])
+                    self.assertEqual(set(agents["reviewers"]), set(agents["team"]))
+                    self.assertTrue(all(agents["reviewers"][rid] == reviewer_for(rid) != rid for rid in agents["team"]))
                     for word in HOST_WORDS:
                         self.assertNotIn(f'"{word}"', json.dumps(agents))
         plan = gaie_router.route("build a new system", environ=self.env)
@@ -758,6 +762,19 @@ class TeamRecordTests(unittest.TestCase):
             with self.subTest(name), self.assertRaises(gaie_router.RouteError):
                 gaie_router._enforce(broken)
         self.assertFalse((self.base / "home" / "projects").exists())
+        # review-concurrency-20 CC20-7: a route plan carries a team block, the engines carry the team record;
+        # the policy's claims say which is which, and the route block is not passed off as a record
+        claims = [row["claim"] for row in POLICY["declared_vs_enforced"]["enforced_in_ci"]]
+        route = [claim for claim in claims if "route plan" in claim]
+        self.assertEqual(len(route), 1)
+        self.assertIn("team block", route[0])
+        self.assertIn("reviewer", route[0])
+        self.assertNotIn("team record", route[0])
+        record = [claim for claim in claims if "team record valid against this policy" in claim]
+        self.assertEqual(len(record), 1)
+        self.assertNotIn("route", record[0])
+        with self.assertRaises(AgentTeamError):
+            agent_team.check_team_record(plan["agents"])
 
     def test_passes_without_a_roster_still_carry_the_admission_rule(self):
         from engineering_os import gaie_router
@@ -1130,7 +1147,8 @@ class WiringTests(unittest.TestCase):
                                else "`hub.py` or `gaie_router.py` that made the plan",
                                "`--class heavy`", "a full\n   suite" if skill == "gaie-upgrade" else "runs a full suite",
                                "`--class lean`", "`--running`", "exit 0", "rate-limit", "`--resume-from N`",
-                               "`memory unknown`", "start no agent", "one at a time in this"):
+                               "`memory unknown`", "start no agent", "one at a time in this",
+                               "`agents.reviewers` names it, that role's"):
                     self.assertIn(phrase, step)
                 self.assertNotIn("no larger than `effective`", text)
                 self.assertEqual(step.count("Team step"), 1)

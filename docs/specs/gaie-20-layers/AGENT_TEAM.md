@@ -21,9 +21,11 @@ policy. The policy says four things:
   Each agent is admitted by its work class (section 2).
 * **Who checks.** The reviewer of a work item is never its producer. The registry's reviewer
   role (`independent-assurance-engineer`) is mandatory in every roster.
-* **Automatically.** Every build and upgrade route plan, every build plan (`plan`,
-  `plan-app`) and every upgrade plan, audit and upgrade report carries the team record
-  (section 9). No owner step is needed to apply the policy.
+* **Automatically.** Every build and upgrade route plan carries the team block: roles,
+  omitted roles, each staffed role's reviewer, the policy version and digest, the work-class
+  rules and the `admit` command. Every build plan (`plan`, `plan-app`) and every upgrade plan,
+  audit and upgrade report carries the full team record (section 9). No owner step is needed
+  to apply the policy.
 
 The intents `audit`, `accelerate`, `repair`, `cinematic` and `release` have no standing
 roster. Audit is a read-only review by the `gaie-verifier` agent and release is gated by a
@@ -227,7 +229,8 @@ bad input (exit 2), never a way back to the full limit. A route plan names the c
 
 The skills `gaie-build` (step 3) and `gaie-upgrade` (step 4) carry one Team step: staff
 `agents.team`, record omitted roles with a reason, start each staffed role as a
-`gaie-specialist` agent and its reviewer after it, run `admit` before every start, stop on a
+`gaie-specialist` agent and, after it, the reviewer `agents.reviewers` names for it, run
+`admit` before every start, stop on a
 quota signal and resume with `--resume-from`. On a `memory unknown` refusal they start no
 agent and work through the items one at a time in the lead session.
 
@@ -257,10 +260,12 @@ CI enforces the policy and the plan records. These rules are enforced:
   floors, quota stop and halving, never above 20 or the runner's limit, bad input refused;
 * `plan_waves`: classes from the acceptance, waves within `admit`, dependency order;
 * the orchestrator and router limits come from the policy;
-* every build and upgrade route plan, build plan and upgrade plan, audit and upgrade report
-  carries a team record valid against the policy; a record or route with more than 20 roles
-  or an unknown role is refused, a record whose staffed or omitted role is not a role id is
-  refused, and each reviewer in a record must be the one the review rule names;
+* every build and upgrade route plan carries the team block, with each staffed role's
+  reviewer; a route with more than 20 roles or an unknown role is refused;
+* every build plan and upgrade plan, audit and upgrade report carries a team record valid
+  against the policy; a record with more than 20 roles or an unknown role is refused, a record
+  whose staffed or omitted role is not a role id is refused, and each reviewer in a record
+  must be the one the review rule names;
 * the two skills carry the Team step, and their `.claude` mirrors are identical;
 * staffing refuses an oversized team or an unknown role and lists omitted roles with reasons;
 * the reviewer is never the producer;
@@ -313,7 +318,8 @@ uses the loader):
 
 * `engineering_os/orchestrator.py`: session limit, agents per CPU and start;
 * `engineering_os/gaie_router.py`: the team block of every build and upgrade route (team,
-  omitted roles, policy version and digest, the work-class rules and the `admit` command),
+  omitted roles, each staffed role's reviewer, policy version and digest, the work-class
+  rules and the `admit` command; it is not the full team record the engines carry),
   the work-class rules of every other route, and `_enforce`, which refuses a team above the
   maximum, an unknown role or a lean limit above the maximum;
 * `engineering_os/build_engine.py`: `team` in every `plan` and `plan-app` result;
