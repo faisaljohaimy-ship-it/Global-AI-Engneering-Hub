@@ -1269,7 +1269,8 @@
       "tests/test_video_pipeline.py",
       "tests/test_digital_show.py",
       "tests/test_render_options.mjs",
-      "tests/test_sec17_video_children.py"
+      "tests/test_sec17_video_children.py",
+      "tests/test_video_bt709_tags.py"
     ],
     "scenarios": [
       {

@@ -2257,6 +2257,11 @@ def _variants(sb):
             {"name": "mobile", "width": mobile[0], "height": mobile[1], "crf": 21, "profile": "main", "audio_kbps": 128}]
 
 
+# FFmpeg 7.1 takes the encoder's colour tags from the frames, so the stream options -color_primaries/-color_trc/
+# -colorspace alone leave them unset: tag every frame after the YUV conversion (and keep the stream options).
+BT709_SETPARAMS = "setparams=range=tv:color_primaries=bt709:color_trc=bt709:colorspace=bt709"
+
+
 def encode_command(sb, plan, audio_path, outputs, frames_input="pipe:0"):
     """One ffmpeg process: PNG frames on stdin -> RGB grade -> BT.709 -> main + mobile H.264/AAC MP4s."""
     fps = plan["fps"]
@@ -2266,7 +2271,7 @@ def encode_command(sb, plan, audio_path, outputs, frames_input="pipe:0"):
     for i, out in enumerate(outputs):
         yuv = "".join("," + f for f in grade["yuv"])
         graph.append(f"[g{i}]scale={out['width']}:{out['height']}:flags=lanczos:out_color_matrix=bt709:out_range=tv,"
-                     f"format=yuv420p{yuv},setsar=1[v{i}]")
+                     f"format=yuv420p,{BT709_SETPARAMS}{yuv},setsar=1[v{i}]")
     keys = ",".join(f"{c['ms'] / 1000:.6f}" for c in plan["cuts"]) or "0"
     command = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-nostats", "-y", "-f", "image2pipe", "-framerate", str(fps),
                "-c:v", "png", "-i", frames_input, "-i", str(audio_path), "-filter_complex", ";".join(graph)]
