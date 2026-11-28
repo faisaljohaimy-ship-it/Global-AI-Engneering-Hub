@@ -45,7 +45,7 @@ SECRET_PATTERNS = (
     ("supabase-access-token", re.compile(r"(?<![A-Za-z0-9])sbp_[A-Za-z0-9]{20,}(?![A-Za-z0-9])")),
     ("google-oauth-token", re.compile(r"(?<![A-Za-z0-9])ya29\.[A-Za-z0-9_-]{20,}")),
 )
-# A driver suffix (postgresql+psycopg://, mysql+pymysql://, mongodb+srv://) and an empty user (redis://:pw@host)
+# A driver suffix (postgresql+psycopg://, mysql+pymysql://, mongodb+srv://) and an empty user (redis://:<password>@host)
 # are credential URLs too (scan-hardening N2); a host must follow the "@", so prose naming the shape
 # ("redis://:pw@, ...") is not a URL.
 CREDENTIAL_URL = re.compile(r"(?<![A-Za-z0-9])(?:https?|postgres(?:ql)?|mysql|mariadb|rediss?|mongodb|amqps?)(?:\+[A-Za-z0-9_]{1,32})?://[^\s/:@]*:(?P<password>[^\s/@]+)@(?=[A-Za-z0-9\[])", re.I)

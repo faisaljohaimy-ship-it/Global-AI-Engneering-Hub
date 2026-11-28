@@ -42,7 +42,7 @@ Rules cover private key markers; known OpenAI/Anthropic, GitHub, AWS, Google,
 Stripe, Slack, Supabase, ElevenLabs and Resend key shapes, plus GitLab (`glpat-`),
 npm (`npm_`), webhook signing (`whsec_`), Supabase access (`sbp_`) and Google OAuth
 (`ya29.`) tokens; literal credential URLs, including a driver suffix
-(`postgresql+psycopg://`, `mysql+pymysql://`) and an empty user (`redis://:…@host`);
+(`postgresql+psycopg://`, `mysql+pymysql://`) and an empty user (`redis://:<password>@host`);
 long sensitive-name assignments and authentication/share query values; an `x-api-key`
 header value; and JWTs whose decoded role is `service_role` or `supabase_admin`.
 A sensitive name is matched whole and compared with case, `_` and `-` ignored, so

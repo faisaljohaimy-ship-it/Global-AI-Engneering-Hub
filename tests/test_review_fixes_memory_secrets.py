@@ -111,7 +111,7 @@ class ArabicAdjacentSecretTests(unittest.TestCase):
 
 
 class MemoryUrlRuleTests(unittest.TestCase):
-    """scan-hardening N4: the memory URL rule missed an empty user (redis://:pw@host) and was quadratic on a line
+    """scan-hardening N4: the memory URL rule missed an empty user (redis://:<password>@host) and was quadratic on a line
     of "://a:" pieces (65 s for 200 kB). memory.py and the vendored gaie_memory.py keep one pattern."""
 
     def test_empty_user_is_refused_and_both_copies_agree(self):

@@ -92,7 +92,7 @@ SECRET = re.compile(
     rf"|{_L}xox[baprs]-[A-Za-z0-9-]{{10,}}|{_L}(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{{20,}}|{_L}sk_[a-f0-9]{{48}}{_R}"
     rf"|{_L}eyJ[A-Za-z0-9_-]{{10,}}\.[A-Za-z0-9_-]{{20,}}\.[A-Za-z0-9_-]{{20,}}"
     rf"|{_L}(?:Bearer|Basic)\s+[A-Za-z0-9_./+=-]{{12,}}|://[^\s/@:]*:[^\s@]{{1,256}}@|hooks\.slack\.com/services/"
-    # A URL's user may be empty (redis://:pw@host). The user stops at its first ":" and the password is at most
+    # A URL's user may be empty (redis://:<password>@host). The user stops at its first ":" and the password is at most
     # 256 characters, so a line of many "://a:" pieces is scanned in linear time, not to its end from every
     # "://" (scan-hardening N4).
     # The prose separator "is" is bounded by ASCII letters, digits and "_", so snake_case names such as
