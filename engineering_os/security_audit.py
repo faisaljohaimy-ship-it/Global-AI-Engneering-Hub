@@ -956,9 +956,17 @@ def probe_router_workspace(base):
     if any(promisor_program_runs(base / name, vector) for name, vector in
            (("lazy", "uploadpack"), ("ssh", "sshcommand"), ("allowed", "uploadpack-allowed"))):
         return True
-    checkout = linked_worktree(base)
     marker, trace = base / "ran", base / "trace"
-    _run_git(checkout["canonical"], "config", "core.fsmonitor", f"touch {marker}; false")
+    # An fsmonitor program is refused for write scopes (remote-fixes-3 item 2): the router must refuse that checkout
+    # without running the program; the index hook and the inherited variable are measured on a checkout it grants.
+    (base / "fsmonitor").mkdir(mode=0o700)
+    planted = linked_worktree(base / "fsmonitor")
+    _run_git(planted["canonical"], "config", "core.fsmonitor", f"touch {marker}; false")
+    os.utime(planted["worktree"] / "app.txt", (1, 1))
+    gaie_router._verified_write_scope("upgrade", planted["worktree"], [{"slug": "example/probe", "path": None}])
+    if marker.exists():
+        return True
+    checkout = linked_worktree(base)
     hook = checkout["canonical"] / ".git" / "hooks" / "post-index-change"
     hook.parent.mkdir(exist_ok=True)
     hook.write_text(f"#!/bin/sh\ntouch {marker}\n")

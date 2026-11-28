@@ -78,13 +78,13 @@ ALSO_REFUSED = {
     "percent in an ssh URL to another host": f"ssh://github.com%2f{AT}gitlab.com/{SLUG}.git",
     "SSH scheme in capitals": f"SSH://{E}%2f{AT}github.com/{SLUG}.git",
 }
-# The 19 MATCH-OK rows of url_matrix.py with this fix: Git contacts github.com/<owner>/<repo>.
+# The 19 MATCH-OK rows of url_matrix.py with this fix, less scp a@b@github.com (remote-fixes-3 item 3): Git contacts github.com/<owner>/<repo>.
 LEGITIMATE = {
     "https %2f in user info": f"https://{E}%2f{AT}github.com/{SLUG}.git",
     "http %2f in user info": f"http://{E}%2f{AT}github.com/{SLUG}",
     "ssh git:x@github.com": f"ssh://git:x{AT}github.com/{SLUG}.git",
     "scp github.com:path (no user)": f"github.com:{SLUG}.git",
-    "scp a@b@github.com": f"a{AT}b{AT}github.com:{SLUG}.git",
+    # "scp a@b@github.com" is refused since remote-fixes-3 item 3 (tests/test_remote_fixes_3_ssh_user.py).
     "scp evil?@github.com:": f"{E}?{AT}github.com:{SLUG}.git",
     "scp caps": f"GIT{AT}GITHUB.COM:{SLUG}.git",
     "https trailing dot": f"https://github.com./{SLUG}.git",
@@ -140,7 +140,7 @@ class GitRewrittenAuthority(unittest.TestCase):
                 self.assertRefused(url)
 
     def test_the_legitimate_spellings_still_name_the_repository(self):
-        self.assertEqual(len(LEGITIMATE), 19)
+        self.assertEqual(len(LEGITIMATE), 18)
         for label, url in LEGITIMATE.items():
             with self.subTest(form=label):
                 self.assertEqual(_repo_id(url), SLUG)

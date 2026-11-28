@@ -71,7 +71,8 @@ KEPT = {
     "ssh ssh: prefix": f"ssh://ssh:{AT}github.com/{SLUG}.git",
     "ssh empty user": f"ssh://{AT}github.com/{SLUG}.git",
     "scp non-ASCII user": f"fäisal{AT}github.com:{SLUG}.git",
-    "scp user a<at>b": f"a{AT}b{AT}github.com:{SLUG}.git",
+    # "scp user a<at>b" moved to tests/test_remote_fixes_3_ssh_user.py: @ and ^ in a scp user are refused since
+    # remote-fixes-3 item 3 (UR-1 parity with the URL form, whose second @ was already refused).
     "https login options (libcurl, not an ssh client)": f"https://u;AUTH=x{AT}github.com/{SLUG}.git",
     "https token user": f"https://x-access-token:t{AT}github.com/{SLUG}.git",
 }

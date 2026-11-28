@@ -66,7 +66,9 @@ ASCII_LOWER = str.maketrans(string.ascii_uppercase, string.ascii_lowercase)
 # reads "," as a list of hops and runs the earlier hops in a shell ProxyCommand. Such a user part is refused, and so is
 # one with a shell metacharacter, a backslash, whitespace or a control character.
 SSH_SCHEMES = frozenset({"ssh", "git+ssh", "ssh+git"})
-SSH_USER_REFUSED = re.compile(r"^(?i:telnet):|[,;$`|&<>(){}'\"!*\\\x00-\x20\x7f]")
+# remote-fixes-3 item 3: @ (a scp user part holding @ leaves the host to the client's own split) and ^ (another hop
+# separator of Dropbear's multi-hop syntax) are refused too.
+SSH_USER_REFUSED = re.compile(r"^(?i:telnet):|[,;$`|&<>(){}'\"!*\\@^\x00-\x20\x7f]")
 # str.splitlines() also ends a line at \x0b, \x0c, \x1c-\x1e, \x85, U+2028 and U+2029, and Git, libcurl and OpenSSH keep
 # those characters in a user name and still contact github.com (recheck-remote-2 UR-3). A line-based reader of
 # `git remote -v` then sees no registered remote. Git output is split at \n only here (_lines), and a user part of any
@@ -243,6 +245,61 @@ DENIED_CONFIG = re.compile(
     r"|extensions\.(?!(worktreeconfig|objectformat)$).*",
     re.DOTALL,
 )
+# remote-fixes-3 item 1: a plain `git push` from the agent's branch follows remote.<x>.push refspecs (":refs/heads/main"
+# deleted the registered default branch, "+HEAD:refs/heads/main" overwrote it), remote.<x>.mirror (every local ref,
+# deletions included, force-pushed) and push.default matching/upstream/tracking/nothing (local main, or the branch's
+# upstream, instead of the branch of the same name). Any remote name, a URL or none (remote..push) is refused.
+PUSH_CONFIG = re.compile(r"remote\.(?:.*\.)?(push|mirror)", re.DOTALL)
+PUSH_DEFAULTS = frozenset({"simple", "current"})
+# remote-fixes-3 item 2: settings that run a program during the agent's own Git commands in the worktree (commit,
+# rebase, diff, merge, status, log --show-signature, interpret-trailers, config-based hooks). core.hooksPath,
+# core.sshCommand, core.gitProxy, core.askPass and credential.* are in DENIED_CONFIG; core.fsmonitor is refused unless
+# it is a Git false (FALSE_VALUES), because a path or command value is run as a hook and true starts a daemon.
+PROGRAM_CONFIG = re.compile(
+    r"core\.(editor|pager|alternaterefscommand)|sequence\.editor|interactive\.difffilter"
+    r"|gpg\.(?:.*\.)?program|gpg\.ssh\.defaultkeycommand|diff\.external|diff\..*\.(textconv|command)"
+    r"|merge\..*\.driver|(diff|merge)tool\..*\.(cmd|path)|uploadpack\.packobjectshook"
+    r"|trailer\..*\.(command|cmd)|hook\..*|alias\..*|sendemail\..*|browser\..*|web\.browser",
+    re.DOTALL,
+)
+FALSE_VALUES = frozenset({"false", "no", "off", "0", ""})
+BOOLEAN_VALUES = FALSE_VALUES | {"true", "yes", "on", "1"}
+
+
+def _runs_program(key, value):
+    """True when this entry names a program Git runs: a PROGRAM_CONFIG name, a non-false core.fsmonitor, a pager.<cmd>
+    that is not a boolean, or a submodule.<name>.update of the !command form."""
+    if PROGRAM_CONFIG.fullmatch(key):
+        return True
+    folded = None if value is None else value.translate(ASCII_LOWER)
+    if key == "core.fsmonitor":
+        return folded not in FALSE_VALUES
+    if key.startswith("pager."):
+        return folded is not None and folded not in BOOLEAN_VALUES
+    return key.startswith("submodule.") and key.endswith(".update") and (value or "").lstrip().startswith("!")
+
+
+def _refused_config(key, value):
+    """The refusal message for one `git config --list` entry of a write worktree, or None. `value` is None for a
+    key written without `=`, which Git reads as true. Keys are canonical (section and name in lower case)."""
+    if DENIED_CONFIG.fullmatch(key):
+        return ("Git includes, URL rewrites, filters and hooks, remote programs, partial-clone and protocol settings, "
+                "and HTTP, proxy and credential settings are refused for write scopes.")
+    if PUSH_CONFIG.fullmatch(key) or (key == "push.default" and value not in PUSH_DEFAULTS):
+        return ("Push refspecs, mirror remotes and a push.default other than simple or current can push to or delete "
+                "another branch of the registered repository; refused for write scopes.")
+    if _runs_program(key, value):
+        return ("Editors, pagers, signing, diff, merge and trailer programs, config hooks, aliases and an fsmonitor run "
+                "during the agent's own Git commands; refused for write scopes.")
+    return None
+
+
+def _config_entries(output):
+    """(key, value) pairs of `git config --list --null`; value is None for a key without a value."""
+    for entry in output.split("\0"):
+        if entry:
+            key, newline, value = entry.partition("\n")
+            yield key, value if newline else None
 
 
 def _git(path, *args, absent=False):
@@ -303,12 +360,11 @@ def _linked_git_identity(path):
     for config in (common / "config", metadata / "config.worktree"):
         if config.exists() or config.is_symlink():
             _owned(config, file=True)
-            names = _git(pathlib.Path("/"), "config", "--file", str(config), "--no-includes",
-                         "--name-only", "--null", "--list").split("\0")
-            if any(DENIED_CONFIG.fullmatch(name) for name in names):
-                raise WorkspacePolicyError("Git includes, URL rewrites, filters and hooks, remote programs, "
-                                           "partial-clone and protocol settings, and HTTP, proxy and credential "
-                                           "settings are refused for write scopes.")
+            entries = _git(pathlib.Path("/"), "config", "--file", str(config), "--no-includes", "--null", "--list")
+            for key, value in _config_entries(entries):
+                message = _refused_config(key, value)
+                if message:
+                    raise WorkspacePolicyError(message)
     actual = _lines(_git(path, "rev-parse", "--path-format=absolute", "--show-toplevel", "--git-dir",
                          "--git-common-dir"))
     if actual != [str(path), str(metadata), str(common)]:

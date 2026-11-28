@@ -441,10 +441,15 @@ class WorkspaceGitTests(unittest.TestCase):
     def test_the_router_launches_no_git_itself(self):
         from engineering_os import gaie_router
         self.assertFalse(hasattr(gaie_router, "subprocess") or hasattr(gaie_router, "workspace"))
-        run_git(self.canonical, "config", "core.fsmonitor", f"touch {self.marker}; false")
         os.utime(self.worktree / "app.txt", (1_000_000, 1_000_000))
         scope, reason = gaie_router._verified_write_scope("upgrade", self.worktree, [{"slug": "example/probe", "path": None}])
         self.assertEqual((scope.root, reason), (self.worktree, None))
+        # remote-fixes-3 item 2: an fsmonitor program is now refused for write scopes (the agent's own `git status`
+        # would run it); the router still refuses it without running the program.
+        run_git(self.canonical, "config", "core.fsmonitor", f"touch {self.marker}; false")
+        scope, reason = gaie_router._verified_write_scope("upgrade", self.worktree, [{"slug": "example/probe", "path": None}])
+        self.assertIsNone(scope)
+        self.assertIn("fsmonitor", reason)
         self.assertFalse(self.marker.exists(), "route --workspace ran the worktree's fsmonitor program")
 
     def test_the_probe_measures_a_partial_clone_promisor_program(self):
@@ -504,7 +509,10 @@ class WorkspaceGitTests(unittest.TestCase):
         self.plain_status()
         self.assertTrue(self.marker.exists(), "premise: plain git status runs core.fsmonitor on this host")
         self.marker.unlink()
-        self.validate()
+        # remote-fixes-3 item 2 (expectation updated by that lane): the worktree is refused, and verification still
+        # never runs the program. Before, it was granted and the agent's own `git status` then ran it.
+        with self.assertRaisesRegex(workspace_policy.WorkspacePolicyError, "fsmonitor"):
+            self.validate()
         self.assertFalse(self.marker.exists())
 
     def test_the_index_hook_never_runs(self):
