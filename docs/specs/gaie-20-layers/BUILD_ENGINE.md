@@ -254,6 +254,15 @@ review — `evaluate(app)` or `factory.evaluate_factory` can be re-run by the ve
 3. After the operator separately approved the build and that workspace:
    `report = build_engine.build(spec, out_dir=$GAIE_HOME/workspace/project-management,
    hub_revision=<reviewed main SHA>)` → `report["ok"]` and `report["factory"]`.
+   With the defaults this build refuses the browser suite on every host today (owner
+   decision **OI-BROWSER**, §7): `report["tests"]["e2e"]` is `refused` (`invalid-limit`,
+   nothing ran; `not-run` where node or Playwright is missing), the `tests` step is not
+   passed, the factory stays blocked and `report["ok"]` is false, even when the Python suite
+   passed in the sandbox. Until the owner decides, a build can become delivery-ready only on
+   an explicit process-only opt-in for the browser suite, `e2e_isolation="process-only"` (CLI
+   `--process-only-e2e`; `--process-only-suites` moves both suites), recorded in the report
+   and the testing artifact, which runs the browser suite and Chromium (`--no-sandbox`) on the
+   host as the operator, outside every boundary.
 4. Owner reviews `README.md`, `docs/`, `.gaie/factory/evaluation.json` and the open items.
 5. Owner approves the repository: creates the private repository named in
    `.gaie/repository-request.json` (or lets an `ext:github` host tool do it) and issues an
@@ -270,6 +279,15 @@ review — `evaluate(app)` or `factory.evaluate_factory` can be re-run by the ve
 - **OI-IDENTITY** — keep local PBKDF2 accounts or connect an identity provider; password
   reset and MFA are not implemented.
 - **OI-I18N** (only when listed) — Arabic labels missing from the spec and the glossary.
+- **OI-BROWSER** (owner decision; every build today) — the browser suite has no sandbox
+  profile. The governor's `memory_mb` (RLIMIT_AS) ceiling is 65536 (64 GiB), and Chromium
+  reserves more than 80 GiB of address space (measured with the Playwright headless shell:
+  renderers abort at 64 and 80 GiB, run at 88 GiB), so `run_suites` asks for
+  `BROWSER_MEMORY_MB` (131072) and the governor refuses it before anything runs. Choose one:
+  raise the governor's ceiling to 131072 (a change to `engineering_os/governor.py` by its
+  owner, then re-measure the isolation evidence; the scratch measurement is in §2), approve a
+  dedicated browser profile, or accept `--process-only-e2e` build by build (no boundary).
+  Until then a default `build()` is never `ok`.
 
 ## 8. Registration (for the integrator — not edited by L16)
 
