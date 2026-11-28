@@ -193,6 +193,15 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(self.call("POST", path, {link["target_key"]: target["id"]})[0], 409)
         self.assertEqual(self.call("POST", path, {link["target_key"]: 999999999})[0], 400)
         self.assertEqual(self.call("POST", path, {"other": 1})[0], 400)
+        # the body is exactly {target key: identifier}: an extra key or a target id of another type is
+        # refused as invalid (not looked up) and adds no link
+        spare = self.server.create(SCHEMA.by_name[link["entity"]], 2)
+        for bad in ({link["target_key"]: spare["id"], "extra": 1}, {link["target_key"]: str(spare["id"])},
+                    {link["target_key"]: True}, {link["target_key"]: 1.5}, {link["target_key"]: None}, {}):
+            status, _, error = self.call("POST", path, bad)
+            self.assertEqual(status, 400, (bad, error))
+            self.assertEqual((error["error"]["code"], error["error"].get("fields")),
+                             ("validation_failed", {link["target_key"]: "required"}), bad)
         status, _, listing = self.call("GET", path)
         self.assertEqual((status, [row["id"] for row in listing["items"]]), (200, [target["id"]]))
         status, _, error = self.call("DELETE", f"{path}/{target['id']}", headers={"Origin": "https://attacker.example"})

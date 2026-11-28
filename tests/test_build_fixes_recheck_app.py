@@ -334,5 +334,24 @@ class SignInProofRecheck2Tests(Recheck2App):
                 self.assertGeneratedFails([LOCKOUT], self.mutated(name, edits))
 
 
+LINK_BODY = 'if set(body) != {link["target_key"]} or not model._identifier(target):'
+LINK_BODY_MUTANTS = (  # the reviewer's P16 and P17
+    ("link-body-extra-keys", [("app/server.py", LINK_BODY, 'if link["target_key"] not in body or not model._identifier(target):')]),
+    ("link-body-any-id", [("app/server.py", LINK_BODY, 'if set(body) != {link["target_key"]} or target is None:')]),
+)
+LINKS = "tests.test_api.ApiTests.test_links_project_members"
+
+
+class LinkBodyProofRecheck2Tests(Recheck2App):
+    """recheck-build-2 W2-BU-06 new issue: the link tests cited for "input validation on every write
+    endpoint" refuse a link body with an extra key or a target id that is not an integer identifier."""
+
+    def test_generated_link_test_fails_when_the_link_body_check_is_loosened(self):
+        self.assertGeneratedPasses([LINKS])
+        for name, edits in LINK_BODY_MUTANTS:
+            with self.subTest(name):
+                self.assertGeneratedFails([LINKS], self.mutated(name, edits))
+
+
 if __name__ == "__main__":
     unittest.main()

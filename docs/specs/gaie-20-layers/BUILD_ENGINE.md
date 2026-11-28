@@ -162,7 +162,8 @@ case-insensitive): no secrets in the repository → secret scan; parameterized S
 test; input validation (on every write endpoint) → the per-entity validation unit tests and
 `test_validation_<table>` (POST, PUT with a full body and PATCH merged over the stored record:
 unknown, read-only, required, wrong type and over-long values refused, nothing changed) plus
-the link tests (link bodies); role check on every endpoint → `test_role_check_on_every_endpoint`
+the link tests (link bodies: exactly `{target key: integer id}`; an extra key and a string,
+boolean, fractional or null id are refused as `validation_failed` and add no link); role check on every endpoint → `test_role_check_on_every_endpoint`
 (collection and item routes for every role, and PUT, PATCH and DELETE of a visible record by
 every non-admin role on its own and on another account's record, so a dropped `write:own`
 check fails), `test_unauthenticated_requests_refused` (every route, sub-resources included),
