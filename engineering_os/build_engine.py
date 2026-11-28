@@ -27,6 +27,7 @@ import argparse
 import ast
 import copy
 import datetime
+import errno
 import hashlib
 import html
 import importlib
@@ -1872,10 +1873,10 @@ def _scrub(text, *paths):
 
 
 # Generated suites (pr30-isolation F5, build part). The generated application's tests are untrusted code: a template
-# or spec injection, or a file planted in the application, runs with them. They run on a private copy of the
-# application without .git, never on the target. By default (mode "os") every suite goes through
-# governor.sandbox_run on its full tier, loopback profile: own user, mount, pid and network namespaces, no
-# capabilities, a private loopback for the app's own server, /etc hidden, the copy and one private directory
+# or spec injection, or a file planted in the application, runs with them. Each suite runs on its own private copy of
+# the application without .git, made before any suite runs, never on the target. By default (mode "os") every suite
+# goes through governor.sandbox_run on its full tier, loopback profile: own user, mount, pid and network namespaces, no
+# capabilities, a private loopback for the app's own server, /etc hidden, its copy and its own private directory
 # (HOME, TMPDIR, the report) the only writable paths, the interpreter mounted by the governor, and exactly the
 # environment below through env -i. Without the full tier a suite is refused and nothing executes. "process-only"
 # (a host child process in a session of its own) runs only on the caller's explicit opt-in, recorded per suite.
@@ -1944,6 +1945,157 @@ def _copy_regular(source, destination):
     return destination
 
 
+def _regular_entries(target):
+    """copytree's ignore function: skip the top-level .git; refuse (BuildError) any entry that is neither a regular
+    file nor a directory, a symbolic link above all (review-f5 F5C-3: copytree(symlinks=True) recreated the
+    application's links in the copy, and a process-only suite followed one to a host path), checked with lstat so a
+    link is never followed."""
+    def ignore(directory, names):
+        skipped = [".git"] if pathlib.Path(directory) == pathlib.Path(target) else []
+        for name in names:
+            if name in skipped:
+                continue
+            path = os.path.join(directory, name)
+            mode = os.lstat(path).st_mode
+            shown = os.path.relpath(path, target)
+            _need(not stat.S_ISLNK(mode), f"the application holds a symbolic link: {shown} (the suites run on a copy of "
+                                          "regular files and directories only)", BuildError)
+            _need(stat.S_ISREG(mode) or stat.S_ISDIR(mode), f"the application holds a file that is not regular: {shown}",
+                  BuildError)
+        return skipped
+    return ignore
+
+
+# The run base that holds both copies (review-f5 round 2, R2-1). node resolves a bare require('playwright') by walking
+# up from the copy and trying <directory>/node_modules in every directory above it before NODE_PATH, so a copy under a
+# world-writable /tmp would load a planted /tmp/node_modules/playwright, on the host for a process-only browser run.
+# The run base is therefore never made under the temporary directory: it is a fresh directory (mode 0700, owned by
+# the caller, not a link, empty) below SUITE_RUN_DIR in the caller's own home directory, and that directory and every
+# one above it must belong to root or the caller, carry no group or world write bit and no access ACL, and hold no
+# node_modules entry. Otherwise every suite is refused and nothing executes.
+SUITE_RUN_DIR = (".cache", "gaie", "build-runs")
+
+
+def _run_parent_candidates():
+    """Where the run base may be made: SUITE_RUN_DIR under the caller's account home directory (the password
+    database), then under HOME. The first trusted one is used."""
+    homes = []
+    try:
+        import pwd
+        homes.append(pwd.getpwuid(os.geteuid()).pw_dir)
+    except (ImportError, KeyError, OSError):
+        pass
+    homes.append(os.path.expanduser("~"))
+    return [os.path.join(home, *SUITE_RUN_DIR) for home in dict.fromkeys(homes)
+            if isinstance(home, str) and os.path.isabs(home) and os.path.realpath(home) != "/"]
+
+
+def _untrusted_directory(path):
+    """Why the real directory `path`, or one above it, could let another user plant code the copies reach (another
+    owner than root or the caller, a group or world write bit, an access ACL, a node_modules entry), or None."""
+    uid, current = os.geteuid(), path
+    while True:
+        info = os.lstat(current)
+        if not stat.S_ISDIR(info.st_mode):
+            return f"{current} is not a directory"
+        if info.st_uid not in (0, uid):
+            return f"{current} belongs to another user"
+        if info.st_mode & 0o022:
+            return f"{current} can be changed by another user (group or world write bit)"
+        try:
+            os.getxattr(current, "system.posix_acl_access", follow_symlinks=False)
+            return f"{current} has an access ACL"
+        except OSError as error:
+            if error.errno not in (errno.ENODATA, errno.EOPNOTSUPP):
+                return f"{current}: its ACL cannot be read"
+        if os.path.lexists(os.path.join(current, "node_modules")):
+            return f"{current} holds node_modules, which node's module resolution reaches from the copies"
+        if current == "/":
+            return None
+        current = os.path.dirname(current)
+
+
+def _run_parent():
+    """(real path, None) of the first trusted run parent, made with mode 0700 where missing, or (None, reason)."""
+    reasons = []
+    for candidate in _run_parent_candidates():
+        try:
+            missing, existing = [], candidate
+            while not os.path.lexists(existing):
+                missing.append(existing)
+                existing = os.path.dirname(existing)
+            for directory in reversed(missing):
+                os.mkdir(directory, 0o700)
+            if os.path.islink(candidate):
+                problem = f"{candidate} is a symbolic link"
+            else:
+                problem = _untrusted_directory(os.path.realpath(candidate))
+        except OSError as error:
+            problem = f"{candidate} cannot be prepared ({type(error).__name__})"
+        if problem is None:
+            return os.path.realpath(candidate), None
+        reasons.append(problem)
+    return None, "; ".join(reasons) or "no home directory to hold it"
+
+
+def _run_base_problem(path):
+    """Why `path` is not a run base made fresh for this run (a link, not a directory, another owner, a mode other
+    than 0700, not empty, not at its real path), or None."""
+    info = os.lstat(path)
+    if stat.S_ISLNK(info.st_mode):
+        return f"{path} is a symbolic link"
+    if not stat.S_ISDIR(info.st_mode):
+        return f"{path} is not a directory"
+    if info.st_uid != os.geteuid():
+        return f"{path} belongs to another user"
+    if stat.S_IMODE(info.st_mode) != 0o700:
+        return f"{path} has mode {stat.S_IMODE(info.st_mode):04o}, not 0700"
+    if os.listdir(path):
+        return f"{path} is not empty: it was not made for this run"
+    if os.path.realpath(path) != os.path.abspath(path):
+        return f"{path} is reached through a symbolic link"
+    return None
+
+
+def _refused_run_base(results, *, mode, browser_mode, e2e, node, problem):
+    """Every suite refused before anything ran, because the run base is not trusted (R2-1)."""
+    reason = _scrub(f"the private run base for the suites is not trusted: {problem}")
+
+    def refused(suite_mode, command):
+        row = _isolation_row(suite_mode, "refused", reason=reason)
+        if suite_mode == "process-only":
+            row.update(tier="refused", note="refused before running: nothing executed")
+        return {"status": "refused", "command": command, "reason": reason, "executed": False, "isolation": row}
+    results["python"] = refused(mode, "python3 -I manage.py test")
+    if not e2e:
+        results["e2e"] = {"status": "not-run", "reason": "E2E disabled by the caller", "executed": False}
+    elif node is None:
+        results["e2e"] = {"status": "not-run", "reason": "node is not installed", "executed": False}
+    else:
+        results["e2e"] = refused(browser_mode, "node tests/e2e/ui.e2e.mjs")
+    return results
+
+
+def _private_copy(target, base, name):
+    """(app, private) for one suite: a fresh copy of the target without its top-level .git (base/<name>/app), regular
+    files and directories only, and the suite's own private directory with home and tmp (base/<name>/run). Each suite
+    gets its own, made from the target before any suite runs, so no suite ever executes or reads back a file another
+    suite could have written (review-f5 F5E-2: the sandboxed Python suite rewrote the browser test that a process-only
+    E2E then ran on the host)."""
+    root = base / name
+    root.mkdir(mode=0o700)
+    app, private = root / "app", root / "run"
+    shutil.copytree(target, app, symlinks=True, copy_function=_copy_regular, ignore=_regular_entries(target))
+    for directory, directories, files in os.walk(app):  # nothing but regular files and directories, even after a race
+        for entry in directories + files:
+            path = os.path.join(directory, entry)
+            _need(not os.path.islink(path), f"the application holds a symbolic link: {os.path.relpath(path, app)}",
+                  BuildError)
+    for directory in (private, private / "home", private / "tmp"):
+        directory.mkdir(mode=0o700)
+    return app, private
+
+
 def _read_report(path):
     """A suite's JSON report object, or None: a regular file with one link and a bounded size, opened without
     following a link or blocking on a FIFO that the suite may have left in its place."""
@@ -1989,7 +2141,9 @@ def _process_only(argv, *, cwd, env, timeout):
 
 def _run_suite(mode, argv, *, app, private, env, timeout, read_paths=(), memory_mb=SUITE_MEMORY_MB):
     """Run one suite: (result, isolation). result holds returncode, stdout, stderr and limit, or is None when the
-    suite was refused; then nothing executed and isolation["reason"] says why."""
+    suite was refused before running; then nothing executed and isolation["reason"] says why. A run the governor
+    executed but returned without filesystem and network isolation is returned (it ran) with isolation tier
+    "not-isolated" and a reason (review-f5 F5C-1): the caller must never read it as refused or as evidence."""
     from . import governor
     if mode == "process-only":
         return _process_only(argv, cwd=app, env=env, timeout=timeout), _isolation_row(mode, "process-only")
@@ -2011,9 +2165,14 @@ def _run_suite(mode, argv, *, app, private, env, timeout, read_paths=(), memory_
         return None, _isolation_row(mode, "refused", reason=f"the governor refused the sandbox: {denied.reason}")
     except (OSError, ImportError, SyntaxError) as error:  # the launcher could not start: nothing ran
         return None, _isolation_row(mode, "refused", reason=f"the governor sandbox could not start ({type(error).__name__})")
-    if run["fs_isolated"] is not True or run["network_isolated"] is not True:
-        return None, _isolation_row(mode, "refused", reason="the governor did not establish filesystem and network "
-                                                            "isolation")
+    if run.get("fs_isolated") is not True or run.get("network_isolated") is not True:
+        fs = run.get("fs_isolated") is True
+        return run, _isolation_row(mode, "not-isolated", limit=run.get("limit"), fs_isolated=fs,
+                                   network="private-loopback" if run.get("network_isolated") is True else "not-isolated",
+                                   writable=["application copy without .git", "private temporary directory"] if fs
+                                   else "not bounded: the run had no filesystem isolation",
+                                   reason="the governor ran the suite without establishing filesystem and network "
+                                          "isolation")
     return run, _isolation_row(mode, "governor-full", limit=run["limit"])
 
 
@@ -2060,26 +2219,38 @@ def _browser_mounts(node):
 
 
 def run_suites(target, *, e2e=True, timeout=1200, isolation=None, e2e_isolation=None):
-    """Run the generated app's own test suites on a private copy of it (hub on no path), each in the governor's OS
-    sandbox or, on an explicit opt-in, as a process-only child (see SUITE_MODES above).
+    """Run the generated app's own test suites, each on its own private copy of the app with its own HOME and TMPDIR
+    (hub on no path), each in the governor's OS sandbox or, on an explicit opt-in, as a process-only child (see
+    SUITE_MODES above).
 
     isolation: 'os' or 'process-only' for both suites (None: detectors.DEFAULT_ISOLATION, 'os'); e2e_isolation
     overrides it for the browser suite. Every suite that was attempted records "isolation" (mode, tier actually used,
-    opt-in); a refused suite has status "refused" and a reason, and executed nothing."""
+    opt-in). Every suite records "executed": whether any of its code ran. A refused suite has status "refused" and a
+    reason, and executed nothing; a run the governor returned without filesystem and network isolation executed, so
+    it reads "failed" (tier "not-isolated"), never "refused"; a browser runner that exits 2 reads "not-run" (its
+    browser tests did not run) although its node code executed. Both copies sit in a fresh 0700 run base below a
+    trusted SUITE_RUN_DIR, never under the temporary directory; when none is trusted every suite is refused (R2-1)."""
     from . import governor
     mode = _suite_mode(isolation, "isolation")
     browser_mode = _suite_mode(e2e_isolation if e2e_isolation is not None else isolation, "e2e_isolation")
-    results = {"python": {"status": "not-run"}, "e2e": {"status": "not-run"}}
+    results = {"python": {"status": "not-run", "executed": False}, "e2e": {"status": "not-run", "executed": False}}
     python = os.path.realpath(sys.executable)
-    with tempfile.TemporaryDirectory(prefix="gaie-build-run-") as tmp:
+    node = shutil.which("node") if e2e else None
+    parent, problem = _run_parent()  # never under the world-writable temporary directory (R2-1)
+    if problem is not None:
+        return _refused_run_base(results, mode=mode, browser_mode=browser_mode, e2e=e2e, node=node, problem=problem)
+    with tempfile.TemporaryDirectory(prefix="gaie-build-run-", dir=parent) as tmp:
+        problem = _run_base_problem(tmp)
+        if problem is not None:
+            return _refused_run_base(results, mode=mode, browser_mode=browser_mode, e2e=e2e, node=node,
+                                     problem=problem)
         base = pathlib.Path(tmp)
-        os.chmod(base, 0o700)
-        app, private = base / "app", base / "run"
-        shutil.copytree(target, app, symlinks=True, copy_function=_copy_regular,
-                        ignore=lambda directory, names: [".git"] if pathlib.Path(directory) == pathlib.Path(target) else [])
-        for directory in (private, private / "home", private / "tmp"):
-            directory.mkdir(mode=0o700)
-        scrub = lambda text: _scrub(text, app, private, base, target)  # noqa: E731
+        # Both copies come from the target before anything runs; the browser suite never reuses the Python suite's
+        # copy, HOME or TMPDIR, which that suite can write even inside the sandbox.
+        app, private = _private_copy(target, base, "python")
+        browser_app, browser_private = _private_copy(target, base, "e2e") if node else (None, None)
+        hidden = [path for path in (app, private, browser_app, browser_private, base, target) if path is not None]
+        scrub = lambda text: _scrub(text, *hidden)  # noqa: E731
         report = private / "python-report.json"
         command = "python3 -I manage.py test"
         run, used = _run_suite(mode, [python, "-I", "manage.py", "test", "--report", str(report)], app=app,
@@ -2088,6 +2259,9 @@ def run_suites(target, *, e2e=True, timeout=1200, isolation=None, e2e_isolation=
         rows = data.get("tests") if data and data.get("schema") == "app.test-report/1" else None
         if run is None:
             results["python"] = {"status": "refused", "command": command, "reason": used["reason"]}
+        elif used["tier"] == "not-isolated":  # it executed outside the isolation asked for: failed, never evidence
+            results["python"] = {"status": "failed", "command": command,
+                                 "error": f"{used['reason']}; {scrub(run['stderr'])}"}
         elif _limit_error(run, timeout):
             results["python"] = {"status": "failed", "command": command, "error": _limit_error(run, timeout)}
         elif isinstance(rows, list) and isinstance(data.get("summary"), dict) and all(
@@ -2099,33 +2273,34 @@ def run_suites(target, *, e2e=True, timeout=1200, isolation=None, e2e_isolation=
                 results["python"]["error"] = scrub(run["stderr"])
         else:
             results["python"] = {"status": "failed", "command": command, "error": scrub(run["stderr"])}
-        results["python"]["isolation"] = used
-        node = shutil.which("node")
+        results["python"].update(isolation=used, executed=run is not None)
         if not e2e:
-            results["e2e"] = {"status": "not-run", "reason": "E2E disabled by the caller"}
+            results["e2e"] = {"status": "not-run", "reason": "E2E disabled by the caller", "executed": False}
             return results
         if node is None:
-            results["e2e"] = {"status": "not-run", "reason": "node is not installed"}
+            results["e2e"] = {"status": "not-run", "reason": "node is not installed", "executed": False}
             return results
-        command, env, readable = "node tests/e2e/ui.e2e.mjs", _suite_env(private, APP_PYTHON=python), []
+        command, env, readable = "node tests/e2e/ui.e2e.mjs", _suite_env(browser_private, APP_PYTHON=python), []
         if browser_mode == "os":
             try:
                 mounts = _browser_mounts(node)
             except governor.GovernorDenied as denied:
                 reason = f"a path the browser suite needs cannot be shown in the sandbox: {denied.reason}"
-                results["e2e"] = {"status": "refused", "command": command, "reason": reason,
+                results["e2e"] = {"status": "refused", "command": command, "reason": reason, "executed": False,
                                   "isolation": _isolation_row(browser_mode, "refused", reason=reason)}
                 return results
             if mounts is None:
-                results["e2e"] = {"status": "not-run", "reason": "Playwright for Node is not resolvable through NODE_PATH"}
+                results["e2e"] = {"status": "not-run", "reason": "Playwright for Node is not resolvable through NODE_PATH",
+                                  "executed": False}
                 return results
             readable, extra = mounts
             env.update(extra)
         else:
             env.update({key: os.environ[key] for key in ("NODE_PATH", "PLAYWRIGHT_BROWSERS_PATH", "APP_CHROMIUM_EXECUTABLE")
                         if os.environ.get(key)})
-        run, used = _run_suite(browser_mode, [os.path.realpath(node), "tests/e2e/ui.e2e.mjs"], app=app, private=private,
-                               env=env, timeout=timeout, read_paths=readable, memory_mb=BROWSER_MEMORY_MB)
+        run, used = _run_suite(browser_mode, [os.path.realpath(node), "tests/e2e/ui.e2e.mjs"], app=browser_app,
+                               private=browser_private, env=env, timeout=timeout, read_paths=readable,
+                               memory_mb=BROWSER_MEMORY_MB)
         if run is None:
             reason = used["reason"]
             if reason.endswith("invalid-limit"):
@@ -2133,7 +2308,8 @@ def run_suites(target, *, e2e=True, timeout=1200, isolation=None, e2e_isolation=
                            "address space, measured, above the governor's memory_mb ceiling; e2e_isolation="
                            "'process-only' runs it on the host on an explicit opt-in)")
                 used["reason"] = reason
-            results["e2e"] = {"status": "refused", "command": command, "reason": reason, "isolation": used}
+            results["e2e"] = {"status": "refused", "command": command, "reason": reason, "isolation": used,
+                              "executed": False}
             return results
         lines = run["stdout"].strip().splitlines()
         try:
@@ -2141,7 +2317,10 @@ def run_suites(target, *, e2e=True, timeout=1200, isolation=None, e2e_isolation=
         except (ValueError, RecursionError):
             data = None
         cases = data.get("cases") if isinstance(data, dict) and data.get("schema") == "app.e2e-report/1" else None
-        if _limit_error(run, timeout):
+        if used["tier"] == "not-isolated":  # it executed outside the isolation asked for: failed, never evidence
+            results["e2e"] = {"status": "failed", "command": command,
+                              "error": f"{used['reason']}; {scrub(run['stderr'] or run['stdout'])}"}
+        elif _limit_error(run, timeout):
             results["e2e"] = {"status": "failed", "command": command, "error": _limit_error(run, timeout)}
         elif isinstance(cases, list) and all(isinstance(row, dict) and isinstance(row.get("id"), str)
                                              and isinstance(row.get("status"), str) for row in cases):
@@ -2155,7 +2334,7 @@ def run_suites(target, *, e2e=True, timeout=1200, isolation=None, e2e_isolation=
                                            for row in cases if row["status"] != "passed"][:20]}
         else:
             results["e2e"] = {"status": "failed", "command": command, "error": scrub(run["stderr"] or run["stdout"])}
-        results["e2e"]["isolation"] = {**used, "browser_sandbox": BROWSER_SANDBOX[browser_mode]}
+        results["e2e"].update(isolation={**used, "browser_sandbox": BROWSER_SANDBOX[browser_mode]}, executed=True)
     return results
 
 
@@ -2639,7 +2818,8 @@ def build(spec, *, out_dir, hub_revision, now=None, workspace=None, environ=None
         raise
     statics = static_checks(target, files, model, spec, hub)
     suites = run_suites(target, e2e=e2e, isolation=isolation, e2e_isolation=e2e_isolation) if verify else {
-        "python": {"status": "not-run", "reason": "verify=False"}, "e2e": {"status": "not-run", "reason": "verify=False"}}
+        "python": {"status": "not-run", "reason": "verify=False", "executed": False},
+        "e2e": {"status": "not-run", "reason": "verify=False", "executed": False}}
     pipeline.append({"step": "static-checks", "status": "passed" if all(v["status"] == "passed" for v in statics.values())
                      else "failed", "checks": {k: v["status"] for k, v in statics.items()}})
     states = {suites["python"]["status"], suites["e2e"]["status"]}
@@ -2678,7 +2858,7 @@ def build(spec, *, out_dir, hub_revision, now=None, workspace=None, environ=None
         "evidence_kind": {"deterministic": ["spec validation", "rendering", "static checks", "factory receipts"],
                           "executed": [name for name, suite in (("generated unit/API/acceptance tests", suites["python"]),
                                                                 ("Playwright E2E", suites["e2e"]))
-                                       if suite["status"] in ("passed", "failed")],
+                                       if suite.get("executed") is True],
                           "model_reasoning": [], "simulated": []},
     }
 
