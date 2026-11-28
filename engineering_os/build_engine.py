@@ -1872,10 +1872,10 @@ def _scrub(text, *paths):
 
 
 # Generated suites (pr30-isolation F5, build part). The generated application's tests are untrusted code: a template
-# or spec injection, or a file planted in the application, runs with them. They run on a private copy of the
-# application without .git, never on the target. By default (mode "os") every suite goes through
-# governor.sandbox_run on its full tier, loopback profile: own user, mount, pid and network namespaces, no
-# capabilities, a private loopback for the app's own server, /etc hidden, the copy and one private directory
+# or spec injection, or a file planted in the application, runs with them. Each suite runs on its own private copy of
+# the application without .git, made before any suite runs, never on the target. By default (mode "os") every suite
+# goes through governor.sandbox_run on its full tier, loopback profile: own user, mount, pid and network namespaces, no
+# capabilities, a private loopback for the app's own server, /etc hidden, its copy and its own private directory
 # (HOME, TMPDIR, the report) the only writable paths, the interpreter mounted by the governor, and exactly the
 # environment below through env -i. Without the full tier a suite is refused and nothing executes. "process-only"
 # (a host child process in a session of its own) runs only on the caller's explicit opt-in, recorded per suite.
@@ -1942,6 +1942,21 @@ def _copy_regular(source, destination):
     with os.fdopen(out, "wb") as stream:
         stream.write(data)
     return destination
+
+
+def _private_copy(target, base, name):
+    """(app, private) for one suite: a fresh copy of the target without its top-level .git (base/<name>/app) and the
+    suite's own private directory with home and tmp (base/<name>/run). Each suite gets its own, made from the target
+    before any suite runs, so no suite ever executes or reads back a file another suite could have written (review-f5
+    F5E-2: the sandboxed Python suite rewrote the browser test that a process-only E2E then ran on the host)."""
+    root = base / name
+    root.mkdir(mode=0o700)
+    app, private = root / "app", root / "run"
+    shutil.copytree(target, app, symlinks=True, copy_function=_copy_regular,
+                    ignore=lambda directory, names: [".git"] if pathlib.Path(directory) == pathlib.Path(target) else [])
+    for directory in (private, private / "home", private / "tmp"):
+        directory.mkdir(mode=0o700)
+    return app, private
 
 
 def _read_report(path):
@@ -2060,8 +2075,9 @@ def _browser_mounts(node):
 
 
 def run_suites(target, *, e2e=True, timeout=1200, isolation=None, e2e_isolation=None):
-    """Run the generated app's own test suites on a private copy of it (hub on no path), each in the governor's OS
-    sandbox or, on an explicit opt-in, as a process-only child (see SUITE_MODES above).
+    """Run the generated app's own test suites, each on its own private copy of the app with its own HOME and TMPDIR
+    (hub on no path), each in the governor's OS sandbox or, on an explicit opt-in, as a process-only child (see
+    SUITE_MODES above).
 
     isolation: 'os' or 'process-only' for both suites (None: detectors.DEFAULT_ISOLATION, 'os'); e2e_isolation
     overrides it for the browser suite. Every suite that was attempted records "isolation" (mode, tier actually used,
@@ -2071,15 +2087,16 @@ def run_suites(target, *, e2e=True, timeout=1200, isolation=None, e2e_isolation=
     browser_mode = _suite_mode(e2e_isolation if e2e_isolation is not None else isolation, "e2e_isolation")
     results = {"python": {"status": "not-run"}, "e2e": {"status": "not-run"}}
     python = os.path.realpath(sys.executable)
+    node = shutil.which("node") if e2e else None
     with tempfile.TemporaryDirectory(prefix="gaie-build-run-") as tmp:
         base = pathlib.Path(tmp)
         os.chmod(base, 0o700)
-        app, private = base / "app", base / "run"
-        shutil.copytree(target, app, symlinks=True, copy_function=_copy_regular,
-                        ignore=lambda directory, names: [".git"] if pathlib.Path(directory) == pathlib.Path(target) else [])
-        for directory in (private, private / "home", private / "tmp"):
-            directory.mkdir(mode=0o700)
-        scrub = lambda text: _scrub(text, app, private, base, target)  # noqa: E731
+        # Both copies come from the target before anything runs; the browser suite never reuses the Python suite's
+        # copy, HOME or TMPDIR, which that suite can write even inside the sandbox.
+        app, private = _private_copy(target, base, "python")
+        browser_app, browser_private = _private_copy(target, base, "e2e") if node else (None, None)
+        hidden = [path for path in (app, private, browser_app, browser_private, base, target) if path is not None]
+        scrub = lambda text: _scrub(text, *hidden)  # noqa: E731
         report = private / "python-report.json"
         command = "python3 -I manage.py test"
         run, used = _run_suite(mode, [python, "-I", "manage.py", "test", "--report", str(report)], app=app,
@@ -2100,14 +2117,13 @@ def run_suites(target, *, e2e=True, timeout=1200, isolation=None, e2e_isolation=
         else:
             results["python"] = {"status": "failed", "command": command, "error": scrub(run["stderr"])}
         results["python"]["isolation"] = used
-        node = shutil.which("node")
         if not e2e:
             results["e2e"] = {"status": "not-run", "reason": "E2E disabled by the caller"}
             return results
         if node is None:
             results["e2e"] = {"status": "not-run", "reason": "node is not installed"}
             return results
-        command, env, readable = "node tests/e2e/ui.e2e.mjs", _suite_env(private, APP_PYTHON=python), []
+        command, env, readable = "node tests/e2e/ui.e2e.mjs", _suite_env(browser_private, APP_PYTHON=python), []
         if browser_mode == "os":
             try:
                 mounts = _browser_mounts(node)
@@ -2124,8 +2140,9 @@ def run_suites(target, *, e2e=True, timeout=1200, isolation=None, e2e_isolation=
         else:
             env.update({key: os.environ[key] for key in ("NODE_PATH", "PLAYWRIGHT_BROWSERS_PATH", "APP_CHROMIUM_EXECUTABLE")
                         if os.environ.get(key)})
-        run, used = _run_suite(browser_mode, [os.path.realpath(node), "tests/e2e/ui.e2e.mjs"], app=app, private=private,
-                               env=env, timeout=timeout, read_paths=readable, memory_mb=BROWSER_MEMORY_MB)
+        run, used = _run_suite(browser_mode, [os.path.realpath(node), "tests/e2e/ui.e2e.mjs"], app=browser_app,
+                               private=browser_private, env=env, timeout=timeout, read_paths=readable,
+                               memory_mb=BROWSER_MEMORY_MB)
         if run is None:
             reason = used["reason"]
             if reason.endswith("invalid-limit"):
