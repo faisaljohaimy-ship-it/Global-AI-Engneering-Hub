@@ -21,6 +21,10 @@ The initial Scenario C run on the delivery stack produced both MP4s but the
 strict QA check rejected both streams. H.264 advertised the BT.709 matrix
 with unspecified transfer and primaries. The two negative Scenario C cases
 passed. The independent fix targets final video-frame metadata before encoding.
+The exact production encoder at `d3a7acc` then passed Scenario C's preview QA
+with two 420-frame MP4s and four bilingual caption files. #41 at `6e8e6bd`
+retains those production bytes and corrects a synthetic fixture. Its targeted
+codec regression and six adjacent media checks passed.
 
 #39 is the separate reviewed predecessor for `main`. Its adoption and the
 formal #37 and #40 approvals are still pending. The rehearsal records two

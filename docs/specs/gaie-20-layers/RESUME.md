@@ -25,7 +25,9 @@ protected reconciliation to the approved integration path.
 
 Scenario A's generated browser application still needs its full-tier runner.
 The local factory proved reproducible generation and refused test execution
-when its required boundary could not be established. Scenario H's recorded
+when its required boundary could not be established. The Scenario C preview
+passed strict two-variant QA once the encoder's BT.709 frame tags were fixed.
+The separate #41 follow-up targets #40. Scenario H's recorded
 live cohort remains historical. The new local proof covers lease exclusivity
 and checkpoint replay. Scenario I remains with Claude Code. The release engine
 refused the current candidate without final-head CI, owner authorization and a
