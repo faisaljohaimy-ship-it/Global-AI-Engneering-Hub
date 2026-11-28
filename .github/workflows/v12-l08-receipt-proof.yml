@@ -1,4 +1,4 @@
-name: V12 L08 layer receipt
+name: V12 L08 strict Node diagnostic
 
 on:
   push:
@@ -23,7 +23,7 @@ jobs:
           python-version: "3.12"
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
-          node-version: "22"
+          node-version: "22.23.5"
       - name: Confirm the reviewed source
         run: |
           set -euo pipefail
@@ -42,15 +42,13 @@ jobs:
             sudo sysctl -w kernel.unprivileged_userns_clone=1
           fi
           unshare --user --map-root-user --mount --pid --fork --net -- true
-      - name: Verify only L08 using an ordinary temporary directory
-        id: verify
+      - name: Diagnose one strict Node dispatch
         run: |
           set -euo pipefail
           runner=$(id -un)
           python=$(command -v python3)
           proof_home=$(mktemp -d /tmp/gaie-l08.XXXXXX)
           mkdir -m 0700 "$proof_home/tmp"
-          receipts=$(mktemp -d "$RUNNER_TEMP/v12-l08-receipts.XXXXXX")
           namespace="gaie-v12-l08-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           sudo -n ip netns add "$namespace"
           trap 'sudo -n ip netns delete "$namespace"' EXIT
@@ -58,64 +56,76 @@ jobs:
           sudo -n ip netns exec "$namespace" runuser -u "$runner" -- /usr/bin/env -i \
             HOME="$proof_home" PATH="$PATH" LANG=C.UTF-8 TMPDIR="$proof_home/tmp" \
             GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null PYTHONDONTWRITEBYTECODE=1 \
-            "$python" -u - "$receipts" <<'PY'
+            "$python" -u - <<'PY'
+          import hashlib
           import json
           import os
           import pathlib
+          import re
+          import shutil
           import socket
           import subprocess
-          import sys
           import tempfile
 
           from engineering_os import governor, layers
 
-          assert os.geteuid() != 0, 'Layer verification must run as the unprivileged runner user'
+          assert os.geteuid() != 0, 'Use the unprivileged runner account'
           assert pathlib.Path(tempfile.gettempdir()).is_relative_to('/tmp'), 'Use an ordinary /tmp workspace'
           assert {name for _, name in socket.if_nameindex()} == {'lo'}, 'Verify only with loopback'
           for family in ('-4', '-6'):
               routes = json.loads(subprocess.check_output(['ip', '-j', family, 'route', 'show']))
               assert all(route.get('dev') == 'lo' for route in routes), 'The namespace must have no outside route'
-          probe = governor.isolation_probe()
-          print(json.dumps(probe, sort_keys=True))
-          assert probe['tier'] == 'full', 'The governor full tier is required inside the proof namespace'
-          approved = [
-              'tests/test_os_control.py', 'tests/test_hub.py', 'tests/test_motion_catalog.py', 'tests/test_motion.py',
-              'tests/test_motion_runtime.mjs', 'tests/test_universal_motion_sdk.mjs', 'tests/test_motion_expansion.mjs',
-              'tests/test_chromium_stack_options.mjs', 'tests/test_motion_lab.py', 'tests/test_motion_sdk_pack.py',
-              'tests/test_chromium_stack.py', 'tests/test_native_motions_digital.mjs', 'tests/test_ported_motions.py',
-              'tests/test_motion_policy.py',
-          ]
+          assert governor.isolation_probe()['tier'] == 'full', 'The governor full tier is required'
+
+          def sanitized_tail(raw):
+              # Only extract known diagnostics, never echo a raw line or its path/arguments.
+              patterns = (
+                  r'No such file or directory', r'Permission denied', r'Exec format error',
+                  r'Module not found', r'Cannot find (?:module|package)', r'ERR_MODULE_NOT_FOUND',
+                  r'Failed to reserve virtual memory(?: for CodeRange)?', r'JavaScript heap out of memory',
+                  r'Fatal process out of memory', r'Cannot allocate memory', r'Thread creation failed',
+                  r'Check failed: 0 == uv_thread_create', r'\b(?:ENOENT|ENOEXEC|EACCES|EPERM|ENOMEM|EAGAIN)\b',
+                  r'\b(?:SIGABRT|SIGKILL|SIGSEGV|SIGSYS)\b',
+                  r'error while loading shared libraries: lib[A-Za-z0-9_.+-]+',
+              )
+              diagnostics = []
+              for line in raw.splitlines():
+                  for pattern in patterns:
+                      match = re.search(pattern, line, re.IGNORECASE)
+                      if match and match[0] not in diagnostics:
+                          diagnostics.append(match[0])
+              return {'diagnostics': diagnostics, 'lines': len(raw.splitlines()),
+                      'sha256': hashlib.sha256(raw.encode()).hexdigest()}
+
+          found = shutil.which('node')
+          assert found, 'Node is absent from the reviewed runner PATH'
+          node = pathlib.Path(found).resolve(strict=True)
+          binary = node.stat()
+          directory = str(node.parent)
+          admitted = directory in layers._outside_system([directory])
+          in_system = any(node.is_relative_to(path) for path in governor.SYSTEM_DIRS)
+          root_owned = binary.st_uid == 0
+          read_only_to_others = not (binary.st_mode & 0o022)
+          trusted_dir = layers._trusted_dir(directory)
+          print(json.dumps({'node': {'root_owned': root_owned, 'read_only_to_others': read_only_to_others,
+                                    'trusted_dir': trusted_dir, 'admitted_outside_system': admitted,
+                                    'in_system': in_system}}, sort_keys=True))
+          if not (root_owned and read_only_to_others and trusted_dir and (admitted or in_system)):
+              print(json.dumps({'reason': 'Node path is not trusted for strict dispatch', 'returncode': None,
+                                'sanitized_tail': sanitized_tail('')}, sort_keys=True))
+              raise SystemExit(1)
+
+          module = 'tests/test_motion_runtime.mjs'
           record, = layers.select(layers.load_layers(), ['L08'])
-          assert record['tests'] == approved
-          state = pathlib.Path(sys.argv[1])
-          report = layers.verify(['L08'], state_dir=state)
-          receipt = json.loads((state / 'L08.json').read_text(encoding='utf-8'))
-          status = layers.receipt_status(record, receipt)['status']
-          execution = receipt['execution']
-          columns = ('path', 'status', 'runner', 'ran', 'passed', 'skipped', 'expected_failures', 'failed', 'errors')
-          rows = receipt['tests']
-          tests = [{**{k: row[k] for k in columns}, 'profile': (row['isolation'] or {}).get('profile')} for row in rows]
-          print(json.dumps({'layer': 'L08', 'status': status, 'profiles': execution['profiles'],
-                            'receipt_sha256': receipt['receipt_sha256'], 'source_sha256': receipt['source_sha256'],
-                            'modules': len(tests), 'counts': {k: sum(row[k] for row in tests) for k in columns[3:]},
-                            'tests': tests}, sort_keys=True))
-          assert report['ok'] and status == 'VERIFIED' and not receipt['reasons']
-          assert execution['tier'] == 'full' and execution['sandboxed'] is True
-          assert execution['profiles'] == {'strict': len(approved) + 1} and not execution['refused']
-          assert not execution['simulated'] and execution['model_calls'] == 0
-          for row in rows:
-              expected_runner = 'node-test' if row['path'].endswith('.mjs') else 'python-unittest'
-              assert row['runner'] == expected_runner and row['status'] == 'passed'
-              assert row['ran'] == row['passed'] and row['passed'] > 0
-              assert not (row['skipped'] or row['expected_failures'] or row['failed'] or row['errors'])
-              assert row['isolation']['profile'] == 'strict' and row['isolation']['sandboxed'] is True
-              assert row['reason'] is None and not row['output_tail']
+          assert module in record['tests'] and layers._profile(pathlib.Path.cwd(), module)[0] == 'strict'
+          with tempfile.TemporaryDirectory(prefix='gaie-node-diagnostic-') as scratch:
+              row, _ = layers._run_node_test(pathlib.Path.cwd(), module, scratch, 120, str(node))
+          isolation = row['isolation'] or {}
+          refusal = isolation.get('refused')
+          if refusal and not re.fullmatch(r'[a-z0-9-]{1,80}', refusal):
+              refusal = 'governor-refused'
+          print(json.dumps({'reason': refusal or row['reason'], 'returncode': row['returncode'],
+                            'sanitized_tail': sanitized_tail(row['output_tail'])}, sort_keys=True))
+          assert isolation.get('profile') == 'strict' and isolation.get('tier') == 'full'
+          assert row['status'] == 'passed' and row['passed'] > 0
           PY
-          printf 'receipts=%s\n' "$receipts" >> "$GITHUB_OUTPUT"
-      - name: Retain the validated source-bound receipt
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: gaie-v12-l08-${{ github.run_id }}
-          path: ${{ steps.verify.outputs.receipts }}/L08.json
-          if-no-files-found: error
-          retention-days: 7
