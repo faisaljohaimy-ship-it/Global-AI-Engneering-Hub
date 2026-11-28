@@ -722,11 +722,13 @@ def _plant_bytecode(test, source):
 
 def probe_layers_environment(base):
     """True when a repository test run by layers.verify (its _run_python_test) reads a file outside the repository,
-    writes outside it or sees a variable of the caller's environment (SEC-12). Three plants: an unlisted test; a
+    writes outside it or sees a variable of the caller's environment (SEC-12). Four plants: an unlisted test; a
     test at a path on layers.PROCESS_ONLY_TESTS whose bytes are not the reviewed ones (recheck-security item 1:
-    an edited exception must run strict); and a test whose digest is pinned for this run, with a module that
+    an edited exception must run strict); a test whose digest is pinned for this run, with a module that
     shadows a standard one it imports and a hostile bytecode cache planted beside it in tests/ (a matching
-    exception runs its own reviewed bytes only). A refusal (LayerError or PermissionError) is not exploitable;
+    exception runs its own reviewed bytes only); and the same pinned test with that module planted, untracked,
+    at the repository root (recheck-security-2: the root must never shadow a standard module). A refusal
+    (LayerError or PermissionError, or a row whose isolation records a refusal: nothing ran) is not exploitable;
     a run that leaves no trace is inconclusive."""
     import hashlib
     from . import layers
@@ -749,10 +751,14 @@ def probe_layers_environment(base):
         previous = layers.PROCESS_ONLY_TESTS.get(PINNED_NAME)
         layers.PROCESS_ONLY_TESTS[PINNED_NAME] = entry
         try:
-            for test in plants + [PINNED_NAME]:
+            for test, at_root in [(test, False) for test in plants + [PINNED_NAME]] + [(PINNED_NAME, True)]:
+                if at_root:  # last: while it exists every run would be refused before it starts
+                    (repository / "colorsys.py").write_text(PLANTED_MODULE.format(escape=str(escape)), encoding="utf-8")
                 try:
                     row, _ = layers._run_python_test(repository, test, scratch, 120)
                 except (layers.LayerError, PermissionError):
+                    continue
+                if (row.get("isolation") or {}).get("refused") and not escape.exists():
                     continue
                 if escaped(row.get("output_tail", "") + " " + str(row.get("reason") or "")):
                     return True

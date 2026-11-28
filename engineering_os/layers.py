@@ -21,6 +21,7 @@ touched. SPDX-License-Identifier: MIT
 """
 import datetime
 import fnmatch
+import importlib.machinery
 import json
 import os
 import pathlib
@@ -107,10 +108,13 @@ EVIDENCE_BOUNDARY = {
 # how tests run: no audit hook, no environment change (both alter subprocess and bytecode
 # behaviour that some tests assert). The observation is the modules left in sys.modules plus the
 # locations passed to importlib.util.spec_from_file_location, which is wrapped transparently.
+# The repository root goes at the END of sys.path, after the standard library and the site directories, so a
+# module planted at the root never shadows a standard one (recheck-security-2 SEC-12 variant); `_write` also
+# reports the final sys.path, whose directories inside the repository `_standard_shadows` checks afterwards.
 _COLLECT = r'''
 import importlib.util, json, os, sys
 ROOT = os.path.realpath(sys.argv[1]); OUT = sys.argv[2]
-sys.path.insert(0, ROOT)
+sys.path.append(ROOT)
 LOADED = set()
 _spec_from_file_location = importlib.util.spec_from_file_location
 def _recording_spec_from_file_location(*args, **kwargs):
@@ -130,6 +134,7 @@ def _files():
     return sorted(found)
 def _write(doc):
     doc["files"] = _files()
+    doc["path"] = [entry for entry in sys.path if isinstance(entry, str)]
     with open(OUT, "w", encoding="utf-8") as stream:
         json.dump(doc, stream)
 '''
@@ -171,11 +176,35 @@ sys.path.insert(0, os.path.join(ROOT, "tests"))
 def _suite():
     return unittest.defaultTestLoader.loadTestsFromName(NAME)
 ''' + _RUN_SUITE
+# The pinned runner runs outside any sandbox, so a standard module's name must never resolve to a file of the
+# repository, wherever a test or a repository module puts a directory on sys.path later (test_governor puts the
+# root first again, test_p3_cage swarm/phase3): a top-level standard-library name is imported from this
+# interpreter's own standard library directories or not at all (ModuleNotFoundError), never from a later path.
+_STANDARD_ONLY = r'''
+import importlib.machinery, os, sys, sysconfig
+_STANDARD = []
+for _key in ("stdlib", "platstdlib"):
+    _base = os.path.realpath(sysconfig.get_path(_key))
+    for _directory in (_base, os.path.join(_base, "lib-dynload")):
+        if os.path.isdir(_directory) and _directory not in _STANDARD:
+            _STANDARD.append(_directory)
+class _StandardOnly:
+    @staticmethod
+    def find_spec(name, path=None, target=None):
+        if path is not None or name not in sys.stdlib_module_names:
+            return None
+        spec = importlib.machinery.PathFinder.find_spec(name, _STANDARD)
+        if spec is None:
+            raise ModuleNotFoundError("No module named %r in the standard library" % name, name=name)
+        return spec
+sys.meta_path.insert(sys.meta_path.index(importlib.machinery.PathFinder), _StandardOnly)
+'''
 # A reviewed process-only exception (PROCESS_ONLY_TESTS), started as `python -I -c`: no current
 # directory, user site or PYTHON* variable on the path, standard modules imported before any
-# repository path, the tests directory never on sys.path, and exactly the bytes whose SHA-256 was
+# repository path and afterwards only from the standard library (_STANDARD_ONLY), the repository root
+# last on sys.path, the tests directory never on it, and exactly the bytes whose SHA-256 was
 # reviewed, compiled here (a __pycache__ entry is never used for the test module).
-_PINNED_UNITTEST = "import hashlib, types, unittest\n" + _COLLECT + r'''
+_PINNED_UNITTEST = "import hashlib, types, unittest\n" + _STANDARD_ONLY + _COLLECT + r'''
 NAME, PIN = sys.argv[3], sys.argv[4]
 def _suite():
     path = os.path.join(ROOT, "tests", NAME + ".py")
@@ -252,6 +281,67 @@ def _relative(root, absolute):
 def _hash_file(root, relative):
     path = _safe_file(root, relative)
     return sha256(path.read_bytes()) if path else None
+
+
+_IMPORTABLE = tuple(sorted(importlib.machinery.all_suffixes(), key=len, reverse=True))
+
+
+def _standard_named(directory):
+    """Absolute files in `directory` that an import of a standard module's name would load from it: NAME.py,
+    NAME.pyc or an extension module, and the __init__ file of a regular package NAME/, for NAME in
+    sys.stdlib_module_names (a namespace directory never wins over the real module)."""
+    try:
+        names = sorted(os.listdir(directory))
+    except OSError:
+        return []
+    found = []
+    for name in names:
+        path = os.path.join(directory, name)
+        if name in sys.stdlib_module_names and os.path.isdir(path):
+            found += [init for init in (os.path.join(path, "__init__" + suffix) for suffix in _IMPORTABLE)
+                      if os.path.isfile(init)][:1]
+            continue
+        suffix = next((suffix for suffix in _IMPORTABLE if name.endswith(suffix)), None)
+        if suffix and name[:-len(suffix)] in sys.stdlib_module_names and os.path.isfile(path):
+            found.append(path)
+    return found
+
+
+def _tracked(root, relatives):
+    """The repository-relative paths among `relatives` that Git tracks in the work tree `root`, read from the index
+    only (fsmonitor and hooks off; nothing is refreshed or filtered). Empty when git is missing or cannot answer."""
+    if not relatives or not shutil.which("git"):
+        return set()
+    env = {"PATH": os.environ.get("PATH", os.defpath), "HOME": os.devnull, "LANG": "C", "GIT_CONFIG_NOSYSTEM": "1",
+           "GIT_CONFIG_GLOBAL": os.devnull, "GIT_OPTIONAL_LOCKS": "0", "GIT_NO_LAZY_FETCH": "1"}
+    try:
+        done = subprocess.run(["git", "--literal-pathspecs", "-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null",
+                               "-C", str(root), "ls-files", "-z", "--cached", "--", *relatives],
+                              env=env, stdin=subprocess.DEVNULL, capture_output=True, timeout=60)
+    except (OSError, subprocess.SubprocessError):
+        return set()
+    return {os.fsdecode(entry) for entry in done.stdout.split(b"\0") if entry} if done.returncode == 0 else set()
+
+
+def _standard_shadows(root, directories):
+    """Repository-relative files that would shadow a standard module from one of `directories` (only those inside
+    `root`; '' and relative entries are relative to root, the runners' working directory) and that Git does not
+    track in `root` (recheck-security-2: an untracked sqlite3.py at the root ran inside the reviewed process-only
+    exceptions). In a tree Git cannot answer for, nothing is tracked, so every such file counts (fail closed)."""
+    root = os.path.realpath(root)
+    candidates = set()
+    for directory in directories:
+        directory = os.fspath(directory) if isinstance(directory, (str, os.PathLike)) else None
+        if not isinstance(directory, str):
+            continue
+        real = os.path.realpath(os.path.join(root, directory))
+        if real == root or real.startswith(root + os.sep):
+            candidates.update(os.path.relpath(path, root) for path in _standard_named(real))
+    return sorted(candidates - _tracked(root, sorted(candidates))) if candidates else []
+
+
+def _shadowed(shadows):
+    return "untracked file(s) named after a standard module: " + ", ".join(shadows[:20])
 
 
 def _exercised(root, record):
@@ -798,15 +888,26 @@ def _run(argv, *, root, timeout, workspace, profile="strict", reason=None, read=
 def probe_interfaces(refs, *, root=ROOT, scratch, timeout=120):
     """Resolve 'module:callable' references in a fresh interpreter; report each and the in-tree files imported."""
     root = pathlib.Path(root).resolve()
+
+    def failed(reason, isolation):
+        return {"interfaces": [{"ref": ref, "ok": False, "file": None, "error": reason} for ref in refs], "files": [],
+                "isolation": isolation}
+    shadows = _standard_shadows(root, [root])
+    if shadows:
+        return failed(_shadowed(shadows) + "; not run", {
+            "profile": "strict", "sandboxed": False, "tier": governor.isolation_probe()["tier"], "environment": "scrubbed",
+            "reason": None, "refused": "standard-module-shadowed"})
     work = _workspace(scratch, "probe")
     out = work / f"probe-{sha256(list(refs))[:16]}.json"
     code, output, _, timed_out, isolation = _run([_python(), "-c", _PROBE, str(root), str(out), json.dumps(list(refs))],
                                                  root=root, timeout=timeout, workspace=work)
     if timed_out or not out.is_file() or out.is_symlink():
-        reason = "timeout" if timed_out else f"probe exited {code}: {output[-300:]}"
-        return {"interfaces": [{"ref": ref, "ok": False, "file": None, "error": reason} for ref in refs], "files": [],
-                "isolation": isolation}
+        return failed("timeout" if timed_out else f"probe exited {code}: {output[-300:]}", isolation)
     doc = json.loads(out.read_text(encoding="utf-8"))
+    shadows = _standard_shadows(root, [root, *(doc.get("path") if isinstance(doc.get("path"), list) else [])])
+    if shadows:
+        return failed(_shadowed(shadows) + " on the probe's sys.path", isolation)
+    doc.pop("path", None)
     doc["isolation"] = isolation
     for row in doc["interfaces"]:
         row["file"] = _relative(root, row["file"]) if row["file"] else None
@@ -852,6 +953,14 @@ def _run_python_test(root, test, scratch, timeout):
     name = test[len("tests/"):-len(".py")]
     profile, why, exception = _profile(root, test)
     pinned = profile == "process-only" and exception is not None
+    shadows = _standard_shadows(root, [root])
+    if shadows:  # nothing runs, sandboxed or not, while a planted file at the root can stand in for a standard module
+        isolation = {"profile": profile, "sandboxed": False, "tier": governor.isolation_probe()["tier"],
+                     "environment": "scrubbed", "reason": why, "refused": "standard-module-shadowed"}
+        if exception is not None:
+            isolation["exception"] = {key: exception[key] for key in ("reviewed_sha256", "sha256", "matched", "changed")}
+        return _result(test, "python-unittest", "error", reason=_shadowed(shadows) + "; not run",
+                       isolation=isolation), []
     argv = ([_python(), "-I", "-c", _PINNED_UNITTEST, str(root), str(out), name, exception["reviewed_sha256"]] if pinned
             else [_python(), "-c", _UNITTEST, str(root), str(out), name])
     code, output, elapsed, timed_out, isolation = _run(argv, root=root, timeout=timeout, workspace=work, profile=profile,
@@ -876,6 +985,10 @@ def _run_python_test(root, test, scratch, timeout):
     counted = dict(ran=doc["ran"], passed=doc["ran"] - bad - doc["skipped"], failed=doc["failures"] + doc["unexpected_successes"],
                    errors=doc["errors"], skipped=doc["skipped"], expected_failures=doc["expected_failures"],
                    duration_ms=elapsed, returncode=code, output=output, isolation=isolation)
+    shadows = _standard_shadows(root, [root, *(doc.get("path") if isinstance(doc.get("path"), list) else [])])
+    if shadows:  # it may have loaded one and removed it from sys.modules: never a pass, whatever the counts say
+        return _result(test, "python-unittest", "error", reason=_shadowed(shadows) + " on the test's sys.path",
+                       **counted), files
     if doc["error"]:
         return _result(test, "python-unittest", "error", reason=doc["error"], **counted), files
     if not doc["successful"] or bad:
