@@ -63,10 +63,13 @@ class HubBinProgramTests(unittest.TestCase):
         self.assertIn((str(self.bin), str(self.bin)), mounts)
 
     def test_a_trusted_program_beside_the_hub_interpreter_is_still_accepted(self):
+        _, interpreter_mounts = self.resolve("python3")
         with mock.patch.object(governor, "_foreign_writer", return_value=None):  # a root-owned, unwritable layout
             real, mounts = self.resolve("tool")
         self.assertEqual(real, str(self.bin / "tool"))
-        self.assertEqual(mounts, [(str(self.bin), str(self.bin))])  # nothing beyond the interpreter's own mount
+        self.assertIn((str(self.bin), str(self.bin)), interpreter_mounts)
+        # Python may need its standard library mounted when installed outside the system roots.
+        self.assertEqual(mounts, interpreter_mounts)
 
     def test_a_program_in_a_system_directory_is_unaffected(self):
         shell = os.path.realpath("/bin/sh")
