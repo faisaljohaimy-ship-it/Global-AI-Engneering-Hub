@@ -75,7 +75,15 @@ Errors: `BuildError` ⊃ `SpecError` ⊃ {`UnsupportedSpec`, `OpenQuestions`}, `
   executes, and the finished copy is checked again; review-f5 F5C-3), with its own private
   directory, both made from the target before either suite runs, never on the target: the
   browser suite never executes a file, module or HOME entry the Python suite could have
-  written (review-f5 F5E-2). Default (`isolation=None`, which follows
+  written (review-f5 F5E-2). Both copies sit in one run base made fresh for the run (mode
+  0700, owned by the caller, not a link, empty) below `~/.cache/gaie/build-runs`
+  (`SUITE_RUN_DIR`, under the account's home directory, else HOME), never under the
+  world-writable temporary directory: node resolves `require('playwright')` by trying
+  `node_modules` in every directory above the copy before `NODE_PATH`, so a copy under `/tmp`
+  would load a planted `/tmp/node_modules/playwright`. That directory and every one above it
+  must belong to root or the caller, carry no group or world write bit and no access ACL, and
+  hold no `node_modules` entry; otherwise every suite is `refused` (`executed: false`) and
+  nothing runs (review-f5 round 2, R2-1). Default (`isolation=None`, which follows
   `detectors.DEFAULT_ISOLATION`, `"os"`): each suite runs in `governor.sandbox_run`, full tier,
   loopback profile (own namespaces, no capabilities, a private loopback for the app's own
   server, `/etc` hidden); writable are only its copy and its own private directory (HOME,

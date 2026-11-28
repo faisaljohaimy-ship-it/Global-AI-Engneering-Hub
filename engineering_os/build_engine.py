@@ -27,6 +27,7 @@ import argparse
 import ast
 import copy
 import datetime
+import errno
 import hashlib
 import html
 import importlib
@@ -1965,6 +1966,116 @@ def _regular_entries(target):
     return ignore
 
 
+# The run base that holds both copies (review-f5 round 2, R2-1). node resolves a bare require('playwright') by walking
+# up from the copy and trying <directory>/node_modules in every directory above it before NODE_PATH, so a copy under a
+# world-writable /tmp would load a planted /tmp/node_modules/playwright, on the host for a process-only browser run.
+# The run base is therefore never made under the temporary directory: it is a fresh directory (mode 0700, owned by
+# the caller, not a link, empty) below SUITE_RUN_DIR in the caller's own home directory, and that directory and every
+# one above it must belong to root or the caller, carry no group or world write bit and no access ACL, and hold no
+# node_modules entry. Otherwise every suite is refused and nothing executes.
+SUITE_RUN_DIR = (".cache", "gaie", "build-runs")
+
+
+def _run_parent_candidates():
+    """Where the run base may be made: SUITE_RUN_DIR under the caller's account home directory (the password
+    database), then under HOME. The first trusted one is used."""
+    homes = []
+    try:
+        import pwd
+        homes.append(pwd.getpwuid(os.geteuid()).pw_dir)
+    except (ImportError, KeyError, OSError):
+        pass
+    homes.append(os.path.expanduser("~"))
+    return [os.path.join(home, *SUITE_RUN_DIR) for home in dict.fromkeys(homes)
+            if isinstance(home, str) and os.path.isabs(home) and os.path.realpath(home) != "/"]
+
+
+def _untrusted_directory(path):
+    """Why the real directory `path`, or one above it, could let another user plant code the copies reach (another
+    owner than root or the caller, a group or world write bit, an access ACL, a node_modules entry), or None."""
+    uid, current = os.geteuid(), path
+    while True:
+        info = os.lstat(current)
+        if not stat.S_ISDIR(info.st_mode):
+            return f"{current} is not a directory"
+        if info.st_uid not in (0, uid):
+            return f"{current} belongs to another user"
+        if info.st_mode & 0o022:
+            return f"{current} can be changed by another user (group or world write bit)"
+        try:
+            os.getxattr(current, "system.posix_acl_access", follow_symlinks=False)
+            return f"{current} has an access ACL"
+        except OSError as error:
+            if error.errno not in (errno.ENODATA, errno.EOPNOTSUPP):
+                return f"{current}: its ACL cannot be read"
+        if os.path.lexists(os.path.join(current, "node_modules")):
+            return f"{current} holds node_modules, which node's module resolution reaches from the copies"
+        if current == "/":
+            return None
+        current = os.path.dirname(current)
+
+
+def _run_parent():
+    """(real path, None) of the first trusted run parent, made with mode 0700 where missing, or (None, reason)."""
+    reasons = []
+    for candidate in _run_parent_candidates():
+        try:
+            missing, existing = [], candidate
+            while not os.path.lexists(existing):
+                missing.append(existing)
+                existing = os.path.dirname(existing)
+            for directory in reversed(missing):
+                os.mkdir(directory, 0o700)
+            if os.path.islink(candidate):
+                problem = f"{candidate} is a symbolic link"
+            else:
+                problem = _untrusted_directory(os.path.realpath(candidate))
+        except OSError as error:
+            problem = f"{candidate} cannot be prepared ({type(error).__name__})"
+        if problem is None:
+            return os.path.realpath(candidate), None
+        reasons.append(problem)
+    return None, "; ".join(reasons) or "no home directory to hold it"
+
+
+def _run_base_problem(path):
+    """Why `path` is not a run base made fresh for this run (a link, not a directory, another owner, a mode other
+    than 0700, not empty, not at its real path), or None."""
+    info = os.lstat(path)
+    if stat.S_ISLNK(info.st_mode):
+        return f"{path} is a symbolic link"
+    if not stat.S_ISDIR(info.st_mode):
+        return f"{path} is not a directory"
+    if info.st_uid != os.geteuid():
+        return f"{path} belongs to another user"
+    if stat.S_IMODE(info.st_mode) != 0o700:
+        return f"{path} has mode {stat.S_IMODE(info.st_mode):04o}, not 0700"
+    if os.listdir(path):
+        return f"{path} is not empty: it was not made for this run"
+    if os.path.realpath(path) != os.path.abspath(path):
+        return f"{path} is reached through a symbolic link"
+    return None
+
+
+def _refused_run_base(results, *, mode, browser_mode, e2e, node, problem):
+    """Every suite refused before anything ran, because the run base is not trusted (R2-1)."""
+    reason = _scrub(f"the private run base for the suites is not trusted: {problem}")
+
+    def refused(suite_mode, command):
+        row = _isolation_row(suite_mode, "refused", reason=reason)
+        if suite_mode == "process-only":
+            row.update(tier="refused", note="refused before running: nothing executed")
+        return {"status": "refused", "command": command, "reason": reason, "executed": False, "isolation": row}
+    results["python"] = refused(mode, "python3 -I manage.py test")
+    if not e2e:
+        results["e2e"] = {"status": "not-run", "reason": "E2E disabled by the caller", "executed": False}
+    elif node is None:
+        results["e2e"] = {"status": "not-run", "reason": "node is not installed", "executed": False}
+    else:
+        results["e2e"] = refused(browser_mode, "node tests/e2e/ui.e2e.mjs")
+    return results
+
+
 def _private_copy(target, base, name):
     """(app, private) for one suite: a fresh copy of the target without its top-level .git (base/<name>/app), regular
     files and directories only, and the suite's own private directory with home and tmp (base/<name>/run). Each suite
@@ -2117,16 +2228,23 @@ def run_suites(target, *, e2e=True, timeout=1200, isolation=None, e2e_isolation=
     opt-in). Every suite records "executed": whether any of its code ran. A refused suite has status "refused" and a
     reason, and executed nothing; a run the governor returned without filesystem and network isolation executed, so
     it reads "failed" (tier "not-isolated"), never "refused"; a browser runner that exits 2 reads "not-run" (its
-    browser tests did not run) although its node code executed."""
+    browser tests did not run) although its node code executed. Both copies sit in a fresh 0700 run base below a
+    trusted SUITE_RUN_DIR, never under the temporary directory; when none is trusted every suite is refused (R2-1)."""
     from . import governor
     mode = _suite_mode(isolation, "isolation")
     browser_mode = _suite_mode(e2e_isolation if e2e_isolation is not None else isolation, "e2e_isolation")
     results = {"python": {"status": "not-run", "executed": False}, "e2e": {"status": "not-run", "executed": False}}
     python = os.path.realpath(sys.executable)
     node = shutil.which("node") if e2e else None
-    with tempfile.TemporaryDirectory(prefix="gaie-build-run-") as tmp:
+    parent, problem = _run_parent()  # never under the world-writable temporary directory (R2-1)
+    if problem is not None:
+        return _refused_run_base(results, mode=mode, browser_mode=browser_mode, e2e=e2e, node=node, problem=problem)
+    with tempfile.TemporaryDirectory(prefix="gaie-build-run-", dir=parent) as tmp:
+        problem = _run_base_problem(tmp)
+        if problem is not None:
+            return _refused_run_base(results, mode=mode, browser_mode=browser_mode, e2e=e2e, node=node,
+                                     problem=problem)
         base = pathlib.Path(tmp)
-        os.chmod(base, 0o700)
         # Both copies come from the target before anything runs; the browser suite never reuses the Python suite's
         # copy, HOME or TMPDIR, which that suite can write even inside the sandbox.
         app, private = _private_copy(target, base, "python")
