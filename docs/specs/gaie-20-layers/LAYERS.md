@@ -85,6 +85,9 @@ measured `economics` callables (L19), each with its test files. L15's earlier in
   `verify_record`, `hub_record`) and Scenario G; L16 `master_docs` (`verify`, `load`) and
   Scenario I; the test files of the activation (L12), CI coverage (L09), Scenario I install
   (L06, L16) and status-documents (L20) lanes.
+- The team-seams lane appended, additively: L03 `agent_team` admission and team-record
+  callables (`admit`, `plan_waves`, `team_record`, `check_team_record`, agent-team policy 2.x)
+  and `tests/test_team_seams_agent_team.py`.
 - The permissions `exec:sandbox` on L16, L17 and L18 declare that those layers run code
   (generated applications, target test suites, ffmpeg and a browser); they do not claim an OS
   sandbox. The measured isolation of those child processes is tracked as SEC-07, and that of
@@ -278,7 +281,7 @@ Responsibilities:
 - Plan which agent takes which task within a bounded concurrency limit.
 - Verify the coordination state on every load; refuse tampered or public state.
 
-- **Contracts (interfaces):** `engineering_os.orchestration:TaskStore`, `engineering_os.orchestration:verify_state`, `swarm.scheduler:plan`, `swarm.scheduler:simulate`, `engineering_os.orchestrator:plan`, `engineering_os.orchestrator:schedule`, `engineering_os.orchestrator:lifecycle`, `engineering_os.orchestrator:review_assignment`, `engineering_os.orchestrator:worktree_plan`, `engineering_os.agent_team:load_policy`, `engineering_os.agent_team:team_for`, `engineering_os.agent_team:check_staffing`
+- **Contracts (interfaces):** `engineering_os.orchestration:TaskStore`, `engineering_os.orchestration:verify_state`, `swarm.scheduler:plan`, `swarm.scheduler:simulate`, `engineering_os.orchestrator:plan`, `engineering_os.orchestrator:schedule`, `engineering_os.orchestrator:lifecycle`, `engineering_os.orchestrator:review_assignment`, `engineering_os.orchestrator:worktree_plan`, `engineering_os.agent_team:load_policy`, `engineering_os.agent_team:team_for`, `engineering_os.agent_team:check_staffing`, `engineering_os.agent_team:admit`, `engineering_os.agent_team:plan_waves`, `engineering_os.agent_team:team_record`, `engineering_os.agent_team:check_team_record`
 - **Inputs:** task definitions; agent roster; lease and handover requests
 - **Outputs:** task leases; handover records with receipt hashes; schedules
 - **Depends on:** L01, L02
@@ -286,7 +289,7 @@ Responsibilities:
 - **Tools:** `python3`, `git`
 - **Skills:** `skills/nextgen-intelligence/SKILL.md`
 - **Agents:** `adaptive-agent-orchestration-engineer`, `agent-isolation-security-engineer`
-- **Tests:** `tests/test_os_orchestration.py`, `tests/test_swarm.py`, `tests/test_orchestrator.py`, `tests/test_w2_fixes_orchestration.py`, `tests/test_w2_fixes_orchestrator.py`, `tests/test_heal_fixes_2_orchestrator.py`, `tests/test_heal_fixes_3_orchestrator.py`, `tests/test_agent_team.py`
+- **Tests:** `tests/test_os_orchestration.py`, `tests/test_swarm.py`, `tests/test_orchestrator.py`, `tests/test_w2_fixes_orchestration.py`, `tests/test_w2_fixes_orchestrator.py`, `tests/test_heal_fixes_2_orchestrator.py`, `tests/test_heal_fixes_3_orchestrator.py`, `tests/test_agent_team.py`, `tests/test_team_seams_agent_team.py`
 - **Scenarios:** H — `tests/test_orchestrator.py` `ScenarioHTests`
 - **Evidence boundary:** Explicit invocations/file-state coordination; no continuous daemon claim
 - **Evidence status:** VERIFIED — 7/7 test files, 129 test cases passed, 1 skipped; 31 sources bound (`source_sha256` 5d279cf6783fa9df…).

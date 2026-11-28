@@ -154,7 +154,11 @@
       "engineering_os.orchestrator:worktree_plan",
       "engineering_os.agent_team:load_policy",
       "engineering_os.agent_team:team_for",
-      "engineering_os.agent_team:check_staffing"
+      "engineering_os.agent_team:check_staffing",
+      "engineering_os.agent_team:admit",
+      "engineering_os.agent_team:plan_waves",
+      "engineering_os.agent_team:team_record",
+      "engineering_os.agent_team:check_team_record"
     ],
     "inputs": [
       "task definitions",
@@ -194,7 +198,8 @@
       "tests/test_w2_fixes_orchestrator.py",
       "tests/test_heal_fixes_2_orchestrator.py",
       "tests/test_heal_fixes_3_orchestrator.py",
-      "tests/test_agent_team.py"
+      "tests/test_agent_team.py",
+      "tests/test_team_seams_agent_team.py"
     ],
     "scenarios": [
       {
