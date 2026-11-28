@@ -30,7 +30,7 @@ jobs:
             https://nodejs.org/dist/v22.23.5/node-v22.23.5-linux-x64.tar.xz --output "$archive"
           printf '%s  %s\n' cdeb8670a0c81f51b4dc4ac61919f9b1ad917b304bf8221eb939570663d240f8 "$archive" | sha256sum --check --strict
           tar -xJOf "$archive" node-v22.23.5-linux-x64/bin/node > "$node_source/node"
-          install_root=/opt/gaie-v12-l08-node-22.23.5
+          install_root=/usr/lib/gaie-v12-l08-node-22.23.5
           test ! -e "$install_root"
           sudo -n install -d -o root -g root -m 0755 "$install_root/bin"
           sudo -n install -o root -g root -m 0755 "$node_source/node" "$install_root/bin/node"
@@ -93,9 +93,10 @@ jobs:
           print(json.dumps(probe, sort_keys=True))
           assert probe['tier'] == 'full', 'The governor full tier is required inside the proof namespace'
           node = pathlib.Path(shutil.which('node')).resolve(strict=True)
-          expected_node = pathlib.Path('/opt/gaie-v12-l08-node-22.23.5/bin/node')
+          expected_node = pathlib.Path('/usr/lib/gaie-v12-l08-node-22.23.5/bin/node')
           assert node == expected_node and node.stat().st_uid == 0 and not (node.stat().st_mode & 0o022)
-          assert str(node.parent) in layers._outside_system([str(node.parent)])
+          governor._trusted_source(str(node))
+          assert any(node.is_relative_to(path) for path in governor.SYSTEM_DIRS)
           approved = [
               'tests/test_os_control.py', 'tests/test_hub.py', 'tests/test_motion_catalog.py', 'tests/test_motion.py',
               'tests/test_motion_runtime.mjs', 'tests/test_universal_motion_sdk.mjs', 'tests/test_motion_expansion.mjs',
