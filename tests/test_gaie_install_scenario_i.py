@@ -61,6 +61,8 @@ def sources():
     """Every file whose bytes define what Scenario I installs and runs, with its SHA-256."""
     paths = {"scripts/gaie_bootstrap.py", "catalog/packs.json", ".claude-plugin/plugin.json",
              ".claude-plugin/marketplace.json", "tests/test_gaie_install_scenario_i.py", "hub.py",
+             "hooks/hooks.json", "integrations/context7/guard.py", "governance/policies/context7.json",
+             "catalog/capabilities/context7.json", "catalog/registry.json",
              *gaie_bootstrap.plan(False).values()}
     files = {path: hashlib.sha256((ROOT / path).read_bytes()).hexdigest() for path in sorted(paths)}
     digest = hashlib.sha256("".join(f"{path}\0{value}\n" for path, value in files.items()).encode()).hexdigest()

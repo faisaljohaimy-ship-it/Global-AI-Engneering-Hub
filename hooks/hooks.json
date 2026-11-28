@@ -1,0 +1,17 @@
+{
+  "description": "GAIE outbound guard for Context7: blocks a call whose arguments carry code, paths, secrets or project names (integrations/context7/guard.py).",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "mcp__.*context7.*__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/integrations/context7/guard.py\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

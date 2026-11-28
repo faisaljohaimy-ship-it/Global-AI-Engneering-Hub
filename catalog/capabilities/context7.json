@@ -1,0 +1,32 @@
+{
+ "schema_version": 1,
+ "id": "upstash/context7",
+ "version": "4.9.1",
+ "revision": "f65b49389be58035d302d854a744f0fd329a1579",
+ "requested_state": "APPROVED",
+ "decision_status": "pending",
+ "scope": "Remote Context7 MCP server at https://mcp.context7.com/mcp, two read-only documentation lookups (resolve-library-id, query-docs), for the GAIE engines and the twenty roles under governance/policies/context7.json. Nothing installed. Does not approve the npm stdio package, any paid plan, or sending code or project text.",
+ "exception": {
+  "rule": "MASTER_BUILD operating rule 2 and MASTER_UPGRADE operating rule 3: approved capabilities with a pinned revision",
+  "why": "A remote service cannot be pinned the way a package is: the code that answers can change without a new release. The revision above is the upstream tag @upstash/context7-mcp@4.9.1, matching the server version the endpoint reported; it fixes the reviewed source and license, not the running service.",
+  "compensating_controls": [
+   "the text a host loads into every session (server instructions, tool descriptions, schemas, annotations) is pinned by digest in governance/policies/context7.json server.reviewed_surface; the probe fails on any change",
+   "only two read-only, non-destructive tools are accepted",
+   "outbound arguments pass integrations/context7/guard.py, the PreToolUse hook of the gaie plugin (hooks/hooks.json): code, paths, URLs, secret-like tokens, e-mail addresses and registered project names are refused",
+   "one host over HTTPS; redirects refused; the key is an environment network secret, never in Git"
+  ],
+  "re_review": "when the probe reports host_loaded_text_matches_review false, when the server version changes, or when Context7's terms or pricing change"
+ },
+ "review": {
+  "upstream": "github.com/upstash/context7 tag @upstash/context7-mcp@4.9.1 resolves to f65b49389be58035d302d854a744f0fd329a1579 (lightweight tag); the endpoint reported serverInfo.version 4.9.1 on 2026-11-28.",
+  "license": "MIT (LICENSE at that revision, Copyright (c) 2021 Upstash, Inc.).",
+  "commercial_use": "Free tier only. No paid plan enabled; a paid plan needs separate owner approval.",
+  "security": "The PR #32 review recorded fixes for F1, F3, F5, F6 and F7. F2 and F4 require explicit owner confirmation and the host-specific guard review before activation.",
+  "approval": null
+ },
+ "evidence": [
+  "docs/evidence/gaie-20-layers/context7.json",
+  "tests/test_context7_integration.py"
+ ],
+ "approval_reference": null
+}
