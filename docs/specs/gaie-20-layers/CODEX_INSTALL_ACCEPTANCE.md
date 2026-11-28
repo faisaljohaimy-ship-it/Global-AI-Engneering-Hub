@@ -59,6 +59,7 @@ it access to a work item.
 
 | Item | Check | Evidence boundary |
 | --- | --- | --- |
+| I | A fresh Codex thread loads the standalone project's existing `AGENTS.md` and discovers the six installed skills. The native role roster exposes both installed definitions. Install and uninstall preserve the project instructions byte for byte. | Trusted standalone project and native discovery without model calls. |
 | J | Standalone route calls from both installed layouts agree in Arabic and English, preserve audit-only grants and leave ambiguous repositories unresolved. Write-branch suggestions use the calling engine's own namespace. | CLI policy behavior. |
 | K | Both layouts contain the same pinned MASTER documents. The Codex loader and generated Hub skill verifier enforce the pin and detect copy drift. | Installed text and verification, separate from model behavior. |
 | L | Both layouts resolve build and upgrade through the existing twenty-role policy. Fresh Codex sessions expose the two installed native roles in project and user scopes. | Team and native role discovery. Staffing is measured in the executing session. |

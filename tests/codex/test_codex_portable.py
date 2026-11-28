@@ -11,7 +11,7 @@ import time
 import unittest
 
 from engineering_os import master_docs
-from scripts import gaie_bootstrap, gaie_codex_portable
+from scripts import gaie_bootstrap, gaie_codex_portable, verify_gaie_native_codex
 
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -249,15 +249,52 @@ class CodexPortableTests(unittest.TestCase):
                 self.cli("uninstall", write=True, **options)
                 self.assertTrue(roles.isdisjoint(self.discover_native_agents(env)))
 
-    def discover_native_agents(self, env):
-        command = [
+    @unittest.skipUnless(CODEX, "Codex CLI is unavailable for native no-model discovery")
+    def test_fresh_standalone_project_loads_existing_instructions_with_gaie_capabilities(self):
+        instructions = self.project / "AGENTS.md"
+        original = b"# Standalone project instructions\nRecord the independent project's acceptance evidence.\n"
+        instructions.write_bytes(original)
+        codex_home = pathlib.Path(self.env["CODEX_HOME"])
+        codex_home.mkdir(mode=0o700)
+        (codex_home / "config.toml").write_text(
+            f'[projects.{json.dumps(str(self.project))}]\ntrust_level = "trusted"\n'
+        )
+        env = {**self.env, "CODEX_NO_UPDATE": "1"}
+        self.cli("install", write=True)
+        self.cli("install", write=True, component="native-agents")
+        self.assertEqual(instructions.read_bytes(), original)
+
+        reports = verify_gaie_native_codex.app_server(self.native_command(), self.project, env)
+        thread = reports["thread/start"]
+        self.assertIn(str(instructions), thread["instructionSources"])
+        self.assertTrue(thread["thread"]["ephemeral"])
+        self.assertEqual(thread["sandbox"]["type"], "readOnly")
+        self.assertFalse(thread["sandbox"]["networkAccess"])
+        self.assertEqual(thread["approvalPolicy"], "never")
+        entry, = reports["skills/list"]["data"]
+        self.assertFalse(entry["errors"])
+        found = {
+            pathlib.Path(skill["path"]).parent.name for skill in entry["skills"]
+            if skill["enabled"] and skill["scope"] == "repo"
+            and pathlib.Path(skill["path"]).parent.parent == self.project / ".agents/skills"
+        }
+        self.assertEqual(found, SKILLS)
+        self.assertLessEqual({"gaie_specialist", "gaie_verifier"}, self.discover_native_agents(env))
+
+        self.cli("uninstall", write=True, component="native-agents")
+        self.cli("uninstall", write=True)
+        self.assertEqual(instructions.read_bytes(), original)
+
+    @staticmethod
+    def native_command():
+        return [
             CODEX, "--disable", "hooks", "--disable", "remote_plugin", "--disable", "enable_mcp_apps",
             "-c", 'sandbox_mode="read-only"', "-c", 'approval_policy="never"', "-c", "analytics.enabled=false",
-            "debug", "prompt-input", "Local GAIE agent discovery.",
         ]
-        result = subprocess.run(command, cwd=self.project, env=env, capture_output=True, timeout=15)
-        self.assertEqual(result.returncode, 0, result.stderr.decode(errors="replace"))
-        prompt = json.loads(result.stdout)
+
+    def discover_native_agents(self, env):
+        command = [*self.native_command(), "debug", "prompt-input", "Local GAIE agent discovery."]
+        prompt = verify_gaie_native_codex.run_json(command, self.project, env, "Codex native prompt rendering")
         tools = [tool for message in prompt if message.get("role") == "developer" for tool in message.get("tools", [])]
         spawn, = [tool for group in tools for tool in (group, *group.get("tools", []))
                   if tool.get("name") == "spawn_agent"]
