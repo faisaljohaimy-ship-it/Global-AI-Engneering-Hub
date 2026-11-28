@@ -213,7 +213,16 @@
     "use from Codex",
     "attachment to an agent session"
    ],
-   "artifact_integrity": "sha512-t3Jqm0hGQtkZvx5mwrBZMEiedqhmltVwhOiFKgnzDBcOXUZNqtVSQShaBLmUNVjsIRoV202THb/BEYlJF5Dajg=="
+   "artifact_integrity": "sha512-t3Jqm0hGQtkZvx5mwrBZMEiedqhmltVwhOiFKgnzDBcOXUZNqtVSQShaBLmUNVjsIRoV202THb/BEYlJF5Dajg==",
+   "remote": {
+    "endpoint": "https://mcp.context7.com/mcp",
+    "transport": "MCP streamable HTTP; nothing installed, so no lock and no dependency-scan slot",
+    "host_config": "integrations/context7/claude-mcp.example.json",
+    "probe": "integrations/context7/probe.py",
+    "evidence": "docs/evidence/gaie-20-layers/context7.json",
+    "status": "pending-approval",
+    "note": "The labels above describe the npm package. The remote receipt records a prior probe on 2026-11-28. Hosted activation requires the F2 and F4 decisions and remains disabled by default."
+   }
   }
  ]
 }
