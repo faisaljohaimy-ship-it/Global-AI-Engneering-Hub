@@ -524,7 +524,7 @@ def main():
                 args.apply,
                 args.remove,
             )
-        except (ValueError, OSError) as error:
+        except (ValueError, OSError, TypeError, KeyError) as error:  # a malformed manifest is one JSON line too
             print(json.dumps({"status": "error", "error": str(error)}, ensure_ascii=False))
             sys.exit(1)
     elif args.cmd == "team":

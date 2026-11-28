@@ -15,6 +15,33 @@ class HubTests(unittest.TestCase):
  def test_preserve(self):
   with tempfile.TemporaryDirectory() as t:
    hub.onboard(t,'a'*40,True);r=hub.onboard(t,'b'*40,True);self.assertEqual(r['capabilities.json'],'preserved');self.assertIn('a'*40,(pathlib.Path(t)/'.engineering/capabilities.json').read_text())
+ def register_main(self,*argv):
+  import contextlib,io,sys
+  out=io.StringIO()
+  with mock.patch.object(sys,'argv',['hub.py','register',*argv]),contextlib.redirect_stdout(out),self.assertRaises(SystemExit) as caught:
+   hub.main()
+  return caught.exception.code,out.getvalue()
+ def test_register_malformed_manifest_is_one_json_error_line(self):
+  """review-wave2-install F3: a non-string path row raised TypeError (a traceback), not one JSON error line."""
+  revision=hub.hublink.head()
+  for path in (['x'],{'p':1},None,7):
+   row={'path':path,'source':'s','mode':'copy','sha256':'0'*64}
+   manifest={'schema_version':1,'hub_revision':revision,'budget_additional_sar':0,'capabilities':[{'id':'skill:x','files':[row,dict(row)]}]}
+   self.assertIn('skill:x has an invalid file entry',hub.hublink.validate_manifest(manifest),path)
+  for path in (['x'],{'p':1},None):
+   with self.subTest(path=path),tempfile.TemporaryDirectory() as t:
+    project=pathlib.Path(t);(project/'.engineering').mkdir()
+    row={'path':path,'source':'s','mode':'copy','sha256':'0'*64}
+    manifest={'schema_version':1,'hub_revision':revision,'budget_additional_sar':0,'capabilities':[{'id':'skill:gaie-master-router','files':[row]}]}
+    (project/'.engineering/capabilities.json').write_text(json.dumps(manifest))
+    code,out=self.register_main(str(project),'--revision',revision,'--capability','skill:gaie-master-router')
+    self.assertEqual(code,1);self.assertEqual(len(out.strip().splitlines()),1)
+    result=json.loads(out);self.assertEqual(result['status'],'error');self.assertIn('invalid file entry',result['error'])
+    self.assertEqual(sorted(p.name for p in project.rglob('*')),['.engineering','capabilities.json'])
+  for error in (TypeError('unhashable'),KeyError('path')):
+   with self.subTest(error=type(error).__name__),tempfile.TemporaryDirectory() as t,mock.patch('hub.hublink.register',side_effect=error):
+    code,out=self.register_main(t,'--revision',revision)
+    self.assertEqual((code,json.loads(out)['status'],len(out.strip().splitlines())),(1,'error',1))
  def test_bad_revision(self):
   with tempfile.TemporaryDirectory() as t:
    with self.assertRaises(ValueError):hub.onboard(t,'main',True)
