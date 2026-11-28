@@ -113,11 +113,20 @@ class EmptyRemoteNameWorktree(unittest.TestCase):
         self.assertEqual(self.grant(control).checkout, control)
 
     def test_the_parent_pattern_granted_the_nameless_remote(self):
-        """Premise: with the named-only pattern the reviewer's [remote ""] and [remote] worktrees got a write scope."""
+        """Premise: with the named-only pattern the reviewer's [remote ""] and [remote] worktrees got a write scope.
+
+        The NOTE-1 check (any remote other than origin must be the registered repository) also refuses the [remote ""]
+        URL; it is switched off here so that the config pattern alone is measured."""
         for common in (f'[remote ""]\n\turl = {self.base}\n\tpromisor = true\n', "[remote]\n\tpromisor = true\n"):
             work = self.worktree(common)
-            with self.subTest(common=common), mock.patch.object(workspace_policy, "DENIED_CONFIG", NAMED_ONLY):
+            with self.subTest(common=common), mock.patch.object(workspace_policy, "DENIED_CONFIG", NAMED_ONLY), \
+                    mock.patch.object(workspace_policy, "_push_targets_are_origin", lambda path, common, expected: None):
                 self.assertEqual(self.grant(work).checkout, work)
+            with self.subTest(common=common, layer="NOTE-1 alone"), \
+                    mock.patch.object(workspace_policy, "DENIED_CONFIG", NAMED_ONLY):
+                if "url" in common:
+                    with self.assertRaisesRegex(WorkspacePolicyError, "must be the registered repository"):
+                        self.grant(work)
 
 
 if __name__ == "__main__":

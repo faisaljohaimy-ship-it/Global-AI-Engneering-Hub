@@ -264,6 +264,33 @@ def _linked_git_identity(path):
     return common
 
 
+# A plain `git push` goes to branch.<b>.pushRemote, else remote.pushDefault, else branch.<b>.remote, else
+# origin, and each may name another remote or be a URL (recheck-remote NOTE-1). Canonical config names.
+PUSH_TARGET = re.compile(r"remote\.pushdefault|branch\.(?:.*\.)?(pushremote|remote)", re.DOTALL)
+
+
+def _push_targets_are_origin(path, common, expected):
+    """Refuse a worktree whose push may leave the registered repository through a remote other than origin."""
+    for entry in _git(path, "config", "--list", "--null").split("\0"):
+        key, _, value = entry.partition("\n")
+        target = PUSH_TARGET.fullmatch(key)
+        if target and value != "origin" and not (target[1] == "remote" and value == "."):
+            raise WorkspacePolicyError("remote.pushDefault and every branch's pushRemote and remote must name origin "
+                                       "in a write worktree.")
+    # Git also reads a remote named in a push from a legacy file in the common directory; `git remote` omits them.
+    for legacy in (common / "remotes", common / "branches"):
+        if legacy.is_symlink() or (legacy.exists() and (not legacy.is_dir() or any(legacy.iterdir()))):
+            raise WorkspacePolicyError("A write worktree may not hold legacy remote definitions "
+                                       "(.git/remotes, .git/branches).")
+    for name in _git(path, "remote").splitlines():
+        if name == "origin":
+            continue
+        for args in (("--all",), ("--push", "--all")):
+            urls = _git(path, "remote", "get-url", *args, name).splitlines()
+            if not urls or any(not REMOTE.fullmatch(url) or _repo_id(url) != expected for url in urls):
+                raise WorkspacePolicyError("Every other remote of a write worktree must be the registered repository.")
+
+
 def _linked_workspace(path, expected_repository, registered_path, require_clean):
     expected = _repo_id(expected_repository)
     if expected is None:
@@ -284,6 +311,8 @@ def _linked_workspace(path, expected_repository, registered_path, require_clean)
     _git(path, "rev-parse", "--verify", f"{default}^{{commit}}")
     if default == f"refs/remotes/origin/{branch}":
         raise WorkspacePolicyError("The repository default branch is not a write workspace.")
+    # Push destinations are config only: the offline reads above never contact them.
+    _push_targets_are_origin(path, common, expected)
     worktrees = _git(path, "worktree", "list", "--porcelain", "-z").split("\0\0")
     participants = [row.split("\0") for row in worktrees if row]
     matches = [row for row in participants if f"branch refs/heads/{branch}" in row]
