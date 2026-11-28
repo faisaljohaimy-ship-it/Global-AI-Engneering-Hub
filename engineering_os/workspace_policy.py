@@ -72,6 +72,11 @@ SSH_USER_REFUSED = re.compile(r"^(?i:telnet):|[,;$`|&<>(){}'\"!*\\\x00-\x20\x7f]
 USER_LINE_BREAKS = re.compile(r"[\x00-\x1f\x7f-\x9f\u2028\u2029]")
 DEFAULT_PORTS = {"https": {"", "443"}, "http": {"", "80"}, "git": {"", "9418"},
                  **{scheme: {"", "22", "443"} for scheme in ("ssh", "git+ssh", "ssh+git")}}  # ssh.github.com:443
+# A write scope fetches and pushes over https or ssh only (recheck-remote-2 UR-5). A cleartext http:// or git:// remote
+# still names the registered repository (_repo_id, so the router recognises its checkouts), but Git follows an on-path
+# redirect of http:// to another host (http.followRedirects=initial) and git:// is unauthenticated; GitHub serves Git
+# over neither. The scp form (ssh) and the local Git proxy form (http to the loopback interface) have no scheme group.
+WRITE_SCHEMES = frozenset({"https", *SSH_SCHEMES})
 BRANCH = re.compile(r"(?:codex|claude)/[A-Za-z0-9][A-Za-z0-9._/-]{0,119}")
 REPO_INTENTS = frozenset({"upgrade", "accelerate", "repair", "cinematic"})
 AGENT_ID = re.compile(r"[a-z0-9][a-z0-9_-]{0,79}")
@@ -257,6 +262,12 @@ def _lines(output):
     return output.removesuffix("\n").split("\n") if output else []
 
 
+def _write_transport(url):
+    """True when a remote that matches REMOTE uses a transport a write scope may fetch and push over (WRITE_SCHEMES)."""
+    remote = REMOTE.fullmatch(url)
+    return remote is not None and (remote["scheme"] is None or remote["scheme"].translate(ASCII_LOWER) in WRITE_SCHEMES)
+
+
 def _registry_scope(path, registered_path):
     if registered_path is None:
         return path
@@ -322,8 +333,10 @@ def _push_targets_are_origin(path, common, expected):
             continue
         for args in (("--all",), ("--push", "--all")):
             urls = _lines(_git(path, "remote", "get-url", *args, name))
-            if not urls or any(not REMOTE.fullmatch(url) or _repo_id(url) != expected for url in urls):
-                raise WorkspacePolicyError("Every other remote of a write worktree must be the registered repository.")
+            if not urls or any(not REMOTE.fullmatch(url) or _repo_id(url) != expected or not _write_transport(url)
+                               for url in urls):
+                raise WorkspacePolicyError("Every other remote of a write worktree must be the registered repository "
+                                           "over https or ssh.")
 
 
 def _linked_workspace(path, expected_repository, registered_path, require_clean):
@@ -340,6 +353,9 @@ def _linked_workspace(path, expected_repository, registered_path, require_clean)
         urls = _lines(_git(path, *args))
         if len(urls) != 1 or not REMOTE.fullmatch(urls[0]) or _repo_id(urls[0]) != expected:
             raise WorkspacePolicyError("The worktree must have a single matching registered fetch and push origin.")
+        if not _write_transport(urls[0]):
+            raise WorkspacePolicyError("A write worktree fetches and pushes over https or ssh only: Git follows a redirect "
+                                       "of a cleartext http:// origin to another host, and git:// is unauthenticated.")
     default = _git(path, "symbolic-ref", "--quiet", "refs/remotes/origin/HEAD", absent=True).strip()
     if not default.startswith("refs/remotes/origin/") or default == "refs/remotes/origin/HEAD":
         raise WorkspacePolicyError("The locally recorded origin default branch must be verified before writes.")
