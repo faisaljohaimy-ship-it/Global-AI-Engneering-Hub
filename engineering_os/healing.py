@@ -1410,24 +1410,46 @@ def _introduced_rows(initial, detection, entries):
     return rows
 
 
+def _executed(sandbox):
+    """Runs per tier that executed target code, from ``Sandbox.summary()``: a ``refused`` run executed nothing."""
+    return {tier: count for tier, count in sandbox["tiers"].items() if tier != "refused" and count}
+
+
+def _runs(count):
+    return f"{count} run" + ("" if count == 1 else "s")
+
+
 def _network_guard(sandbox):
-    """The network boundary the target code actually ran behind, from ``Sandbox.summary()``."""
-    if sandbox["os_sandbox"]:
+    """The weakest network boundary target code actually ran behind, from the runs per tier
+    ``Sandbox.summary()`` recorded (refused runs executed nothing and do not count)."""
+    executed = _executed(sandbox)
+    if not executed:
+        return "target-code-not-run"
+    if set(executed) == {"governor-full"}:
         return "os-network-namespace-private-loopback+python-socket-guard"
-    if "process-only" in sandbox["tiers"]:
-        return "python-socket-loopback-only"
-    return "target-code-not-run"
+    return "python-socket-loopback-only"
 
 
 def _isolation_limit(sandbox):
+    """The isolation sentence of ``limits``, derived from the runs per tier (governor-full,
+    process-only, refused); it names refused runs instead of calling the whole run unexecuted."""
     tiers = ", ".join(f"{tier} x{count}" for tier, count in sandbox["tiers"].items()) or "none"
-    if sandbox["os_sandbox"]:
+    executed, refused = _executed(sandbox), sandbox["tiers"].get("refused", 0)
+    full = executed.get("governor-full", 0)
+    other = sum(executed.values()) - full
+    note = f" The sandbox refused {_runs(refused)}, which executed nothing." if refused else ""
+    if not executed:
+        if refused:
+            return f"The governor's full OS sandbox was not available, so target code was not run (runs per tier: {tiers})."
+        return "No target code ran (no sandbox run was recorded)."
+    if not other:
         return (f"Target code ran only in the governor's full OS sandbox (runs per tier: {tiers}); that tier still sees the "
-                "system directories read-only and has no seccomp filter (SELF_HEALING.md section 5).")
-    if "process-only" in sandbox["tiers"]:
+                "system directories read-only and has no seccomp filter (SELF_HEALING.md section 5)." + note)
+    if not full:
         return (f"Target code ran in the audited process-only mode (runs per tier: {tiers}): the socket guard is Python-level "
-                "and there is no OS isolation.")
-    return f"The governor's full OS sandbox was not available, so target code was not run (runs per tier: {tiers})."
+                "and there is no OS isolation." + note)
+    return (f"Target code ran in the governor's full OS sandbox in {_runs(full)} and outside it in {_runs(other)} (runs per tier: "
+            f"{tiers}): the runs outside it had only the Python-level socket guard and no OS isolation." + note)
 
 
 def _report_heal(run, validation, detection, patch, reverse, changed):

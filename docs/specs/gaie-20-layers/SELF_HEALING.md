@@ -224,9 +224,12 @@ pass VALIDATE, so in practice an `unrepaired` one).
   processes of the host are reachable (recorded as not-enforced in the evidence).
 - The heal report carries `sandbox` (`Sandbox.summary()`: the mode, the number of runs per
   tier and `os_sandbox`). `guarantees.os_sandbox_claimed` is `true` only when every run used
-  the `governor-full` tier; `guarantees.network_guard` and `limits` follow the same summary
-  (`os-network-namespace-private-loopback+python-socket-guard`, `python-socket-loopback-only`
-  for the process-only opt-in, `target-code-not-run` when the sandbox refused). The per-run
+  the `governor-full` tier, so one refused run keeps it `false`. `guarantees.network_guard`
+  and `limits` are derived from the runs that executed (a refused run executed nothing):
+  `os-network-namespace-private-loopback+python-socket-guard` when all of them used
+  `governor-full`, `python-socket-loopback-only` when any used the process-only opt-in, and
+  `target-code-not-run` only when none executed; `limits` also counts the refused runs
+  ("The sandbox refused 1 run, which executed nothing"). The per-run
   `isolation` records stay in each `Sandbox` result and the runtime detector reports. The
   upgrade engine's own report does not carry the summary yet (requested from its owner).
 - Only Python `unittest` suites are run; flaky tests are detected by two baseline
