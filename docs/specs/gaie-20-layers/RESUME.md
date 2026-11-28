@@ -10,12 +10,15 @@ Last updated: 2026-11-28, stage 4 (lanes landing, all five reviews in).
 
 #37 has synchronized with #31 at `8a2660b`. The two independently reviewed
 fixture corrections at `6045e15` address five earlier hosted test failures
-while retaining the scanner and both SQLite refusal checks. The Codex record
-is in [HANDOVER_CODEX_V10.md](HANDOVER_CODEX_V10.md).
+while retaining the scanner and both SQLite refusal checks. All eight
+workflows and 11 jobs passed on merge checkout `d8c745d`. The integration
+owner received the exact-head evidence for approval.
+[Integration handoff](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/31#issuecomment-7241526603)
 
 #39 at `fc98da1` is ready for owner approval after five successful workflows.
 It is the checker-only predecessor for the trusted `main` base. The reviewed
-SQLite audit bounds are staged separately at `a38538a`.
+SQLite audit bounds are in the separately scoped #40 at `1a3506e`.
+[Codex handover](HANDOVER_CODEX_V10.md)
 
 ## V10 architectural recovery checkpoint
 

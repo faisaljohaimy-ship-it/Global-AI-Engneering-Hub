@@ -7,23 +7,27 @@
   integration owner's handover. Two fixture corrections on `6045e15` use
   reserved hostname data and independently verify SQLite stress refusal and
   the controlled default pattern-size limit. They retain the scanner and
-  production SQLite limits.
+  production SQLite limits. All eight hosted workflows and 11 jobs passed on
+  `d8c745d`, whose tree matches `6045e15`. Both broad Python runs completed
+  2,585 cases with zero unexpected failures, and Verify passed all 31 Headroom
+  cases. The fresh Studio artifact covers 400 recipes and two viewports.
+  [Integration handoff](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/31#issuecomment-7241526603)
 - The separately reviewed `main` predecessor, #39 at `fc98da1`, passed
   all five baseline workflows and is ready for independent owner approval.
   Its standalone checker applies the approved policy and reviewed Git
   hardening without the SDK dependency unavailable on the original
   `main` base. The integration owner retains the workflow installation
   and reviews the known checker-only conflict with #31.
-- The independent [SQLite audit bounds](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/commit/a38538a9eeb102f7d3240d569a0458b332ad1eec)
-  source at `a38538a` constrains schema splitting and batched
+- The independent SQLite audit bounds in #40 at `1a3506e` constrain schema splitting and batched
   `EXPLAIN` work. It reports incomplete query coverage as partial.
   Verification covered the 127- and 1,000-argument SQLite variants.
   Review it separately from #37's fixture corrections.
+  [SQLite audit bounds](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/40)
 - The `6045e15` composition verified L02, L07, L10, L13 and L15 with the
   scrubbed process-only profiles available on this host. Engine health
   reported 24 of 24 healthy, and independent source review resolved all
-  20 layer contracts. Full isolation and release evidence follow the
-  hosted workflow gates.
+  20 layer contracts. The hosted governor job passed its isolation suite in
+  the full sandbox tier. Final release evidence follows the integration gates.
 
 ## Trusted integration base
 
@@ -34,8 +38,8 @@ record at that revision. This file carries the independent Codex record.
 
 The pull request workflow attests the #37 diff from the installed checker and
 policy on #31. The first installation on `main` is a separate receiving-branch
-gate. Record the new #37 Actions results against the reported head and tested
-tree before the integration owner approves the merge.
+gate. The evidence log records the #37 Actions results against the reported
+head and tested tree for the integration owner's approval.
 
 [Bootstrap confirmation](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/31#issuecomment-7240661910)
 
