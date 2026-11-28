@@ -13,6 +13,11 @@ The independent Codex delivery from #37 at `268bbb5` combines cleanly with
 The combined registry resolves 24 engines, 127 governed actions, and all
 20 existing layer contracts. Layer execution evidence follows its own gates.
 
+The #37 workflow and Git audit fixes are in `132da46`. The workflow requires
+the policy and checker on its exact trusted base. The bootstrap branch contains
+those files for review. A Claude-authorized branch must install the protected
+workflow after that review.
+
 The [handover](HANDOVER.md) records verification and remaining release gates.
 The [evidence record](../../evidence/gaie-20-layers/v10-recovery.json) names
 the precise source used for each check.

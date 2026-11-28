@@ -18,12 +18,17 @@ and nested coverage repairs apply to that source. The architecture exposes
 3. Bring the approved native Codex delivery from #37 through #31. The clean-home CLI
    receipt and reciprocal synthetic checkpoint describe local host integration.
    A model-backed fresh session and exact integrated CI remain open.
-   At #37 `268bbb5`, the component-ownership workflow uses
-   `pull_request_target`, which the existing workflow safety test rejects.
-   The protected workflow owner must reconcile the event and trusted-base
-   bootstrap. The #37-based branch `codex/gaie-v10-pr37-recovery` carries the
-   independently reviewed portable installer fix and nested coverage. The
-   native SDK acceptance passed on that branch.
+   Checkpoint `132da46` replaces the prohibited workflow trigger, uses the
+   exact trusted base checker, and routes both Git diff operations through
+   the hardened SDK. At the original head, the trigger caused two failures
+   and the resulting Git audit findings caused four. The independent review
+   matched the checked-in evidence.
+   `codex/v10-ownership-bootstrap` carries the checker, policy and owner
+   declarations for manual source review. After the approved bootstrap, the
+   protected workflow must land from a Claude-authorized branch. The new
+   workflow refuses attestation until its exact base contains the files.
+   The combined candidate also includes the reviewed installer repair and
+   nested test coverage.
    #36 is a separate combined draft that predates the current ownership split.
 4. Keep #25 separate under the decision in [MASTER_DOCS.md](MASTER_DOCS.md).
    Its parallel MASTER gate conflicts with the canonical manifest, and its
@@ -39,9 +44,11 @@ local candidate `4727a46` passed the locked install, build, type check, lint,
 four runtime assertions and the Vercel v3 Build Output check. The candidate
 also passed BILTIX checks and strict verification of the engineering hub pin.
 The Vercel evidence shows three previews serving the same app under different
-project identities. Verify each candidate's source and root before a deployment
-or a production Git-link change. Existing healthy production deployments and
-the separate BILTIX V2 project provide the known-good comparisons.
+project identities. Verify each candidate's source and root before publishing a
+branch that can trigger preview builds or changing a production Git link.
+Read-only root settings are blocked by the dashboard sign-in. Existing healthy
+production deployments and the separate BILTIX V2 project provide the known-good
+comparisons.
 
 [V10 recovery evidence](../../evidence/gaie-20-layers/v10-recovery.json) gives
 commit anchors, observed measurements, and the limits of the local evidence.

@@ -10,7 +10,20 @@
     "governed_actions": 127,
     "layer_contracts": 20,
     "resolved_layer_interfaces": 135,
-    "focused_registry_tests_passed": 13
+    "focused_registry_tests_passed": 13,
+    "ci_recovery_source": "132da46",
+    "original_ci_failures": 6,
+    "independent_workflow_and_release_checks_passed": 32,
+    "workflow_and_live_security_audit_checks_passed": 11,
+    "integrated_ci_and_security_checks": {"passed": 94, "skipped": 1, "total": 95},
+    "tracked_audit_evidence_changed": false,
+    "bootstrap_source": "028080c",
+    "bootstrap_status": "Prepared for trusted-base manual review. Workflow activation is a protected owner step.",
+    "build_engine_tests_passed": 39,
+    "master_and_router_tests_passed": 53,
+    "native_sdk_checks_passed": 1,
+    "local_strict_f5_execution_verified": false,
+    "portable_and_release_acceptance_checks_passed": 90
   },
   "release_snapshot": {
     "integration_pr": 31,
