@@ -5,7 +5,7 @@
 | Item | State | Source |
 |---|---|---|
 | Central baseline | Integrated in `main` at `65c84fe784489f0b6dd77eaabbe11afd4bfaf13d` | [main](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/commit/65c84fe784489f0b6dd77eaabbe11afd4bfaf13d) |
-| Final integration | Active draft, synchronized through `d1d7e43da2b49035a35df1a2d64ac520204efe0c` | [PR #31](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/31) |
+| Final integration | Active draft, synchronized through `d45999a8492e6933b30d0350090d4a79aaa362fc` | [PR #31](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/31) |
 | Source PRs #27, #30 and #26 | Their observed heads are ancestors of the integration branch. Claude continues to own the cinematic edition and current core fixes. | [#27](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/27) · [#30](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/30) · [#26](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/26) |
 | Source PR #25 | Next-generation baseline is present. The observed #25 tip diverges from #31. Review its remaining commits with the integration owner. | [#25](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/25) |
 | Shared Context7 | In progress in #32. Its owner controls the policy, Claude configuration, shared prompts and registry. | [PR #32](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/32) |
@@ -46,6 +46,8 @@ Open the trusted GAIE hub checkout in Codex. The native six skills under
 `.agents/skills` and two agent adapters under `.codex/agents` are project-scoped.
 Use `gaie-master-router` for an owner's command. Its Codex entry point preserves
 the canonical route, with Codex-owned write-branch suggestions.
+For a different project or user profile, see the
+[portable installation and acceptance guide](CODEX_INSTALL_ACCEPTANCE.md).
 
 ```sh
 python3 scripts/gaie_codex_bootstrap.py check
@@ -69,7 +71,8 @@ projection. MASTER version and digest checks remain in the central manifest and
 test suite. The Codex adapters read the canonical policy at task time.
 
 Build and upgrade use `gaie_specialist` with roles and grants from the central
-staffing policy. Cap waves by both the roster plan and observed host capacity.
+staffing policy. The integration base uses policy 2.0.0. Run its lean or heavy
+admission check before each start and also apply the observed Codex host cap.
 Use `gaie_verifier` only in an independently established read-only host session
 with network and approval escalation disabled. These settings are inherited
 from the parent Codex session. Use the canonical governed audit path when it
@@ -85,12 +88,13 @@ provides the required boundary, or report the review blocked.
 | Context7 | Native CLI tests dispatched the two allowed tools to a synthetic loopback server and refused a third. The adapter matches the policy staged in #32. Hosted Codex credentials and tools are unverified. |
 | Build and upgrade | At `5e6fc42`, Scenario A passed 4/4 with the pinned Playwright 1.65.1 browser and an independent bilingual Python/SQLite application. Scenario B passed 50/50 in the same network-isolated lab. |
 | D–I and cross-cutting policy | At `5e6fc42`, 279 cases ran across memory, governor, healing, release, orchestration, install, layer, MASTER, motion and team suites. Four documented host-dependent cases were skipped. |
+| Portable install | Native Codex discovered all six installed skills in both project and user scopes. The installer pins the target directory and reconciles interrupted ownership changes with its recovery journal. The scoped tests cover pending recovery, unrelated files and CLI routing in both layouts. |
 | Checkpoint | Two SHA-256-checked handoffs between the hub and installed Claude memory CLIs over synthetic data. Wrong digest and wrong project were refused. Each leg used a fresh Python process. |
 | Motion | 35 Python and 70 JavaScript checks passed. Chromium rendered all 14 Digital Show scenes in Arabic and English with 392 frame hashes, zero page errors and zero external requests. No GPU host or real mobile-device result was recorded. |
 | Cinematic | At `2e6dd11`, the offline pipeline rendered and decoded a 14-second bilingual 640×360 MP4 and a mobile derivative. The pipeline output passed 21/22 media checks. FFmpeg 7.1.5 omitted BT.709 transfer and primaries tags. A metadata-only remux passed 22/22 with identical decoded audio and video. Claude retains ownership of the pipeline fix and rerun. |
 | Release | Readiness depends on shared lane closure, the latest exact-head suite, independent integration review and owner approval. The full isolation job now gates release at the integration base. [Codex handoff #33](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/33) targets the head of #31. |
 
-The read-only merge check for `d1d7e43` plus Context7 head `4878539` found
+The read-only merge check for `d45999a` plus Context7 head `8b2c512` found
 one conflict in the source-bound Scenario I receipt. Regenerate the receipt
 after the shared Context7 owner integrates that work. Keep the conflict
 resolution in #31. [Context7 PR #32](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/32)
@@ -105,6 +109,10 @@ hosts and source revisions.
 The local source-bound L01 verifier reported 3/5 test files passing on the
 managed host, with failures in the layer and governor suites. The positive
 full-tier isolation receipt comes from GitHub, on the reported source revision.
+The earlier local full Python diagnostic ran 2,226 cases and failed. Its
+minimal runtime had incomplete media libraries and different sandbox paths.
+It also entered the legacy synthetic load test. The targeted media and
+build/upgrade suites were rerun in corrected isolated environments.
 
 Six distinct Codex subagents ran concurrently at peak, with a coordinator
 separately. The central twenty-role plan did not determine the actual worker count.
