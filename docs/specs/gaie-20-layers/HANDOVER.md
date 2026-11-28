@@ -18,20 +18,32 @@ and nested coverage repairs apply to that source. The architecture exposes
    binding and live safety check remain release gates for hosted activation.
 3. Bring the approved native Codex delivery from #37 through #31. The clean-home CLI
    receipt and reciprocal synthetic checkpoint describe local host integration.
-   A model-backed fresh session and exact integrated CI remain open.
+   A model-backed fresh session and final integrated CI remain open.
    Checkpoint `132da46` replaces the prohibited workflow trigger, uses the
    exact trusted base checker, and routes both Git diff operations through
    the hardened SDK. At the original head, the trigger caused two failures
    and the resulting Git audit findings caused four. The independent review
    matched the checked-in evidence.
-   #38 (`codex/v10-ownership-bootstrap`) carries the checker, policy and owner
+   #37 `645ac89` passed all seven standard workflows, including two 2,443-case
+   Python runs. Its separate ownership check refused attestation on the base
+   that did not contain its checker and policy.
+   #38 (`codex/v10-ownership-bootstrap`) passed all seven workflows and is
+   ready for owner review. It carries the checker, policy and owner
    declarations for manual source review. After the approved bootstrap, the
-   protected workflow must land from a Claude-authorized branch. The new
-   workflow refuses attestation until its exact base contains the files.
+   protected workflow must land from a Claude-authorized branch. The reviewed
+   one-file installation artifact is `fbb4a4b`. #37 then incorporates that base
+   so the ownership diff excludes protected governance paths. The #31 pull
+   request also requires an approved trusted checker and policy on `main`
+   before the workflow can attest that receiving branch.
    The #37 delivery passed the checker against a local synthetic trusted
    base with both the bootstrap and the protected workflow installed.
    The combined candidate also includes the reviewed installer repair and
    nested test coverage.
+   The later #31 team-fixes head `2699904` combined cleanly, but its canonical
+   skill updates invalidated two Codex projections. Rehearsal `a2e10bd`
+   regenerates both source hashes and passed all 51 Codex tests, including
+   native SDK acceptance. This source is staged independently while the
+   #31 team-fixes head goes through its own broad CI.
    #36 is a separate combined draft that predates the current ownership split.
 4. Keep #25 separate under the decision in [MASTER_DOCS.md](MASTER_DOCS.md).
    Its parallel MASTER gate conflicts with the canonical manifest, and its

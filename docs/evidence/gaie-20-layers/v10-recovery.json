@@ -19,7 +19,9 @@
     "tracked_audit_evidence_changed": false,
     "bootstrap_source": "028080c",
     "bootstrap_pr": 38,
-    "bootstrap_status": "Prepared for trusted-base manual review. Workflow activation is a protected owner step.",
+    "bootstrap_workflows_passed": 7,
+    "bootstrap_status": "Ready for trusted-base owner review. Workflow activation is a protected owner step.",
+    "workflow_installation_artifact": "fbb4a4be89bea4d8956844d81e90c9c2b67bd168",
     "integration_checks": {
       "tested_merge_commit": "9225be184223182b76afcfb5a9819323b43496c1",
       "required_workflows_passed": 7,
@@ -32,7 +34,14 @@
     "codex_delivery_checks": {
       "head": "645ac8934a48f93daeacbfa5b6cebf703a9f5216",
       "tested_tree": "64c25912008fead5b43239b00d1aecdaa53c38db",
+      "tested_merge_commit": "d790752295c836c1639789d6ede8cee239ac6c31",
+      "standard_workflows_passed": 7,
+      "verify_run": 46152231899,
+      "operating_system_run": 46152231939,
+      "python_cases_per_run": 2443,
+      "unexpected_python_failures": 0,
       "ownership_run": 46152231968,
+      "ownership_status": "No attestation before trusted-base bootstrap and approved workflow installation.",
       "synthetic_trusted_base_tree": "fe95c8302eddbc5f04790abef7ecd551b9391081",
       "synthetic_trusted_base_check_passed": true
     },
@@ -40,7 +49,26 @@
     "master_and_router_tests_passed": 53,
     "native_sdk_checks_passed": 1,
     "local_strict_f5_execution_verified": false,
-    "portable_and_release_acceptance_checks_passed": 90
+    "portable_and_release_acceptance_checks_passed": 90,
+    "team_fixes_rehearsal": {
+      "integration_head": "26999040c58c9e0b96e1df4d5407f81a65346a1b",
+      "source": "a2e10bddd7cc3420c26acd76492416da2e213c9d",
+      "stale_skill_projections_repaired": 2,
+      "codex_tests_passed_including_native_sdk": 51,
+      "team_and_router_tests_passed": 103
+    },
+    "updated_memory_and_journal_rehearsal": {
+      "source": "77e3532a467cd66750597417d81925d7d6a372ac",
+      "tree": "0baaf2e78381ffc86170197a8c15f47285838d5f",
+      "memory_and_security_passed": 101,
+      "root_only_tests_skipped": 2,
+      "hub_and_scanner_delta_tests_passed": 46,
+      "upgrade_and_audit_passed": 19,
+      "orchestration_passed": 11,
+      "healing_fixture_passed": 40,
+      "sdk_and_native_passed": 14,
+      "strict_healing_activation": "Refused on local plain namespace tier."
+    }
   },
   "release_snapshot": {
     "integration_pr": 31,

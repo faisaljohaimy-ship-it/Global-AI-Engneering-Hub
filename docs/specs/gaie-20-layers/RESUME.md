@@ -20,8 +20,15 @@ workflow after that review.
 
 #31 at `78cdf84` passed all seven workflows, including fresh Chromium and Motion
 Studio proofs and the locked Headroom suite. The #37 delivery at `645ac89`
-matches the GitHub merge-test tree. Its ownership check requires the approved
-#38 bootstrap and the protected workflow install before attesting.
+matches the GitHub merge-test tree and passed all seven standard workflows.
+#38 also passed all seven and is ready for owner review. The separate ownership
+check requires the approved bootstrap and protected workflow install before
+attesting. The tested installation artifact is `fbb4a4b`.
+
+The clean composition with the later #31 team-fixes head `2699904` exposed
+two stale Codex skill hashes. Their canonical regeneration is recorded at
+`a2e10bd`. All 51 Codex tests passed on that rehearsal with the native SDK
+test enabled.
 
 The [handover](HANDOVER.md) records verification and remaining release gates.
 The [evidence record](../../evidence/gaie-20-layers/v10-recovery.json) names
