@@ -114,6 +114,17 @@ class SecretTests(unittest.TestCase):
             with self.subTest(source=source[:12]):
                 self.assertIn("literal-secret", self.rules(source))
 
+    def test_blank_lines_in_a_config_file_are_scanned_in_linear_time_and_lines_stay_exact(self):
+        """Found with F6: ENV_VALUE's ^\\s* ran across blank lines (1.5 s for 4000 of them) and reported line 1."""
+        import time
+        for text in ("\n" * 200000, " \n" * 100000, "\t\n" * 100000):
+            with self.subTest(text=repr(text[:2])):
+                started = time.monotonic()
+                self.assertEqual(self.rules(text, "config.yml"), set())
+                self.assertLess(time.monotonic() - started, 10.0)
+        source = "\n\n\n  " + "VERCEL_" + "TOKEN=" + key("opaque-") + "\n"
+        self.assertEqual([(f.line, f.rule) for f in scan.secret_findings("config.yml", source)], [(4, "literal-secret")])
+
     def test_private_key_markers_cover_encrypted_and_openssh(self):
         for kind in ("", "RSA ", "EC ", "OPENSSH ", "ENCRYPTED ", "PGP "):
             value = "-----BEGIN " + kind + "PRIVATE KEY" + (" BLOCK" if kind == "PGP " else "") + "-----"

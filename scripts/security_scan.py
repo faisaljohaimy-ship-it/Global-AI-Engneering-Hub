@@ -46,7 +46,9 @@ TOKEN_QUERY = re.compile(r"[?&](?:_vercel_share|x-vercel-protection-bypass|acces
 # ENV_VALUE quadratic on one long run of such a word (review-wave2-install F6).
 SENSITIVE_NAME = r"(?:[A-Za-z0-9_]{0,64}(?:API_KEY|ACCESS_TOKEN|AUTH_TOKEN|CLIENT_SECRET|BYPASS_SECRET|BYPASS_TOKEN|PRIVATE_KEY|PASSWORD|VERCEL_TOKEN|FINN_GITHUB_TOKEN|FINN_VERCEL_TOKEN)[A-Za-z0-9_]{0,64}|token|secret)"
 QUOTED_VALUE = re.compile(r"(?<![A-Za-z0-9_])(?:[\"']?" + SENSITIVE_NAME + r"[\"']?)\s*[:=]\s*(?P<quote>[\"'])(?P<value>[^\r\n\"']{16,})(?P=quote)", re.I)
-ENV_VALUE = re.compile(r"^\s*(?:export\s+)?" + SENSITIVE_NAME + r"\s*[:=]\s*(?P<value>[^\s#\"']{16,})", re.I | re.M)
+# Leading space is the line's own indentation ([ \t]*): ^\s* ran across blank lines, quadratic on a file of them,
+# and reported the first blank line instead of the line holding the value.
+ENV_VALUE = re.compile(r"^[ \t]*(?:export\s+)?" + SENSITIVE_NAME + r"\s*[:=]\s*(?P<value>[^\s#\"']{16,})", re.I | re.M)
 JWT = re.compile(r"(?<![A-Za-z0-9])eyJ[A-Za-z0-9_-]{8,}\.(?P<body>[A-Za-z0-9_-]{8,})\.[A-Za-z0-9_-]{16,}")
 TEMPLATE = re.compile(r"^(?:\$\{|\{\{|<|process\.env\.|os\.environ|os\.getenv|secrets\.)")
 PLACEHOLDERS = frozenset(("your-api-key-here", "replace-with-your-token", "replace-with-a-secret", "example-token-value", "set-in-provider-env"))
