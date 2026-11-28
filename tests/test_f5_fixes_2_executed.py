@@ -166,6 +166,44 @@ class RanWithoutIsolationTests(Application):
         self.assertEqual((e2e["status"], e2e["executed"], e2e["isolation"]["tier"]), ("not-run", True, "process-only"))
 
 
+class EvidenceKindTests(unittest.TestCase):
+    """review-f5 round 2, R2-3: the build report's evidence_kind.executed lists exactly the suites that executed."""
+
+    def build(self, verify):
+        import sys
+        root = pathlib.Path(__file__).resolve().parents[1]
+        if str(root) not in sys.path:
+            sys.path.insert(0, str(root))
+        from tests.test_build_engine import NOW, main_revision, scenario_a_spec
+        tmp = _short_tmp(self, "f5k-")
+        (tmp / "workspace").mkdir()
+        return build_engine.build(scenario_a_spec(), out_dir=tmp / "workspace" / "project-management",
+                                  hub_revision=main_revision(), workspace=tmp / "workspace",
+                                  environ={"GAIE_HOME": str(tmp / "gaie-home")}, now=NOW, verify=verify)
+
+    def build_with(self, suites):
+        with mock.patch.object(build_engine, "run_suites", lambda *args, **kwargs: json.loads(json.dumps(suites))):
+            return self.build(verify=True)
+
+    def test_executed_follows_the_executed_flag_not_the_status(self):
+        refused = {"status": "refused", "executed": False, "reason": "stand-in", "isolation": {"tier": "refused"}}
+        exit_2 = {"status": "not-run", "executed": True, "isolation": {"tier": "process-only"}}
+        unisolated = {"status": "failed", "executed": True, "error": "stand-in", "isolation": {"tier": "not-isolated"}}
+        cases = {"refused, ran and exited 2": ({"python": refused, "e2e": exit_2}, ["Playwright E2E"]),
+                 "unisolated, refused": ({"python": unisolated, "e2e": refused}, ["generated unit/API/acceptance tests"]),
+                 "both refused": ({"python": refused, "e2e": refused}, [])}
+        for name, (suites, executed) in cases.items():
+            with self.subTest(name):
+                report = self.build_with(suites)
+                self.assertEqual(report["evidence_kind"]["executed"], executed)
+                self.assertFalse(report["ok"])
+
+    def test_a_build_without_verification_executed_nothing(self):
+        report = self.build(verify=False)
+        self.assertEqual(report["evidence_kind"]["executed"], [])
+        self.assertEqual({suite["executed"] for suite in report["tests"].values()}, {False})
+
+
 @unittest.skipUnless(SOCKETS, "socket creation is denied here; the SEC-16 probe opens host TCP listeners")
 class ProbeTests(unittest.TestCase):
     """SEC-16 reads open for a suite that executed without isolation, and measures every suite that executed."""

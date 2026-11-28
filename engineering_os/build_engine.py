@@ -2804,7 +2804,8 @@ def build(spec, *, out_dir, hub_revision, now=None, workspace=None, environ=None
         raise
     statics = static_checks(target, files, model, spec, hub)
     suites = run_suites(target, e2e=e2e, isolation=isolation, e2e_isolation=e2e_isolation) if verify else {
-        "python": {"status": "not-run", "reason": "verify=False"}, "e2e": {"status": "not-run", "reason": "verify=False"}}
+        "python": {"status": "not-run", "reason": "verify=False", "executed": False},
+        "e2e": {"status": "not-run", "reason": "verify=False", "executed": False}}
     pipeline.append({"step": "static-checks", "status": "passed" if all(v["status"] == "passed" for v in statics.values())
                      else "failed", "checks": {k: v["status"] for k, v in statics.items()}})
     states = {suites["python"]["status"], suites["e2e"]["status"]}
@@ -2843,7 +2844,7 @@ def build(spec, *, out_dir, hub_revision, now=None, workspace=None, environ=None
         "evidence_kind": {"deterministic": ["spec validation", "rendering", "static checks", "factory receipts"],
                           "executed": [name for name, suite in (("generated unit/API/acceptance tests", suites["python"]),
                                                                 ("Playwright E2E", suites["e2e"]))
-                                       if suite["status"] in ("passed", "failed")],
+                                       if suite.get("executed") is True],
                           "model_reasoning": [], "simulated": []},
     }
 

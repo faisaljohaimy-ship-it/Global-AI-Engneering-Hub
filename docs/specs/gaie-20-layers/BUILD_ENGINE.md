@@ -96,7 +96,9 @@ Errors: `BuildError` ⊃ `SpecError` ⊃ {`UnsupportedSpec`, `OpenQuestions`}, `
   executed but returned without filesystem and network isolation is `failed` with tier
   `not-isolated` and its report is not read, and SEC-16's probe reads open for it (review-f5
   F5C-1). Every suite records `executed` (whether any of its code ran); a browser runner
-  that exits 2 reads `not-run` (its browser tests did not run) with `executed: true`.
+  that exits 2 reads `not-run` (its browser tests did not run) with `executed: true`. The
+  build report's `evidence_kind.executed` lists exactly the suites with `executed: true`
+  (review-f5 round 2, R2-3).
   The **browser suite** is refused by default today. Inside the sandbox it would see node's bin
   directory, the `playwright` and `playwright-core` package directories and the browser
   directory (each checked by `governor._trusted_source`), and Chromium would run with
