@@ -92,8 +92,8 @@ def case_problem(source, case):
 
 
 def test_files():
-    return sorted(f"tests/{p.name}" for p in (ROOT / "tests").iterdir()
-                  if p.is_file() and p.name.startswith("test_") and p.suffix in {".py", ".mjs"})
+    return sorted(path.relative_to(ROOT).as_posix() for path in (ROOT / "tests").rglob("test_*")
+                  if path.is_file() and path.suffix in {".py", ".mjs"})
 
 
 class CaseLookupTests(unittest.TestCase):

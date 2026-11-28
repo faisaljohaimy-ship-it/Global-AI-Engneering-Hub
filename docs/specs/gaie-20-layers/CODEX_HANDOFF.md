@@ -53,7 +53,7 @@ For a different project or user profile, see the
 python3 scripts/gaie_codex_bootstrap.py check
 python3 -B -m scripts.gaie_codex_route -- 'ابنِ نظامًا جديدًا'
 python3 -B -m scripts.gaie_codex_route -- 'طور سديد بالكامل'
-python3 -m unittest discover -s tests -p '*codex*.py'
+python3 -m unittest discover -s tests/codex -t tests
 python3 scripts/verify_gaie_checkpoint_compatibility.py
 ```
 
