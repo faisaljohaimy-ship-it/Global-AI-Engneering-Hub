@@ -117,7 +117,7 @@ class CodexRouteTests(unittest.TestCase):
         source.mkdir(mode=0o700)
 
         def git(path, *argv):
-            subprocess.run(["git", "-C", str(path), *argv], check=True, capture_output=True, timeout=10)
+            subprocess.run(["git", "-C", str(path), *argv], check=True, capture_output=True, timeout=10, umask=0o077)
 
         git(source, "init", "-q", "-b", "main")
         git(source, "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "commit",

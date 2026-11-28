@@ -21,6 +21,11 @@ class CodexPortableRecoveryTests(unittest.TestCase):
         with patch.object(installer, "plan", return_value={"example.md": content}):
             return installer.apply(directory, command, True)
 
+    @staticmethod
+    def write_private_fixture(path, content):
+        path.touch(mode=0o600)
+        path.write_bytes(content)
+
     def test_apply_rejects_a_target_root_writable_by_others(self):
         for writable_mode in (0o770, 0o707):
             with self.subTest(mode=oct(writable_mode)):
@@ -57,8 +62,9 @@ class CodexPortableRecoveryTests(unittest.TestCase):
         content = installer.plan()
         foreign_path = "skills/gaie-audit/REFERENCE.md"
         foreign = directory / foreign_path
-        foreign.parent.mkdir(parents=True)
-        foreign.write_bytes(content[foreign_path])
+        for path in (directory, directory / "skills", foreign.parent):
+            path.mkdir(mode=0o700)
+        self.write_private_fixture(foreign, content[foreign_path])
         write = installer._write_at
 
         def interrupted_write(root_fd, relative, payload, previous):
@@ -92,7 +98,7 @@ class CodexPortableRecoveryTests(unittest.TestCase):
 
         def editor_save(source, backup, *, src_dir_fd, dst_dir_fd):
             change = self.root / "editor-save"
-            change.write_bytes(b"operator change")
+            self.write_private_fixture(change, b"operator change")
             os.replace(change, source, dst_dir_fd=src_dir_fd)
             return rename(source, backup, src_dir_fd=src_dir_fd, dst_dir_fd=dst_dir_fd)
 
@@ -121,7 +127,7 @@ class CodexPortableRecoveryTests(unittest.TestCase):
             self.assertTrue(source.endswith(".tmp"))
             file = directory / destination
             self.assertFalse(file.exists())
-            file.write_bytes(b"operator change")
+            self.write_private_fixture(file, b"operator change")
             link(descriptor, source, destination)
 
         with patch.object(installer, "_link_at", editor_save):
@@ -140,7 +146,7 @@ class CodexPortableRecoveryTests(unittest.TestCase):
 
         def editor_save(source, backup, *, src_dir_fd, dst_dir_fd):
             rename(source, backup, src_dir_fd=src_dir_fd, dst_dir_fd=dst_dir_fd)
-            (directory / source).write_bytes(b"operator change")
+            self.write_private_fixture(directory / source, b"operator change")
 
         with patch.object(installer.os, "rename", editor_save):
             self.assertEqual(self.single_file(directory, "uninstall"), {"example.md": "preserved: locally modified"})
@@ -157,10 +163,10 @@ class CodexPortableRecoveryTests(unittest.TestCase):
 
         def editor_saves(source, backup, *, src_dir_fd, dst_dir_fd):
             change = self.root / "editor-save"
-            change.write_bytes(b"first operator change")
+            self.write_private_fixture(change, b"first operator change")
             os.replace(change, source, dst_dir_fd=src_dir_fd)
             rename(source, backup, src_dir_fd=src_dir_fd, dst_dir_fd=dst_dir_fd)
-            (directory / source).write_bytes(b"second operator change")
+            self.write_private_fixture(directory / source, b"second operator change")
 
         with patch.object(installer.os, "rename", editor_saves):
             with self.assertRaisesRegex(ValueError, r"concurrent installation edits preserved at example\.md and \.gaie-"):
@@ -180,7 +186,7 @@ class CodexPortableRecoveryTests(unittest.TestCase):
                 self.single_file(directory, "install", b"updated version")
         backup, = directory.glob(".gaie-*.backup")
         replacement = self.root / "replacement"
-        replacement.write_bytes(backup.read_bytes())
+        self.write_private_fixture(replacement, backup.read_bytes())
         replacement_inode = replacement.stat()
         os.replace(replacement, backup)
         with self.assertRaisesRegex(ValueError, "concurrent installation edit restored at example.md"):

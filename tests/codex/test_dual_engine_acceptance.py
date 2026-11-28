@@ -26,7 +26,7 @@ class DualEngineAcceptanceTests(unittest.TestCase):
             ("claude-code", "gaie_bootstrap.py", ".claude"),
         ):
             project = cls.root / engine
-            project.mkdir()
+            project.mkdir(mode=0o700)
             cls.run_cli(ROOT / "scripts" / script, "install", "--scope", "project",
                         "--target", project, "--apply", cwd=project)
             cls.layouts[engine] = project / directory

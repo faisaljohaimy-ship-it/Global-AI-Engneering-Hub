@@ -50,13 +50,19 @@ class CodexPortableTests(unittest.TestCase):
         self.assertEqual(result.returncode, expected, result.stderr or result.stdout)
         return json.loads(result.stdout)
 
+    def write_project_fixture(self, path, content=b""):
+        for directory in reversed(path.parents):
+            if directory.is_relative_to(self.project):
+                directory.mkdir(mode=0o700, exist_ok=True)
+        path.touch(mode=0o600)
+        path.write_bytes(content)
+
     def test_project_install_verifies_and_rolls_back_without_owning_foreign_files(self):
         root = self.project / ".agents"
         self.assertEqual(set(self.cli("install")["files"].values()), {"would create"})
         self.assertFalse(root.exists())
         foreign = root / "skills/gaie-audit/REFERENCE.md"
-        foreign.parent.mkdir(parents=True)
-        foreign.write_bytes((ROOT / "skills/gaie-audit/SKILL.md").read_bytes())
+        self.write_project_fixture(foreign, (ROOT / "skills/gaie-audit/SKILL.md").read_bytes())
         self.assertEqual(set(self.cli("install", write=True)["files"].values()), {"created", "unchanged"})
         self.assertEqual(set(self.cli("verify")["files"].values()), {"current"})
         self.assertEqual(set(self.cli("install", write=True)["files"].values()), {"unchanged"})
@@ -70,8 +76,7 @@ class CodexPortableTests(unittest.TestCase):
     def test_unowned_engine_collision_prevents_any_discoverable_install(self):
         root = self.project / ".agents"
         engine = root / gaie_codex_portable.ENGINE / "gaie_router.py"
-        engine.parent.mkdir(parents=True)
-        engine.write_text("# unrelated file\n")
+        self.write_project_fixture(engine, b"# unrelated file\n")
         result = self.cli("install", write=True, expected=1)
         self.assertEqual(result["files"][engine.relative_to(root).as_posix()], "preserved: unowned or locally modified")
         self.assertEqual(list(root.rglob("SKILL.md")), [])
@@ -82,7 +87,7 @@ class CodexPortableTests(unittest.TestCase):
         root = self.project / ".agents"
         outside = self.root / "outside"
         outside.mkdir()
-        root.mkdir()
+        root.mkdir(mode=0o700)
         skills = root / "skills"
         skills.symlink_to(outside, target_is_directory=True)
         self.assertEqual(self.cli("install", write=True, expected=1)["status"], "error")
@@ -162,8 +167,7 @@ class CodexPortableTests(unittest.TestCase):
     def test_hub_and_other_hub_checkouts_are_refused(self):
         for marker in ("catalog/packs.json", "engineering_os/master_docs.py", "scripts/gaie_codex_bootstrap.py"):
             path = self.project / marker
-            path.parent.mkdir(exist_ok=True, parents=True)
-            path.touch()
+            self.write_project_fixture(path)
         for target in (ROOT, self.project):
             with self.subTest(target=target):
                 result = self.cli("install", write=True, target=target, expected=1)
@@ -177,10 +181,10 @@ class CodexPortableTests(unittest.TestCase):
         plan = self.cli("install", **options)
         self.assertEqual(set(plan["files"].values()), {"would create"})
         self.assertFalse(codex_home.exists())
-        codex_home.mkdir()
+        codex_home.mkdir(mode=0o700)
         config = codex_home / "config.toml"
         config.write_text("# local project configuration\n")
-        root.mkdir()
+        root.mkdir(mode=0o700)
         foreign = root / "local-role.toml"
         foreign.write_text("# local agent\n")
         self.assertEqual(set(self.cli("install", write=True, **options)["files"].values()), {"created"})

@@ -48,6 +48,7 @@ class CodexPortablePermissionsTests(unittest.TestCase):
     def test_refused_staging_validation_stops_publication(self):
         original = b"existing managed fixture"
         path = self.root / "member.txt"
+        path.touch(mode=0o600)
         path.write_bytes(original)
         check_staged = installer._check_staged
 
@@ -63,7 +64,7 @@ class CodexPortablePermissionsTests(unittest.TestCase):
 
     def test_unbound_lock_refuses_installation_before_writing_files(self):
         directory = self.root / ".agents"
-        directory.mkdir()
+        directory.mkdir(mode=0o700)
         stat_after_lock = os.stat
 
         def changed_binding(path, *args, **kwargs):
