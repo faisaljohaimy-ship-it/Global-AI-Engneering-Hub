@@ -548,12 +548,45 @@ def apply_patch(files, patch):
     return result
 
 
+# Measured findings: the evidence field holding each measured kind's measurement (a larger
+# value is worse; a timing keeps every repeat's time per call). A key the reference already
+# had is worse, and counts as introduced, when the candidate's best measurement exceeds
+# MEASURED_TOLERANCE times the reference's worst one. Comparing the two ranges instead of two
+# medians absorbs timer and scheduling noise (SELF_HEALING.md section 3).
+MEASURED = {"performance-regression": "samples_ms", "memory-growth": "growth_bytes"}
+MEASURED_TOLERANCE = 2.0
+
+
+def _measurement(row):
+    """(best, worst) of a measured finding's evidence, or None when it holds no readable measurement."""
+    evidence = row.get("evidence")
+    value = evidence.get(MEASURED[row["kind"]]) if isinstance(evidence, dict) else None
+    values = value if isinstance(value, list) else [value]
+    if not values or not all(isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) and v >= 0 for v in values):
+        return None
+    return min(values), max(values)
+
+
+def _worsened(before, after):
+    """True when a measured key's measurement got worse beyond MEASURED_TOLERANCE; an unreadable
+    measurement on either side cannot be shown not to be worse, so it counts as worse (fail closed)."""
+    old = [_measurement(row) for row in before if row["kind"] in MEASURED]
+    new = [_measurement(row) for row in after if row["kind"] in MEASURED]
+    if not old or not new:
+        return False
+    if None in old or None in new:
+        return True
+    return max(best for best, _ in new) > MEASURED_TOLERANCE * max(worst for _, worst in old)
+
+
 def introduced(reference, detection, *, minimum="medium"):
     """What ``detection`` shows that ``reference`` did not: the fail-closed recheck of a repair.
 
     ``new_findings`` lists, once per stable ``key``, every key that has more instances in
     ``detection`` than in ``reference`` (absent before, or a second identical line next
-    to a known one) and whose worst instance is at least ``minimum`` (default medium, the
+    to a known one), or a measured key (``MEASURED``) the reference already had whose
+    measurement got worse beyond ``MEASURED_TOLERANCE`` (such a row has ``worsened``),
+    and whose worst instance is at least ``minimum`` (default medium, the
     loop's defect and rejection threshold; ``"info"`` lists every introduced finding);
     ``instances`` and ``previously`` give both counts. ``not_rechecked`` are
     detectors that ran for ``reference`` but did not run now (an app that no longer
@@ -563,16 +596,23 @@ def introduced(reference, detection, *, minimum="medium"):
     if minimum not in RANK:
         raise HealingError("Unknown severity threshold")
     known = collections.Counter(row["key"] for row in reference["findings"])
+    before = {}
+    for row in reference["findings"]:
+        before.setdefault(row["key"], []).append(row)
     groups = {}
     for row in detection["findings"]:
         groups.setdefault(row["key"], []).append(row)
     new = {}
     for key, rows in groups.items():
         worst = max(rows, key=lambda row: RANK[row["severity"]])
-        if len(rows) > known[key] and RANK[worst["severity"]] >= RANK[minimum]:
+        worse = _worsened(before.get(key, []), rows)
+        if (len(rows) > known[key] or worse) and RANK[worst["severity"]] >= RANK[minimum]:
             new[key] = {"key": key, "detector": worst["detector"], "kind": worst["kind"], "severity": worst["severity"],
                         "path": worst["location"]["path"], "symbol": worst["location"]["symbol"],
                         "instances": len(rows), "previously": known[key]}
+            if worse:
+                measured = next(row["kind"] for row in rows if row["kind"] in MEASURED)
+                new[key]["worsened"] = {"measure": MEASURED[measured], "tolerance": MEASURED_TOLERANCE}
     status = {row["detector"]: row["status"] for row in detection["detectors"]}
     lost = sorted(row["detector"] for row in reference["detectors"] if row["status"] == "ran" and status.get(row["detector"]) != "ran")
     ordered = sorted(new.values(), key=lambda row: (-RANK[row["severity"]], row["detector"], row["kind"], row["path"], str(row["symbol"]), row["key"]))
@@ -1343,25 +1383,30 @@ def _ledger(run, detection, final_outcomes):
                         "root_causes": roots, "status": status, "repair": repair["item"] if repair else None, "reason": reason})
     # Every introduced finding is listed, whatever its severity; only medium or higher ones
     # rejected their candidate (and fail VALIDATE), lower ones are listed for review.
-    for row in _introduced_rows(run.initial, detection, introduced(run.initial, detection, minimum="info")["new_findings"]):
+    added = introduced(run.initial, detection, minimum="info")["new_findings"]
+    worse = {entry["key"] for entry in added if "worsened" in entry and entry["instances"] <= entry["previously"]}
+    for row in _introduced_rows(run.initial, detection, added):
         blocking = RANK[row["severity"]] >= RANK["medium"]
+        reason = (f"present at the start, but its measurement in the final detection of the repaired copy is worse than "
+                  f"{MEASURED_TOLERANCE:g} times the start's (measured finding)" if row["key"] in worse else
+                  "absent at the start (or one more instance of a finding present at the start), "
+                  "present in the final detection of the repaired copy")
         entries.append({"defect": "finding:" + row["id"], "type": "finding", "kind": row["kind"], "severity": row["severity"],
                         "location": row["location"], "root_causes": [], "status": "introduced", "repair": None,
-                        "reason": "absent at the start (or one more instance of a finding present at the start), "
-                                  "present in the final detection of the repaired copy"
-                                  + ("" if blocking else "; below the medium rejection threshold: listed for review, not blocking")})
+                        "reason": reason + ("" if blocking else "; below the medium rejection threshold: listed for review, not blocking")})
     return entries
 
 
 def _introduced_rows(initial, detection, entries):
     """The final-detection rows behind ``introduced`` entries: per key, the instances added
-    since ``initial`` (rows whose id is new first, then the rest in detection order)."""
+    since ``initial`` (rows whose id is new first, then the rest in detection order); a
+    ``worsened`` measured key without an added instance gives its first such row."""
     ids = {row["id"] for row in initial["findings"]}
     rows = []
     for entry in entries:
         group = [row for row in detection["findings"] if row["key"] == entry["key"]]
         ordered = [row for row in group if row["id"] not in ids] + [row for row in group if row["id"] in ids]
-        rows.extend(ordered[:entry["instances"] - entry["previously"]])
+        rows.extend(ordered[:max(entry["instances"] - entry["previously"], 1 if "worsened" in entry else 0)])
     return rows
 
 

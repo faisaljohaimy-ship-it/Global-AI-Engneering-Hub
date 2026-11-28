@@ -112,7 +112,18 @@ DISCOVER → ANALYZE → DESIGN → IMPLEMENT → TEST → CRITIQUE → REPAIR �
    with the detection of the current accepted state by `healing.introduced`. It is
    rejected and rolled back with `new-finding` when a key has more instances than
    before (absent before, or one more identical instance) and its worst instance is
-   medium or higher, and with `detector-not-rechecked` when a detector that ran for
+   medium or higher. A measured finding (`healing.MEASURED`: a `performance-regression`'s
+   per-call time of each repeat, `samples_ms`, and a `memory-growth`'s `growth_bytes`)
+   whose key the accepted state already had counts the same way when it got worse
+   beyond the tolerance: the candidate's best measurement is more than
+   `MEASURED_TOLERANCE` (2) times the accepted state's worst one; that row carries
+   `worsened` (`{measure, tolerance}`, no measured values). Comparing the two ranges,
+   not two medians, keeps timer and scheduling noise from rejecting a candidate
+   (measured once while writing this rule: 30 timing runs of the same sub-microsecond
+   function on a 4-CPU host at load 3-5 gave a best-to-worst ratio of at most 1.15 over
+   870 pairs, while the median ratio exceeded 2 once); an unreadable measurement counts
+   as worse. It is
+   also rejected with `detector-not-rechecked` when a detector that ran for
    the accepted state no longer ran (an app that stops starting skips its
    integrations). The trial records this as `critique.recheck`
    (`{new_findings, not_rechecked}`); an accepted candidate's detection becomes the
@@ -126,7 +137,8 @@ DISCOVER → ANALYZE → DESIGN → IMPLEMENT → TEST → CRITIQUE → REPAIR �
    repaired files and `reverse.diff` restores them (`apply_patch`); `verify_repair`
    accepts the artifact and rollback checks; and three detector checks against the
    **start** (a fail-closed backstop for CRITIQUE): `no_new_findings` (no key with more
-   medium-or-higher instances than at the start), `detectors_rechecked` (every
+   medium-or-higher instances than at the start and no medium-or-higher measured key
+   worse than at the start, by the same rule), `detectors_rechecked` (every
    detector that ran at the start ran again) and `targeted_findings_resolved` (the key
    of every finding a kept repair targeted is gone). `validation` reports
    `new_findings`, `detectors_not_rechecked`, `targeted_findings_unresolved` and
@@ -152,8 +164,9 @@ initial defect to its root causes and `repaired | resolved-indirectly | unrepair
 finding whose detector could not observe the final copy (it did not run, or the app no
 longer starts, which blinds `broken-apis` and `integrations`) stays `unrepaired`, never
 resolved. The ledger also has one `introduced` row per finding instance that is in the
-final detection but not at the start, at any severity; a row below medium says it is
-listed for review and not blocking. `partially-repaired` means validation passed while
+final detection but not at the start, and one per measured finding whose measurement got
+worse than at the start (its reason says so), at any severity; a row below medium says it
+is listed for review and not blocking. `partially-repaired` means validation passed while
 an `unrepaired` row or a medium-or-higher `introduced` row remains (the latter cannot
 pass VALIDATE, so in practice an `unrepaired` one).
 
@@ -192,7 +205,9 @@ pass VALIDATE, so in practice an `unrepaired` one).
   transitive conflicts, no CVE lookup (that needs network); npm/Cargo are not parsed.
 - Security patterns are syntactic: no taint analysis, no obfuscated or indirect calls.
 - Memory and performance results are measurements, not proofs: tracemalloc sees only
-  Python allocations, timings depend on the machine and load.
+  Python allocations, timings depend on the machine and load. A measured finding that
+  gets worse within `MEASURED_TOLERANCE` (up to twice the reference's worst
+  measurement) is not treated as introduced.
 - Database checks EXPLAIN statements against the declared schema only; data-dependent
   errors (constraints, triggers) and f-string/dynamic SQL are not checked.
 - Media decoding requires ffprobe; without it only signatures are checked
