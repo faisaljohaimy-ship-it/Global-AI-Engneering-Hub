@@ -58,6 +58,13 @@ AUTHORITY = re.compile(r"[^/]*://[^/]*|[^/:]*:(?!//)")
 # Characters that end or split a URL authority differently for Git, libcurl and this module.
 URL_AUTHORITY_DELIMITERS = re.compile(r"[?#\\\s\x00-\x1f\x7f]|@.*@", re.ASCII | re.DOTALL)
 ASCII_LOWER = str.maketrans(string.ascii_uppercase, string.ascii_lowercase)
+# Git hands "<user>@<host>" of an ssh-family URL or of the scp form to the ssh client as one argument
+# (recheck-remote-2 UR-1). OpenSSH ends the user at the last @, but PuTTY plink, putty and TortoisePlink (Git's plink
+# variants) read a leading "telnet:" as a Telnet URL and "<protocol>," as a protocol prefix, and Dropbear's dbclient
+# reads "," as a list of hops and runs the earlier hops in a shell ProxyCommand. Such a user part is refused, and so is
+# one with a shell metacharacter, a backslash, whitespace or a control character.
+SSH_SCHEMES = frozenset({"ssh", "git+ssh", "ssh+git"})
+SSH_USER_REFUSED = re.compile(r"^(?i:telnet):|[,;$`|&<>(){}'\"!*\\\x00-\x20\x7f]")
 DEFAULT_PORTS = {"https": {"", "443"}, "http": {"", "80"}, "git": {"", "9418"},
                  **{scheme: {"", "22", "443"} for scheme in ("ssh", "git+ssh", "ssh+git")}}  # ssh.github.com:443
 BRANCH = re.compile(r"(?:codex|claude)/[A-Za-z0-9][A-Za-z0-9._/-]{0,119}")
@@ -86,6 +93,9 @@ def _repo_id(value):
     info is evil.example%2f, and the scp form [evil.example]@github.com:<owner>/<repo>, reach evil.example although
     github.com follows the @.
     The scp form is not percent-decoded by Git, so a % in its user part keeps its meaning.
+    The user part of an ssh-family URL or of the scp form may not start with telnet: or hold a comma, a shell
+    metacharacter, whitespace or a control character (recheck-remote-2 UR-1, SSH_USER_REFUSED): PuTTY and Dropbear,
+    which Git supports as ssh clients, read it as another destination or a command.
     """
     if not isinstance(value, str):
         return None
@@ -107,6 +117,12 @@ def _repo_id(value):
         if "%" in url_authority and scheme.translate(ASCII_LOWER) not in ("http", "https"):
             raise WorkspacePolicyError("Git percent-decodes a whole ssh:// or git:// remote URL before it splits the "
                                        "host from the path, so a percent sign in its authority makes the host ambiguous; refused.")
+    if authority and "@" in authority[0]:
+        scheme, _, rest = authority[0].partition("://") if "://" in authority[0] else ("", "", authority[0])
+        user = rest.rpartition("@")[0]
+        if (not scheme or scheme.translate(ASCII_LOWER) in SSH_SCHEMES) and SSH_USER_REFUSED.search(user):
+            raise WorkspacePolicyError("An ssh remote user that PuTTY or Dropbear reads as another destination, a protocol "
+                                       "or a command makes the host ambiguous; refused.")
     remote = REMOTE.fullmatch(value)
     if remote is None:
         match = REPO.fullmatch(value)
