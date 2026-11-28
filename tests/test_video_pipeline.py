@@ -13,6 +13,7 @@ import subprocess
 import tempfile
 import unittest
 import wave
+from unittest import mock
 
 from engineering_os import cinematic, contracts
 from engineering_os import video_pipeline as vp
@@ -337,6 +338,40 @@ class AudioTests(unittest.TestCase):
         self.assertLessEqual(abs(level["integrated_lufs"] + 16), 1.0)
         self.assertLessEqual(level["true_peak_dbtp"], -1.0)
         self.assertEqual(facts["normalization_type"], "linear")
+
+
+class ChildEnvironmentTests(unittest.TestCase):
+    def test_all_four_media_children_drop_parent_only_data(self):
+        from engineering_os import security_audit
+
+        with tempfile.TemporaryDirectory(prefix="gaie-child-env-probe-") as temporary:
+            self.assertFalse(security_audit.probe_video_children(pathlib.Path(temporary)))
+
+    def test_only_the_browser_receives_validated_tool_locations(self):
+        with tempfile.TemporaryDirectory(prefix="gaie-child-env-test-") as temporary:
+            directory = pathlib.Path(temporary)
+            package, browser_cache, private = [directory / name for name in ("package", "browsers", "child")]
+            for path in (package, browser_cache, private):
+                path.mkdir(mode=0o700)
+            font_config = directory / "fonts.conf"
+            font_config.write_text("<fontconfig/>\n", encoding="utf-8")
+            tool_paths = {"MOTION_PLAYWRIGHT_PACKAGE": str(package), "PLAYWRIGHT_BROWSERS_PATH": str(browser_cache),
+                          "FONTCONFIG_FILE": str(font_config)}
+            blocked = {"NODE_OPTIONS": "fixture", "NODE_PATH": str(directory), "LD_PRELOAD": "fixture",
+                       "HTTP_PROXY": "fixture", "GAIE_MEDIA_PARENT_MARKER": "fixture"}
+            with mock.patch.dict(os.environ, {**tool_paths, **blocked}, clear=True):
+                media = vp._child_env(private)
+                renderer = vp._child_env(private, browser=True)
+                self.assertEqual(renderer, {**media, **tool_paths})
+                self.assertTrue(blocked.keys().isdisjoint(renderer))
+                self.assertEqual(media["HOME"], str(private))
+                self.assertEqual(media["TMPDIR"], str(private))
+                self.assertEqual(media["XDG_CACHE_HOME"], str(private))
+            with mock.patch.dict(os.environ, {"PLAYWRIGHT_BROWSERS_PATH": "0"}, clear=True):
+                self.assertEqual(vp._child_env(private, browser=True)["PLAYWRIGHT_BROWSERS_PATH"], "0")
+            with mock.patch.dict(os.environ, {"MOTION_PLAYWRIGHT_PACKAGE": "relative"}, clear=True):
+                with self.assertRaisesRegex(vp.ToolMissing, "MOTION_PLAYWRIGHT_PACKAGE.*absolute directory"):
+                    vp._child_env(private, browser=True)
 
 
 @unittest.skipUnless(HAVE_FFMPEG, "ffmpeg/ffprobe not installed")
