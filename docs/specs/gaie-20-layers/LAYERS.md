@@ -152,7 +152,7 @@ layer's section below, plus deleting this row and the file's row in the next sec
 
 ## Test files outside the registry
 
-Every `tests/test_*.py` and `tests/test_*.mjs` file is either listed by a layer or named here
+Every `tests/**/test_*.py` and `tests/**/test_*.mjs` file is either listed by a layer or named here
 with its reason; `tests/test_layer_scenarios.py` fails on a file that is neither. An `unbound`
 row names files in this tree that no layer runs (a glob row covers only the files no layer
 lists). An `announced` row names a file another lane of this integration is adding; it may be
@@ -160,6 +160,7 @@ absent here and is bound, or moved to `unbound` with a reason, in the next regis
 
 | Test file | Kind | Reason |
 |---|---|---|
+| `tests/codex/test_*.py` | unbound | Native Codex adapters, policy parity and dual-engine fixtures run in the required full Python CI suite. The native CLI discovery receipt is recorded separately. |
 | `tests/test_p3_*.py` | unbound | Frozen phase-3 swarm suite pinned by `swarm/phase3/FREEZE.json`; timing-sensitive on a loaded host. CI runs it in `python3 -m unittest discover -s tests`. `tests/test_p3_cage.py`, `tests/test_p3_team.py` (L09) and `tests/test_p3_context_budget.py` (L19) are bound. |
 | `tests/test_chromium_stack_runtime.mjs` | unbound | Browser proof: needs Playwright Chromium from `motion-library/chromium-stack`; run by `.github/workflows/operating-system.yml`. |
 | `tests/test_motion_lab_browser.mjs` | unbound | Browser proof: needs Playwright from `motion-library/verify`; run by `.github/workflows/verify.yml`. |
