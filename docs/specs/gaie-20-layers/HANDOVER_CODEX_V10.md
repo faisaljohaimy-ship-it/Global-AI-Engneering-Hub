@@ -1,0 +1,88 @@
+# GAIE OS V10 Codex handover
+
+## Trusted integration base
+
+The integration owner merged #38 at `eed4513` and installed the reviewed
+workflow at `b879e1e846d54c96e901c2b466bcf6f17ada07d0`. The #37 delivery
+incorporates that base. [HANDOVER.md](HANDOVER.md) is the integration owner's
+record at that revision. This file carries the independent Codex record.
+
+The pull request workflow attests the #37 diff from the installed checker and
+policy on #31. The first installation on `main` is a separate receiving-branch
+gate. Record the new #37 Actions results against the reported head and tested
+tree before the integration owner approves the merge.
+
+[Bootstrap confirmation](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/31#issuecomment-7240661910)
+
+## Earlier verification and source checkpoints
+
+Recovery started from #31 `78cdf847ef51f8ab3eccd09b27d12f86a9bb1dad` and #37
+`268bbb548e6919dabd0ec4e5e30a72c8f91c0414`. Their clean merge tree was
+`ce5e1a5e6986646460a6b5d47ec0e665cd348582`. The published portable installer
+and nested coverage repairs apply to that source. The architecture exposes
+24 engines and 20 layer contracts. The independent registry check resolved
+127 governed actions and 135 unique callable interfaces.
+
+1. #31 `78cdf84` passed all seven Actions workflows. Both 2,389-case Python
+   runs passed, and the fresh Chromium and Motion Studio job succeeded.
+   Independently review the F5 and concurrent lane deltas before approval.
+2. Use the ownership handoff in #33 `2e992d5` for the Context7 block. Claude
+   Code owns the reconciliation, the guarded host path and the Scenario I
+   evidence after combining the approved code. The free entitlement, credential
+   binding and live safety check remain release gates for hosted activation.
+3. Bring the approved native Codex delivery from #37 through #31. The clean-home CLI
+   receipt and reciprocal synthetic checkpoint describe local host integration.
+   A model-backed fresh session and final integrated CI remain open.
+   Checkpoint `132da46` replaces the prohibited workflow trigger, uses the
+   exact trusted base checker, and routes both Git diff operations through
+   the hardened SDK. At the original head, the trigger caused two failures
+   and the resulting Git audit findings caused four. The independent review
+   matched the checked-in evidence.
+   #37 `645ac89` passed all seven standard workflows, including two 2,443-case
+   Python runs. Its separate ownership check refused attestation on the base
+   that did not contain its checker and policy.
+   #38 (`codex/v10-ownership-bootstrap`) passed all seven workflows before
+   the integration owner adopted the checker, policy and owner declarations.
+   The installed workflow matches the reviewed one-file artifact `fbb4a4b`.
+   The #37 delivery passed the checker against a local synthetic trusted
+   base with both the bootstrap and the protected workflow installed.
+   The combined candidate also includes the reviewed installer repair and
+   nested test coverage.
+   The later #31 team-fixes head `2699904` combined cleanly, but its canonical
+   skill updates invalidated two Codex projections. Rehearsal `a2e10bd`
+   regenerates both source hashes and passed all 51 Codex tests, including
+   native SDK acceptance. This source is staged independently while the
+   #31 team-fixes head goes through its own broad CI.
+   Rehearsal `e111e9e` reconciles the later #31 shutdown handover without
+   removing any Claude Code text, adds four synthetic governance cases and
+   passes all 55 Codex and governance tests under umask 0002. Its gate passed
+   with both reviewed ownership stages installed in a local synthetic base.
+   The [bootstrap request](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/31#issuecomment-7240575622)
+   was first acknowledged under the safe-shutdown order. Installation then
+   followed the owner's scoped reopening, recorded in the confirmation above.
+   The advisory classifier fix `7afb0ee` has its own measured receipt and
+   independent review. Its adoption also depends on a fresh Scenario I
+   receipt from the integration owner.
+   #36 is a separate combined draft that predates the current ownership split.
+4. Keep #25 separate under the decision in [MASTER_DOCS.md](MASTER_DOCS.md).
+   Its parallel MASTER gate conflicts with the canonical manifest, and its
+   earlier passing checks describe only its own head.
+5. Follow [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md) after approval. It
+   requires a merge commit, seven main-push workflow results, a fresh dependency
+   audit and owner publication on the exact merge commit.
+
+## Linked projects
+
+The existing Wow-bus #20 patch applied cleanly to `c608dcb`. The resulting
+local candidate `4727a46` passed the locked install, build, type check, lint,
+four runtime assertions and the Vercel v3 Build Output check. The candidate
+also passed BILTIX checks and strict verification of the engineering hub pin.
+The Vercel evidence shows three previews serving the same app under different
+project identities. Verify each candidate's source and root before publishing a
+branch that can trigger preview builds or changing a production Git link.
+Read-only root settings are blocked by the dashboard sign-in. Existing healthy
+production deployments and the separate BILTIX V2 project provide the known-good
+comparisons.
+
+[V10 recovery evidence](../../evidence/gaie-20-layers/v10-recovery.json) gives
+commit anchors, observed measurements, and the limits of the local evidence.

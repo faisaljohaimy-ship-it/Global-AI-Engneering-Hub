@@ -23,7 +23,8 @@ the policy and checker on its exact trusted base. The bootstrap branch contains
 those files for review. A Claude-authorized branch must install the protected
 workflow after that review.
 
-The [handover](HANDOVER.md) records verification and remaining release gates.
+The [Codex handover](HANDOVER_CODEX_V10.md) records verification and remaining
+release gates for #37.
 The [evidence record](../../evidence/gaie-20-layers/v10-recovery.json) names
 the precise source used for each check.
 

@@ -15,15 +15,88 @@
     "original_ci_failures": 6,
     "independent_workflow_and_release_checks_passed": 32,
     "workflow_and_live_security_audit_checks_passed": 11,
-    "integrated_ci_and_security_checks": {"passed": 94, "skipped": 1, "total": 95},
+    "integrated_ci_and_security_checks": {
+      "passed": 94,
+      "skipped": 1,
+      "total": 95
+    },
     "tracked_audit_evidence_changed": false,
     "bootstrap_source": "028080c",
-    "bootstrap_status": "Prepared for trusted-base manual review. Workflow activation is a protected owner step.",
+    "bootstrap_pr": 38,
+    "bootstrap_workflows_passed": 7,
+    "bootstrap_status": "Ready for trusted-base owner review. Workflow activation is a protected owner step.",
+    "workflow_installation_artifact": "fbb4a4be89bea4d8956844d81e90c9c2b67bd168",
+    "coordinator_bootstrap_request_comment": 7240575622,
+    "coordinator_safe_shutdown_reply_comment": 7240580689,
+    "coordinator_trigger_correction_comment": 7240593222,
+    "latest_governance_rehearsal": {
+      "observed_integration_base": "e3d2c762ee374bba6c851269828638ffdd1a6f70",
+      "source": "e111e9e9db0aaf801dc813aefb8fe90ddc77064d",
+      "tree": "9c72388e2f4c359f87d9e3f50b584e4f986c50d2",
+      "synthetic_trusted_base_tree": "3077fbbccf20fcd9b26bfcb424f0e6e1619685ea",
+      "synthetic_ownership_check_passed": true,
+      "targeted_tests_passed_under_umask_0002": 55,
+      "real_trusted_base_installed": false
+    },
+    "agent_admission_advisory": {
+      "source": "7afb0eed5a000b81ce75f7209ae101f8e51e9bbe",
+      "status": "Separate repair. Needs a refreshed Scenario I receipt before adoption."
+    },
+    "integration_checks": {
+      "tested_merge_commit": "9225be184223182b76afcfb5a9819323b43496c1",
+      "required_workflows_passed": 7,
+      "verify_run": 46151522436,
+      "operating_system_run": 46151522370,
+      "python_cases_per_run": 2389,
+      "unexpected_python_failures": 0,
+      "locked_headroom_tests_passed": 31
+    },
+    "codex_delivery_checks": {
+      "head": "645ac8934a48f93daeacbfa5b6cebf703a9f5216",
+      "tested_tree": "64c25912008fead5b43239b00d1aecdaa53c38db",
+      "tested_merge_commit": "d790752295c836c1639789d6ede8cee239ac6c31",
+      "standard_workflows_passed": 7,
+      "verify_run": 46152231899,
+      "operating_system_run": 46152231939,
+      "python_cases_per_run": 2443,
+      "unexpected_python_failures": 0,
+      "ownership_run": 46152231968,
+      "ownership_status": "No attestation before trusted-base bootstrap and approved workflow installation.",
+      "synthetic_trusted_base_tree": "fe95c8302eddbc5f04790abef7ecd551b9391081",
+      "synthetic_trusted_base_check_passed": true
+    },
     "build_engine_tests_passed": 39,
     "master_and_router_tests_passed": 53,
     "native_sdk_checks_passed": 1,
     "local_strict_f5_execution_verified": false,
-    "portable_and_release_acceptance_checks_passed": 90
+    "portable_and_release_acceptance_checks_passed": 90,
+    "team_fixes_rehearsal": {
+      "integration_head": "26999040c58c9e0b96e1df4d5407f81a65346a1b",
+      "source": "a2e10bddd7cc3420c26acd76492416da2e213c9d",
+      "stale_skill_projections_repaired": 2,
+      "codex_tests_passed_including_native_sdk": 51,
+      "team_and_router_tests_passed": 103
+    },
+    "updated_memory_and_journal_rehearsal": {
+      "source": "77e3532a467cd66750597417d81925d7d6a372ac",
+      "tree": "0baaf2e78381ffc86170197a8c15f47285838d5f",
+      "memory_and_security_passed": 101,
+      "root_only_tests_skipped": 2,
+      "hub_and_scanner_delta_tests_passed": 46,
+      "upgrade_and_audit_passed": 19,
+      "orchestration_passed": 11,
+      "healing_fixture_passed": 40,
+      "sdk_and_native_passed": 14,
+      "strict_healing_activation": "Refused on local plain namespace tier."
+    },
+    "trusted_base_adoption": {
+      "bootstrap_merge": "eed451376e1af7a39b746431a05c77687acf7964",
+      "trusted_integration_head": "b879e1e846d54c96e901c2b466bcf6f17ada07d0",
+      "coordinator_confirmation_comment": 7240661910,
+      "workflow_installation_artifact": "fbb4a4be89bea4d8956844d81e90c9c2b67bd168",
+      "main_workflow_attestation_run": 46154595880,
+      "main_attestation_status": "No attestation on the receiving branch before its trusted checker and policy are installed."
+    }
   },
   "release_snapshot": {
     "integration_pr": 31,

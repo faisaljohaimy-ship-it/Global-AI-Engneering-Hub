@@ -108,28 +108,3 @@ Not started (no commits; worktrees were at `2699904`):
 Session-local material (lane briefs, review JSON files, proofs of concept, gate logs) was kept in
 the stopped session's scratchpad. It is lost when that container is reclaimed. Every finding
 needed to continue is summarised above.
-
-## 7. Independent Codex delivery checkpoint
-
-The preceding entries preserve the Claude Code shutdown checkpoint. This update
-records the later verification of the independent delivery through #37.
-
-- #37 `645ac89` passed all seven standard workflows. Both Python jobs ran 2,443
-  cases without unexpected failures. The replacement ownership workflow uses
-  `pull_request`. Its separate check refused attestation on a base without the
-  checker or pinned policy. The two hardened Git calls passed the audit against
-  the existing evidence.
-- #38 at `028080c` passed all seven workflows and is ready for the authorized
-  bootstrap review. The separately reviewed workflow artifact `fbb4a4b` is one
-  file. The integration owner installs it on the trusted receiving branch, then
-  #37 incorporates that base before the ownership check attests the delivery.
-  The first installation on `main` also needs an approved trusted base.
-- The `2699904` rehearsal at `a2e10bd` refreshed the two Codex build and upgrade
-  projections after the canonical skill changes. All 51 Codex tests including
-  native SDK acceptance and all 11 independent live security checks passed.
-  The subsequent shutdown checkpoint changes only these two handover documents.
-- Registry health resolves 24 engines, 127 governed actions and all 20 layer
-  contracts. The closure checks are separate from final layer execution.
-- Retain the separate owner decisions and lane gates above. The #37 evidence and
-  local runtime limits are in `docs/evidence/gaie-20-layers/v10-recovery.json` on
-  the `codex/gaie-v10-handoff` branch.
