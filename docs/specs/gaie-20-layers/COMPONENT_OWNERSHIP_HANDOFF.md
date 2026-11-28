@@ -23,8 +23,18 @@ with locked-component markers in shared config or implementation, outside the
 same-repository `claude/` namespace. Review shared changes for obligations
 that do not contain a recognizable marker. Branch naming is a coordination
 boundary. Enforced review, protected branches and a required check are
-repository settings. The check takes effect after its workflow and checker are
-present on the default branch and in each receiving base. It reads Git objects and never runs PR code.
+repository settings. The ordinary pull request workflow checks out the event's
+exact base before it runs the base checker and policy. It fetches the exact head
+as Git objects. If either gate file is missing on the base, the workflow fails
+and reports that no attestation was produced.
+
+The initial installation requires independent manual owner review. A green
+ordinary pull request job is a diff result. Authoritative enforcement also
+requires protection for the workflow definition, checker, policy and CODEOWNERS
+on each receiving branch, with approval required from the owner for changes to
+those files. Verify that check requirements are bound to a trusted workflow
+source before treating the status as an attestation. Until that is verified, the
+manual owner review remains required for release.
 
 The lock applies to development, execution, integration, testing, evidence
 regeneration, dependency and policy work. Unlock requires the six recorded

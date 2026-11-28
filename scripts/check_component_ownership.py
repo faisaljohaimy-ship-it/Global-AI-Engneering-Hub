@@ -4,27 +4,26 @@ import argparse
 import json
 from pathlib import Path
 import re
-import subprocess
+import sys
 
 
 ROOT = Path(__file__).resolve().parents[1]
+# Isolated mode omits the checkout. Add only the verified base checkout for the SDK.
+sys.path.insert(0, str(ROOT / "sdk"))
+from engineering_sdk import git
+
 POLICY = ROOT / "governance/policies/component-ownership.json"
 
 
-def git_diff(base, head, *options):
-    return subprocess.check_output(
-        [
-            "git", "diff", "--no-ext-diff", "--no-textconv", "--no-renames",
-            *options, f"{base}...{head}", "--",
-        ],
-        cwd=ROOT,
+def git_diff(base, head, *options, paths=()):
+    return git(
+        ROOT, "--literal-pathspecs", "diff", "--no-ext-diff", "--no-textconv",
+        "--no-renames", *options, f"{base}...{head}", "--", *paths,
     )
 
 
 def violations(policy, base, head):
-    paths = git_diff(base, head, "--name-only", "-z").decode(
-        "utf-8", errors="surrogateescape"
-    ).split("\0")
+    paths = git_diff(base, head, "--name-only", "-z").split("\0")
     protected = {
         path for path in paths
         if path in policy["protected_governance_paths"]
@@ -37,13 +36,7 @@ def violations(policy, base, head):
     for path in shared:
         if path in protected:
             continue
-        patch = subprocess.check_output(
-            [
-                "git", "--literal-pathspecs", "diff", "--no-ext-diff", "--no-textconv",
-                "--no-renames", "--text", "--unified=0", f"{base}...{head}", "--", path,
-            ],
-            cwd=ROOT,
-        ).decode("utf-8", errors="surrogateescape")
+        patch = git_diff(base, head, "--text", "--unified=0", paths=(path,))
         in_hunk = False
         for line in patch.split("\n"):
             if line.startswith("@@ "):

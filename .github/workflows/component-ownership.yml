@@ -1,8 +1,8 @@
 name: Component ownership
 
-# Run trusted base code. PR trees are fetched as Git objects and never checked out.
+# Run the checker from the exact base. The PR head is fetched only as Git objects.
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, reopened, synchronize, edited, ready_for_review]
 
 permissions:
@@ -16,11 +16,17 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
+          repository: ${{ github.repository }}
           ref: ${{ github.event.pull_request.base.sha }}
           fetch-depth: 0
           persist-credentials: false
       - name: Check the exact pull request diff
+        shell: bash
         env:
+          GIT_CONFIG_NOSYSTEM: "1"
+          GIT_CONFIG_GLOBAL: /dev/null
+          GIT_TERMINAL_PROMPT: "0"
+          GIT_ALLOW_PROTOCOL: https
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
@@ -30,8 +36,17 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$PR_NUMBER" =~ ^[1-9][0-9]*$ ]]
-          git fetch --no-tags origin "refs/pull/$PR_NUMBER/head"
-          [[ "$(git rev-parse FETCH_HEAD)" == "$HEAD_SHA" ]]
+          [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ && "$HEAD_SHA" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$(git rev-parse --verify HEAD)" == "$BASE_SHA" ]]
+          for path in scripts/check_component_ownership.py governance/policies/component-ownership.json; do
+            if [[ ! -f "$path" || -L "$path" ]]; then
+              echo "::error::Trusted base has no ownership checker or policy. Manual bootstrap review required. No attestation."
+              exit 1
+            fi
+          done
+          git -c core.hooksPath=/dev/null -c core.fsmonitor=false fetch --no-tags \
+            --no-recurse-submodules origin "refs/pull/$PR_NUMBER/head"
+          [[ "$(git rev-parse --verify FETCH_HEAD)" == "$HEAD_SHA" ]]
           python3 -I scripts/check_component_ownership.py \
             --base "$BASE_SHA" --head "$HEAD_SHA" --base-repository "$BASE_REPO" \
             --head-repository "$HEAD_REPO" --head-ref "$HEAD_REF"
