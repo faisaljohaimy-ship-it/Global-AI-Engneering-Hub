@@ -19,6 +19,9 @@ greater than every recorded version (tags with the product prefix, older changel
 headings, an explicit previous version) and equal to the top changelog heading and the
 version file; and an independent review gate result bound to that commit has passed.
 
+The review gate is best built from L20 assurance receipts (`review_gate_from_assurance`,
+`--assurance-keys`), which refuses a self-approving reviewer and one that owns a path under
+review; those receipts are advisory (`authenticated: false`), not an authenticated identity.
 Receipts, authorizations and gate results are caller-supplied data. The engine checks
 that they are complete and consistent with the checkout; it cannot authenticate who
 produced them, and a record proves content and intent, not publication. Until the
@@ -423,7 +426,8 @@ def check_review_gate(result, commit, tree=None):
     It must name the tested commit (`commit`, `subject_commit`, `subject` or `head`) or its
     Git tree (`tree`, `subject_tree`), and every pass/fail signal it carries must pass:
     `passed` / `ok` booleans, `gate` / `status` / `verdict` words, and empty `failed` /
-    `blocked` / `unverified` lists. A result whose reviewer equals its producer fails."""
+    `blocked` / `unverified` lists. A result whose reviewer equals its producer (or whose `reviewers`
+    list names its producer) fails, and so does one that claims `authenticated` other than false."""
     refusals = []
     if result is None:
         _refuse(refusals, "review-gate-missing", "no independent review gate result was supplied")
@@ -453,15 +457,90 @@ def check_review_gate(result, commit, tree=None):
     elif not all(signals):
         _refuse(refusals, "review-gate-failed", "the independent review gate did not pass")
     reviewer, producer = result.get("reviewer"), result.get("producer")
-    if reviewer is not None and reviewer == producer:
+    reviewers = result.get("reviewers")
+    if reviewers is not None and not (isinstance(reviewers, list) and all(isinstance(item, str) for item in reviewers)):
+        _refuse(refusals, "review-gate-invalid", "reviewers must be a list of role ids")
+        reviewers = None
+    if (reviewer is not None and reviewer == producer) or (producer is not None and producer in (reviewers or ())):
         _refuse(refusals, "review-gate-self-review", "the reviewer is the producer")
+    if "authenticated" in result and result["authenticated"] is not False:
+        _refuse(refusals, "review-gate-authenticated-claim", "a review gate result never authenticates its reviewer; "
+                "authenticated must be false")
     return refusals, {"sha256": digest(result), "reviewer": reviewer if isinstance(reviewer, str) else None}
+
+
+REVIEW_GATE_SCHEMA = "gaie.release-review-gate/1"
+REVIEW_GATE_LIMITS = ("Built from L20 assurance receipts: producer and reviewer are role ids asserted by the caller "
+                      "under one OS account (authenticated: false). The receipts' digests detect staleness and edits; "
+                      "they do not prove who reviewed, and whoever can write the assurance state can write one.")
+
+
+def review_gate_from_assurance(keys, *, commit, producer, paths=(), root=ROOT, state_dir=None):
+    """The independent review gate result of one release, built from L20 assurance receipts (AUTHZ-2).
+
+    Every key names a stored receipt (`engineering_os.assurance`) that must be VERIFIED against the
+    files at `root`, approve with no open critical/high finding, name `producer` as its producer, be
+    bound to `commit` and bind every path in `paths`. On top of `assurance.gate`, a receipt is refused
+    when its reviewer is the release producer or the receipt's own producer (self-approval), or owns
+    any path under review (the receipt's bound files and deletions plus `paths`). The result carries
+    `authenticated: false`: receipts are advisory, not an authenticated identity. Reads only."""
+    from . import assurance
+    _need(isinstance(keys, (list, tuple)) and 0 < len(keys) <= assurance.MAX_ITEMS,
+          f"assurance keys: 1-{assurance.MAX_ITEMS} receipt keys")
+    _need(isinstance(producer, str) and SLUG.fullmatch(producer), "producer: the role id that produced the release")
+    _need(isinstance(commit, str) and SHA.fullmatch(commit), "commit: a full 40-character lowercase hexadecimal SHA")
+    paths = list(paths or ())
+    root = pathlib.Path(root).absolute()
+    items = [{"key": key, "producer": producer, "commit": commit, **({"paths": paths} if paths else {})} for key in keys]
+    try:
+        result = assurance.gate(items, root=root, state_dir=state_dir)
+        by_id = {role["id"]: role for role in assurance._roles()["roles"]}
+    except assurance.AssuranceError as error:
+        raise ReleaseError(f"assurance gate: {error}") from None
+    rows, reviewers = [], set()
+    for row in result["items"]:
+        reasons = list(row["reasons"])
+        reviewer = row["reviewer"]
+        if row["status"] == "VERIFIED":
+            receipt, _ = assurance.load_receipt(row["key"], state_dir=state_dir)
+            if reviewer in (producer, row["producer"]):
+                reasons.append(f"self-approval refused: the reviewer {reviewer} is the producer")
+            under_review = sorted(set(paths) | set((receipt or {}).get("files") or {}) | set((receipt or {}).get("deleted") or ()))
+            owned = assurance._owned(by_id[reviewer], under_review) if reviewer in by_id else under_review
+            if owned:
+                reasons.append(f"reviewer {reviewer} owns {len(owned)} path(s) under review: {', '.join(owned[:5])}")
+            reviewers.add(reviewer)
+        rows.append({"key": row["key"], "status": row["status"], "reviewer": reviewer, "producer": row["producer"],
+                     "verdict": row["verdict"], "receipt_sha256": row["receipt_sha256"], "approved": not reasons,
+                     "reasons": reasons})
+    failed = [row["key"] for row in rows if not row["approved"]]
+    return {"schema": REVIEW_GATE_SCHEMA, "source": "assurance-receipts", "commit": commit, "producer": producer,
+            "reviewers": sorted(reviewers), "passed": not failed, "failed": failed, "items": rows,
+            "authenticated": False, "limits": REVIEW_GATE_LIMITS}
 
 
 # ---------------------------------------------------------------- eligibility and plan
 
+ASSURANCE_FIELDS = frozenset({"keys", "producer", "paths", "state_dir"})
+
+
+def _assurance_gate(assurance, commit, root, refusals):
+    """The review gate built from assurance receipts ({keys, producer, paths?, state_dir?}), or None with a refusal."""
+    if not (isinstance(assurance, dict) and {"keys", "producer"} <= set(assurance) <= ASSURANCE_FIELDS):
+        _refuse(refusals, "review-gate-assurance-invalid",
+                f"assurance evidence: fields keys and producer, optionally {sorted(ASSURANCE_FIELDS - {'keys', 'producer'})}")
+        return None
+    try:
+        return review_gate_from_assurance(assurance["keys"], commit=commit, producer=assurance["producer"],
+                                          paths=assurance.get("paths") or (), root=root,
+                                          state_dir=assurance.get("state_dir"))
+    except ReleaseError as error:
+        _refuse(refusals, "review-gate-assurance-invalid", str(error))
+        return None
+
+
 def evaluate(root, profile, version, commit, *, receipts=None, authorization=None, review_gate=None, base=None,
-             previous_version=None, repository=None):
+             previous_version=None, repository=None, assurance=None):
     """(refusals, facts) for releasing `commit` of the checkout at `root` as `version`. Read-only."""
     root = pathlib.Path(_text(str(root), "root", 4096)).absolute()
     profile = _profile(profile, root)
@@ -527,6 +606,14 @@ def evaluate(root, profile, version, commit, *, receipts=None, authorization=Non
     facts["receipts_sha256"] = digest(receipts) if receipts is not None else None
     problems, facts["authorization"] = check_authorization(authorization, commit, version, tag)
     refusals += problems
+    if assurance is not None:
+        if review_gate is not None:
+            _refuse(refusals, "review-gate-ambiguous", "give a review gate result or assurance receipts, not both")
+            return refusals, facts
+        review_gate = _assurance_gate(assurance, commit, root, refusals)
+        if review_gate is None:
+            facts["review_gate"] = None
+            return refusals, facts
     problems, facts["review_gate"] = check_review_gate(review_gate, commit, facts.get("tree", {}).get("git_tree"))
     refusals += problems
     return refusals, facts
@@ -651,7 +738,7 @@ def record(root, profile, version, commit, *, out, now=None, **evidence):
 
 # ---------------------------------------------------------------- verification
 
-def verify_record(root, profile, record_path, *, receipts=None, authorization=None, review_gate=None):
+def verify_record(root, profile, record_path, *, receipts=None, authorization=None, review_gate=None, assurance=None):
     """VERIFIED only while the record is intact and everything it binds is unchanged; otherwise UNVERIFIED."""
     reasons, extra = [], {}
 
@@ -710,6 +797,14 @@ def verify_record(root, profile, record_path, *, receipts=None, authorization=No
             _refuse(reasons, "component-changed", f"{row['id']} ({row['path']}) differs from the recorded declaration")
     if set(recorded) != {row["id"] for row in profile["components"]}:
         _refuse(reasons, "component-changed", "the recorded component list differs from the profile")
+    if assurance is not None and review_gate is not None:
+        _refuse(reasons, "review-gate-ambiguous", "give a review gate result or assurance receipts, not both")
+    elif assurance is not None:
+        problems = []
+        review_gate = _assurance_gate(assurance, commit, root, problems)
+        if problems:
+            _refuse(reasons, "review-gate-changed", f"the review gate could not be rebuilt from the assurance receipts "
+                    f"({problems[0]['detail']})")
     for value, field, code in ((receipts, "receipts_sha256", "receipts-changed"),
                                (authorization, "authorization", "authorization-changed"),
                                (review_gate, "review_gate", "review-gate-changed")):
@@ -730,11 +825,11 @@ def verify_record(root, profile, record_path, *, receipts=None, authorization=No
 # ---------------------------------------------------------------- hub release
 
 def hub_record(version, commit, receipts, *, out, authorization=None, review_gate=None, root=ROOT, base=None,
-               repository=None, now=None):
+               repository=None, now=None, assurance=None):
     """The hub's own release record: run after PR merge with HEAD at the merge commit. Status stays
     'recorded, tag pending' until the owner publishes the GitHub Release; nothing is tagged here."""
     return record(root, "hub", version, commit, out=out, now=now, receipts=receipts, authorization=authorization,
-                  review_gate=review_gate, base=base, repository=repository)
+                  review_gate=review_gate, base=base, repository=repository, assurance=assurance)
 
 
 def hub_version_status(root=ROOT):
@@ -820,6 +915,28 @@ def health():
                                   f"the changelog; never tags, pushes or deploys"}
 
 
+def _assurance_arguments(parser, required=False):
+    parser.add_argument("--assurance-keys", nargs="+", required=required, metavar="KEY",
+                        help="build the review gate from these L20 assurance receipt keys (instead of --review-gate)")
+    parser.add_argument("--producer", required=required, help="role id that produced the release (with --assurance-keys)")
+    parser.add_argument("--assurance-paths", nargs="+", metavar="PATH", help="paths under review every receipt must bind")
+    parser.add_argument("--assurance-state", help="assurance receipt directory (default: $GAIE_HOME/assurance)")
+
+
+def _assurance_evidence(args):
+    if not getattr(args, "assurance_keys", None):
+        _need(not (getattr(args, "producer", None) or getattr(args, "assurance_paths", None)
+                   or getattr(args, "assurance_state", None)), "--producer and --assurance-* need --assurance-keys")
+        return None
+    _need(bool(args.producer), "--assurance-keys needs --producer")
+    evidence = {"keys": list(args.assurance_keys), "producer": args.producer}
+    if args.assurance_paths:
+        evidence["paths"] = list(args.assurance_paths)
+    if args.assurance_state:
+        evidence["state_dir"] = args.assurance_state
+    return evidence
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="python3 -m engineering_os.release_engine", description=__doc__.split("\n")[0])
     commands = parser.add_subparsers(dest="command", required=True)
@@ -833,6 +950,7 @@ def main(argv=None):
         one.add_argument("--receipts", required=name == "hub-record", help=f"{RECEIPTS_SCHEMA} JSON file")
         one.add_argument("--authorization", help=f"{AUTHORIZATION_SCHEMA} JSON file")
         one.add_argument("--review-gate", help="independent review gate result JSON file")
+        _assurance_arguments(one)
         one.add_argument("--base")
         one.add_argument("--previous-version")
         one.add_argument("--repository")
@@ -845,6 +963,11 @@ def main(argv=None):
     one.add_argument("--root", default=str(ROOT))
     for flag in ("--receipts", "--authorization", "--review-gate"):
         one.add_argument(flag)
+    _assurance_arguments(one)
+    one = commands.add_parser("review-gate", help="build the review gate result from L20 assurance receipts")
+    one.add_argument("--root", default=str(ROOT))
+    one.add_argument("--commit", required=True)
+    _assurance_arguments(one, required=True)
     commands.add_parser("version")
     args = parser.parse_args(argv)
     try:
@@ -852,9 +975,17 @@ def main(argv=None):
             result = hub_version_status(ROOT)
             print(json.dumps(result, ensure_ascii=False, indent=2))
             return 0 if result["consistent"] else 1
+        assurance = _assurance_evidence(args)
+        if args.command == "review-gate":
+            result = review_gate_from_assurance(assurance["keys"], commit=args.commit, producer=assurance["producer"],
+                                                paths=assurance.get("paths") or (), root=args.root,
+                                                state_dir=assurance.get("state_dir"))
+            print(json.dumps(result, ensure_ascii=False, indent=2))
+            return 0 if result["passed"] else 1
         profile = "hub" if args.command == "hub-record" or args.profile == "hub" else read_json_file(args.profile, "profile")
         evidence = {key: read_json_file(getattr(args, key), key) if getattr(args, key) else None
                     for key in ("receipts", "authorization", "review_gate")}
+        evidence["assurance"] = assurance
         if args.command == "verify-record":
             result = verify_record(args.root, profile, args.record, **evidence)
             print(json.dumps(result, ensure_ascii=False, indent=2))

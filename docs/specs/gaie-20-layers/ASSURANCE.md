@@ -83,7 +83,23 @@ approved only when its receipt is VERIFIED, the verdict is not `block`, no findi
 bound. Output (`gaie.assurance-gate/1`): `passed` (true only when every item is approved),
 `approved`, `not_approved`, one row per item with its `reasons` and `open_findings`, and
 `"authenticated": false`. Open `medium`/`low` findings do not fail the gate; they are counted.
-A release engine can take this JSON as its independent-review input.
+
+## Release review gate (AUTHZ-2)
+
+The release engine builds its independent review gate from these receipts
+(`release_engine.review_gate_from_assurance`, CLI `release_engine review-gate` or
+`--assurance-keys KEY ... --producer ROLE` on `eligibility`, `plan`, `record`, `hub-record` and
+`verify-record`). Each key becomes the item `{"key", "producer": ROLE, "commit": C, "paths"?}`, so
+the receipt must be VERIFIED at the release checkout, name the release producer and be bound to
+the tested commit `C`. On top of `gate`, a receipt is refused when its reviewer is the release
+producer or the receipt's own producer (self-approval), or owns any path under review (the
+receipt's bound files and deletions plus `--assurance-paths`). The result
+(`gaie.release-review-gate/1`) carries `"authenticated": false`.
+
+**Receipts are advisory, `authenticated: false`.** Every receipt, verification row, gate result
+and release review gate says so, and the CLI prints it under each `record`, `verify`, `gate` and
+`status`. Producer and reviewer are role ids asserted under one OS account; the gate checks
+consistency, independence of roles and freshness of bytes, not who reviewed.
 
 ## Commands
 

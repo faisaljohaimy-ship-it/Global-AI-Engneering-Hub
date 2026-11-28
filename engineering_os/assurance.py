@@ -75,6 +75,7 @@ MAX_ITEMS = 200
 MAX_TEXT = 20000
 LIMITS = ("Producer and reviewer are role ids asserted by the caller; the digests detect staleness and "
           "corruption, they do not authenticate who reviewed.")
+ADVISORY = f"receipts are advisory, authenticated: false. {LIMITS}"
 _COMMIT = re.compile(r"^[0-9a-f]{40}(?:[0-9a-f]{24})?$")
 _DIGEST = re.compile(r"^[0-9a-f]{64}$")
 _AT = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
@@ -486,7 +487,8 @@ def _row(key, receipt, current):
             "verdict": receipt["verdict"] if good else None, "commit": receipt["commit"] if good else None,
             "files": len(receipt["files"]) if good else 0, "deleted": len(receipt["deleted"]) if good else 0,
             "open_findings": open_findings(receipt["findings"]) if good else None,
-            "at": receipt["at"] if good else None, "receipt_sha256": receipt["receipt_sha256"] if good else None}
+            "at": receipt["at"] if good else None, "receipt_sha256": receipt["receipt_sha256"] if good else None,
+            "authenticated": False}
 
 
 def _verified(key, *, root, state_dir, roles):
@@ -727,11 +729,11 @@ def main(argv=None):
                             commit=commit, root=args.root, state_dir=state)
             _print(result, args.json, f"recorded {result['key']}: {result['verdict']}, reviewer {result['reviewer']}, "
                                       f"producer {result['producer']}, {result['files']} file(s) and "
-                                      f"{result['deleted']} deletion(s) bound -> {result['path']}")
+                                      f"{result['deleted']} deletion(s) bound -> {result['path']}\n{ADVISORY}")
             return 0
         if args.cmd == "verify":
             row = verify(args.key, root=args.root, state_dir=state)
-            _print(row, args.json, _verify_line(row))
+            _print(row, args.json, f"{_verify_line(row)}\n{ADVISORY}")
             return 0 if row["status"] == "VERIFIED" else 1
         if args.cmd == "gate":
             _need(bool(args.keys) != bool(args.items), "gate: give keys or --items, not both")
@@ -739,10 +741,11 @@ def main(argv=None):
             result = gate(items, root=args.root, state_dir=state)
             lines = [f"{row['key']:<32} {'APPROVED' if row['approved'] else 'NOT APPROVED'}"
                      + (f" - {'; '.join(row['reasons'])}" if row["reasons"] else "") for row in result["items"]]
-            _print(result, args.json, "\n".join(lines + [f"gate: {'PASSED' if result['passed'] else 'FAILED'}"]))
+            _print(result, args.json, "\n".join(lines + [f"gate: {'PASSED' if result['passed'] else 'FAILED'}", ADVISORY]))
             return 0 if result["passed"] else 1
         rows = status(root=args.root, state_dir=state)
-        _print({"count": len(rows), "rows": rows}, args.json, "\n".join(map(_verify_line, rows)) or "no receipts")
+        _print({"count": len(rows), "rows": rows, "authenticated": False, "limits": LIMITS}, args.json,
+               "\n".join([*map(_verify_line, rows), ADVISORY]) if rows else "no receipts")
         return 0
     except (AssuranceError, CoordinationError, OSError, ValueError) as error:
         print(json.dumps({"ok": False, "error": str(error)}, ensure_ascii=False), file=sys.stderr)

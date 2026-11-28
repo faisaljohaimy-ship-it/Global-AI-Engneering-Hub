@@ -24,7 +24,7 @@ checks run; the codes are stable).
 | G3 | Every required `(workflow, job)` of the profile has exactly one receipt for `C`, and it is `completed` / `success`. Receipts for other SHAs never count. | `receipts-missing`, `receipts-invalid`, `receipts-commit`, `job-receipt-missing`, `job-receipt-other-commit`, `job-receipt-ambiguous`, `job-failed` | `test_g3_refused_for_another_sha_a_missing_failed_or_ambiguous_job` |
 | G4 | An owner authorization record names `C`, `V` and the planned tag, with `authorized_by: "owner"`. | `authorization-missing`, `authorization-invalid`, `authorization-commit`, `authorization-version`, `authorization-tag` | `test_g4_refused_without_owner_authorization_for_this_sha_and_version` |
 | G5 | `V` is `MAJOR.MINOR.PATCH` (no pre-release or build suffix), greater than every recorded version (tags `<tag_prefix>X.Y.Z`, older changelog headings, an explicit `previous_version`), equal to the top `## <changelog_heading>V` heading and to the version file. | `version-invalid`, `version-not-increasing`, `version-changelog-mismatch`, `version-source-mismatch`, `previous-version-invalid`, `changelog-unreadable`, `version-source-unreadable`, `component-unreadable` | `test_g5_refused_for_a_version_that_is_invalid_not_greater_or_not_in_the_changelog` |
-| G6 | An independent review gate result (§3.3) is bound to `C` (or its Git tree), every pass/fail signal in it passes, and its reviewer is not its producer. | `review-gate-missing`, `review-gate-invalid`, `review-gate-unbound`, `review-gate-commit`, `review-gate-failed`, `review-gate-self-review` | `test_g6_refused_unless_an_independent_review_gate_passed_for_this_commit` |
+| G6 | An independent review gate result (§3.3) is bound to `C` (or its Git tree), every pass/fail signal in it passes, and its reviewer is not its producer. | `review-gate-missing`, `review-gate-invalid`, `review-gate-unbound`, `review-gate-commit`, `review-gate-failed`, `review-gate-self-review`, `review-gate-authenticated-claim`, `review-gate-ambiguous`, `review-gate-assurance-invalid` | `test_g6_refused_unless_an_independent_review_gate_passed_for_this_commit`, `tests/test_registry_lows.py` |
 | G7 | A record is written only for an ELIGIBLE release, outside every Git work tree, never through a symbolic link (the file or any parent), never over an existing file, mode 0600. | `record-path-symlink`, `record-path-in-repository`, `record-exists` | `test_g7_record_never_written_through_a_link_inside_git_or_over_a_file`, `test_g7_record_is_private_exclusive_and_defaults_to_the_state_directory` |
 | G8 | No push, tag, fetch, remote, network or non-Git process is ever started. Git runs only `rev-parse`, `status`, `ls-tree`, `merge-base`, `tag --list`, `cat-file` (plus `config --list` / `ls-files` inside `checkout_guard`), through the SDK's hardened runner. | (`ReleaseError` for any other Git subcommand) | `test_g8_no_push_tag_or_network_command_is_ever_executed` |
 | G9 | `verify-record` is VERIFIED only while the record matches its own digest and everything it binds is unchanged; otherwise UNVERIFIED with reasons. | `record-unreadable`, `record-invalid`, `record-digest`, `record-claims-action`, `profile-changed`, `required-jobs-changed`, `checkout-unsafe`, `commit-not-head`, `dirty-tree`, `tree-changed`, `commit-unknown`, `base-changed`, `changelog-changed`, `version-source-changed`, `component-changed`, `receipts-changed`, `authorization-changed`, `review-gate-changed`, `tag-on-other-commit` | `test_g9_verify_record_goes_unverified_after_one_byte_and_back_after_restoring`, `test_g9_verify_record_after_head_moves_or_the_profile_changes` |
@@ -93,8 +93,20 @@ counts on GitHub is the owner publishing the Release.
 
 ### 3.3 Independent review gate result
 
-Any JSON object, for example the L20 assurance gate output. The engine does not import the
-assurance module; it reads the result as data:
+Preferred: built by the engine from L20 assurance receipts (AUTHZ-2) with
+`--assurance-keys KEY ... --producer ROLE [--assurance-paths P ...] [--assurance-state DIR]`
+(Python: `assurance={"keys", "producer", "paths"?, "state_dir"?}`), or printed first with
+`python3 -m engineering_os.release_engine review-gate --commit C --assurance-keys ... --producer ROLE`.
+Every receipt must be VERIFIED at the checkout, approve with no open critical/high finding, name
+`ROLE` as its producer and be bound to `C`. A reviewer that is the release producer or the
+receipt's producer (self-approval), or that owns any path under review (the receipt's bound files
+and deletions plus `--assurance-paths`), is refused. Giving both a gate result and assurance keys
+is `review-gate-ambiguous`; keys that cannot be read are `review-gate-assurance-invalid`.
+`verify-record` given the same keys rebuilds the gate and compares its digest. The result
+(`gaie.release-review-gate/1`) carries `"authenticated": false`: receipts are advisory role
+assertions, not an authenticated identity.
+
+Otherwise any JSON object (a hand-written gate result is checked the same way, as data):
 
 - binding: one of `commit`, `subject_commit`, `subject`, `head` equal to `C`, or `tree` /
   `subject_tree` equal to the Git tree of `C`. None present: `review-gate-unbound`.
@@ -102,7 +114,9 @@ assurance module; it reads the result as data:
   `approve`, `approved` pass; `fail`, `failed`, `block`, `blocked`, `unverified`, `refused`
   fail), `failed` / `blocked` / `unverified` (must be empty lists). At least one signal; any
   unknown value is `review-gate-invalid`; any failing signal is `review-gate-failed`.
-- `reviewer` equal to `producer`: `review-gate-self-review`.
+- `reviewer` equal to `producer`, or `producer` listed in `reviewers`: `review-gate-self-review`.
+- `authenticated` present and not `false`: `review-gate-authenticated-claim` (no gate result
+  authenticates its reviewer).
 
 The record keeps the SHA-256 of the result and the reviewer.
 
@@ -159,6 +173,8 @@ Rolling back a release label does not revert commits on main or product pins.
 
 - Receipts, authorizations and gate results are caller-supplied. Digests detect change and
   inconsistency; they do not prove who produced the data.
+- A review gate built from assurance receipts is `authenticated: false` too: whoever can write
+  the assurance state directory can write a consistent receipt under any role id.
 - The record proves content and intent, not publication. GitHub state (tags, Releases, runs)
   is never read by the engine.
 - Required jobs for the hub are taken from the running tree's `scripts/verify_release.py`; run
