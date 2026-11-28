@@ -510,10 +510,18 @@ def _number(value, what, low, high):
 # process may read /proc/<pid>/map_files (root). Not counted: a deleted file only mapped when map_files is
 # unreadable (each such mapping is still bounded by RLIMIT_FSIZE and RLIMIT_AS), and, on the plain tier,
 # files held by a process that left the run's process tree (it has no pid namespace).
+# The poll's cost is bounded whatever the run does (recheck-security-3 F2: 300 processes holding 1000 descriptors
+# each stretched the polls, which waited 10 x the time the last one took, and 400 MiB of named files sat 12 s past a
+# 32 MiB cap): the run's processes are found through /proc/<pid>/task/<tid>/children, the descriptor scan reads at
+# most DISK_HELD_ENTRIES entries (processes, threads, descriptors and mappings together) and a run that holds more
+# cannot be measured, so it counts as over the cap (limit "disk"); the next poll waits for 10 x the time the walk of
+# names took (never the descriptor scan), and at most DISK_POLL_MAX_SECONDS.
 OUTPUT_TAIL_BYTES = 1 << 20
 DISK_FACTOR = 8
 DISK_POLL_SECONDS = 0.05
+DISK_POLL_MAX_SECONDS = 1.0
 DISK_WALK_ENTRIES = 250000
+DISK_HELD_ENTRIES = 32768
 
 
 def _disk_usage(paths):
@@ -541,36 +549,76 @@ def _disk_usage(paths):
     return total
 
 
-def _held_deleted(root_pid, devices, exclude=()):
-    """Bytes allocated to regular files on `devices` (st_dev values) that the process `root_pid` or any of its
-    descendants holds open, by a descriptor or a mapping, after their last name was removed: _disk_usage walks
-    names only and cannot see them. Each inode counts once; `exclude` holds (st_dev, st_ino) pairs that are not
-    counted (the run's own captured stdout and stderr). A /proc entry that cannot be read is skipped."""
-    children = {}
-    try:
-        names = os.listdir("/proc")
-    except OSError:
-        return 0
-    for name in names:
-        if name.isdigit():
+def _run_tree(root_pid, spend):
+    """`root_pid` and its descendants, from /proc/<pid>/task/<tid>/children (cost: the run's own size); where the
+    kernel has no children files, from the parent link of every /proc/<pid>/stat. None once `spend` refuses."""
+    if os.path.isdir(f"/proc/{root_pid}/task") and not os.path.exists(f"/proc/{root_pid}/task/{root_pid}/children"):
+        children = {}
+        try:
+            names = [name for name in os.listdir("/proc") if name.isdigit()]
+        except OSError:
+            return [root_pid]
+        if not spend(len(names)):
+            return None
+        for name in names:
             try:
                 with open(f"/proc/{name}/stat", "rb") as handle:
                     data = handle.read()
                 children.setdefault(int(data[data.rindex(b")") + 2:].split()[1]), []).append(int(name))
             except (OSError, ValueError, IndexError):
                 continue
-    seen, total, pending, visited = set(exclude), 0, [root_pid], set()
+    else:
+        children = None
+    found, pending, visited = [], [root_pid], set()
     while pending:
         pid = pending.pop()
         if pid in visited:
             continue
         visited.add(pid)
-        pending.extend(children.get(pid, ()))
+        found.append(pid)
+        if children is not None:
+            pending.extend(children.get(pid, ()))
+            continue
+        try:
+            tasks = os.listdir(f"/proc/{pid}/task")
+        except OSError:
+            continue
+        if not spend(1 + len(tasks)):
+            return None
+        for tid in tasks:
+            try:
+                with open(f"/proc/{pid}/task/{tid}/children", "rb") as handle:
+                    pending.extend(int(value) for value in handle.read().split())
+            except (OSError, ValueError):
+                continue
+    return found
+
+
+def _held_deleted(root_pid, devices, exclude=(), budget=None):
+    """Bytes allocated to regular files on `devices` (st_dev values) that the process `root_pid` or any of its
+    descendants holds open, by a descriptor or a mapping, after their last name was removed: _disk_usage walks
+    names only and cannot see them. Each inode counts once; `exclude` holds (st_dev, st_ino) pairs that are not
+    counted (the run's own captured stdout and stderr). A /proc entry that cannot be read is skipped. None when
+    the run's processes, threads, descriptors and mappings pass `budget` entries (default DISK_HELD_ENTRIES): the
+    scan never costs more than that, whatever the run holds (recheck-security-3 F2)."""
+    left = [DISK_HELD_ENTRIES if budget is None else budget]
+
+    def spend(count):
+        left[0] -= count
+        return left[0] >= 0
+
+    tree = _run_tree(root_pid, spend)
+    if tree is None:
+        return None
+    seen, total = set(exclude), 0
+    for pid in tree:
         for folder in ("fd", "map_files"):
             try:
                 entries = os.listdir(f"/proc/{pid}/{folder}")
             except OSError:
                 continue
+            if not spend(len(entries)):
+                return None
             for entry in entries:
                 try:
                     info = os.stat(f"/proc/{pid}/{folder}/{entry}")
@@ -610,8 +658,14 @@ def _launch(argv, *, cwd, env, timeout, limits, net_in_child, pass_fds=()):
         raise
 
     def over_cap():
+        """(past the cap or not measurable, seconds the walk of names took)."""
+        started = time.monotonic()
         used = _disk_usage(watch)
-        return used is None or used + _held_deleted(proc.pid, devices, captured) - baseline > cap * 1024 * 1024
+        walked = time.monotonic() - started
+        if used is None:
+            return True, walked
+        held = _held_deleted(proc.pid, devices, captured)
+        return held is None or used + held - baseline > cap * 1024 * 1024, walked
     try:
         deadline, interval = time.monotonic() + timeout, DISK_POLL_SECONDS
         while True:
@@ -624,15 +678,16 @@ def _launch(argv, *, cwd, env, timeout, limits, net_in_child, pass_fds=()):
                 break
             except subprocess.TimeoutExpired:
                 if watch and cap:
-                    started = time.monotonic()
-                    if over_cap():
+                    over, walked = over_cap()
+                    if over:
                         limit = "disk"
                         break
-                    interval = max(DISK_POLL_SECONDS, 10 * (time.monotonic() - started))
+                    # only the walk of names sets the pace, never the descriptor scan the run controls (F2)
+                    interval = max(DISK_POLL_SECONDS, min(DISK_POLL_MAX_SECONDS, 10 * walked))
         if limit:
             cage._kill(proc.pid)
             proc.wait()
-        elif watch and cap and over_cap():
+        elif watch and cap and over_cap()[0]:
             limit = "disk"  # ended between two polls above the cap: recorded, never silent
     finally:
         cage._kill(proc.pid)  # nothing it started may outlive the run

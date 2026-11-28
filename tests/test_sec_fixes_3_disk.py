@@ -5,6 +5,11 @@ unlinked them at once and filled them held 372 MiB past a 256 MiB cap, du showed
 (SP/work/recheck-security-2/poc/m4_measure_rs2.py ... os unlinked). Each poll now also adds the allocated size of
 regular files on the writable paths' filesystems that the launched process or any descendant holds open after their
 last name is gone (governor._held_deleted, read from /proc); the run's own captured stdout and stderr are not counted.
+
+recheck-security-3 F2: that scan stats every descriptor and mapping of the run, and the next poll waited 10 x the time
+the last poll took, so 300 processes holding 1000 descriptors each stretched the polls and 400 MiB of named files sat
+12 s past a 32 MiB cap. The scan now stops at governor.DISK_HELD_ENTRIES entries (a run that holds more is over the
+cap) and only the walk of names sets the pace (BudgetTests).
 """
 import os
 import pathlib
@@ -16,6 +21,7 @@ import tempfile
 import textwrap
 import time
 import unittest
+from unittest import mock
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
@@ -123,6 +129,80 @@ class CapTests(Case):
                                    cwd=str(self.work), timeout=60, allowed_paths=[str(self.work)],
                                    require_fs_isolation=True, file_mb=8, disk_mb=8)
         self.assertEqual(ran["limit"], "disk", ran["stdout"] + ran["stderr"])
+
+
+# Forks `holders` processes that each keep `dups` descriptors of /dev/null (no disk at all), then sleeps.
+DESCRIPTOR_HOLDERS = textwrap.dedent('''
+    import os, sys, time
+    holders, dups = int(sys.argv[1]), int(sys.argv[2])
+    null = os.open("/dev/null", os.O_RDONLY)
+    for _ in range(holders):
+        if os.fork() == 0:
+            keep = [os.dup(null) for _ in range(dups)]
+            time.sleep(60)
+            os._exit(0)
+    print("HOLDERS", holders, flush=True)
+    time.sleep(float(sys.argv[3]))
+''')
+
+
+class BudgetTests(Case):
+    def holders(self, holders, dups, sleep):
+        limits = {"cpu_seconds": 60, "memory_mb": 1024, "file_mb": 8, "nofile": 1024, "watch": (str(self.work),),
+                  "disk_mb": 64}
+        started = time.monotonic()
+        proc, out, err, limit = governor._launch(
+            [os.path.realpath(sys.executable), "-I", "-S", "-c", DESCRIPTOR_HOLDERS, str(holders), str(dups), str(sleep)],
+            cwd=str(self.work), env={"PATH": os.defpath, "LANG": "C.UTF-8"}, timeout=60, limits=limits,
+            net_in_child=False)
+        return limit, governor._text(out) + governor._text(err), time.monotonic() - started
+
+    def test_a_run_holding_more_entries_than_the_budget_cannot_be_measured(self):
+        null = [os.open(os.devnull, os.O_RDONLY) for _ in range(64)]
+        try:
+            self.assertEqual(governor._held_deleted(os.getpid(), {self.device}), 0)
+            self.assertIsNone(governor._held_deleted(os.getpid(), {self.device}, budget=32))
+        finally:
+            for fd in null:
+                os.close(fd)
+
+    def test_the_run_tree_is_read_from_the_runs_own_children(self):
+        parent = subprocess.Popen([os.path.realpath(sys.executable), "-I", "-S", "-c", DESCRIPTOR_HOLDERS, "3", "1", "30"],
+                                  stdout=subprocess.PIPE, start_new_session=True)
+        self.addCleanup(parent.stdout.close)
+        self.addCleanup(parent.wait)
+        self.addCleanup(os.killpg, parent.pid, signal.SIGKILL)
+        self.assertEqual(parent.stdout.readline().decode().strip(), "HOLDERS 3")
+        tree = governor._run_tree(parent.pid, lambda count: True)
+        self.assertEqual(tree[0], parent.pid)
+        self.assertEqual(len(tree), 4)
+        self.assertIsNone(governor._run_tree(parent.pid, lambda count: False))
+
+    def test_three_hundred_descriptor_holders_are_over_the_cap_at_once(self):
+        """The reviewer's case: 300 processes x 120 descriptors (36000 entries) against 32768; no disk is used."""
+        self.assertLess(32768, 300 * 120)
+        self.assertEqual(governor.DISK_HELD_ENTRIES, 32768)
+        limit, out, elapsed = self.holders(300, 120, 30)
+        self.assertEqual(limit, "disk", out)
+        self.assertLess(elapsed, 25)  # killed at a poll, not at the end of its 30 s sleep
+
+    def test_holders_under_the_budget_run_normally(self):
+        limit, out, _ = self.holders(20, 20, 0.5)
+        self.assertIsNone(limit, out)
+        self.assertIn("HOLDERS 20", out)
+
+    def test_a_slow_descriptor_scan_does_not_stretch_the_polls(self):
+        """A scan that takes 0.2 s used to push the next poll 2 s away; now the walk of names alone sets the pace."""
+        calls, real = [], governor._held_deleted
+
+        def slow(*args, **kwargs):
+            calls.append(1)
+            time.sleep(0.2)
+            return real(*args, **kwargs)
+        with mock.patch.object(governor, "_held_deleted", slow):
+            limit, out, _ = self.holders(1, 1, 4)
+        self.assertIsNone(limit, out)
+        self.assertGreaterEqual(len(calls), 6)  # about 16 at this pace; 3 when the scan set it (measured)
 
 
 if __name__ == "__main__":

@@ -177,7 +177,15 @@ opened, unlinked and kept open held 372 MiB past the 256 MiB cap and the run end
 `limit` `"disk"`, status `crashed`); the run's own captured stdout and stderr are not counted. A
 deleted file that is only mapped is counted where this process may read `/proc/<pid>/map_files`
 (root), and on the plain tier a process that left the run's process tree is not followed (no pid
-namespace); each such file stays bounded by RLIMIT_FSIZE. Writable paths of more
+namespace); each such file stays bounded by RLIMIT_FSIZE. The poll's cost is bounded whatever the
+run does (recheck-security-3 F2: 300 processes holding 1000 descriptors of `/dev/null` each stretched
+every poll, the next one waited 10 x as long, and 400 MiB of named files sat 12 s past a 32 MiB cap,
+then were deleted before the run ended normally): the run's processes are found through
+`/proc/<pid>/task/<tid>/children`, the descriptor scan reads at most `DISK_HELD_ENTRIES` (32 768)
+entries (processes, threads, descriptors and mappings together) and a run that holds more cannot be
+measured and is killed (`limit` `"disk"`; measured: that run now ends after 0.4 s, before writing),
+and only the walk of names sets the pace (the next poll waits 10 x the walk, at most
+`DISK_POLL_MAX_SECONDS`, 1 s). Writable paths of more
 than `DISK_WALK_ENTRIES` (250 000) entries cannot be measured and are refused (`invalid-limit`) before
 anything starts. Callers see `"disk"` in `limit`; `detectors.Sandbox` and `layers._run` treat only
 `"timeout"`/`"cpu"` specially, so a killed run reaches them as a crash without a result. Tests:
