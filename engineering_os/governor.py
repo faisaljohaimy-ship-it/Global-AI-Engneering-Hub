@@ -500,7 +500,13 @@ def _number(value, what, low, high):
 # can overshoot by what it writes between two polls. RLIMIT_FSIZE of every process of the run is
 # min(file_mb, disk_mb) as a hard bound beside the poll (sec-cleanup item 7): no single file, stdout and
 # stderr included, can pass the cap, only the sum of several. A writable tree of more than DISK_WALK_ENTRIES
-# entries cannot be measured and is refused before anything starts.
+# entries cannot be measured and is refused before anything starts. Each poll also counts the space of files
+# on the writable paths' filesystems that the run's processes (the launched process and every descendant,
+# from /proc) hold open after their last name was removed (recheck-security-2: twelve such files held 372 MiB
+# past a 256 MiB cap and the run ended normally): through a descriptor, and through a mapping where this
+# process may read /proc/<pid>/map_files (root). Not counted: a deleted file only mapped when map_files is
+# unreadable (each such mapping is still bounded by RLIMIT_FSIZE and RLIMIT_AS), and, on the plain tier,
+# files held by a process that left the run's process tree (it has no pid namespace).
 OUTPUT_TAIL_BYTES = 1 << 20
 DISK_FACTOR = 8
 DISK_POLL_SECONDS = 0.05
@@ -532,6 +538,48 @@ def _disk_usage(paths):
     return total
 
 
+def _held_deleted(root_pid, devices, exclude=()):
+    """Bytes allocated to regular files on `devices` (st_dev values) that the process `root_pid` or any of its
+    descendants holds open, by a descriptor or a mapping, after their last name was removed: _disk_usage walks
+    names only and cannot see them. Each inode counts once; `exclude` holds (st_dev, st_ino) pairs that are not
+    counted (the run's own captured stdout and stderr). A /proc entry that cannot be read is skipped."""
+    children = {}
+    try:
+        names = os.listdir("/proc")
+    except OSError:
+        return 0
+    for name in names:
+        if name.isdigit():
+            try:
+                with open(f"/proc/{name}/stat", "rb") as handle:
+                    data = handle.read()
+                children.setdefault(int(data[data.rindex(b")") + 2:].split()[1]), []).append(int(name))
+            except (OSError, ValueError, IndexError):
+                continue
+    seen, total, pending, visited = set(exclude), 0, [root_pid], set()
+    while pending:
+        pid = pending.pop()
+        if pid in visited:
+            continue
+        visited.add(pid)
+        pending.extend(children.get(pid, ()))
+        for folder in ("fd", "map_files"):
+            try:
+                entries = os.listdir(f"/proc/{pid}/{folder}")
+            except OSError:
+                continue
+            for entry in entries:
+                try:
+                    info = os.stat(f"/proc/{pid}/{folder}/{entry}")
+                except OSError:
+                    continue
+                key = (info.st_dev, info.st_ino)
+                if info.st_nlink == 0 and stat.S_ISREG(info.st_mode) and info.st_dev in devices and key not in seen:
+                    seen.add(key)
+                    total += info.st_blocks * 512
+    return total
+
+
 def _launch(argv, *, cwd, env, timeout, limits, net_in_child, pass_fds=()):
     """Start argv in a process group of its own with cage's limits; returns (proc, out, err, limit).
     limits["watch"] (the writable paths) may grow by limits["disk_mb"] at most (limit "disk"); with a
@@ -544,7 +592,9 @@ def _launch(argv, *, cwd, env, timeout, limits, net_in_child, pass_fds=()):
         raise GovernorDenied("invalid-limit", f"the writable paths hold more than {DISK_WALK_ENTRIES} entries; "
                                               "their growth cannot be capped")
     file_mb = min(limits["file_mb"], cap) if watch and cap else limits["file_mb"]
+    devices = {os.stat(path).st_dev for path in watch} if watch and cap else set()
     out, err = tempfile.TemporaryFile(), tempfile.TemporaryFile()
+    captured = {(info.st_dev, info.st_ino) for info in (os.fstat(out.fileno()), os.fstat(err.fileno()))}
     preexec = cage._child(limits["memory_mb"], limits["cpu_seconds"], file_mb, limits["nofile"],
                           32, False, net_in_child, cage.UNPRIVILEGED)
     limit = None
@@ -558,7 +608,7 @@ def _launch(argv, *, cwd, env, timeout, limits, net_in_child, pass_fds=()):
 
     def over_cap():
         used = _disk_usage(watch)
-        return used is None or used - baseline > cap * 1024 * 1024
+        return used is None or used + _held_deleted(proc.pid, devices, captured) - baseline > cap * 1024 * 1024
     try:
         deadline, interval = time.monotonic() + timeout, DISK_POLL_SECONDS
         while True:
@@ -1085,8 +1135,8 @@ def sandbox_run(cmd, *, cwd, timeout, network=False, env_allow=(), allowed_paths
     be built; the default is unchanged (no interface is up, /etc stays readable).
 
     Only the last OUTPUT_TAIL_BYTES of stdout and of stderr are read back. allowed_paths may grow
-    by disk_mb at most (default DISK_FACTOR * file_mb): past it the run is killed and its limit is
-    "disk". With allowed_paths, every file the run writes (stdout and stderr included) is also held
+    by disk_mb at most (default DISK_FACTOR * file_mb), files the run holds open after deleting them
+    on their filesystems included: past it the run is killed and its limit is "disk". With allowed_paths, every file the run writes (stdout and stderr included) is also held
     to min(file_mb, disk_mb) by RLIMIT_FSIZE, so a single file cannot pass the cap between two polls."""
     if isinstance(cmd, (str, bytes)) or not isinstance(cmd, (list, tuple)) or not cmd or not all(
             isinstance(a, str) and "\0" not in a for a in cmd) or not cmd[0]:

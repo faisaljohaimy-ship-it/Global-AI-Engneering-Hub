@@ -691,7 +691,7 @@
         ],
         "sources": {
           "engineering_os/detectors.py:DRIVER,Sandbox,_interpreter,_tail,_output_limit,_sweep,_stop": "3a157ebde04489d0f126413a293c8da41ed99d3aeb7d333c191ede4c42286dcc",
-          "engineering_os/governor.py:sandbox_run,_run_full,_run_plain,_launch,_environment,_strict_paths,_inspect_scope,_exec_prefix,_disable_socket_creation,_loopback_up,_sandbox_init,isolation_probe,_probe_sandbox,isolation_report": "c9a29604dedb569aa8f60dff290732959dccf2e6caaaf722062080a56727d223",
+          "engineering_os/governor.py:sandbox_run,_run_full,_run_plain,_launch,_environment,_strict_paths,_inspect_scope,_exec_prefix,_disable_socket_creation,_loopback_up,_sandbox_init,isolation_probe,_probe_sandbox,isolation_report": "3ff71be8c5c89f9311cdb2d2c528e6adb3831ffcea3b60baff599256be57cffc",
           "engineering_os/layers.py:_python,_outside_system,_workspace,_git_metadata,_scrubbed_env,_profile,_run": "120695bf081294c30193a6ebc5063de906671e5ffdc5a15d7d1e9666acb4f9e0",
           "scripts/isolation_evidence.py": "36d9766123a345233fa9497e613943b394de541272fc4138d1f24d29e29fda3d"
         },

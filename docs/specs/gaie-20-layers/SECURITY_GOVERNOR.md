@@ -170,11 +170,18 @@ allocated size (`st_blocks`, each inode once, links not followed) is polled whil
 least 50 ms apart and with at most a tenth of the time spent walking, and the whole process group is
 killed past the cap (`limit` `"disk"`). A run that ends between two polls above the cap is recorded
 the same way; a run can overshoot by what it writes between two polls (measured: 12 x 31 MiB through
-`detectors.Sandbox` stopped at 263 MiB, status `crashed`; was 373 MiB kept). Writable paths of more
+`detectors.Sandbox` stopped at 263 MiB, status `crashed`; was 373 MiB kept). Each poll also adds the
+space of regular files on the writable paths' filesystems that the launched process or any descendant
+(from `/proc`) holds open after their last name was removed (recheck-security-2 item 5: 12 x 31 MiB
+opened, unlinked and kept open held 372 MiB past the 256 MiB cap and the run ended normally; now
+`limit` `"disk"`, status `crashed`); the run's own captured stdout and stderr are not counted. A
+deleted file that is only mapped is counted where this process may read `/proc/<pid>/map_files`
+(root), and on the plain tier a process that left the run's process tree is not followed (no pid
+namespace); each such file stays bounded by RLIMIT_FSIZE. Writable paths of more
 than `DISK_WALK_ENTRIES` (250 000) entries cannot be measured and are refused (`invalid-limit`) before
 anything starts. Callers see `"disk"` in `limit`; `detectors.Sandbox` and `layers._run` treat only
 `"timeout"`/`"cpu"` specially, so a killed run reaches them as a crash without a result. Tests:
-`tests/test_sec_fixes_2_governor.py`.
+`tests/test_sec_fixes_2_governor.py`, `tests/test_sec_fixes_3_disk.py`.
 
 ### Tiers
 `isolation_probe()` runs once per process. When `unshare` can make user, mount and pid
