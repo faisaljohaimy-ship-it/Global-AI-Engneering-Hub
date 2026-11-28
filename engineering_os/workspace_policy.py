@@ -232,9 +232,12 @@ GIT_OFFLINE_ENV = {"GIT_ALLOW_PROTOCOL": "", "GIT_NO_LAZY_FETCH": "1", "GIT_TERM
 # extensions a write scope accepts; extensions.partialClone and remote.<x>.promisor or
 # .partialCloneFilter make object lookups fetch. The remote name may be empty or absent: Git also reads
 # [remote ""] (remote..promisor, remote..uploadpack) and [remote] (remote.promisor) (recheck-remote NEW-3).
+# http.* (proxy, TLS verification and CA, extra headers), remote.<x>.proxy, credential.* and core.askPass are refused
+# too (recheck-remote-2 C1): with them a plain push from the worktree goes through a proxy that reads it, or runs a
+# program at GitHub's authentication challenge. build_engine._git refused them on top of this list already.
 DENIED_CONFIG = re.compile(
-    r"(include|includeif|url|filter|protocol)\..*|core\.(hookspath|sshcommand|gitproxy)"
-    r"|remote\.(?:.*\.)?(promisor|partialclonefilter|uploadpack|receivepack|vcs)"
+    r"(include|includeif|url|filter|protocol|credential|http)\..*|core\.(hookspath|sshcommand|gitproxy|askpass)"
+    r"|remote\.(?:.*\.)?(promisor|partialclonefilter|uploadpack|receivepack|vcs|proxy)"
     r"|extensions\.(?!(worktreeconfig|objectformat)$).*",
     re.DOTALL,
 )
@@ -302,7 +305,8 @@ def _linked_git_identity(path):
                          "--name-only", "--null", "--list").split("\0")
             if any(DENIED_CONFIG.fullmatch(name) for name in names):
                 raise WorkspacePolicyError("Git includes, URL rewrites, filters and hooks, remote programs, "
-                                           "partial-clone and protocol settings are refused for write scopes.")
+                                           "partial-clone and protocol settings, and HTTP, proxy and credential "
+                                           "settings are refused for write scopes.")
     actual = _lines(_git(path, "rev-parse", "--path-format=absolute", "--show-toplevel", "--git-dir",
                          "--git-common-dir"))
     if actual != [str(path), str(metadata), str(common)]:
