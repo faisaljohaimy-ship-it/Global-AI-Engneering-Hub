@@ -1014,6 +1014,16 @@ class WiringTests(unittest.TestCase):
         self.assertIn(code, (0, 1))  # admitted or held by a live gate; never a usage error
         self.assertEqual((json.loads(out)["work_class"], json.loads(out)["limit"]), ("heavy", 2))
 
+    def test_the_spec_states_the_model_the_facts_and_what_stays_declared(self):
+        text = (ROOT / "docs/specs/gaie-20-layers/AGENT_TEAM.md").read_text(encoding="utf-8")
+        self.assertIn(f"(version {POLICY['policy_version']})", text)
+        for phrase in ("| `lean` |", "| `heavy` |", "**Quota rule.**", "Never start a model-backed agent to test concurrency",
+                       "orchestrator-observed-2026-11-28", "08:36Z", "08:57Z", "1.76 at 08:37Z", "1.79 at 11:50Z",
+                       "docs/evidence/gaie-20-layers/agent-team-concurrency.json", "python3 scripts/agent_team_concurrency.py record",
+                       "CI enforces the policy and the plan records", "A live session's actual spawning remains declared",
+                       ".claude/settings.json", "not a measured throughput optimum"):
+            self.assertIn(phrase, text)
+
     def test_hub_team_command_passes_through_to_the_loader(self):
         run = lambda *args: subprocess.run([sys.executable, "hub.py", "team", *args], capture_output=True, text=True,
                                            cwd=ROOT, timeout=60)
