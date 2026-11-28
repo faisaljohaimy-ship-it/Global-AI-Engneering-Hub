@@ -120,6 +120,10 @@ scoped entity through more than 32 reference chains is refused (`UnsupportedSpec
 An account is identified with the principal record whose e-mail equals the account's
 (immutable) e-mail; once set, that e-mail field can be changed only by a `*` role (403
 `read_only` otherwise), so a scoped role cannot re-point its own or another identity.
+Writes follow the same scope. For a scoped role, a record outside its scope gets 404 on PUT,
+PATCH and DELETE, and the record stays unchanged. A create or update whose reference points
+at such a record gets 400 `not_found`. `test_scoped_roles_see_only_their_records` checks both,
+for every entity that leads to the scoped entity.
 CSP `default-src 'self'`,
 `frame-ancestors 'none'`, nosniff, DENY, no-referrer, COOP/CORP; body limit 64 KiB;
 loopback bind unless `--allow-network`; no default account.

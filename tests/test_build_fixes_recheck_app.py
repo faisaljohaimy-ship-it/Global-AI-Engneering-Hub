@@ -353,5 +353,35 @@ class LinkBodyProofRecheck2Tests(Recheck2App):
                 self.assertGeneratedFails([LINKS], self.mutated(name, edits))
 
 
+VISIBLE = ("        stored = db.stored(connection, entity, record_id)\n"
+           "        if stored is None or not db.visible(connection, entity, record_id, scope):\n")
+UPDATE_REFERENCES = ("                db.check_references(connection, self.schema, entity, values, scope)\n"
+                     "                db.check_unique(connection, entity, values, record_id)\n")
+CREATE_REFERENCES = ("                db.check_references(connection, self.schema, entity, values, scope)\n"
+                     "                db.check_unique(connection, entity, values)\n")
+SCOPE_MUTANTS = (  # the reviewer's P8, P12, P13 and P14 (write scoping, W2-BU-01 class)
+    ("put-patch-skip-visibility", [("app/server.py", VISIBLE, VISIBLE.replace(
+        "stored is None or not db.visible", "stored is None or (self.command not in ('PUT', 'PATCH') and not db.visible")
+        .replace("scope):\n", "scope)):\n"))]),
+    ("put-patch-references-unscoped", [("app/server.py", UPDATE_REFERENCES, UPDATE_REFERENCES.replace("values, scope)", "values, None)"))]),
+    ("post-references-unscoped", [("app/server.py", CREATE_REFERENCES, CREATE_REFERENCES.replace("values, scope)", "values, None)"))]),
+    ("delete-skips-visibility", [("app/server.py", VISIBLE, VISIBLE.replace(
+        "stored is None or not db.visible", "stored is None or (self.command != 'DELETE' and not db.visible")
+        .replace("scope):\n", "scope)):\n"))]),
+)
+SCOPED = "tests.test_api.ApiTests.test_scoped_roles_see_only_their_records"
+
+
+class WriteScopingProofRecheck2Tests(Recheck2App):
+    """recheck-build-2 W2-BU-01 (pre-existing gap): the scoping test also proves the write side. A scoped
+    manager cannot change or delete records of a project it is not in, nor point a reference into one."""
+
+    def test_generated_scoping_test_fails_when_a_write_skips_the_scope(self):
+        self.assertGeneratedPasses([SCOPED])
+        for name, edits in SCOPE_MUTANTS:
+            with self.subTest(name):
+                self.assertGeneratedFails([SCOPED], self.mutated(name, edits))
+
+
 if __name__ == "__main__":
     unittest.main()

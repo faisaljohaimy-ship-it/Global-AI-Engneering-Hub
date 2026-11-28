@@ -697,6 +697,62 @@ class ApiTests(unittest.TestCase):
         self.assertEqual((status, page["items"]), (200, []))
         self.assertEqual(self.call("GET", self.path(scoped, mine["id"]), role=ADMIN)[0], 200)
         self.assertEqual(self.call("GET", self.path(scoped, theirs["id"]), role=ADMIN)[0], 200)
+        self._scoped_writes(scoped)
+
+    def _scoped_writes(self, scoped):
+        """A scoped role that may write: a record outside its scope (a scoped record it is not linked
+        to, or one under such a record) cannot be replaced, patched or deleted (404, as if absent and
+        unchanged), and no create or update may point a reference at one (400 not_found)."""
+        role = next((r for r, perms in sorted(SCHEMA.auth["roles"].items()) if "*" not in perms
+                     and model.allowed(perms, "read") and model.allowed(perms, "write")), None)
+        if role is None:
+            return
+        permissions = frozenset(SCHEMA.auth["roles"][role])
+        principal = SCHEMA.auth.get("principal") or {}
+        session, account_id, me = self._role_account(role)
+        mine = self._reachable(scoped, me, 1)
+        hidden = self.server.create(scoped, 2, self.parents(scoped))
+        references = 0
+        for entity in SCHEMA.entities:
+            if not self._leads_to(entity, scoped):
+                continue
+            outside = hidden if entity is scoped else self._under(entity, scoped, hidden["id"], 3)
+            inside = mine if entity is scoped else self._under(entity, scoped, mine["id"], 4)
+            self._own(entity, inside, account_id)  # a :own write permission covers it
+            keep = principal.get("email_field") if entity.name == principal.get("entity") else None
+            field = next(f for f in entity.fields if f["name"] != keep)
+            refs = {ref["field"]: outside[ref["field"]] for ref in entity.references}
+            bodies = {"PUT": sample(entity, 8, refs, **({keep: outside[keep]} if keep else {})),
+                      "PATCH": {field["name"]: sample(entity, 9)[field["name"]]}}
+            if model.allowed(permissions, "delete"):
+                bodies["DELETE"] = None
+            for method, body in bodies.items():
+                status, _, reply = self.call(method, self.path(entity, outside["id"]), body, session=session)
+                code = reply["error"]["code"] if isinstance(reply, dict) and "error" in reply else None
+                self.assertEqual((status, code), (404, "not_found"), (role, method, entity.name, reply))
+            self.assertEqual(self.call("GET", self.path(entity, outside["id"]))[2], outside, (role, entity.name))
+            for ref in entity.references:
+                parent = SCHEMA.by_name[ref["entity"]]
+                if not self._leads_to(parent, scoped):
+                    continue
+                target = hidden if parent is scoped else self._under(parent, scoped, hidden["id"], 5)
+                body = sample(entity, 6, {**{r["field"]: inside[r["field"]] for r in entity.references},
+                                          ref["field"]: target["id"]})
+                case = (role, entity.name, ref["field"])
+                before = self.call("GET", self.path(entity) + "?limit=1")[2]["total"]
+                status, _, reply = self.call("POST", self.path(entity), body, session=session)
+                self.assertEqual(status, 400, (case, reply))
+                self.assertEqual(reply["error"]["fields"], {ref["field"]: "not_found"}, case)
+                self.assertEqual(self.call("GET", self.path(entity) + "?limit=1")[2]["total"], before, case)
+                status, _, reply = self.call("PATCH", self.path(entity, inside["id"]), {ref["field"]: target["id"]},
+                                             session=session)
+                self.assertEqual(status, 400, (case, reply))
+                self.assertEqual(reply["error"]["fields"], {ref["field"]: "not_found"}, case)
+                self.assertEqual(self.call("GET", self.path(entity, inside["id"]))[2][ref["field"]], inside[ref["field"]],
+                                 case)
+                references += 1
+        self.assertTrue(references or not any(self._leads_to(SCHEMA.by_name[ref["entity"]], scoped)
+                                              for entity in SCHEMA.entities for ref in entity.references))
 
     def test_progress_uses_one_aggregate_query(self):
         for rule in SCHEMA.rules.get("progress", []):
