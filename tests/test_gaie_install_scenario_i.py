@@ -402,7 +402,7 @@ def failures(steps, cli):
     need(listed.get("enabled") is True and listed.get("scope") == "project" and listed.get("version") == version, "cli.list",
          f"gaie@gaie-hub {version} enabled in the project")
     details = cli.get("cli.details") or {}
-    need(set(skills()) <= set(details.get("skills", [])) and details.get("agents") == agents(), "cli.details",
+    need(set(skills()) <= set(details.get("skills", [])) and sorted(details.get("agents", [])) == sorted(agents()), "cli.details",
          f"skills include the six gaie skills and agents are exactly {agents()}")
     settings = cli.get("cli.project-settings") or {}
     need(settings.get("enabledPlugins") == {"gaie@gaie-hub": True}, "cli.project-settings", "enabled in committable project settings")
