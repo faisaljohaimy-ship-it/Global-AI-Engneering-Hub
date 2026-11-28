@@ -1991,7 +1991,11 @@ def _run_suite(mode, argv, *, app, private, env, timeout, read_paths=(), memory_
     from . import governor
     if mode == "process-only":
         return _process_only(argv, cwd=app, env=env, timeout=timeout), _isolation_row(mode, "process-only")
-    tier = governor.isolation_probe()["tier"]
+    try:  # a governor that cannot even be measured (e.g. swarm/phase3/cage.py missing) runs nothing
+        tier = governor.isolation_probe()["tier"]
+    except (OSError, ImportError, SyntaxError, governor.GovernorDenied) as error:
+        return None, _isolation_row(mode, "refused", reason=f"the governor sandbox cannot be measured on this host "
+                                                            f"({type(error).__name__})")
     if tier != "full":
         return None, _isolation_row(mode, "refused", reason=f"the governor's full OS sandbox is not available on this "
                                                             f"host (tier {tier})")
@@ -2003,6 +2007,8 @@ def _run_suite(mode, argv, *, app, private, env, timeout, read_paths=(), memory_
                                    memory_mb=memory_mb, file_mb=SUITE_FILE_MB, nofile=SUITE_NOFILE)
     except governor.GovernorDenied as denied:
         return None, _isolation_row(mode, "refused", reason=f"the governor refused the sandbox: {denied.reason}")
+    except (OSError, ImportError, SyntaxError) as error:  # the launcher could not start: nothing ran
+        return None, _isolation_row(mode, "refused", reason=f"the governor sandbox could not start ({type(error).__name__})")
     if run["fs_isolated"] is not True or run["network_isolated"] is not True:
         return None, _isolation_row(mode, "refused", reason="the governor did not establish filesystem and network "
                                                             "isolation")

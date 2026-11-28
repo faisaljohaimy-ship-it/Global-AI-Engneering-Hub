@@ -250,6 +250,19 @@ class FailClosedTests(StubApplication):
         self.assertNotIn("tests", results["python"])
         self.assertNotIn("tests", results["e2e"])
 
+    def test_a_governor_that_cannot_be_measured_refuses_instead_of_breaking_the_build(self):
+        """A hub copy without swarm/phase3/cage.py (the governor's limits) must not crash run_suites."""
+        def missing():
+            raise FileNotFoundError(2, "No such file or directory", "swarm/phase3/cage.py")
+        for name in ("isolation_probe", "sandbox_run"):
+            patches = {"isolation_probe": lambda: {"tier": "full"}}
+            patches[name] = lambda *args, **kwargs: missing()
+            with self.subTest(failing=name), mock.patch.multiple(governor, **patches):
+                results = build_engine.run_suites(self.app, e2e=False, timeout=60)
+            self.assertEqual(results["python"]["status"], "refused")
+            self.assertIn("FileNotFoundError", results["python"]["reason"])
+        self.assertEqual(self.ran(""), [])
+
     def test_a_refused_suite_is_never_evidence_of_a_pass(self):
         with self.no_full_tier():
             suites = build_engine.run_suites(self.app, e2e=False, timeout=60)
