@@ -423,7 +423,10 @@ SYSTEM_DIRS = ("/usr", "/etc", "/bin", "/sbin", "/lib", "/lib32", "/lib64", "/li
 DEVICES = ("null", "zero", "full", "random", "urandom", "tty")
 _KERNEL_TREES = ("/proc", "/sys", "/dev")
 _ENV_NAME = frozenset("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_")
-_BOOT = ("import sys;sys.path.insert(0,sys.argv[1]);"
+# The repository root goes LAST on pid 1's sys.path (recheck-security-3 L3): first, an untracked struct.py at the root
+# ran in every sandbox bootstrap (governor imports ctypes), before pivot_root, with the host filesystem visible. The
+# standard library holds no engineering_os, so the package still resolves from the root.
+_BOOT = ("import sys;sys.path.append(sys.argv[1]);"
          "from engineering_os.governor import _sandbox_init;_sandbox_init(sys.argv[2])")
 # mount(2) flags
 MS_RDONLY, MS_NOSUID, MS_NODEV, MS_NOEXEC, MS_REMOUNT = 1, 2, 4, 8, 32

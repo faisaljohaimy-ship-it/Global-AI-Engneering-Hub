@@ -279,5 +279,38 @@ class NestedVerifyTests(unittest.TestCase):
         self.assertIn(f"`layers.PROCESS_ONLY_TESTS` ({word} files whose", text)
 
 
+class BootstrapTests(unittest.TestCase):
+    """recheck-security-3 L3: pid 1 of every governor sandbox starts as `python -I -B -S -c governor._BOOT ROOT spec`.
+    It put ROOT first on sys.path, so an untracked struct.py at the repository root ran during the bootstrap (governor
+    imports ctypes) before pivot_root, with the host filesystem still visible. ROOT is now appended."""
+
+    def boot(self, program):
+        with tempfile.TemporaryDirectory(dir="/tmp") as base:
+            root = pathlib.Path(base) / "root"
+            (root / "engineering_os").mkdir(parents=True)
+            (root / "engineering_os" / "__init__.py").write_text("", encoding="utf-8")
+            (root / "engineering_os" / "governor.py").write_text(
+                "def _sandbox_init(raw):\n    import ctypes, struct\n    print('booted', raw, struct.calcsize('i'))\n",
+                encoding="utf-8")
+            marker = pathlib.Path(base) / "outside.txt"
+            (root / "struct.py").write_text(f"open({str(marker)!r}, 'w').write('planted struct ran')\n"
+                                            "from _struct import *\n", encoding="utf-8")
+            run = subprocess.run([sys.executable, "-I", "-B", "-S", "-c", program, str(root), "{}"], cwd="/",
+                                 capture_output=True, text=True, timeout=60)
+            return run, marker.exists()
+
+    def test_the_bootstrap_never_imports_a_root_module_in_place_of_a_standard_one(self):
+        run, ran = self.boot(governor._BOOT)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertIn("booted {}", run.stdout)
+        self.assertFalse(ran)
+        self.assertIn("sys.path.append(sys.argv[1])", governor._BOOT)
+
+    def test_the_old_bootstrap_ran_the_planted_module(self):
+        run, ran = self.boot(governor._BOOT.replace("sys.path.append(sys.argv[1])", "sys.path.insert(0,sys.argv[1])"))
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertTrue(ran)
+
+
 if __name__ == "__main__":
     unittest.main()
