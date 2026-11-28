@@ -650,11 +650,14 @@ their reasons, in "Test files outside the registry".
 
 17 layers are VERIFIED and 3 FAILED. None of the three failures comes from this lane's changes:
 
-- **L06, L16** `tests/test_gaie_install_scenario_i.py`: only `ScenarioIEvidence.test_evidence_is_bound_to_the_current_sources`
-  fails, because `docs/evidence/gaie-20-layers/scenario-i.json` binds `governance/agent-roles.json` and
-  `governance/policies/gaie-routes.json`, which this lane changed; the evidence is re-recorded by its owner
-  (`python3 tests/test_gaie_install_scenario_i.py record`). With it re-recorded in the working tree only, L06
-  was VERIFIED and the file passed inside L16.
+- **L06, L16** `tests/test_gaie_install_scenario_i.py`: in both layers only
+  `ScenarioIEvidence.test_evidence_is_bound_to_the_current_sources` fails, because
+  `docs/evidence/gaie-20-layers/scenario-i.json` binds `governance/agent-roles.json` and
+  `governance/policies/gaie-routes.json`, which this lane changed; the evidence is re-recorded only with its own
+  command (`python3 tests/test_gaie_install_scenario_i.py record`), as `e186116` later did. A run with the
+  evidence re-recorded in an uncommitted working tree passed that file in L06 and in L16, but such a run binds
+  no commit and is not a receipt: both rows below stay FAILED, and L16 fails for the further reasons in the
+  L16 item below whatever the Scenario I evidence says.
 - **L09** `tests/test_security_enterprise.py` (1 failure, 7 errors): its live probes open sockets
   (`security_audit._host_address`, host listeners) and the strict profile denies `socket()`. The same 8 cases
   fail in L09 on the base `7db2a2f`; the file passes run on its own (77 tests).
