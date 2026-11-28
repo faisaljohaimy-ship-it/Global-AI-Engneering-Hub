@@ -39,6 +39,26 @@ The two transformations took 0.628 s and 1.272 s. The JSON view passed the
 lossless check. Both originals were retrieved by checksum and both marked
 failure lines were preserved. Current-model usage and billing were unmeasured.
 
+## Stage 2 — Context7 and native Codex composition
+
+The candidate carries #32 and #33 through their original ancestry with
+additional review fixes. #32's Scenario I conflict concerned generated evidence.
+Regenerate that receipt with `python3 tests/test_gaie_install_scenario_i.py record`
+after all source commits, and verify the committed receipt with the Scenario I
+suite. The shared MASTER prompts both validate at 1.2.1.
+
+Context7 stays discovered and disabled with F2 and F4 pending. The Claude and
+Codex examples stay opt-in. A hosted run requires reviewed decisions and an
+independent egress review. Use the local deterministic tests for the guard and
+installer. Preserve the offline default and keep private sources and credentials
+out of the public receipt.
+
+The Codex lane added native discovery wrappers and reviewed installer and
+checkpoint changes. A synthetic offline Codex discovery check verified six
+skill wrappers, two role declarations, and the shared instructions. Actual
+role isolation depends on the parent runtime. On this host the Claude Code
+executable is absent. Run the two native-host checks separately before release.
+
 ## Project and release gates
 
 Five accessible spokes had existing discovery linkage and matching pinned skill
