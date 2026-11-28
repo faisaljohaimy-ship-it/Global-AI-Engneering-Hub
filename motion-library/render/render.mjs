@@ -38,6 +38,10 @@ try {
   process.exit(2);
 }
 const { out, fps, width, height, scenePath } = renderOptions;
+// sRGB frames -> BT.709 limited range, with the frames and the stream tagged BT.709 (FFmpeg 7.1 takes
+// the encoder's colour tags from the frames, so the -color_* options alone leave two of them unset).
+const BT709 = ['-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,setparams=range=tv:color_primaries=bt709:color_trc=bt709:colorspace=bt709',
+  '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv'];
 const digest = (data) => createHash('sha256').update(data).digest('hex');
 mkdirSync(out, { recursive: true });
 const verifiedOut = assertOutputOutsideRepository(realpathSync(out), realpathSync(repository));
@@ -126,7 +130,7 @@ try {
     throw new Error(`Frame ${index} did not settle`);
   };
   const encoder = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(fps), '-c:v', 'png', '-i', '-',
-    '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', film], { stdio: ['pipe', 'inherit', 'inherit'] });
+    ...BT709, '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', film], { stdio: ['pipe', 'inherit', 'inherit'] });
   const encoded = new Promise((done, fail) => encoder.on('close', (code) => (code === 0 ? done() : fail(new Error(`ffmpeg exited with ${code}`)))));
   for (let index = 0; index < frames; index += 1) {
     const png = await shot(index);
@@ -145,7 +149,7 @@ try {
 }
 
 const probe = JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-count_frames', '-select_streams', 'v:0', '-show_entries',
-  'stream=codec_name,width,height,r_frame_rate,nb_read_frames,pix_fmt:format=duration', '-of', 'json', film], { encoding: 'utf8' }));
+  'stream=codec_name,width,height,r_frame_rate,nb_read_frames,pix_fmt,color_range,color_space,color_transfer,color_primaries:format=duration', '-of', 'json', film], { encoding: 'utf8' }));
 const stream = probe.streams[0];
 const audio = JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'a', '-show_entries', 'stream=index', '-of', 'json', film], { encoding: 'utf8' }));
 const checks = {
@@ -154,6 +158,7 @@ const checks = {
   frameRateMatchesRequest: stream.r_frame_rate === `${fps}/1`,
   frameCountMatchesTimeline: Number(stream.nb_read_frames) === frames,
   durationMatchesTimeline: Math.abs(Number(probe.format.duration) - frames / fps) < 0.05,
+  colourIsBt709: stream.color_range === 'tv' && [stream.color_space, stream.color_transfer, stream.color_primaries].every((tag) => tag === 'bt709'),
   framesAreRepeatable: repeatable,
   motionIsPresent: new Set(hashes).size > frames / 2,
   textInsideSafeArea: layout.textOutsideSafeArea.length === 0,
@@ -173,12 +178,12 @@ const report = {
     core_sha256: digest(readFileSync(join(library, 'runtime', 'core.mjs'))),
     renderer_sha256: digest(readFileSync(fileURLToPath(import.meta.url))),
   },
-  output: { codec: stream.codec_name, pixel_format: stream.pix_fmt, width: stream.width, height: stream.height, frame_rate: stream.r_frame_rate, frames: Number(stream.nb_read_frames), duration_seconds: Number(probe.format.duration), bytes: statSync(film).size, distinct_frames: new Set(hashes).size, captures_repeated_until_settled: resettled, frames_sha256: digest(hashes.join('')) },
+  output: { codec: stream.codec_name, pixel_format: stream.pix_fmt, colour: { range: stream.color_range ?? null, space: stream.color_space ?? null, transfer: stream.color_transfer ?? null, primaries: stream.color_primaries ?? null }, width: stream.width, height: stream.height, frame_rate: stream.r_frame_rate, frames: Number(stream.nb_read_frames), duration_seconds: Number(probe.format.duration), bytes: statSync(film).size, distinct_frames: new Set(hashes).size, captures_repeated_until_settled: resettled, frames_sha256: digest(hashes.join('')) },
   effects: layout.effects,
   measured: { minimum_text_contrast: Number(layout.minimumTextContrast.toFixed(2)), arabic_font_requested: layout.arabicFontRequested, text_outside_safe_area: layout.textOutsideSafeArea, clipped_text: layout.clippedText },
   pass: Object.values(checks).every(Boolean),
   checks,
-  not_verified: ['audio: the sample has no audio track' + (audio.streams.length ? ' (unexpected stream found)' : ''), 'playback on phones and other browsers', 'the Arabic typeface: only the system fallback font was available', 'colour management beyond sRGB output'],
+  not_verified: ['audio: the sample has no audio track' + (audio.streams.length ? ' (unexpected stream found)' : ''), 'playback on phones and other browsers', 'the Arabic typeface: only the system fallback font was available', 'colour management beyond the BT.709 conversion and tags'],
 };
 writeFileSync(join(verifiedOut, 'report.json'), JSON.stringify(report, null, 2) + '\n');
 console.log(JSON.stringify({ film, pass: report.pass, output: report.output, failed: Object.entries(checks).filter(([, ok]) => !ok).map(([name]) => name) }, null, 2));

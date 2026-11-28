@@ -9,6 +9,12 @@ import { serve } from '../verify/serve.mjs';
 import { CHROMIUM_ARGS, loadPlaywright } from './playwright.mjs';
 import { scan } from './build_registry.mjs';
 
+// The browser draws sRGB frames. They are converted with the BT.709 matrix to limited range, and
+// the frames and the stream are both tagged BT.709: FFmpeg 7.1 takes the encoder's colour tags from
+// the frames, so the -color_* options alone leave transfer and primaries unset there.
+export const BT709 = ['-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,setparams=range=tv:color_primaries=bt709:color_trc=bt709:colorspace=bt709',
+  '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv'];
+
 const sdk = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const repository = resolve(sdk, '..', '..');
 
@@ -29,7 +35,7 @@ export async function exportMotion({ id, out, fps = 30, width = 1280, height = 7
   let encoded = Promise.resolve();
   if (format !== 'png') {
     const codec = format === 'mp4' ? ['-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-movflags', '+faststart'] : ['-c:v', 'libvpx-vp9', '-pix_fmt', 'yuv420p', '-b:v', '0', '-crf', '32'];
-    encoder = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(fps), '-c:v', 'png', '-i', '-', ...codec, target], { stdio: ['pipe', 'inherit', 'inherit'] });
+    encoder = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(fps), '-c:v', 'png', '-i', '-', ...BT709, ...codec, target], { stdio: ['pipe', 'inherit', 'inherit'] });
     encoded = new Promise((done, fail) => {
       encoder.on('error', () => fail(new Error('ffmpeg is needed to encode video and was not found')));
       encoder.on('close', (code) => (code === 0 ? done() : fail(new Error(`ffmpeg exited with ${code}`))));

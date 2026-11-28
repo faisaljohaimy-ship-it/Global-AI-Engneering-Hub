@@ -166,6 +166,20 @@ class EvidenceTests(unittest.TestCase):
         self.assertTrue(all(report["checks"].values()))
         for key, path in files.items():
             self.assertEqual(inputs[key], hashlib.sha256(path.read_bytes()).hexdigest())
+        self.assertTrue(report["checks"]["colourIsBt709"])
+        self.assertEqual(report["output"]["colour"], {"range": "tv", "space": "bt709", "transfer": "bt709", "primaries": "bt709"})
+
+    def test_motion_encoders_convert_and_tag_bt709(self):
+        # The frames are tagged as well as the stream: FFmpeg 7.1 takes the encoder's colour tags from
+        # the frames, so -color_primaries and -color_trc alone are left unset there.
+        frame_tags = "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,setparams=range=tv:color_primaries=bt709:color_trc=bt709:colorspace=bt709"
+        stream_tags = "'-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv'"
+        for relative in ("motion-library/render/render.mjs", "packages/motion-engines/tools/export.mjs"):
+            text = (ROOT / relative).read_text()
+            self.assertIn(frame_tags, text, relative)
+            self.assertIn(stream_tags, text, relative)
+            self.assertEqual(text.count("spawn('ffmpeg'"), 1, relative)
+            self.assertIn("...BT709", text, relative)
 
     def test_all_22_programs_have_sanitized_probe_evidence(self):
         catalog = json.loads((ROOT / "integrations/PROGRAMS.json").read_text())
