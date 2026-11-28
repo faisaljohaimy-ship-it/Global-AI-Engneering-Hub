@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "components": {
+    "Context7": {
+      "exclusive_owner": "Claude Code",
+      "codex_write_access": "DENIED",
+      "codex_execution": "SUSPENDED",
+      "codex_status_access": "READ ONLY",
+      "task_status": "LOCKED",
+      "unlock_condition": "VERIFIED CLAUDE CODE COMPLETION",
+      "unlock_evidence": [
+        "Claude Code declares implementation complete",
+        "All conflicts are resolved",
+        "Required tests pass on the exact revision",
+        "Independent security review and required approvals are recorded",
+        "The changes are merged through the approved integration path",
+        "Commit SHA and success evidence are recorded"
+      ],
+      "after_unlock": "Codex may consume the approved capability and run native compatibility checks. Development remains exclusively with Claude Code.",
+      "authorized_same_repository_head_prefix": "claude/",
+      "protected_path_markers": ["context7"],
+      "protected_governance_paths": [
+        ".github/CODEOWNERS",
+        "AGENTS.md",
+        ".github/workflows/component-ownership.yml",
+        "governance/policies/component-ownership.json",
+        "scripts/check_component_ownership.py"
+      ],
+      "shared_path_prefixes": [
+        ".agents/", ".claude/", ".codex/", "activation/", "catalog/", "engineering_os/",
+        "governance/", "hooks/", "integrations/", "prompts/", "scripts/", "skills/", "tests/"
+      ],
+      "shared_paths": [".mcp.json", "CLAUDE.md"],
+      "shared_change_markers": ["context7", "context-7", "resolve-library-id", "query-docs"]
+    }
+  }
+}
