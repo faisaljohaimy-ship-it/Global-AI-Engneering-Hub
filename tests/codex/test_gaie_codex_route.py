@@ -1,5 +1,6 @@
-"""Check that Codex adapts branch ownership without changing canonical routing gates."""
+"""Check Codex branch and agent metadata against canonical routing gates."""
 
+from copy import deepcopy
 import json
 import os
 import pathlib
@@ -7,10 +8,11 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import tomllib
 import unittest
 from unittest import mock
 
-from engineering_os import gaie_router, master_docs
+from engineering_os import agent_team, gaie_router, master_docs
 from scripts import gaie_bootstrap, gaie_codex_route
 
 
@@ -30,7 +32,20 @@ class CodexRouteTests(unittest.TestCase):
     def codex(self, text, **kwargs):
         return gaie_codex_route.route(text, environ=self.env, **kwargs)
 
-    def test_upgrade_performance_repair_media_and_multiple_targets_only_change_suggested_branches(self):
+    def assert_canonical_plan_matches(self, actual, expected):
+        if expected["status"] == "routed" and expected["agents"]["team_policy"]["status"] == "loaded":
+            actual = deepcopy(actual)
+            native_types = actual["agents"].pop("native_agent_types")
+            specialist = agent_team.team_record(expected["intent"])["spawn"]["agent_type"]
+            names = {
+                agent: tomllib.loads((ROOT / ".codex/agents" / f"{agent}.toml").read_text())["name"]
+                for agent in (specialist, "gaie-verifier")
+            }
+            self.assertEqual(native_types, names)
+            self.assertNotIn("native_agent_types", expected["agents"])
+        self.assertEqual(actual, expected)
+
+    def test_upgrade_performance_repair_media_and_multiple_targets_preserve_canonical_gates(self):
         commands = ("طور سديد بالكامل", "سرّع سديد", "أصلح أخطاء سديد", "طور فيديوهات سديد", "طور جميع مشاريعي")
         for text in commands:
             with self.subTest(text=text):
@@ -44,12 +59,12 @@ class CodexRouteTests(unittest.TestCase):
                     suffix = f"gaie-{expected['intent']}-{target['id']}"
                     self.assertEqual(scope["branch"], f"claude/{suffix}")
                     scope["branch"] = f"codex/{suffix}"
-                self.assertEqual(actual, expected)
+                self.assert_canonical_plan_matches(actual, expected)
 
-    def test_build_audit_release_and_clarification_are_unchanged(self):
+    def test_build_audit_release_and_clarification_preserve_canonical_gates(self):
         for text in ("ابنِ نظامًا جديدًا", "افحص سديد", "انشر سديد", "طور بلتكس"):
             with self.subTest(text=text):
-                self.assertEqual(self.codex(text), self.canonical(text))
+                self.assert_canonical_plan_matches(self.codex(text), self.canonical(text))
 
     def test_unrecognized_canonical_branch_suggestion_fails_closed(self):
         text = "طور سديد بالكامل"
@@ -93,6 +108,7 @@ class CodexRouteTests(unittest.TestCase):
         self.assertEqual(plan["execution_scope"]["branch"], "codex/gaie-upgrade-biz-pulse-ar")
         self.assertEqual(plan["execution_scope"], plan["targets"][0]["execution_scope"])
         self.assertEqual(plan["prompt_sha256"], self.codex("طور سديد بالكامل")["prompt_sha256"])
+        self.assertEqual(plan["agents"]["native_agent_types"], self.codex("طور سديد بالكامل")["agents"]["native_agent_types"])
         self.assertFalse(plan["write_allowed"])
 
     def test_verified_workspace_requires_codex_branch_only_for_write_plan(self):
@@ -116,7 +132,7 @@ class CodexRouteTests(unittest.TestCase):
         codex_plan = self.codex(text, workspace_path=worktree)
         self.assertTrue(codex_plan["targets"][0]["workspace_matches"])
         self.assertEqual(codex_plan["execution_scope"]["branch"], "codex/fixture-review")
-        self.assertEqual(codex_plan, self.canonical(text, workspace_path=worktree))
+        self.assert_canonical_plan_matches(codex_plan, self.canonical(text, workspace_path=worktree))
         self.assertFalse(codex_plan["write_allowed"])
 
         git(worktree, "branch", "-m", "claude/fixture-review")

@@ -7,7 +7,7 @@ import sys
 import tempfile
 import unittest
 
-from engineering_os import master_docs, motion_policy
+from engineering_os import agent_team, master_docs, motion_policy
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -123,12 +123,21 @@ class DualEngineAcceptanceTests(unittest.TestCase):
         self.assertTrue(result["ok"], result)
 
     def test_l_both_layouts_discover_the_same_central_team(self):
-        for intent in ("build", "upgrade"):
-            teams = [self.run_engine(engine, "agent_team.py", "show", "--intent", intent, "--cpus", "4", "--json")
-                     for engine in self.layouts]
-            self.assertEqual(teams[0], teams[1])
-            self.assertEqual(len(teams[0]["roles"]) + len(teams[0]["omitted"]), 20)
-            self.assertLessEqual(teams[0]["concurrency"]["effective"], 20)
+        for intent, request in (("build", "Build a new project management system"), ("upgrade", "طور سديد بالكامل")):
+            with self.subTest(intent=intent):
+                teams = [self.run_engine(engine, "agent_team.py", "show", "--intent", intent, "--cpus", "4", "--json")
+                         for engine in self.layouts]
+                self.assertEqual(teams[0], teams[1])
+                self.assertEqual(len(teams[0]["roles"]) + len(teams[0]["omitted"]), 20)
+                self.assertLessEqual(teams[0]["concurrency"]["effective"], 20)
+
+                codex = self.run_engine("codex", "gaie_codex_route.py", "--", request)["agents"]
+                claude = self.run_engine("claude-code", "gaie_router.py", "route", request)["agents"]
+                self.assertEqual(codex.pop("native_agent_types"), {
+                    agent_team.SPECIALIST: "gaie_specialist",
+                    "gaie-verifier": "gaie_verifier",
+                })
+                self.assertEqual(codex, claude)
 
     def test_n_codex_policy_copy_matches_the_enforced_motion_source(self):
         policy = ROOT / "governance/policies/motion-purpose.json"

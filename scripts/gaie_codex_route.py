@@ -1,4 +1,4 @@
-"""Render a canonical GAIE plan with Codex-owned branch suggestions.
+"""Render a canonical GAIE plan with Codex branch and agent type metadata.
 
 Run from the GAIE hub checkout with `python3 -B -m scripts.gaie_codex_route`,
 or run this script beside the canonical router in a portable installation.
@@ -23,6 +23,12 @@ else:
     import gaie_router
 
 
+NATIVE_AGENT_TYPES = {
+    "gaie-specialist": "gaie_specialist",
+    "gaie-verifier": "gaie_verifier",
+}
+
+
 def route(text, *, environ=None, workspace_path=None):
     plan = gaie_router.route(text, environ=environ, workspace_path=workspace_path)
     if plan["status"] != "routed":
@@ -44,6 +50,10 @@ def route(text, *, environ=None, workspace_path=None):
         scope["branch"] = f"codex/{suffix}"
         if plan["project"] == target["id"]:
             plan["execution_scope"]["branch"] = scope["branch"]
+
+    agents = plan["agents"]
+    if agents["team_policy"]["status"] == "loaded":
+        agents["native_agent_types"] = NATIVE_AGENT_TYPES.copy()
 
     return plan
 
