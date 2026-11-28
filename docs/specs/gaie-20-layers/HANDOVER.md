@@ -23,7 +23,8 @@ continue exactly from here. `RESUME.md` (same folder) keeps the history; this pa
 | #33 Codex (historical) | `2e992d5` | frozen, superseded by #37 | do NOT merge |
 | #34 SQLite fixture | `26c502a` | merged into #31 (`1cba4d1`) | done |
 | #35 governor-bin fixture | `6e9dde1` | merged into #31 (`9cdf90b`) | done |
-| #37 Codex delivery | `268bbb5` | review: not mergeable yet (posted on #37) | wait for a new head; re-check the delta; owner decides `pull_request_target` |
+| #37 Codex delivery | `645ac89` (reported after the stop; the review was of `268bbb5`) | review of `268bbb5`: not mergeable (GOV-1 high, INT-2 medium, posted on #37). Codex reports `645ac89` passes the seven standard workflows; its only red job is the ownership gate on a base without checker and policy | re-check the delta `268bbb5..645ac89`; owner decides `pull_request_target` |
+| #38 Codex governance bootstrap | `028080c` (+ one-file workflow install `fbb4a4b`, same workflow bytes as #37) | requested after the stop, in a #31 comment from the owner account: adopt the trusted-base checker and policy into #31, then install the protected workflow, and record the resulting #31 SHA so Codex can sync #37 | NOT done: needs an independent review first (it adds the `pull_request_target` workflow that the repository's security guards forbid — owner decision 5), then the gate |
 
 Context7 stays exclusive to Claude Code; Codex works independently on #37. Do not edit Codex
 branches; review them and merge them through the #31 gate.
