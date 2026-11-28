@@ -79,16 +79,51 @@ class SecretTests(unittest.TestCase):
             ("مفتاح" + key("sb_" + "secret_"), "supabase-secret"),
             ("رمز" + privileged_jwt(), "privileged-jwt"),
         ]
+        # review-wave2-install F1: the credential URL and quoted-literal rules kept `\b` / `(?<![\w])`.
+        urls = ["postgres://admin:" + "s3cretPassw0rd" + "@db.example.com/app",
+                "https://deploy:" + "hunter2hunter2" + "@example.com/x"]
+        for url in urls:
+            samples += [("و" + url, "credential-url"), ("DB_" + url, "credential-url")]
+        samples.append(("و" + "API_KEY = \"" + "Zx9" * 6 + "\"", "literal-secret"))
         for value, expected in samples:
             with self.subTest(expected=expected, value=value[:8]):
                 self.assertIn(expected, self.rules(value))
         ascii_words = ["disk-usage-monitoring-dashboard-panel-view-0123456789",
                        "X" + aws + "YZ",
                        "risk_live_dashboard_metrics_view_extra_columns",
-                       "task_" + "a" * 48]
+                       "task_" + "a" * 48,
+                       "xpostgres://a:" + "b" + "@h",
+                       "mytoken = \"" + "Zx9" * 6 + "\""]
         for source in ascii_words:
             with self.subTest(source=source):
                 self.assertEqual(self.rules(source), set())
+
+    def test_one_long_run_of_a_sensitive_word_is_scanned_in_linear_time(self):
+        """review-wave2-install F6: unbounded name runs made QUOTED_VALUE/ENV_VALUE quadratic (4.4 s at 40 kB).
+
+        The bound is generous (a loaded host): the old patterns needed minutes for this 200 kB input."""
+        import time
+        for text in (("pass" + "word") * 25000, ("API_" + "KEY_") * 25000):
+            for path in ("notes.txt", "config.yml"):
+                with self.subTest(text=text[:8], path=path):
+                    started = time.monotonic()
+                    self.assertEqual(self.rules(text, path), set())
+                    self.assertLess(time.monotonic() - started, 10.0)
+        value = "\"" + "Zx9" * 6 + "\""
+        for source in ("MY_SERVICE_API_KEY = " + value, "token: " + value, "X" * 60 + "_API_KEY_" + "Y" * 60 + " = " + value):
+            with self.subTest(source=source[:12]):
+                self.assertIn("literal-secret", self.rules(source))
+
+    def test_blank_lines_in_a_config_file_are_scanned_in_linear_time_and_lines_stay_exact(self):
+        """Found with F6: ENV_VALUE's ^\\s* ran across blank lines (1.5 s for 4000 of them) and reported line 1."""
+        import time
+        for text in ("\n" * 200000, " \n" * 100000, "\t\n" * 100000):
+            with self.subTest(text=repr(text[:2])):
+                started = time.monotonic()
+                self.assertEqual(self.rules(text, "config.yml"), set())
+                self.assertLess(time.monotonic() - started, 10.0)
+        source = "\n\n\n  " + "VERCEL_" + "TOKEN=" + key("opaque-") + "\n"
+        self.assertEqual([(f.line, f.rule) for f in scan.secret_findings("config.yml", source)], [(4, "literal-secret")])
 
     def test_private_key_markers_cover_encrypted_and_openssh(self):
         for kind in ("", "RSA ", "EC ", "OPENSSH ", "ENCRYPTED ", "PGP "):

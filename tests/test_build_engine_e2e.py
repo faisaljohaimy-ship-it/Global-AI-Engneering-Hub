@@ -34,7 +34,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 _SPEC = importlib.util.spec_from_file_location("_build_engine_fixture", pathlib.Path(__file__).with_name("test_build_engine.py"))
 _FIXTURE = importlib.util.module_from_spec(_SPEC)
 _SPEC.loader.exec_module(_FIXTURE)
-HUB_FILES = ("hublink.py", "scripts/security_scan.py", "catalog/capabilities/playwright.json",
+HUB_FILES = ("hublink.py", "scripts/security_scan.py", "swarm/phase3/cage.py", "catalog/capabilities/playwright.json",
              "motion-library/verify/package-lock.json", "governance/policies/gaie-routes.json",
              "projects/registry.json", "projects/aliases.json")
 HUB_DIRS = ("engineering_os", "templates/app-stdlib")
@@ -44,8 +44,12 @@ BUILD = textwrap.dedent("""
     sys.path.insert(0, hub)
     from engineering_os import build_engine
     spec = json.load(open(spec_path, encoding="utf-8"))
+    # The Python suite runs in the governor sandbox. The browser suite runs on the host, by this explicit and
+    # recorded opt-in, until the owner decides on a governor browser profile: Chromium needs more address
+    # space than the governor's memory_mb ceiling (65536) admits; see docs/specs/gaie-20-layers/BUILD_ENGINE.md.
     report = build_engine.build(spec, out_dir=out_dir, hub_revision=revision, workspace=workspace,
-                                environ={"GAIE_HOME": home}, now="2026-11-28T00:00:00Z")
+                                environ={"GAIE_HOME": home}, now="2026-11-28T00:00:00Z",
+                                e2e_isolation="process-only")
     open(report_path, "w", encoding="utf-8").write(json.dumps(report, ensure_ascii=False))
 """)
 
@@ -132,6 +136,10 @@ class ScenarioATests(unittest.TestCase):
         self.assertEqual(tests["e2e"]["status"], "passed", tests["e2e"])
         self.assertEqual(tests["e2e"]["failures"], [])
         self.assertTrue(tests["e2e"]["browser"].startswith("chromium"))
+        self.assertEqual((tests["e2e"]["isolation"]["mode"], tests["e2e"]["isolation"]["opt_in"]), ("process-only", True))
+        from engineering_os import governor
+        if governor.isolation_probe()["tier"] == "full":
+            self.assertEqual(tests["python"]["isolation"]["tier"], "governor-full")
         self.assertEqual(report["static_checks"], {key: "passed" for key in report["static_checks"]})
         self.assertEqual(report["acceptance"], {"criteria": 80, "executable": 64, "unmapped": {}})
         self.assertEqual(len(report["coverage"]), 80)

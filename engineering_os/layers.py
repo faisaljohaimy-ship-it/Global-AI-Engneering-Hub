@@ -94,12 +94,12 @@ EVIDENCE_BOUNDARY = {
     "L12": "Read-only discovery and reviewed update proposals; no automatic execution",
     "L13": "Deterministic ranking of supplied alternatives and schedules; no model reasoning or inferred causality",
     "L14": "Private file-backed memory outside Git; lexical retrieval, not embeddings; checksums detect corruption only",
-    "L15": "Deterministic command parsing and bounded request validation; engineering_os/requirements.py is wave 2",
-    "L16": "Plans and checks artifacts against supplied receipts; generates no complete application and deploys nothing",
-    "L17": "Repair proposals and fixed declarative checks; candidate code is never executed",
+    "L15": "Deterministic command parsing, requirement specs and bounded request validation; no model interprets the command",
+    "L16": "Generates, tests and evidences independent applications in a private workspace; publishing is approval-gated and nothing is deployed",
+    "L17": "Bounded repairs validated by the target's tests on an isolated copy; that code runs as child processes, OS isolation per SEC-07",
     "L18": "Source-bound inventory and engine-motion resolution; every render needs its own browser receipt",
     "L19": "Offline accounting over supplied ledgers; tokens, cost and subscription quota stay separate",
-    "L20": "Source-bound test receipts; engineering_os/assurance.py is not yet integrated; hashes do not authenticate reviewers",
+    "L20": "Source-bound test, scenario and review receipts; a reviewer never reviews its own work or its owned paths; hashes do not authenticate reviewers",
 }
 
 # Subprocess programs. Each imports only what it is asked to and writes JSON to a result file,
@@ -492,6 +492,7 @@ ETC_VISIBLE = ("/etc/ld.so.cache", "/etc/alternatives")
 TOOLS = ("node",)  # tools the hub's tests start by name; their bin directory is mounted read-only
 LOOPBACK_TESTS = frozenset({"tests/test_build_fixes_app.py",  # starts generated apps on 127.0.0.1
                             "tests/test_build_fixes_recheck_app.py",  # the same, for the sign-in limits
+                            "tests/test_sec_cleanup_build_suites.py",  # runs the generated application's HTTP tests
                             "tests/test_heal_fixes_2_findings.py"})  # its runtime detectors pick a free loopback port
 # Measured 2026-11-28 (every layer-bound test file and the wave-2 candidates, strict and loopback):
 # all others pass inside the strict profile. These cannot be measured there, so they run in the
@@ -558,7 +559,7 @@ PROCESS_ONLY_TESTS = {
         "sha256": "9ed4a1a16cf9a3989cb738f14c23901b2b9a84cd42baa8d04bab9c224f9476dc", "executes": {},
         "reason": "binds --relaunch to a recorded strict launch, which " + _NESTED},
     "tests/test_gaie_memory_journal.py": {
-        "sha256": "ed9d671fa9a2973a12e1cfe50b404a547ce69579994b6dba8b72eb6e2e582f5d", "executes": {},
+        "sha256": "ae00443d2c11974013832ace1a84052f198dd8dd787ca13f84aef72f21402f9e", "executes": {},
         "reason": ("chowns its memory directories to uid 65534 to prove a foreign owner is refused; the layer "
                    "sandbox's user namespace maps only the caller, so chown gives EINVAL")},
 }

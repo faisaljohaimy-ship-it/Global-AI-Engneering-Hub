@@ -12,6 +12,11 @@ from its ``setUpModule``:
   audited ``process-only`` mode explicitly, for its own duration only; a module cleanup
   restores the default.
 
+build_engine.run_suites follows the same switch: with ``isolation=None`` it reads
+``detectors.DEFAULT_ISOLATION`` at call time, so a test module that builds with ``verify=True``
+can call ``opt_in_without_full_tier()`` in its ``setUpModule`` as well. The patch reaches only
+this process: a build in a child process (Scenario A) must pass ``isolation`` explicitly.
+
 Product behaviour is unchanged: outside tests the default stays ``os`` and a host without the
 full tier refuses. This file is not a test module (no ``test`` prefix).
 """

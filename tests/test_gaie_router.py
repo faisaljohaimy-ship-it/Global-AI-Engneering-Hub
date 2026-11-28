@@ -496,7 +496,7 @@ class ControlPlaneRouteTests(unittest.TestCase):
         self.assertIsNone(plan["grant_template"])
         step = plan["approvals_required"][0]
         self.assertEqual((step["action"], step["side_effect"], step["needs_approval"], step["in_base_grant"]),
-                         ("create-repository", "external-write", True, False))
+                         ("publish", "external-write", True, False))
         self.assertFalse({"ext:github", "write:repo-branch"} & set(plan["permissions"]))
         self.assertEqual(plan["repository_check"]["status"], "not-applicable")
         self.assertEqual(plan["roles"]["lead"], "master-build-engine-engineer")
@@ -569,7 +569,7 @@ class ControlPlaneRouteTests(unittest.TestCase):
             lambda i: i["release"].update(gated_steps=[]),
             lambda i: i["build"].update(max_side_effect="external-write"),
             lambda i: i["build"].update(gated_steps=[]),
-            lambda i: i["build"]["engines"]["master-build"].append("create-repository"),
+            lambda i: i["build"]["engines"]["master-build"].append("publish"),
             lambda i: i["release"]["engines"]["master-release"].remove("promote"),
             lambda i: i["upgrade"]["engines"].pop("master-upgrade"),
             lambda i: i["repair"]["roles"].update(verifier=i["repair"]["roles"]["lead"]),
@@ -602,6 +602,28 @@ class ControlPlaneRouteTests(unittest.TestCase):
                 router.grant_from_template(tampered, grant_id="g-test-2", expires_at="2099-01-01T00:00:00Z")
         with self.assertRaises(router.RouteError):
             router.grant_from_template(template, grant_id="no", expires_at="tomorrow")
+
+    def test_writing_templates_name_the_registered_generators_and_stay_unfillable(self):
+        """The route templates end at the real build, upgrade, heal, render and release-engine actions; a writing
+        template is still a plan: grant_from_template fills only the read-only audit template."""
+        intents = router.policy()["control_plane"]["intents"]
+        expected = {("build", "master-build"): {"plan-app", "build", "evaluate-app", "request-repository"},
+                    ("build", "requirements"): {"parse", "refine", "validate", "acceptance"},
+                    ("upgrade", "master-upgrade"): {"audit", "upgrade"}, ("accelerate", "master-upgrade"): {"audit", "upgrade"},
+                    ("repair", "self-healing"): {"detect", "heal"},
+                    ("cinematic", "cinematic-production"): {"inventory", "validate", "direct", "subtitles", "probe", "render", "qa"},
+                    ("release", "release-engine"): {"eligibility", "plan", "record", "verify-record"}}
+        for (intent, engine), actions in expected.items():
+            with self.subTest(intent=intent, engine=engine):
+                self.assertLessEqual(actions, set(intents[intent]["engines"][engine]))
+        self.assertNotIn("publish", intents["build"]["engines"]["master-build"])
+        self.assertEqual(set(intents["audit"]["engines"]), {"master-audit"})
+        for intent in ("build", "upgrade", "repair", "cinematic", "release"):
+            spec = intents[intent]
+            template = {"grant_id": None, "role": spec["roles"]["lead"], "expires_at": None, "approvals": [],
+                        "engines": spec["engines"], "paths": ["workspace/x"], "max_side_effect": spec["max_side_effect"]}
+            with self.subTest(intent=intent), self.assertRaises(router.RouteError):
+                router.grant_from_template(template, grant_id="g-test-w", expires_at="2099-01-01T00:00:00Z")
 
     def test_fallback_constants_match_the_shared_contracts(self):
         self.assertEqual(router.SIDE_EFFECTS, contracts.SIDE_EFFECTS)

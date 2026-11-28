@@ -262,7 +262,9 @@ def validate_manifest(manifest):
         if not isinstance(files, list) or not files:
             errors.append(f"{capability['id']} needs a file list")
             continue
-        paths = [row.get("path") for row in files if isinstance(row, dict)]
+        # Only string paths are compared: an unhashable path (a list or an object) is reported below as an
+        # invalid file entry instead of raising TypeError (review-wave2-install F3).
+        paths = [row["path"] for row in files if isinstance(row, dict) and isinstance(row.get("path"), str)]
         if len(paths) != len(set(paths)):
             errors.append(f"{capability['id']} has duplicate file paths")
         for row in files:

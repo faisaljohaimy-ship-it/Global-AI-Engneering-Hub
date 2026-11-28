@@ -102,8 +102,10 @@ BROAD_SECRET = re.compile(
     rf"|{_L}xox[baprs]-[A-Za-z0-9-]{{10,}}|{_L}(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{{20,}}|{_L}sk_[a-f0-9]{{48}}{_R}"
     rf"|{_L}eyJ[A-Za-z0-9_-]{{10,}}\.[A-Za-z0-9_-]{{20,}}\.[A-Za-z0-9_-]{{20,}}"
     rf"|{_L}(?:Bearer|Basic)\s+[A-Za-z0-9_./+=-]{{12,}}|://[^\s/@]+:[^\s@]+@|hooks\.slack\.com/services/"
+    # The prose separator "is" is bounded by ASCII letters, digits and "_", so snake_case names such as
+    # token_is_expired stay storable while "password is <value>" does not (review-wave2-install F2).
     r"|(?:password|passwd|pwd|secret|api[\s_-]?key|token|private[\s_-]?key|access[\s_-]?key|role[\s_-]?key|credential)\w*"
-    rf"[\"']?\s*(?:[:=]|{_L}is{_R})\s*[\"']?\S{{4,}}|{_ARABIC_SECRET_LABEL}", re.I)
+    rf"[\"']?\s*(?:[:=]|(?<![A-Za-z0-9_])is(?![A-Za-z0-9_]))\s*[\"']?\S{{4,}}|{_ARABIC_SECRET_LABEL}", re.I)
 SPLIT_SECRET = re.compile(r"gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{40,}|sk-(?:proj-|ant-)[A-Za-z0-9_-]{24,}"
                           r"|xox[baprs]-[A-Za-z0-9-]{20,}|-----BEGIN(?:[A-Z]+)?PRIVATEKEY")
 # Explicit markers only, so ordinary prose about "private" state stays storable.
@@ -755,7 +757,7 @@ class MemoryStore:
                 info = directory.stat()
             except FileNotFoundError:
                 raise MissingMemory("No private memory recorded here") from None
-            if not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o077:
+            if not stat.S_ISDIR(info.st_mode) or info.st_uid != os.geteuid() or info.st_mode & 0o077:
                 raise CoordinationError("State directory must be user-owned mode 0700")
             self.directory = directory
             return
@@ -785,7 +787,7 @@ class MemoryStore:
             raise MissingMemory("No private memory recorded for this project")
         if read_only:
             info = base.stat()
-            if info.st_uid != os.getuid() or stat.S_IMODE(info.st_mode) & 0o077:
+            if info.st_uid != os.geteuid() or stat.S_IMODE(info.st_mode) & 0o077:
                 raise CoordinationError("State directory must be user-owned mode 0700")
             store = cls(target, project=project, read_only=True)
         else:

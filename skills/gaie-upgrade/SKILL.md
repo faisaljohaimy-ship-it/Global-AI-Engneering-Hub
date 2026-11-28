@@ -27,15 +27,19 @@ argument-hint: "[project] [scope]"
 4. Staff an upgrade route (`intent: upgrade`) with the standing team of
    `governance/policies/agent-team.json` (Team step). Staff `agents.team` from the
    plan; record each role without work as omitted with a reason. Start each staffed
-   role as a `gaie-specialist` agent with its role id and one work item, then that
-   role's reviewer, never the role itself. Before every start, in every pass, run the
+   role as a `gaie-specialist` agent with its role id and one work item, then, as
+   `agents.reviewers` names it, that role's reviewer, never the role itself. Before
+   every start, in every pass, run the
    plan's `agents.concurrency.admit` command, in the folder of the `hub.py` or
    `gaie_router.py` that made the plan, with `--class heavy` for work that runs a full
    suite, a browser build or a render, `--class lean` otherwise, and `--running` the
    number of agents running now; start only on exit 0. On a rate-limit or usage-limit
    message start nothing more and let running agents finish; after the reset add
-   `--resume-from N` (N agents ran at the signal). A performance or
-   repair pass has no standing team: staff it from the plan's workstreams.
+   `--resume-from N` (N agents ran at the signal). If it refuses with `memory unknown`,
+   this host cannot measure free memory (no `/proc/meminfo`, no `os.sysconf` page
+   count): start no agent, do the work items one at a time in this session, and report
+   that limitation. A performance or repair pass has no standing team: staff it from
+   the plan's workstreams.
 5. Start with the inventory and complete its coverage matrix; record a measured
    baseline before changing anything. Run the first that exists:
    `python3 "${CLAUDE_SKILL_DIR}/../gaie-master-router/engine/gaie_inventory.py" <checkout>`

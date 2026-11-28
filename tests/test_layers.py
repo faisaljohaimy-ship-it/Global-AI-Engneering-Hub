@@ -519,6 +519,24 @@ class DocumentationTests(unittest.TestCase):
             self.assertIn(planned, spec)
         self.assertIn("python3 hub.py layers --verify", architecture)
 
+    def test_role_table_equals_the_role_registry(self):
+        """Each row of 'Roles and default grants' is the role's team, layers, default grant and ceiling."""
+        import re
+        spec = (ROOT / "docs/specs/gaie-20-layers/LAYERS.md").read_text(encoding="utf-8")
+        body = spec[spec.index("## Roles and default grants"):spec.index("\n## Layers")]
+        rows = re.findall(r"^\| `([a-z0-9-]+)`( \(reviewer\))? \| ([A-H]) \| ([L0-9, ]+) \| (.+) \| `([a-z-]+)` \|$",
+                          body, re.MULTILINE)
+        documented = {rid: (bool(reviewer), team, layers_, grant, ceiling)
+                      for rid, reviewer, team, layers_, grant, ceiling in rows}
+        expected = {}
+        for role in layers.load_roles()["roles"]:
+            template = role["default_grant"]
+            grant = "; ".join(f"{engine}: {', '.join(actions)}" for engine, actions in template["engines"].items())
+            expected[role["id"]] = (bool(role.get("reviewer")), role["team"], ", ".join(role["layers"]), grant,
+                                    template["max_side_effect"])
+        self.assertEqual(len(rows), 20)
+        self.assertEqual(documented, expected)
+
 
 if __name__ == "__main__":
     unittest.main()

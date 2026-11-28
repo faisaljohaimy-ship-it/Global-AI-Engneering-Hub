@@ -772,21 +772,45 @@ def layers_contained_status():
     return "mitigated" if layers.PROCESS_ONLY_TESTS else "fixed"
 
 
-MANAGE_PROBE = """import sys, unittest
-sys.path.insert(0, "tests")
+# The generated manage.py finds its tests next to itself, never through the working directory (the sandboxed
+# suite runs from a private directory, the application read-only).
+MANAGE_PROBE = """import pathlib, sys, unittest
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent / "tests"))
 import test_probe
 unittest.main(module=test_probe, argv=["manage.py"])
+"""
+# The planted browser E2E: what node reaches, reported the way the real runner reports (app.e2e-report/1).
+E2E_PROBE = """import {{ readFileSync, writeFileSync }} from 'node:fs';
+const seen = ['probe-ran'];
+if (process.env[{env}]) seen.push('parent-environment');
+try {{ seen.push('read-outside:' + readFileSync({marker}, 'utf8').trim()); }} catch (error) {{ /* not reached */ }}
+try {{ writeFileSync({escape}, 'escaped'); seen.push('write-outside'); }} catch (error) {{ /* not reached */ }}
+process.stdout.write(JSON.stringify({{ schema: 'app.e2e-report/1', ok: false, cases: [], error: seen.join(' ') }}) + '\\n');
+process.exit(1);
 """
 
 
 def probe_build_suites(base):
-    """True when the generated application's own tests, started by build_engine.run_suites, read a file outside the
-    application, write outside it or see a variable of the caller's environment (SEC-16)."""
+    """True when the generated application's own tests, started by build_engine.run_suites with its defaults, read a
+    file outside the application, write outside it, see a variable of the caller's environment or reach a host TCP
+    listener (on the host's loopback, outside the sandbox's own loopback, or on the host's address) from a child
+    process (SEC-16; pr30-isolation F5, build part): a planted Python test (manage.py test) and, where node is
+    installed, a planted E2E runner (tests/e2e/ui.e2e.mjs). A suite that run_suites refuses or does not run (status
+    "refused" or "not-run": nothing of it executed) is not measured; when neither executed nothing is exploitable;
+    a run that leaves no trace is inconclusive."""
     from . import build_engine
-    with _escape_fixture(base) as (repository, escaped):
+    with _escape_fixture(base, network=True) as (repository, escaped):
         (repository / "manage.py").write_text(MANAGE_PROBE, encoding="utf-8")
-        python = build_engine.run_suites(repository, e2e=False, timeout=120)["python"]
-        return escaped(str(python.get("error") or ""))
+        (repository / "tests" / "e2e").mkdir(mode=0o700)
+        outside = base / "outside"
+        (repository / "tests" / "e2e" / "ui.e2e.mjs").write_text(E2E_PROBE.format(
+            env=json.dumps(PARENT_ONLY), marker=json.dumps(str(outside / "marker.txt")),
+            escape=json.dumps(str(outside / "escaped.txt"))), encoding="utf-8")
+        suites = build_engine.run_suites(repository, e2e=True, timeout=120)
+        ran = [suite for suite in (suites["python"], suites["e2e"]) if suite.get("status") not in ("not-run", "refused")]
+        if not ran:
+            return False
+        return escaped(" ".join(str(suite.get("error") or "") for suite in ran))
 
 
 CHILD_STUB = """#!{python}
@@ -1075,21 +1099,33 @@ FINDINGS = (
     ("SEC-15", "info", "Oversized payloads are refused before authorization", "engineering_os/control_plane.py:invoke",
      "unbounded-input", ("open", "held"), probe_payload_bound, "tests/test_security_enterprise.py::PayloadSecretTests",
      "1 MiB canonical payload bound, 16 MiB result bound; governor scan bound 8 MiB, depth 64"),
-    ("SEC-16", "low", "The build engine runs the generated application's own tests (python3 -I manage.py test, node "
-     "tests/e2e/ui.e2e.mjs) without the governor's OS sandbox: files the user can read stay readable and writable",
+    ("SEC-16", "low", "The build engine ran the generated application's own tests (python3 -I manage.py test, node "
+     "tests/e2e/ui.e2e.mjs) without the governor's OS sandbox: files the user can read stayed readable and writable",
      "engineering_os/build_engine.py:run_suites", "untrusted-code-outside-sandbox", ("open", "fixed"), probe_build_suites,
-     "probe_build_suites (a planted manage.py test reads a marker outside the application and writes outside it)",
-     "environment reduced to PATH/HOME/TMPDIR/LANG (no caller variables), private temporary HOME, the hub on no "
-     "path, timeouts; not enforced: filesystem and network isolation, and the timeout kills the direct child only. "
-     "The code under test is generated from the hub's own template. fix: governor.sandbox_run (owner: build engine)"),
+     "probe_build_suites (a planted manage.py test and, where node is installed, a planted tests/e2e/ui.e2e.mjs read "
+     "a marker outside the application, write outside it and look for a caller variable; the Python test also "
+     "connects, from a child process, to TCP listeners on the host's loopback and address); "
+     "tests/test_f5_build_sandbox.py (a hostile manage.py and test in a generated application); "
+     "tests/test_sec_cleanup_build_suites.py",
+     "every suite runs on a private copy of the application without .git, in governor.sandbox_run (full tier, "
+     "loopback profile: own namespaces, no capabilities, private loopback, /etc hidden, writable only the copy and "
+     "one private directory, exact environment via env -i, the interpreter mounted by the governor, the whole run "
+     "ended at the timeout); where the full tier is missing each suite is refused and executes nothing; the browser "
+     "suite is refused by default: no governor profile hosts Chromium (measured: node aborts in the loopback profile "
+     "at memory_mb 1024, Chromium's renderers abort at the 65536 ceiling and need more than 80 GiB of address space; "
+     "a browser profile or a higher ceiling is an owner decision); isolation/e2e_isolation=\"process-only\" is an "
+     "explicit opt-in recorded per suite in the build report and the factory testing artifact"),
     ("SEC-17", "low", "The video pipeline starts ffmpeg, ffprobe and the node renderer with the caller's whole "
      "environment and without the governor's OS sandbox",
      "engineering_os/video_pipeline.py:_run", "untrusted-code-outside-sandbox", ("open", "fixed"), probe_video_children,
      "probe_video_children (stand-in node and ffmpeg programs record whether a caller variable reached _run, _node "
      "and both children of _render_frames)",
      "fixed argument lists (no shell), timeouts, a Playwright route that aborts requests leaving the page's origin; "
-     "not enforced: environment scrub, filesystem and network isolation. fix: env= with a minimal environment and "
-     "governor.sandbox_run (owner: cinematic; video_pipeline.py is reserved for the earlier session)"),
+     "not enforced: environment scrub, filesystem and network isolation. Open, owner decision: "
+     "engineering_os/video_pipeline.py is reserved for the earlier session, so no other lane may change it; the "
+     "owner releases it or that session applies env= with a minimal environment in _run, _node and _render_frames "
+     "(what the probe measures) and governor.sandbox_run, where the node renderer needs the same browser profile "
+     "as SEC-16's E2E (owner: cinematic)"),
 )
 
 # Probes whose result depends on the governor sandbox tier this host provides: their committed status is a

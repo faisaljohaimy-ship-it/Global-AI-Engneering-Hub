@@ -54,7 +54,9 @@ SLUG = re.compile(r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*")
 TAG_PREFIX = re.compile(r"(?:[a-z][a-z0-9]*(?:-[a-z0-9]+)*-)?v")
 WORKFLOW = re.compile(r"\.github/workflows/[A-Za-z0-9_.-]+\.ya?ml")
 REPOSITORY = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+")
-STAMP = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z")
+# ASCII digits only: in Unicode mode \d also matches e.g. Arabic-Indic or full-width digits, which would be
+# recorded verbatim in authorization.at and the record time (sec-cleanup item 6).
+STAMP = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z")
 MAX_TEXT = 500
 MAX_JOBS = 200
 MAX_JSON = 1024 * 1024

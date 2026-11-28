@@ -501,7 +501,7 @@ def check_policy(rules):
             _guard(not spec.get("approval_required"), f"{where}: only release is approval-gated as a whole")
             _guard(all((step["engine"], step["action"]) not in granted for step in steps), f"{where}: a gated step never enters the base grant")
         if intent == "build":
-            _guard(any(step["action"] == "create-repository" and step["side_effect"] == "external-write" for step in steps),
+            _guard(any(step["action"] == "publish" and step["side_effect"] == "external-write" for step in steps),
                    "build marks new-repository creation as an approved external-write step")
         else:
             _guard(intent == "release" or not steps, f"{where}: unexpected gated step")
@@ -645,7 +645,9 @@ def _verified_write_scope(intent, path, targets):
 
 
 def _team_block(intent):
-    """The standing team of an intent from the central agent-team policy (governance/policies/agent-team.json).
+    """The team block of an intent from the central agent-team policy (governance/policies/agent-team.json):
+    roles, omitted roles, each staffed role's reviewer (the policy's review rule), the policy version and
+    digest, the work-class rules and the admit command. It is not the full team record the engines carry.
 
     No host-specific number goes into the plan: the live wave size is resolved on the host that runs it."""
     if _agent_team is None:
@@ -654,6 +656,7 @@ def _team_block(intent):
              else "python3 agent_team.py admit --class lean|heavy --running N (beside gaie_router.py)")
     try:
         team = _agent_team.team_for(intent)
+        reviewers = _agent_team.team_record(intent)["reviewers"]  # checked against the review rule
     except _agent_team.PolicyNotInstalled:
         return {"team_policy": {"status": "not-installed", "file": "agent-team.json"}}
     except _agent_team.NoStandingTeam as error:  # no roster, but every agent of the pass is still admitted per class
@@ -666,7 +669,7 @@ def _team_block(intent):
     resolve = (f"python3 -m engineering_os.agent_team show --intent {intent}" if __package__
                else f"python3 agent_team.py show --intent {intent} (beside gaie_router.py)")
     classes = {name: team["classes"][name] for name in ("lean", "heavy", "quota")}  # policy numbers, no host fact
-    return {"team": team["roles"], "omitted": team["omitted"], "mandatory": team["mandatory"],
+    return {"team": team["roles"], "omitted": team["omitted"], "mandatory": team["mandatory"], "reviewers": reviewers,
             "team_policy": {"status": "loaded", "version": team["policy_version"], "sha256": team["policy_sha256"]},
             "concurrency": {"session_limit": team["concurrency"]["session_limit"], "rule": team["concurrency"]["rule"],
                             "classes": classes, "resolve": resolve, "admit": admit}}
@@ -818,7 +821,7 @@ def route(text, *, environ=None, workspace_path=None):
         "focus": focus, "prohibited": prohibited, "target_scope": scope, "targets": plan_targets,
         "project": single["id"] if single else None,
         "repository_check": single["repository_check"] if single else
-        {"status": "not-applicable", "detail": "a new system has no repository until the approved create-repository step"}
+        {"status": "not-applicable", "detail": "a new system has no repository until the approved publish step"}
         if intent == "build" else None,
         "skipped": skipped,
         "decision": decision, "executable_by_route": False, "blockers": blockers,

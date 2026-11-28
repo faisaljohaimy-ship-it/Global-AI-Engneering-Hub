@@ -60,12 +60,14 @@ Grant templates name the control plane's engine actions (`governance/engines.jso
 
 | Intent | Engines and actions in the base grant | Gated steps (approval) |
 |---|---|---|
-| build | `master-build`: spec, plan, evaluate · `quality-assurance`: run-tests · `memory`: put, checkpoint | `master-build:create-repository` (external-write), outside the base grant |
-| upgrade, accelerate | `master-upgrade`: spec, plan, evaluate · `quality-assurance`: run-tests · `memory`: put, checkpoint | none |
-| repair | `self-healing`: analyze, verify-repair · `quality-assurance`: run-tests · `memory`: put, checkpoint | none |
-| cinematic | `master-cinematic`: spec, audit · `motion-sdk`: catalog, components · `quality-assurance`: run-tests · `memory`: put, checkpoint | none |
+| build | `master-build`: spec, plan, evaluate, plan-app, build, evaluate-app, request-repository · `requirements`: parse, refine, validate, acceptance · `quality-assurance`: run-tests · `memory`: put, checkpoint | `master-build:publish` (external-write), outside the base grant |
+| upgrade, accelerate | `master-upgrade`: spec, plan, evaluate, audit, upgrade · `quality-assurance`: run-tests · `memory`: put, checkpoint | none |
+| repair | `self-healing`: analyze, verify-repair, detect, heal · `quality-assurance`: run-tests · `memory`: put, checkpoint | none |
+| cinematic | `master-cinematic`: spec, audit · `motion-sdk`: catalog, components · `cinematic-production`: inventory, validate, direct, subtitles, probe, render, qa · `quality-assurance`: run-tests · `memory`: put, checkpoint | none |
 | audit | `master-audit`: spec, inventory, health, hub-audit | none |
-| release | `master-release`: spec, provenance, eligibility, preview, promote | `preview` (external-write), `promote` (production), inside the approval-gated release grant |
+| release | `master-release`: spec, provenance, eligibility, preview, promote · `release-engine`: eligibility, plan, record, verify-record | `preview` (external-write), `promote` (production), inside the approval-gated release grant |
+
+A writing template is a plan: `grant_from_template` fills only the read-only audit template.
 
 ## 3. Hard rules (code, not text)
 
@@ -86,8 +88,8 @@ the JSON policy cannot relax them. A policy that breaks one makes routing fail w
    decision is always `needs-approval`, `write_allowed` is false, and
    `executable_by_route` is false.
 4. **A new system gets a workspace grant only.** Ceiling `workspace-write`. The
-   `create-repository` step is `external-write`, needs approval and is never part of
-   the base grant.
+   `publish` step (push to the owner-created repository) is `external-write`, needs
+   approval and is never part of the base grant.
 5. **A route never authorizes writes.** Even with a verified workspace, a write
    plan carries no write grant. A trusted operator separately authorizes the
    workspace launch. See [MASTER security acceptance](MASTER_SECURITY_ACCEPTANCE.md).
@@ -155,7 +157,7 @@ python3 hub.py route "طور بلتكس"           # needs-clarification (exit 2
 python3 -m engineering_os.project_registry register biltix \
   --repository https://github.com/OWNER/REPO --apply   # private, outside Git
 python3 hub.py route "upgrade BILTIX"     # upgrade · master-upgrade · repo-write · registered-private
-python3 hub.py route "ابنِ نظامًا جديدًا لإدارة المشاريع"   # build · workspace-write · create-repository gated
+python3 hub.py route "ابنِ نظامًا جديدًا لإدارة المشاريع"   # build · workspace-write · publish gated
 python3 hub.py route "طور المشروع"          # needs-clarification: no project named
 ```
 
@@ -184,7 +186,7 @@ An abridged audit route:
   `governance/engines.json` as drafted on the layers and control-plane branches
   (checked there on 2026-11-28). Those files are not on this branch yet, so the
   consistency test applies once they are merged.
-- The control plane does not implement `master-build:create-repository`,
+- The control plane does not implement `master-build:publish`,
   `master-release:preview` or `master-release:promote` yet. Until it does, those gated
   steps cannot run through it. They stay approval-gated and are never part of a
   non-release grant.

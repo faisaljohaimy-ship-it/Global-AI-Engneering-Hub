@@ -21,14 +21,16 @@ the work it reviews.
 
 Work classes: `lean` (reading, reviewing, editing, targeted tests one at a time) runs up to the
 session limit; `heavy` (full suites, builds with browsers, renders) runs up to agents_per_cpu x
-CPUs and only below the load gate; every class needs MemAvailable above its floor; a model
-rate-limit or usage-limit signal stops launching, and work resumes at half the concurrency.
+CPUs and only below the load gate; a task with no acceptance, commands or declared class is heavy;
+every class needs MemAvailable above its floor; a model rate-limit or usage-limit signal stops
+launching, and work resumes at half the concurrency.
 
 Standalone and standard library only: it is vendored beside the router into other projects. It
 finds its policy and the role registry beside itself (vendored layout) or under the hub root, and
 imports nothing else from engineering_os. A team here is a staffing plan: nothing in this module
 starts an agent, calls a model or runs a command. admit() reads three host facts
-(os.cpu_count, os.getloadavg, /proc/meminfo) unless the caller injects them.
+(os.cpu_count, os.getloadavg, MemAvailable in /proc/meminfo or else free pages from os.sysconf)
+unless the caller injects them; with neither memory source it refuses with "memory unknown".
 SPDX-License-Identifier: MIT
 """
 import argparse
@@ -249,7 +251,8 @@ def _classes(classes):
     _keys(classes, "concurrency.classes", set(CLASSES))
     for name in CLASSES:
         row = classes[name]
-        _keys(row, f"concurrency.classes.{name}", {"work", "limit", "gates"} | ({"markers"} if name == "heavy" else set()))
+        _keys(row, f"concurrency.classes.{name}", {"work", "limit", "gates"}
+              | ({"markers", "suite_runners"} if name == "heavy" else set()))
         _text(row["work"], f"concurrency.classes.{name}.work", 300)
         _need(row["limit"] == CLASS_LIMITS[name], f"concurrency.classes.{name}.limit: {CLASS_LIMITS[name]}")
         gates = row["gates"]
@@ -261,6 +264,10 @@ def _classes(classes):
     _need(isinstance(markers, list) and 0 < len(markers) <= 32 and len(set(markers)) == len(markers) and all(
         isinstance(m, str) and re.match(r"^[a-z0-9][a-z0-9 ._-]{1,39}$", m) for m in markers),
           "concurrency.classes.heavy.markers: 1-32 distinct lowercase phrases")
+    runners = classes["heavy"]["suite_runners"]
+    _need(isinstance(runners, list) and 0 < len(runners) <= 8 and len(set(runners)) == len(runners) and all(
+        isinstance(r, str) and re.match(r"^[a-z][a-z0-9_-]{1,39}$", r) for r in runners),
+          "concurrency.classes.heavy.suite_runners: 1-8 distinct lowercase command names")
     return classes
 
 
@@ -393,7 +400,8 @@ def _quota(quota, policy):
         _need(set(quota) == {"state"}, "quota: a stopped state has no other field")
         return {"state": "stopped"}
     _need(set(quota) == {"state", "running_at_signal"}, "quota: a resumed state names running_at_signal")
-    at = _int(quota["running_at_signal"], "quota.running_at_signal", 0, 4096)
+    # no session runs more than session_limit agents, so a larger count at the signal is bad input, not "resume at 20"
+    at = _int(quota["running_at_signal"], "quota.running_at_signal", 0, policy["session_limit"])
     rules = policy["concurrency"]["quota"]
     return {"state": "resumed", "running_at_signal": at,
             "limit": max(rules["resume_minimum"], at // rules["resume_divisor"])}
@@ -472,6 +480,23 @@ def _meminfo(path="/proc/meminfo"):
     return None
 
 
+def _sysconf_mib():
+    """Free physical memory in MiB from os.sysconf, where the platform has SC_AVPHYS_PAGES (not macOS or
+    Windows). It counts free pages only, so it is a lower bound of MemAvailable: the gate can only err closed."""
+    try:
+        pages, size = os.sysconf("SC_AVPHYS_PAGES"), os.sysconf("SC_PAGE_SIZE")
+    except (AttributeError, ValueError, OSError):
+        return None
+    if not (isinstance(pages, int) and isinstance(size, int) and pages >= 0 and size > 0):
+        return None
+    return pages * size // (1024 * 1024)
+
+
+MEMORY_HOW = {"meminfo": "MemAvailable in /proc/meminfo",
+              "sysconf": "free physical pages from os.sysconf (SC_AVPHYS_PAGES x SC_PAGE_SIZE), a lower bound of MemAvailable",
+              None: "memory unknown: no /proc/meminfo and no os.sysconf SC_AVPHYS_PAGES"}
+MEMORY_UNKNOWN = ("memory gate: memory unknown (MemAvailable is not measurable: no /proc/meminfo and no os.sysconf "
+                  "SC_AVPHYS_PAGES on this host); no agent of any class is admitted")
 HOST_KEYS = {"cpus", "load1", "mem_available_mib"}
 
 
@@ -493,8 +518,13 @@ def host_facts(host=None):
         load1 = round(os.getloadavg()[0], 2)
     except (OSError, AttributeError):
         load1 = None
-    return {"cpus": os.cpu_count() or 1, "load1": load1, "mem_available_mib": _meminfo(), "source": "measured",
-            "how": "os.cpu_count(), os.getloadavg()[0], MemAvailable in /proc/meminfo"}
+    memory, source = _meminfo(), "meminfo"
+    if memory is None:
+        memory, source = _sysconf_mib(), "sysconf"
+    if memory is None:
+        source = None
+    return {"cpus": os.cpu_count() or 1, "load1": load1, "mem_available_mib": memory, "source": "measured",
+            "how": f"os.cpu_count(), os.getloadavg()[0], {MEMORY_HOW[source]}"}
 
 
 def _running(running):
@@ -544,7 +574,7 @@ def admit(work_class, running, host=None, *, quota=None, runner="agent", policy=
                   f"load gate: 1-minute load {facts['load1']} is at or above {gates['load']['ceiling']} "
                   f"({rules['load_gate']['max_load1_per_cpu']} x {facts['cpus']} CPUs)")
     elif not gates["memory"]["open"]:
-        reason = ("memory gate: MemAvailable is not measurable" if facts["mem_available_mib"] is None else
+        reason = (MEMORY_UNKNOWN if facts["mem_available_mib"] is None else
                   f"memory gate: MemAvailable {facts['mem_available_mib']} MiB is below the {work_class} floor {floor} MiB")
     else:
         reason = None
@@ -560,9 +590,28 @@ def admit(work_class, running, host=None, *, quota=None, runner="agent", policy=
             "basis": "admission check from host facts and the agent-team policy; nothing was started"}
 
 
+UNKNOWN_WORK = "no acceptance, commands or declared class: assumed heavy (its work is unknown)"
+# One test target: a dotted test id (tests.test_router.RouteTests) or a test file (tests/test_router.py::test_x).
+_TEST_TARGET = re.compile(r"^(?:[a-z_][\w-]*(?:\.[\w-]+)+|[\w./-]+\.py(?:::\S+)?)$")
+_COMMAND_END = re.compile(r"[\n;&|]")
+
+
+def _bare_runner(text, runners):
+    """A suite runner (unittest, pytest) invoked without a test target runs the whole suite it discovers."""
+    for runner in runners:
+        for match in re.finditer(r"(?<![a-z0-9_.-])" + re.escape(runner) + r"(?![\w.])", text):
+            arguments = _COMMAND_END.split(text[match.end():], 1)[0].split()
+            if not any(not arg.startswith("-") and "test" in arg and _TEST_TARGET.match(arg) for arg in arguments):
+                return f"{runner!r} with no test id (a whole suite)"
+    return None
+
+
 def classify(task, policy=None):
     """(work class, reason) of one task: heavy when its acceptance or commands run a full suite, a build
-    with browsers or a render; a declared class can raise lean to heavy, never lower heavy to lean."""
+    with browsers or a render; a declared class can raise lean to heavy, never lower heavy to lean.
+
+    Fails closed: a task that names no acceptance, no commands and no class (an orchestrator
+    development lane, for example) is heavy, so its wave stays within the heavy cap."""
     policy = _policy(policy)
     _need(isinstance(task, dict), "task: a JSON object")
     declared = task.get("work_class")
@@ -577,14 +626,19 @@ def classify(task, policy=None):
               f"task {task.get('id')}: {key} is text or a list of text")
         texts += rows
     text = "\n".join(texts).lower()
-    found = next((marker for marker in policy["concurrency"]["classes"]["heavy"]["markers"]
-                  if re.search(r"(?<![a-z0-9])" + re.escape(marker), text)), None)
+    heavy = policy["concurrency"]["classes"]["heavy"]
+    found = next((repr(marker) for marker in heavy["markers"]
+                  if re.search(r"(?<![a-z0-9])" + re.escape(marker), text)), None) or _bare_runner(text, heavy["suite_runners"])
     if declared == "heavy":
         return "heavy", "declared heavy"
     if found:
-        return "heavy", (f"declared lean, but its acceptance runs {found!r}" if declared == "lean"
-                         else f"its acceptance runs {found!r}")
-    return "lean", "declared lean" if declared == "lean" else "no full suite, browser build or render in its acceptance"
+        return "heavy", (f"declared lean, but its acceptance runs {found}" if declared == "lean"
+                         else f"its acceptance runs {found}")
+    if declared == "lean":
+        return "lean", "declared lean"
+    if not text.strip():
+        return "heavy", UNKNOWN_WORK
+    return "lean", "no full suite, browser build or render in its acceptance"
 
 
 def plan_waves(tasks, host=None, *, quota=None, runner="agent", policy=None):
@@ -697,9 +751,10 @@ def team_record(intent, *, policy=None, registry=None):
 def check_team_record(record, *, policy=None, registry=None):
     """Return a team record when it matches the current policy; raise AgentTeamError otherwise.
 
-    Refused: unknown fields, more roles than the session limit, an unknown or repeated role, a role
-    outside the intent's roster, a registry role neither staffed nor omitted with a reason, a role
-    reviewing itself, and a policy version, digest or concurrency that differs from the policy."""
+    Refused: unknown fields, more roles than the session limit, an unknown or repeated role (staffed or
+    omitted), a role outside the intent's roster, a registry role neither staffed nor omitted with a
+    reason, a role reviewing itself, a reviewer other than the one reviewer_for() names, and a policy
+    version, digest or concurrency that differs from the policy."""
     document = _registry(registry)
     policy = validate(_policy(policy), document)
     _need(isinstance(record, dict) and set(record) == RECORD_FIELDS,
@@ -725,6 +780,7 @@ def check_team_record(record, *, policy=None, registry=None):
     omitted = record["omitted"]
     _need(isinstance(omitted, list) and all(isinstance(row, dict) and set(row) == {"role", "reason"} for row in omitted),
           "team record: omitted is a list of {role, reason}")
+    _ids([row["role"] for row in omitted], "team record omitted", empty=True)  # role ids before they are compared
     for row in omitted:
         _text(row["reason"], f"team record: omitted {row['role']} reason", 400)
     named = roles + [row["role"] for row in omitted]
@@ -733,7 +789,10 @@ def check_team_record(record, *, policy=None, registry=None):
     reviewers = record["reviewers"]
     _need(isinstance(reviewers, dict) and set(reviewers) == set(roles), "team record: one reviewer per staffed role")
     for rid, reviewer in reviewers.items():
-        _need(reviewer in known and reviewer != rid, f"team record: {rid} is reviewed by {reviewer!r}, not by itself")
+        _need(isinstance(reviewer, str) and reviewer in known and reviewer != rid,
+              f"team record: {rid} is reviewed by {reviewer!r}, not by itself")
+        expected = reviewer_for(rid, policy=policy, registry=document)
+        _need(reviewer == expected, f"team record: {rid} is reviewed by {reviewer!r}; the policy's review rule names {expected}")
     _need(record["session_limit"] == policy["session_limit"] and record["policy_file"] == POLICY_FILE,
           "team record: session limit and policy file of the current policy")
     _need((record["policy_version"], record["policy_sha256"]) == (policy["policy_version"], digest(policy)),

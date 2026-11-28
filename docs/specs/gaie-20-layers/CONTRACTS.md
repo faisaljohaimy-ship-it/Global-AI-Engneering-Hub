@@ -20,8 +20,12 @@ One record per layer, `L01`…`L20`, in order.
 | `skills`, `tools` | `[str]` | repository-relative skill paths / tool names that are actually used |
 | `agents` | `[role id]` | roles from `governance/agent-roles.json` |
 | `tests` | `["tests/…"]` | existing test files that exercise the interfaces (positive **and** negative cases) |
-| `scenarios` | `["A"…"I"]` | end-to-end acceptance scenarios the layer takes part in |
+| `scenarios` | `["A"…"I"]` or `[{"id", "test", "case"}]` | a binding names the test class or `Class.test_method` in one of the layer's own Python tests that proves scenario `id`; a bare letter is participation only and is reported UNBOUND (`contracts.scenario_report`) |
 | `evidence` | `{"rule": "tests-pass"}` | a layer is VERIFIED only when every listed test passes in the receipt of the current source |
+
+Scenarios: A master build, B master upgrade, C video pipeline, D memory resume, E security governor,
+F self-healing, G release engine, H adaptive orchestration, I permanent Claude Code install
+(`contracts.SCENARIO_TITLES`).
 
 A layer is never complete because a name, a file or a document exists:
 `python3 hub.py layers --verify` runs the listed tests and writes a receipt bound to

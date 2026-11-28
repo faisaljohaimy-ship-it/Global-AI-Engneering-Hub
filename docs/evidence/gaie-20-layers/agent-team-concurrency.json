@@ -9,21 +9,21 @@
  "network": "none",
  "produced_by": "python3 scripts/agent_team_concurrency.py record",
  "checked_by": "python3 -m unittest tests.test_agent_team.ConcurrencyEvidenceTests",
- "recorded_at": "2026-11-28T12:19:57Z",
+ "recorded_at": "2026-11-28T13:21:30Z",
  "sources": {
-  "governance/policies/agent-team.json": "e3b27e6b5a6f36d533b4383780ab0dcf8cbf935b84cbdf3c690bd5e576d14f72",
-  "engineering_os/agent_team.py": "fba9238ab7c5176472308bf5f24cc47ba8e25180c5b03632ad92aaa2a82d2d53",
-  "scripts/agent_team_concurrency.py": "16421922c0fb866c7c97d671941fb910350d72fc9a093e05198b71acb5955816"
+  "governance/policies/agent-team.json": "e99185999f9b9b3a3895cc99b1d388e7c5aa55749e1aa06f68c3ec1930b2362e",
+  "engineering_os/agent_team.py": "94b5031dbc81b9a7de950023717b58af1fcb4a431066f8853272d42cd7b10ffb",
+  "scripts/agent_team_concurrency.py": "e1c3475554263a8896aa777810f672db17f50c7da3ac513f742d2bf647473c35"
  },
  "policy": {
   "file": "governance/policies/agent-team.json",
-  "version": "2.0.0",
-  "sha256": "2b8e2993e35a87c14cad25e814e849ff384fbcf369d2303100d4a870dbafd2a6"
+  "version": "2.1.0",
+  "sha256": "45d340a131a3bf93ff44c35c6b2559ccb6ddf9006e07004e95af4cc721314f03"
  },
  "host": {
   "cpus": 4,
-  "load1": 3.05,
-  "mem_available_mib": 14679,
+  "load1": 2.46,
+  "mem_available_mib": 14706,
   "how": "measured by this command: os.cpu_count(), os.getloadavg()[0] rounded to 2 decimals, MemAvailable in /proc/meminfo in MiB"
  },
  "admission_on_this_host": {
@@ -127,7 +127,7 @@
    "min_available_mib": 1024
   },
   "heavy": {
-   "work": "Full local suites, builds with browsers, and renders.",
+   "work": "Full local suites, builds with browsers, and renders. A task with no acceptance, no commands and no declared class is heavy too: its work is unknown.",
    "limit": "min(20, 2 x cpus)",
    "agents_per_cpu": 2,
    "max_load1_per_cpu": 1.5,
@@ -207,6 +207,7 @@
   "20 is the Agent tool's accepted maximum and the policy's session limit, not a measured throughput optimum.",
   "The memory floors are policy floors, not a measured per-agent memory footprint.",
   "No code counts the agents of a live session: the frozen .claude/settings.json has no hook, so live admission is declared.",
-  "The load and memory figures are one snapshot of a shared host at recorded_at; admit() is re-run before each launch."
+  "The load and memory figures are one snapshot of a shared host at recorded_at; admit() is re-run before each launch.",
+  "CI does not re-measure the host facts: the check recomputes the derived figures from the recorded facts and cannot tell measured facts from invented ones."
  ]
 }

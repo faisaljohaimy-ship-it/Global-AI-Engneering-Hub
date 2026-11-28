@@ -1,7 +1,7 @@
 # L16 — Master Build Engine
 
 Status: implemented and tested (`engineering_os/build_engine.py`, `templates/app-stdlib/`,
-`tests/test_build_engine.py`, `tests/test_build_engine_e2e.py`). Deterministic code only:
+`tests/test_build_engine.py`, `tests/test_build_engine_e2e.py`, `tests/test_f5_build_sandbox.py`). Deterministic code only:
 **no language model and no provider is called**, nothing leaves the machine, and nothing is
 deployed. The engine turns a ready `gaie.spec/1` (from L15, `engineering_os.requirements`)
 into an **independent, working application** in an isolated workspace, proves it with the
@@ -20,7 +20,8 @@ build_engine.build(spec, out_dir=…, hub_revision=…) ◄───────
   6 git              own repository, branch main, deterministic initial commit
   7 static checks    independence, secrets, code hazards, dependencies, migrations,
                      data isolation, accessibility, documentation, hub link
-  8 tests            app's unit + API + acceptance suite (python3 -I) and Playwright E2E
+  8 tests            app's unit + API + acceptance suite (python3 -I) and Playwright E2E,
+                     on a private copy in the governor sandbox (§2 "Generated suites")
   9 factory          10 stage artifacts, 18 check reports, receipts → evaluate_factory
  10 repository       .gaie/repository-request.json (private, awaiting approval)
  11 git              evidence commit (.gaie/factory, request)
@@ -31,7 +32,7 @@ publish(app, remote=…, grant=…, token=…)   gated external-write: push + pr
 
 | Callable | Side effect | Notes |
 |---|---|---|
-| `build(spec, *, out_dir, hub_revision, now=None, workspace=None, environ=None, registry=None, verify=True, e2e=True)` | workspace-write | Returns a `gaie.build-report/1`. `ok` is `true` only when `evaluate_factory` reports `delivery_review_ready`. `now` makes the source commit reproducible. `verify=False` generates and runs static checks only (the factory then stays blocked). |
+| `build(spec, *, out_dir, hub_revision, now=None, workspace=None, environ=None, registry=None, verify=True, e2e=True, isolation=None, e2e_isolation=None)` | workspace-write | Returns a `gaie.build-report/1`. `ok` is `true` only when `evaluate_factory` reports `delivery_review_ready`. `now` makes the source commit reproducible. `verify=False` generates and runs static checks only (the factory then stays blocked). `isolation` / `e2e_isolation`: how the generated suites run (§2 "Generated suites"); `"process-only"` is an explicit opt-in. |
 | `plan(spec, *, allow_open_questions=False)` | none | Entities, collections, factory stages, expected test counts, executable vs unmapped criteria, derived rules, scoping, translation gaps, open items. |
 | `validate_spec(spec, *, allow_open_questions=False)` | none | L15 validation, then `SpecError` / `OpenQuestions` / `UnsupportedSpec`. |
 | `compile_acceptance(spec, model)` | none | `(checks, unmapped)`; see §4. |
@@ -40,7 +41,7 @@ publish(app, remote=…, grant=…, token=…)   gated external-write: push + pr
 | `publish(app_dir, *, remote, grant, token, now=None, environ=None)` | **external-write** | Needs a `contracts.validate_grant` grant for `master-build/publish` with `max_side_effect ≥ external-write`, not expired, an approval whose `token_sha256` equals SHA-256 of `token`, and the application directory (symlinks resolved) inside one of the grant's `paths` — checked first; an application outside them is refused before anything is read, written or pushed. Remote: `https://github.com/<owner>/<slug>(.git)` or a local bare repository (tests). After an approved GitHub push the project is registered in the private registry (`register_project`). |
 | `register_project(app_dir, repository, *, environ=None, apply=False)` | state-write | `project_registry.register` (dry-run unless `apply`). |
 | `engine(action, payload, ctx=None)` / `health()` / `ENGINE_RECORD` | | Control-plane facade, CONTRACTS.md §2. Actions `plan-app`, `build`, `evaluate-app`, `request-repository`, `publish` — distinct from the factory actions `spec`/`plan`/`evaluate` that `engineering_os.adapters:master_build` already serves, so both fit one `master-build` record. Unknown payload keys are refused; payloads are data. |
-| CLI | | `python3 -m engineering_os.build_engine plan --spec f.json \| build --spec f.json --out DIR --hub-revision SHA [--workspace W] [--now T] [--no-verify] [--no-e2e] \| evaluate APP \| publish APP --remote URL --grant g.json --token-file t` |
+| CLI | | `python3 -m engineering_os.build_engine plan --spec f.json \| build --spec f.json --out DIR --hub-revision SHA [--workspace W] [--now T] [--no-verify] [--no-e2e] [--process-only-suites] [--process-only-e2e] \| evaluate APP \| publish APP --remote URL --grant g.json --token-file t` |
 
 Errors: `BuildError` ⊃ `SpecError` ⊃ {`UnsupportedSpec`, `OpenQuestions`}, `WorkspaceError`,
 `DuplicateProject` (`.matches`), `ApprovalRequired`.
@@ -67,6 +68,38 @@ Errors: `BuildError` ⊃ `SpecError` ⊃ {`UnsupportedSpec`, `OpenQuestions`}, `
   `DuplicateProject` (route to MASTER_UPGRADE). An unreadable registry refuses the build.
 - **External writes** — see `publish`. Without approval: `ApprovalRequired`, and no Git
   network operation runs.
+- **Generated suites** (`run_suites`; pr30-isolation F5, SEC-16) — the generated tests are
+  untrusted code. They run on a private copy of the application without `.git` (regular files
+  only), never on the target. Default (`isolation=None`, which follows
+  `detectors.DEFAULT_ISOLATION`, `"os"`): each suite runs in `governor.sandbox_run`, full tier,
+  loopback profile (own namespaces, no capabilities, a private loopback for the app's own
+  server, `/etc` hidden); writable are only the copy and one private directory (HOME, TMPDIR,
+  the report); the environment is exactly a fixed PATH, that HOME and TMPDIR, LANG/LC_ALL and
+  two Python switches (`env -i`); the hub interpreter is mounted by the governor. The report is
+  read without following a link or blocking on a FIFO, as a regular file of bounded size; a
+  malformed report fails the suite. Without the full tier a suite is `refused` (with the
+  reason) and nothing executes; a refused suite counts as not-run, never as a pass, so the
+  factory stays blocked.
+  The **browser suite** is refused by default today. Inside the sandbox it would see node's bin
+  directory, the `playwright` and `playwright-core` package directories and the browser
+  directory (each checked by `governor._trusted_source`), and Chromium would run with
+  Playwright's default `--no-sandbox`, which is acceptable only inside the governor sandbox.
+  But Chromium reserves more address space than the governor's `memory_mb` ceiling (65536)
+  allows; measured on this host with the Playwright headless shell (Chromium 158): 16 GiB
+  SIGTRAP at start, 64 and 80 GiB every renderer aborts ("Oilpan: CagedHeap reservation"),
+  88 GiB runs. The suite asks for `BROWSER_MEMORY_MB` (131072); the governor refuses that
+  before anything runs. With the ceiling raised (measured in a scratch process only) the same
+  code ran the suites of the `scenario_a_spec()` fixture application of
+  `tests/test_build_engine.py` in the sandbox: Python 75/75 and E2E 24/24, both tier
+  `governor-full`.
+  `isolation="process-only"` (both suites) or `e2e_isolation="process-only"` (the browser
+  suite only), CLI `--process-only-suites` / `--process-only-e2e`, is an explicit opt-in: a
+  host child process with the same environment, under the detectors reaper that ends every
+  process the run leaves. It is no boundary (files, network and processes of the host are
+  reachable; Chromium runs unsandboxed as the operator). A control-plane payload cannot
+  select it. Every attempted suite records `isolation` (mode, tier actually used, opt-in,
+  limit) in the build report (`tests.<suite>.isolation`) and in
+  `.gaie/factory/artifacts/testing.json`.
 
 ## 3. Generated application (`templates/app-stdlib` 2.0.0)
 
@@ -197,8 +230,8 @@ Per stage: `.gaie/factory/artifacts/<stage>.json` (factory document with stage c
 `checks/<stage>-<check>.json` (factory check report), `details/<stage>-<check>.json` (which
 tests/checks decided it, with their status), plus `request.json`, `plan.json`,
 `receipts.json`, `evaluation.json`. A check is `passed` only when every evidence id it names
-passed in this run; `not-run` (for example without Node/Playwright, or `verify=False`) and
-`failed` keep the stage blocked. Checks are this engine's deterministic evaluators (reviewer
+passed in this run; `not-run` (for example without Node/Playwright, a suite `refused` by the
+sandbox gate, or `verify=False`) and `failed` keep the stage blocked. Checks are this engine's deterministic evaluators (reviewer
 `master-build-checks`): they bind real executions to the bytes, they are not an independent
 review — `evaluate(app)` or `factory.evaluate_factory` can be re-run by the verifier, and
 `python3 -I manage.py test` / `node tests/e2e/ui.e2e.mjs` re-execute the suites.

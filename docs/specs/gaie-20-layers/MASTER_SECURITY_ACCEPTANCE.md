@@ -102,16 +102,20 @@ Each call validates the selected agent in full: identity, Git metadata, links
 and, on a first launch, an empty build directory or a clean worktree. Add
 `--relaunch` once that agent's workspace holds its own work; every check except
 emptiness or cleanliness still applies. A relaunch is accepted only for the
-workspace identity (device, inode) and assignment digest that an earlier fresh
-launch of the same agent recorded in the operator's private launch record,
-`<assignments>.launches` next to the assignment file (0600, single link, in an
-operator-owned directory closed to other users); a missing, unreadable or
-mismatched record refuses it (recheck item 2: `--relaunch` on a first launch
-had turned a non-empty private directory, a stand-in for `~/.ssh`, into a
-writable scope). The other assignments are checked only for canonical, private
-roots that do not overlap the selected one, so one agent's writes never lock
-out its own relaunch or another agent (`tests/test_isolation_fixes_relaunch.py`,
-`tests/test_isolation_fixes_relaunch_binding.py`).
+workspace identity (device, inode, and the root's inode generation and birth
+time, which change when the directory is deleted and re-created at the same path
+even where the inode number is reused; refused on a filesystem that reports
+neither) and assignment digest that an earlier fresh launch of the same agent
+recorded in the operator's private launch record, `<assignments>.launches` next
+to the assignment file (0600, single link, in an operator-owned directory closed
+to other users); a missing, unreadable or mismatched record refuses it (recheck
+item 2: `--relaunch` on a first launch had turned a non-empty private directory,
+a stand-in for `~/.ssh`, into a writable scope). The other assignments are
+checked only for canonical, private roots that do not overlap the selected one,
+so one agent's writes never lock out its own relaunch or another agent
+(`tests/test_isolation_fixes_relaunch.py`,
+`tests/test_isolation_fixes_relaunch_binding.py`,
+`tests/test_sec_cleanup_relaunch_identity.py`).
 
 This starts a single local work unit. It never creates a remote repository or
 publishes a project. The control-plane `master-build` and `master-upgrade`
@@ -127,13 +131,17 @@ tier (the copy read-only, one writable directory per run, no host network,
 nothing of the host outside the system directories), and are refused where it
 does not, unless the caller explicitly opts into the recorded process-only
 mode, which is no boundary (SEC-07, sec-isolation lane). The build engine's
-`run_suites` still runs the generated application's own unit, API and browser
-suites as plain child processes with a reduced environment, outside the
-governor sandbox; the app's tests need a loopback server, which the strict
-profile denies (pr30-isolation F5, build part, open). A command that names a
-registered project runs only on that project's verified isolated worktree.
-Native autonomous execution requires a trusted dispatcher to authenticate the
-selected agent.
+`run_suites` runs the generated application's own suites on a private copy
+without `.git` in the governor's OS sandbox (loopback profile, exact
+environment, writable only the copy and one private directory) and refuses
+them where the full tier is missing; the browser suite is refused by default
+because Chromium needs more address space than the governor's memory ceiling
+allows, and runs on the host only on the explicit, recorded
+`e2e_isolation="process-only"` opt-in (pr30-isolation F5, build part: closed
+for the Python suite; the browser suite closes with the governor ceiling
+request). A command that names a registered project runs only on that
+project's verified isolated worktree. Native autonomous execution requires a
+trusted dispatcher to authenticate the selected agent.
 
 ## Evidence
 
