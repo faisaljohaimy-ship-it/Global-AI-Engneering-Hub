@@ -137,24 +137,46 @@ concept are in the session scratchpad (`reviews/recheck-*.json`).
 | recheck-upgrade | **block** | W2-UP-01 closed (42 SQL attack scripts refused), W2-UP-03 closed; new HIGH: a copied hot journal makes SQLite delete an arbitrary file — lane upgrade-fixes-2; W2-UP-04 residual phrasings |
 | recheck-security | approve-with-fixes | SEC-07, SEC-10, M1, L1, L4, private-mode fixed (measured); SEC-12 partial (edited exception test files ran outside the sandbox), M4 partial — lane sec-fixes-2 |
 | recheck-release | **block** | release-engine Git hardened, but sdk.engineering_sdk.git (checkout_guard) still runs a promisor program; new: homoglyph host matched a registered repository — lane recheck-fixes-2 |
-| recheck-build | running | W2-BU-01 (high) and the other build/requirements fixes |
+| recheck-build | approve-with-fixes | W2-BU-01 closed; build-fixes items fixed — lane build-fixes-2 |
+| recheck-heal-2 | approve-with-fixes | items a–h fixed, H1 holds; W1 (a much worse measured finding kept), NEW-1/NEW-2 report and doc text, g bare TypeError — lane heal-fixes-3, merged `48e8a40` |
+| recheck-remote | approve-with-fixes | N1, N3 fixed; N2 partial: NEW-1 medium (ssh/git percent-encoded or bracketed user info gets a write scope), NEW-2 medium (empty filter driver name runs during release eligibility), NEW-3, NOTE-1 low — lane remote-fixes-2 (fix and re-check loop) |
+| recheck-security-2 | **block** | the original install-folder PoC no longer leaks; still open: QA run-tests mounts the whole interpreter prefix (`adapters.py`, medium, release blocker) — lane wave2-registry; repository root shadows the standard library in the pinned runner (medium), venv interpreter reads the plain tier and strict tests run unsandboxed (medium), node in `/opt` mounts `/opt` (low), loopback whole prefix (low), deleted-open files escape the disk cap (low) — lane sec-fixes-3 (fix and re-check loop) |
+| recheck-build-2 | approve-with-fixes | login throttle, PUT/PATCH checks and W2-BU-01 hold (39,487 requests, 0 mismatches); Arabic removal phrasings partly dropped (medium) and three generated-test gaps (low) — lane build-fixes-3 (fix and re-check loop) |
+| recheck-upgrade-3 | running | upgrade-fixes-3 |
+| review-context7 (#32) | block, then approve-with-fixes at `8b2c512` | F1, F3, F5, F6, F7 fixed by the #32 author; F2 (registry still says discovered and unreviewed while MASTER 1.2.0 tells agents to use it) and F4 (no hook limits what is sent) wait for the owner; N1–N3 low sent to the author |
 
-## Release blockers (status at 2026-11-28 10:40Z)
+## Release blockers (status at 2026-11-28 12:45Z)
 
 | Blocker | Status |
 |---|---|
 | H1 self-healing reports "repaired" for a patch that adds a defect | closed, re-checked |
 | W2-UP-01 read-only audit executes target SQL | closed, re-checked |
-| W2-BU-01 generated app link routes ignore ownership | fixed, re-check running |
-| W2-UP-02 WAL corruption → new super-journal deletion | fixing (upgrade-fixes-2) |
-| Release engine runs a planted program during read-only checks | fixing (recheck-fixes-2) |
-| Strict mode mounts whole install folders (secret readable) | fixing (isolation-fixes-2) |
+| W2-BU-01 generated app link routes ignore ownership | closed, re-checked (recheck-build-2) |
+| W2-UP-02 WAL corruption → new super-journal deletion | fixed (upgrade-fixes-2/3), re-check running |
+| Release engine runs a planted program during read-only checks | fixed for promisor and nested submodules; empty filter driver name still open (remote-fixes-2) |
+| Strict mode mounts whole install folders (secret readable) | layers/governor fixed; QA run-tests path open (wave2-registry); new venv and root-shadow paths (sec-fixes-3) |
+| Context7 (#32) capability not approved in the registry | owner decision |
 
 ## CI milestone
 
 - 2026-11-28 10:18Z: the isolation job "Full sandbox tier with no skipped isolation test"
   passed on a GitHub-hosted runner at `6a0330a` (run 46134437218) — the first positive
-  isolation proof in CI. It becomes release-gating in the wave-2 wiring.
+  isolation proof in CI. It is release-gating since wave2-install (`e98c07d`, merged `d1d7e43`).
+- 2026-11-28 12:40Z: full local suite green at `5e6fc42`: 2256 ran, 0 failures, 0 errors,
+  9 skips, 15 expected failures (949 s). Layer verify (at `596f8b8`): 16 VERIFIED; L16
+  INCOMPLETE (the browser test skips inside the strict layer sandbox since install folders are no
+  longer mounted whole); L03, L09, L19 not yet run (frozen swarm tests need a quiet host).
+
+## Merged since the stage-2 launch (lane → merge commit)
+
+sec-isolation `bd0dbbb`, sec-findings `2fdbd4c`, isolation-fixes `2541de2`/`af0e83a`, wiring-1
+`8800176`, status-docs `2c0667f`, motion-port `41bf3d9`, upgrade-fixes `1e5e20d`, build-fixes
+`fb668d1`, recheck-fixes `dc69949`, heal-fixes-2 `1b0f09f`, sec-fixes-2 `1c441e3`, build-fixes-2
+`990a951`, remote-fixes `2e6dd11`, upgrade-fixes-3 `8dd4fb6`, wave2-install `d1d7e43`,
+concurrency-20 `d45999a`, heal-fixes-3 `48e8a40`. In flight: wave2-registry, f5-build-sandbox,
+sec-cleanup, remote-fixes-2, sec-fixes-3, build-fixes-3; then a seams lane for the queued
+requests (wording "waves no larger than effective", L03 binding of the agent-team tests,
+role owned paths, CHANGELOG).
 
 ## Acceptance scenarios
 
@@ -184,7 +206,7 @@ Status values: `open`, `in progress`, `done` (with the commit).
 | pr30 | Review and merge the security hardening of #30 | merged into this branch (`ff3368e`); independent review in progress |
 | motion-policy | Purposeful digital motion policy: one central policy file, validator, tests, registry build refuses a motion with no stated meaning | done (`f95b85e`) |
 | motion-port | Bring over motions that exist only on earlier branches (`claude/native-motion-engines-wip`, `feat/chromium-motion-stack`), as they are, each with a stated meaning and a fresh browser proof | done (`41bf3d9`): 60 motions ported with meanings and a Chromium receipt; counted by the policy (`ported-sdk`, purposeful 107) in `c31e0c0` |
-| agents-20 | Standing policy: a team of up to twenty specialist roles for every build and upgrade, bound to `governance/agent-roles.json` | done (`823e6b5`): policy file, standalone loader, orchestrator reads its limits from it, specialist agent definition; router agent-team block merged with wiring-1 (`8800176`) |
+| agents-20 | Standing policy: a team of up to twenty specialist roles for every build and upgrade, bound to `governance/agent-roles.json` | done (`823e6b5`): policy file, standalone loader, orchestrator reads its limits from it, specialist agent definition; router agent-team block merged with wiring-1 (`8800176`); policy 2.0.0 admits agents by work class with load, memory and quota gates and every build/upgrade plan and report carries the team record (concurrency-20, `d45999a`). Not enforced by a hook: live spawn count, honest work class, quota back-off |
 | master-central | `MASTER_BUILD` and `MASTER_UPGRADE` adopted, one canonical source with version and digest, drift test | done (`157d8d1`; pinned 1.1.0 in `daacfa6`, merged with wiring-1 in `8800176`) |
 | registry | Register the wave-2 engines in `governance/engines.json` and `engineering_os/adapters.py`; append their interfaces and tests to `governance/layers.json`; bind scenarios A–I | partly done: reg-engines (`9a8903c`), reg-layers (`47848b5`), fix-lane tests bound (`264fbd8`); wave-2 wiring pending |
 | assurance | L20 independent assurance module (`engineering_os/assurance.py`): the reviewer is never the producer | done (`121bab9`): assign/record/verify/gate with source-bound receipts; control-plane registration pending (wave 2) |

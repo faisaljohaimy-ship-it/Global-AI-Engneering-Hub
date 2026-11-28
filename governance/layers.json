@@ -189,7 +189,8 @@
       "tests/test_orchestrator.py",
       "tests/test_w2_fixes_orchestration.py",
       "tests/test_w2_fixes_orchestrator.py",
-      "tests/test_heal_fixes_2_orchestrator.py"
+      "tests/test_heal_fixes_2_orchestrator.py",
+      "tests/test_heal_fixes_3_orchestrator.py"
     ],
     "scenarios": [
       {
@@ -1138,7 +1139,9 @@
       "tests/test_w2_fixes_healing.py",
       "tests/test_w2_fixes_patch.py",
       "tests/test_heal_fixes_2_findings.py",
-      "tests/test_heal_fixes_2_healing.py"
+      "tests/test_heal_fixes_2_healing.py",
+      "tests/test_heal_fixes_3_measured.py",
+      "tests/test_heal_fixes_3_report.py"
     ],
     "scenarios": [
       {
