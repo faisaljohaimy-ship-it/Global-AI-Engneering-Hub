@@ -482,7 +482,11 @@ class WaveTests(unittest.TestCase):
         self.assertEqual(classify({"id": "t", "work_class": "lean", "commands": ["python3 -m unittest discover"]}),
                          ("heavy", "declared lean, but its acceptance runs 'unittest discover'"))
         self.assertEqual(classify({"id": "t", "work_class": "heavy"}), ("heavy", "declared heavy"))
-        self.assertEqual(classify({"id": "t"})[0], "lean")
+        # fail closed: a task that says nothing about its work is heavy; only a declared lean class keeps it lean
+        for bare in ({"id": "t"}, {"id": "t", "acceptance": ""}, {"id": "t", "acceptance": [], "commands": [" "]}):
+            with self.subTest(bare=bare):
+                self.assertEqual(classify(bare), ("heavy", agent_team.UNKNOWN_WORK))
+        self.assertEqual(classify({"id": "t", "work_class": "lean"}), ("lean", "declared lean"))
         for bad in ({"id": "t", "work_class": "medium"}, {"id": "t", "acceptance": 3}, {"id": "t", "commands": [1]}, []):
             with self.subTest(bad=bad), self.assertRaises(AgentTeamError):
                 classify(bad)
@@ -513,15 +517,26 @@ class WaveTests(unittest.TestCase):
         self.assertEqual([len(w["tasks"]) for w in resumed["waves"]], [9, 3])
 
     def test_dependencies_order_the_waves(self):
-        tasks = [{"id": "a"}, {"id": "b", "depends_on": ["a"]}, {"id": "c", "depends_on": ["a"]},
+        tasks = [{"id": "a", "work_class": "lean"}, {"id": "b", "depends_on": ["a"], "work_class": "lean"},
+                 {"id": "c", "depends_on": ["a"], "work_class": "lean"},
                  {"id": "d", "depends_on": ["b", "c"], "acceptance": "unittest discover"}]
         self.assertEqual([w["tasks"] for w in plan_waves(tasks, IDLE)["waves"]], [["a"], ["b", "c"], ["d"]])
         blocked = plan_waves(tasks, idle(load1=9.0))
         self.assertEqual([row["id"] for row in blocked["blocked"]], ["d"])
+        # The orchestrator's development lanes run full suites and carry no acceptance text, so they are heavy:
+        # the 13-lane dependency wave B-F splits at the heavy cap (8 on 4 CPUs), as the policy's waves.size says.
         twenty = orchestrator.plan("gaie-20-layer", now=NOW)
+        numbers = sorted({t["wave"] for t in twenty["tasks"]})
+        self.assertEqual([sum(1 for t in twenty["tasks"] if t["wave"] == n) for n in numbers], [3, 13, 2, 2])
         waves = plan_waves(twenty["tasks"], IDLE)
-        self.assertEqual([len(w["tasks"]) for w in waves["waves"]], [3, 13, 2, 2])  # the dependency waves, all lean
-        self.assertEqual({row["class"] for row in waves["classes"].values()}, {"lean"})
+        self.assertEqual([len(w["tasks"]) for w in waves["waves"]], [3, 8, 5, 2, 2])
+        self.assertEqual([w["heavy"] for w in waves["waves"]], [3, 8, 5, 2, 2])
+        self.assertEqual({row["class"] for row in waves["classes"].values()}, {"heavy"})
+        self.assertEqual({row["reason"] for row in waves["classes"].values()}, {agent_team.UNKNOWN_WORK})
+        cap = concurrency(4)["effective"]
+        self.assertEqual(cap, orchestrator.host_cap(4)["cap"])
+        self.assertLessEqual(max(len(w["tasks"]) for w in waves["waves"]), cap)
+        self.assertIn("13 ready full-suite development lanes run 8+5 at the heavy cap", POLICY["waves"]["size"])
         for name, bad in (("cycle", [{"id": "a", "depends_on": ["b"]}, {"id": "b", "depends_on": ["a"]}]),
                           ("unknown dependency", [{"id": "a", "depends_on": ["z"]}]),
                           ("self dependency", [{"id": "a", "depends_on": ["a"]}]),

@@ -9,21 +9,21 @@
  "network": "none",
  "produced_by": "python3 scripts/agent_team_concurrency.py record",
  "checked_by": "python3 -m unittest tests.test_agent_team.ConcurrencyEvidenceTests",
- "recorded_at": "2026-11-28T12:19:57Z",
+ "recorded_at": "2026-11-28T12:55:53Z",
  "sources": {
-  "governance/policies/agent-team.json": "e3b27e6b5a6f36d533b4383780ab0dcf8cbf935b84cbdf3c690bd5e576d14f72",
-  "engineering_os/agent_team.py": "fba9238ab7c5176472308bf5f24cc47ba8e25180c5b03632ad92aaa2a82d2d53",
+  "governance/policies/agent-team.json": "61c7e4d791a7376c581c3e20cc1d1eb99f7d89659f987658b02489851fea504b",
+  "engineering_os/agent_team.py": "b28ed07180e87c3afa03419c2c27b781b47924968d9d4381566023fe556a1db1",
   "scripts/agent_team_concurrency.py": "16421922c0fb866c7c97d671941fb910350d72fc9a093e05198b71acb5955816"
  },
  "policy": {
   "file": "governance/policies/agent-team.json",
-  "version": "2.0.0",
-  "sha256": "2b8e2993e35a87c14cad25e814e849ff384fbcf369d2303100d4a870dbafd2a6"
+  "version": "2.1.0",
+  "sha256": "f2cdce049d70ef041e29fbe2eb6f54273f3b788fe30d58d236ea6742cbfce98c"
  },
  "host": {
   "cpus": 4,
-  "load1": 3.05,
-  "mem_available_mib": 14679,
+  "load1": 1.77,
+  "mem_available_mib": 14804,
   "how": "measured by this command: os.cpu_count(), os.getloadavg()[0] rounded to 2 decimals, MemAvailable in /proc/meminfo in MiB"
  },
  "admission_on_this_host": {
@@ -127,7 +127,7 @@
    "min_available_mib": 1024
   },
   "heavy": {
-   "work": "Full local suites, builds with browsers, and renders.",
+   "work": "Full local suites, builds with browsers, and renders. A task with no acceptance, no commands and no declared class is heavy too: its work is unknown.",
    "limit": "min(20, 2 x cpus)",
    "agents_per_cpu": 2,
    "max_load1_per_cpu": 1.5,

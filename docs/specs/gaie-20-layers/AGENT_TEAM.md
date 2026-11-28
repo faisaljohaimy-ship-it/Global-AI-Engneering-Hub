@@ -1,6 +1,6 @@
 # L03 — Agent-team policy
 
-Status: policy `governance/policies/agent-team.json` (version 2.0.0), loader
+Status: policy `governance/policies/agent-team.json` (version 2.1.0), loader
 `engineering_os/agent_team.py`, tests `tests/test_agent_team.py`, evidence
 `docs/evidence/gaie-20-layers/agent-team-concurrency.json`. Read today by
 `engineering_os/orchestrator.py`, the router's team block (`engineering_os/gaie_router.py`),
@@ -34,7 +34,8 @@ same.
 ## 2. Admission by work class
 
 Version 1.0.0 had one CPU-based number, `effective = min(20, CPUs × 2)`, for every agent.
-Version 2.0.0 replaces it with admission by work class:
+Version 2.0.0 replaced it with admission by work class. Version 2.1.0 fails closed where 2.0.0
+did not (an independent review of 2026-11-28):
 
 | Class | Work | At most at once | Gates |
 |---|---|---|---|
@@ -45,8 +46,9 @@ Version 2.0.0 replaces it with admission by work class:
   the workflow runner that is `min(16, CPUs − 2)`, which is 2 on 4 CPUs.
 * A task is `heavy` when its acceptance or commands run a full suite, a build with browsers
   or a render (the policy lists the phrases, for example `unittest discover`, `playwright`,
-  `render`). Otherwise it is `lean`. A declared class can raise lean to heavy, never lower
-  heavy to lean.
+  `render`). A task with no acceptance, no commands and no declared class is `heavy` too: its
+  work is unknown, so it is admitted as the heavier class. Otherwise it is `lean`. A declared
+  class can raise lean to heavy, never lower heavy to lean.
 * A gate whose fact cannot be measured (no load average, no `/proc/meminfo`) stays closed.
 * **Quota rule.** On any model rate-limit or usage-limit signal (HTTP 429, "You've hit your
   ... limit"): stop launching agents of every class, let the running agents finish, and after
@@ -56,7 +58,8 @@ Version 2.0.0 replaces it with admission by work class:
   facts and from agents that already run for real work.
 
 The orchestrator's development lanes run full suites, so their wave cap (`effective` in
-`orchestrator.host_cap` and in `agent_team show`) is the heavy cap. Its first wave uses
+`orchestrator.host_cap` and in `agent_team show`) is the heavy cap. Their tasks carry no
+acceptance text, so `plan_waves` admits them as heavy. Its first wave uses
 `min(start, effective)`, which is 4 on 4 CPUs.
 
 ### Measured facts
@@ -84,10 +87,11 @@ Earlier evidence in the tree:
 * `docs/evidence/gaie-20-layers/scenario-h.json`: 11 agents at once running full suites hit
   fork EAGAIN, BlockingIOError and timeouts at load averages from 8.5 to 29 on 4 CPUs.
 
-Measured by `python3 scripts/agent_team_concurrency.py record` at 2026-11-28T12:19:57Z
-(`docs/evidence/gaie-20-layers/agent-team-concurrency.json`): 4 CPUs, 1-minute load 3.05,
-MemAvailable 14679 MiB. On that snapshot the first lean and the first heavy agent are
-admitted.
+`python3 scripts/agent_team_concurrency.py record` writes one snapshot of this host (CPU
+count, 1-minute load, MemAvailable) and its UTC time to
+`docs/evidence/gaie-20-layers/agent-team-concurrency.json`, with what `admit` allows on that
+snapshot. The file states its own numbers; the command is re-run after every policy or loader
+change, so the snapshot moves with the shared host's load.
 
 | Number | Value | Kind | Evidence |
 |---|---|---|---|
@@ -105,7 +109,9 @@ is not a measured throughput optimum. The binding limit at 19 agents was the mod
 ## 3. Waves
 
 `orchestrator.plan` orders the work in dependency waves: team A first, teams B to F in
-parallel, then G, then H. For the twenty-role goal the waves are [3, 13, 2, 2].
+parallel, then G, then H. For the twenty-role goal the dependency waves are [3, 13, 2, 2].
+Its lanes are heavy, so on 4 CPUs `plan_waves` splits the 13 lanes of B to F at the heavy cap
+and returns [3, 8, 5, 2, 2].
 
 `plan_waves(tasks, host)` gives each task its work class and puts the tasks in waves that
 `admit` allows, in dependency order. A wave holds at most 20 agents, of which at most the
@@ -300,7 +306,7 @@ The team record holds policy numbers only, so plans stay deterministic. It looks
 ```
 {"intent": "build", "status": "staffed", "roles": [20 role ids], "omitted": [],
  "reviewers": {"master-build-engine-engineer": "independent-assurance-engineer", ...},
- "policy_version": "2.0.0", "policy_sha256": "...",
+ "policy_version": "2.1.0", "policy_sha256": "...",
  "concurrency": {"lean": {"limit": 20, ...}, "heavy": {"limit": "min(20, 2 x cpus)", ...}, "quota": {...}},
  "spawn": {"agent_type": "gaie-specialist", "admit": "python3 -m engineering_os.agent_team admit ..."}}
 ```
@@ -315,7 +321,7 @@ the specialist through `catalog/packs.json`.
 Not wired yet; their owners still have to apply the change:
 
 * AGENTS.md, the gaie-master-router skill and both master prompts still say "waves no larger
-  than `effective`". With 2.0.0 that number is the heavy cap; lean work may run up to 20.
+  than `effective`". Since 2.0.0 that number is the heavy cap; lean work may run up to 20.
 * the L03 layer record (`tests/test_agent_team.py` is listed as announced in LAYERS.md) and
   the role's owned paths in `governance/agent-roles.json`;
 * `docs/evidence/gaie-20-layers/scenario-i.json` binds the policy, the loader, the router and

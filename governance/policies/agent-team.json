@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "policy_version": "2.0.0",
+  "policy_version": "2.1.0",
   "implementation": "engineering_os/agent_team.py",
-  "authority": "Owner order of 2026-11-28: every build and every upgrade is staffed by a standing team of up to twenty specialist roles that work in parallel within the security and resource policy. This file is the one place to change that team: edit it, raise policy_version, and run python3 -m unittest tests.test_agent_team. A team listed here is a staffing plan; it does not start an agent. Version 2.0.0 (owner order of 2026-11-28, second lane) replaces the single CPU-based concurrency number with admission by work class, a load gate, memory floors and a quota back-off.",
+  "authority": "Owner order of 2026-11-28: every build and every upgrade is staffed by a standing team of up to twenty specialist roles that work in parallel within the security and resource policy. This file is the one place to change that team: edit it, raise policy_version, and run python3 -m unittest tests.test_agent_team. A team listed here is a staffing plan; it does not start an agent. Version 2.0.0 (owner order of 2026-11-28, second lane) replaces the single CPU-based concurrency number with admission by work class, a load gate, memory floors and a quota back-off. Version 2.1.0 (independent review of 2026-11-28) fails closed where 2.0.0 did not: a task with no acceptance, commands or declared class is heavy.",
   "registry": "governance/agent-roles.json",
   "roles": [
     "chief-engineering-architect",
@@ -95,7 +95,7 @@
         "gates": ["memory"]
       },
       "heavy": {
-        "work": "Full local suites, builds with browsers, and renders.",
+        "work": "Full local suites, builds with browsers, and renders. A task with no acceptance, no commands and no declared class is heavy too: its work is unknown.",
         "limit": "min(session_limit, agents_per_cpu x cpus)",
         "gates": ["load", "memory"],
         "markers": ["unittest discover", "full suite", "full local suite", "whole suite", "npm test", "npm run build", "playwright", "chromium", "headless browser", "lighthouse", "render", "ffmpeg", "blender"]
@@ -120,7 +120,7 @@
       "resume_minimum": 1
     },
     "measurement": "Concurrency is measured from host facts (CPU count, load average, MemAvailable) and from agents already running for real work. Never start a model-backed agent to test concurrency.",
-    "rule": "Every agent has a work class. lean agents (reading, reviewing, editing, targeted tests one at a time) may run up to session_limit at once. heavy agents (full suites, builds with browsers, renders) run at most min(session_limit, agents_per_cpu x cpus) at once, and a new one is admitted only while the 1-minute load average is below load_gate.max_load1_per_cpu x cpus. Every admission needs MemAvailable at or above its class floor. All classes together never exceed session_limit or the runner's own limit (workflow runner: min(cap, cpus - reserved_cpus)). On a quota signal: stop launching, let running agents finish, resume at half. The orchestrator's development lanes run full suites, so their wave cap (effective) is the heavy cap; the first wave uses min(start, effective).",
+    "rule": "Every agent has a work class. lean agents (reading, reviewing, editing, targeted tests one at a time) may run up to session_limit at once. heavy agents (full suites, builds with browsers, renders) run at most min(session_limit, agents_per_cpu x cpus) at once, and a new one is admitted only while the 1-minute load average is below load_gate.max_load1_per_cpu x cpus. A task whose acceptance, commands and class are all missing is admitted as heavy. Every admission needs MemAvailable at or above its class floor. All classes together never exceed session_limit or the runner's own limit (workflow runner: min(cap, cpus - reserved_cpus)). On a quota signal: stop launching, let running agents finish, resume at half. The orchestrator's development lanes run full suites and carry no acceptance text, so plan_waves admits them as heavy and their wave cap (effective) is the heavy cap; the first wave uses min(start, effective).",
     "labels": {
       "session_limit": "measured: the Agent tool accepted 20 concurrent agents and refused calls past the twentieth; 15-20 lean agents ran at once without a host failure",
       "agents_per_cpu": "policy, not a measured optimum: heavy work at 11 and 16 agents on 4 CPUs failed or lost efficiency",

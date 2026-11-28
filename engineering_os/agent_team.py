@@ -21,8 +21,9 @@ the work it reviews.
 
 Work classes: `lean` (reading, reviewing, editing, targeted tests one at a time) runs up to the
 session limit; `heavy` (full suites, builds with browsers, renders) runs up to agents_per_cpu x
-CPUs and only below the load gate; every class needs MemAvailable above its floor; a model
-rate-limit or usage-limit signal stops launching, and work resumes at half the concurrency.
+CPUs and only below the load gate; a task with no acceptance, commands or declared class is heavy;
+every class needs MemAvailable above its floor; a model rate-limit or usage-limit signal stops
+launching, and work resumes at half the concurrency.
 
 Standalone and standard library only: it is vendored beside the router into other projects. It
 finds its policy and the role registry beside itself (vendored layout) or under the hub root, and
@@ -560,9 +561,15 @@ def admit(work_class, running, host=None, *, quota=None, runner="agent", policy=
             "basis": "admission check from host facts and the agent-team policy; nothing was started"}
 
 
+UNKNOWN_WORK = "no acceptance, commands or declared class: assumed heavy (its work is unknown)"
+
+
 def classify(task, policy=None):
     """(work class, reason) of one task: heavy when its acceptance or commands run a full suite, a build
-    with browsers or a render; a declared class can raise lean to heavy, never lower heavy to lean."""
+    with browsers or a render; a declared class can raise lean to heavy, never lower heavy to lean.
+
+    Fails closed: a task that names no acceptance, no commands and no class (an orchestrator
+    development lane, for example) is heavy, so its wave stays within the heavy cap."""
     policy = _policy(policy)
     _need(isinstance(task, dict), "task: a JSON object")
     declared = task.get("work_class")
@@ -584,7 +591,11 @@ def classify(task, policy=None):
     if found:
         return "heavy", (f"declared lean, but its acceptance runs {found!r}" if declared == "lean"
                          else f"its acceptance runs {found!r}")
-    return "lean", "declared lean" if declared == "lean" else "no full suite, browser build or render in its acceptance"
+    if declared == "lean":
+        return "lean", "declared lean"
+    if not text.strip():
+        return "heavy", UNKNOWN_WORK
+    return "lean", "no full suite, browser build or render in its acceptance"
 
 
 def plan_waves(tasks, host=None, *, quota=None, runner="agent", policy=None):
