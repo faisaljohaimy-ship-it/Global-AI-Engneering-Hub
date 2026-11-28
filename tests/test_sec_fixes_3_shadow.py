@@ -252,5 +252,32 @@ class NamingTests(Case):
         self.assertNotIn(layers._STANDARD_ONLY, layers._UNITTEST)
 
 
+class NestedVerifyTests(unittest.TestCase):
+    """recheck-security-3 L1: tests/test_layers.py runs layers.verify itself. Inside the layer sandbox its inner tier is
+    plain, so since strict runs are refused there (sec-fixes-3 item 2) its nested runs could only fail and L01/L20 read
+    FAILED. It is a reviewed process-only exception like the other tests whose subject builds a governor sandbox."""
+
+    WORDS = {13: "thirteen", 14: "fourteen", 15: "fifteen", 16: "sixteen", 17: "seventeen", 18: "eighteen",
+             19: "nineteen", 20: "twenty"}
+
+    def test_the_layers_test_runs_process_only_while_its_pin_matches(self):
+        profile, reason, exception = layers._profile(ROOT, "tests/test_layers.py")
+        self.assertEqual(profile, "process-only", exception and exception["changed"])
+        self.assertIn("namespaces cannot be nested", reason)
+
+    def test_an_edited_layers_test_runs_strict(self):
+        entry = dict(layers.PROCESS_ONLY_TESTS["tests/test_layers.py"], sha256="0" * 64)
+        with mock.patch.dict(layers.PROCESS_ONLY_TESTS, {"tests/test_layers.py": entry}):
+            profile, reason, _ = layers._profile(ROOT, "tests/test_layers.py")
+        self.assertEqual(profile, "strict")
+        self.assertIn("differs from its review", reason)
+
+    def test_the_security_text_counts_the_exception_list(self):
+        text = (ROOT / "docs/specs/gaie-20-layers/ENTERPRISE_SECURITY.md").read_text(encoding="utf-8")
+        word = self.WORDS[len(layers.PROCESS_ONLY_TESTS)]
+        self.assertIn(f"the {word} measured `layers.PROCESS_ONLY_TESTS` files", text)
+        self.assertIn(f"`layers.PROCESS_ONLY_TESTS` ({word} files whose", text)
+
+
 if __name__ == "__main__":
     unittest.main()

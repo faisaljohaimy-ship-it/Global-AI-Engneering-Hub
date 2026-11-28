@@ -622,6 +622,9 @@ PROCESS_ONLY_TESTS = {
     "tests/test_isolation_enforcement.py": {
         "sha256": "2fc40eebbaba7ac02ba76cee5b4c6592d4f199bf64eeaf6450542d171141f512", "executes": {},
         "reason": "measures the isolation walls, which " + _NESTED},
+    "tests/test_layers.py": {  # recheck-security-3 L1: inside the layer sandbox every nested strict run is refused
+        "sha256": "b63185d218817ca3d93d65b359abb0de0e1a225525f208455009a34a6a383543", "executes": {},
+        "reason": "runs layers.verify, which " + _NESTED},
     "tests/test_healing.py": {
         "sha256": "c9db68edb535053202065cb05db121adef0e85f1df77326cc7ee784b652a3fea", "executes": _HEALING_FIXTURE,
         "reason": "runs detectors.Sandbox, which " + _NESTED},
