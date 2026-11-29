@@ -36,9 +36,11 @@ import json
 import re
 import statistics
 import sys
+import tomllib
 from decimal import Decimal, InvalidOperation, localcontext
 from pathlib import Path
 
+from . import master_docs
 from .model_router import _finite, _identifier, _integer, _money, select_model
 from .orchestration import DIGEST, MAX_BYTES, canonical, sha
 
@@ -1310,6 +1312,8 @@ PENDING = {"phase3_1000_agent_run": {
     "note": "Not read by this baseline; cite it only after the swarm session publishes it."}}
 TOKENIZER_MODULES = ("anthropic", "litellm", "sentencepiece", "tiktoken", "tokenizers", "transformers")
 APPROXIMATE = "characters / 4 (approximate; not a tokenizer count)"
+CONTEXT_HOSTS = ("claude-code", "codex")
+CODEX_CONTEXT_FILE_LIMIT = 1024 * 1024
 
 
 def _file_sha(path):
@@ -1375,24 +1379,59 @@ def _tokenizers_importable():
     return found
 
 
-@_guarded
-def context_footprint(root=None):
-    """Re-measure what a session in `root` loads from the repository, by a stated method.
+def _codex_context_inputs(root, budget):
+    """Read bounded Codex declarations from a trusted, stable repository root."""
+    root = root.absolute()
+    if any(path.is_symlink() for path in (*reversed(root.parents), root)):
+        raise EconomicsError("Codex context root must not traverse a symbolic link")
 
-    Always loaded: CLAUDE.md with its one-level @ imports (swarm/phase3/
-    context_budget's rule) and the name + description of every project skill and
-    agent (the listing a session carries). Loaded on demand: full skill bodies and
-    agent definitions. Host system prompt, tool schemas and connectors are not in
-    the tree and are reported as unknown. Tokens are characters / 4.
-    """
-    root = Path(root) if root else _ROOT
-    budget = _swarm("context_budget")
+    def read(path):
+        label = path.relative_to(root).as_posix()
+        state, _, data = master_docs._read(root, label, CODEX_CONTEXT_FILE_LIMIT)
+        if state != "present":
+            raise EconomicsError(f"Codex context source unavailable: {label}")
+        return label, data.decode("utf-8"), hashlib.sha256(data).hexdigest()
 
+    instructions = []
+    for name in ("AGENTS.override.md", "AGENTS.md"):
+        path = root / name
+        if path.exists() or path.is_symlink():
+            instructions.append(read(path))
+            break
+
+    listings, bodies = {"skills": [], "agents": []}, {"skills": [], "agents": []}
+    for kind, pattern in (("skills", ".agents/skills/*/SKILL.md"), ("agents", ".codex/agents/*.toml")):
+        directory = root
+        for part in pattern.split("/")[:2]:
+            directory /= part
+            if directory.is_symlink():
+                raise EconomicsError(f"Codex context directory unavailable: {directory.relative_to(root)}")
+        for path in sorted(root.glob(pattern)):
+            label, text, digest = read(path)
+            if kind == "agents":
+                metadata = tomllib.loads(text)
+                name, description = metadata.get("name"), metadata.get("description")
+            else:
+                front, _ = budget._split(text)
+                name, description = budget._field(front, "name"), budget._field(front, "description")
+            if not all(isinstance(value, str) and value.strip() for value in (name, description)):
+                raise EconomicsError(f"Codex context metadata incomplete: {label}")
+            listing = len(name) + len(description)
+            listings[kind].append({"file": label, "name": name, "listing_chars": listing,
+                                   "listing_tokens_approx": listing // 4, "sha256": digest})
+            bodies[kind].append(_context_file(label, text, digest))
+    return [_context_file(*item) for item in instructions], listings, bodies
+
+
+def _context_file(label, text, digest):
+    return {"file": label, "chars": len(text), "utf8_bytes": len(text.encode("utf-8")),
+            "non_ascii_chars": sum(ord(c) > 127 for c in text), "sha256": digest,
+            "tokens_approx": len(text) // 4}
+
+
+def _claude_context_inputs(root, budget):
     def entry(path, label):
-        text = path.read_text(encoding="utf-8")
-        return {"file": label, "chars": len(text), "utf8_bytes": len(text.encode("utf-8")),
-                "non_ascii_chars": sum(ord(c) > 127 for c in text), "sha256": _file_sha(path),
-                "tokens_approx": len(text) // 4}
+        return _context_file(label, path.read_text(encoding="utf-8"), _file_sha(path))
 
     instructions = []
     for row in budget._instruction_files(root):
@@ -1410,19 +1449,45 @@ def context_footprint(root=None):
             listings[kind].append({"file": label, "name": name, "listing_chars": listing,
                                    "listing_tokens_approx": listing // 4, "sha256": _file_sha(path)})
             bodies[kind].append(entry(path, label))
+    return instructions, listings, bodies
+
+
+@_guarded
+def context_footprint(root=None, *, host="claude-code"):
+    """Re-measure what a session in `root` loads from the repository, by a stated method.
+
+    The Claude layout follows the historical swarm method. The Codex layout
+    estimates root project instructions and repository-native skills and agents.
+    Host system prompt, tool schemas and connectors are unknown. Tokens are
+    characters / 4.
+    """
+    root = Path(root) if root else _ROOT
+    budget = _swarm("context_budget")
+    if host not in CONTEXT_HOSTS:
+        raise EconomicsError("Context footprint host must be claude-code or codex")
+    if host == "codex":
+        instructions, listings, bodies = _codex_context_inputs(root, budget)
+    else:
+        instructions, listings, bodies = _claude_context_inputs(root, budget)
     always = (sum(r["chars"] for r in instructions) + sum(r["listing_chars"] for r in listings["skills"])
               + sum(r["listing_chars"] for r in listings["agents"]))
     demand = sum(r["chars"] for r in bodies["skills"]) + sum(r["chars"] for r in bodies["agents"])
-    workers = {a["name"]: {"chars": a["chars"], "tokens_approx": a["chars"] // 4}
-               for a in budget.budget(root)["agents"] if a["name"].startswith("swarm-light")}
+    workers = {} if host == "codex" else {
+        a["name"]: {"chars": a["chars"], "tokens_approx": a["chars"] // 4}
+        for a in budget.budget(root)["agents"] if a["name"].startswith("swarm-light")
+    }
     found = _tokenizers_importable()
-    return {"method": {"tokens": APPROXIMATE, "rule": "tokens_approx = characters // 4, per item and on each total",
+    method = {"tokens": APPROXIMATE, "rule": "tokens_approx = characters // 4, per item and on each total",
                        "tokenizers_importable": found,
                        "why": ("no tokenizer module is installed, and no Claude tokenizer is available offline" if not found
                                else "a tokenizer module is importable but none is Claude's; characters / 4 is kept"),
                        "includes": "repository files only; not the host's system prompt, tool schemas or connectors",
                        "listing_rule": "a skill or agent listing counts its name and description characters only",
-                       "non_ascii_note": "characters / 4 tends to undercount non-ASCII (for example Arabic) text"},
+                       "non_ascii_note": "characters / 4 tends to undercount non-ASCII (for example Arabic) text"}
+    if host == "codex":
+        method.update(host="codex", instructions_scope="repository root",
+                      loading="declared repository metadata estimate; actual Codex loading is unknown")
+    return {"method": method,
             "always_loaded": {"instruction_files": instructions, "skill_listing": listings["skills"],
                               "agent_listing": listings["agents"], "chars": always, "tokens_approx": always // 4},
             "on_demand": {"skill_bodies": bodies["skills"], "agent_definitions": bodies["agents"],
@@ -1624,7 +1689,7 @@ def engine(action, payload, ctx=None):
             return estimate_maintenance(build, payload.get("assumptions"))
         return estimate_rework(build, payload.get("assumptions"))
     if action == "context-footprint":
-        return context_footprint(root)
+        return context_footprint(root, host=payload.get("host", "claude-code"))
     return measured_baseline(root)
 
 
@@ -1658,9 +1723,10 @@ def main(argv=None):
     base.add_argument("--check", action="store_true", help="Exit 1 if --out differs from a fresh measurement")
     foot = sub.add_parser("footprint", help="Repository context a session loads")
     foot.add_argument("--root", type=Path, default=_ROOT)
+    foot.add_argument("--host", choices=CONTEXT_HOSTS, default="claude-code")
     args = parser.parse_args(argv)
     if args.command == "footprint":
-        print(json.dumps(context_footprint(args.root), ensure_ascii=False, indent=1, sort_keys=True))
+        print(json.dumps(context_footprint(args.root, host=args.host), ensure_ascii=False, indent=1, sort_keys=True))
         return 0
     text = json.dumps(baseline_document(args.root, date=args.date), ensure_ascii=False, indent=1, sort_keys=True) + "\n"
     if args.check:

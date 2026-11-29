@@ -13,6 +13,7 @@ import subprocess
 import tempfile
 import unittest
 import wave
+from unittest import mock
 
 from engineering_os import cinematic, contracts
 from engineering_os import video_pipeline as vp
@@ -339,6 +340,69 @@ class AudioTests(unittest.TestCase):
         self.assertEqual(facts["normalization_type"], "linear")
 
 
+class ChildEnvironmentTests(unittest.TestCase):
+    def test_all_four_media_children_drop_parent_only_data(self):
+        from engineering_os import security_audit
+
+        with tempfile.TemporaryDirectory(prefix="gaie-child-env-probe-") as temporary:
+            self.assertFalse(security_audit.probe_video_children(pathlib.Path(temporary)))
+
+    def test_only_the_browser_receives_validated_tool_locations(self):
+        with tempfile.TemporaryDirectory(prefix="gaie-child-env-test-") as temporary:
+            directory = pathlib.Path(temporary)
+            package, browser_cache, private = [directory / name for name in ("package", "browsers", "child")]
+            for path in (package, browser_cache, private):
+                path.mkdir(mode=0o700)
+            font_config = directory / "fonts.conf"
+            font_config.write_text("<fontconfig/>\n", encoding="utf-8")
+            tool_paths = {"MOTION_PLAYWRIGHT_PACKAGE": str(package), "PLAYWRIGHT_BROWSERS_PATH": str(browser_cache),
+                          "FONTCONFIG_FILE": str(font_config)}
+            blocked = {"NODE_OPTIONS": "fixture", "NODE_PATH": str(directory), "LD_PRELOAD": "fixture",
+                       "HTTP_PROXY": "fixture", "GAIE_MEDIA_PARENT_MARKER": "fixture"}
+            with mock.patch.dict(os.environ, {**tool_paths, **blocked}, clear=True):
+                media = vp._child_env(private)
+                renderer = vp._child_env(private, browser=True)
+                self.assertEqual(renderer, {**media, **tool_paths})
+                self.assertTrue(blocked.keys().isdisjoint(renderer))
+                self.assertEqual(media["HOME"], str(private))
+                self.assertEqual(media["TMPDIR"], str(private))
+                self.assertEqual(media["XDG_CACHE_HOME"], str(private))
+            with mock.patch.dict(os.environ, {"PLAYWRIGHT_BROWSERS_PATH": "0"}, clear=True):
+                self.assertEqual(vp._child_env(private, browser=True)["PLAYWRIGHT_BROWSERS_PATH"], "0")
+            with mock.patch.dict(os.environ, {"MOTION_PLAYWRIGHT_PACKAGE": "relative"}, clear=True):
+                with self.assertRaisesRegex(vp.ToolMissing, "MOTION_PLAYWRIGHT_PACKAGE.*absolute directory"):
+                    vp._child_env(private, browser=True)
+
+
+@unittest.skipUnless(HAVE_FFMPEG, "ffmpeg/ffprobe not installed")
+class EncodeMetadataTests(unittest.TestCase):
+    def test_master_and_mobile_encode_limited_range_bt709(self):
+        storyboard = vp.validate_storyboard(small_storyboard())
+        plan = vp.build_plan(storyboard)
+        with tempfile.TemporaryDirectory(prefix="gaie-encode-metadata-") as temporary:
+            directory = pathlib.Path(temporary)
+            frames = directory / "frame.png"
+            audio = directory / "audio.wav"
+            subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc2=size=320x180:rate=30",
+                            "-frames:v", "1", "-pix_fmt", "rgb24", "-threads", "1", str(frames)],
+                           check=True, timeout=30)
+            subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "sine=frequency=440:sample_rate=48000",
+                            "-t", "0.1", str(audio)], check=True, timeout=30)
+            outputs = [{**variant, "path": directory / f"{variant['name']}.mp4"}
+                       for variant in vp._variants(storyboard)]
+            subprocess.run(vp.encode_command(storyboard, plan, audio, outputs, frames_input=str(frames)),
+                           check=True, timeout=30)
+            for output in outputs:
+                with self.subTest(variant=output["name"]):
+                    raw = subprocess.check_output(
+                        ["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
+                         "stream=color_range,color_space,color_transfer,color_primaries", "-of", "json", str(output["path"])],
+                        timeout=30,
+                    )
+                    self.assertEqual(json.loads(raw)["streams"], [{"color_range": "tv", "color_space": "bt709",
+                                                                   "color_transfer": "bt709", "color_primaries": "bt709"}])
+
+
 @unittest.skipUnless(HAVE_FFMPEG, "ffmpeg/ffprobe not installed")
 class MediaQATests(unittest.TestCase):
     """QA must catch real defects in real files (generated with ffmpeg test sources)."""
@@ -365,7 +429,8 @@ class MediaQATests(unittest.TestCase):
                             "-ar", "48000", "-c:a", "aac", "-b:a", "128k"]
             if subtitle:
                 command += ["-map", "2:s", "-c:s", "mov_text"]
-            command += ["-c:v", "libx264", "-profile:v", "high", "-pix_fmt", "yuv420p", "-colorspace", "bt709",
+            command += ["-vf", "setparams=range=limited:color_primaries=bt709:color_trc=bt709:colorspace=bt709",
+                        "-c:v", "libx264", "-profile:v", "high", "-pix_fmt", "yuv420p", "-colorspace", "bt709",
                         "-color_primaries", "bt709", "-color_trc", "bt709"]
             if faststart:
                 command += ["-movflags", "+faststart"]

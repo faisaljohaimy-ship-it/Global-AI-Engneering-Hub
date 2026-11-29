@@ -22,6 +22,7 @@ spawned then kept the low limit for life. The window is now the loader's own; th
 import errno
 import json
 import pathlib
+import re
 import resource
 import shutil
 import subprocess
@@ -130,8 +131,15 @@ class CrashIsARefusal(_Base):
                 self.assertTrue(refused and refused <= REFUSED, result["problems"])
                 self.assertIn("MiB", result["problems"][0]["error"])  # the bounds are stated
                 self.assertTrue(result["limit_unchanged"])  # the engine's own RLIMIT_AS is never lowered
-                result = self.child([f"s{count}.sql"])  # at the default pattern bound it never runs
-                self.assertEqual([(p["kind"], p["refused"]) for p in result["problems"]], [("unsafe-schema-sql", ["size limit"])])
+
+    def test_the_default_like_bound_refuses_the_pattern_without_stopping_the_loader(self):
+        # Isolate the size check from native allocation pressure, which can refuse the stress fixture first.
+        name = self.write("pattern.sql", blobs_then_like(1))
+        result = self.child([name])
+        self.assertEqual([(p["path"], p["kind"], p["refused"]) for p in result["problems"]],
+                         [(name, "unsafe-schema-sql", ["size limit"])])
+        self.assertIsNone(result["stopped"])
+        self.assertTrue(result["limit_unchanged"])
 
     @unittest.skipUnless(detectors._process_memory()[1] is not None, "the address-space window needs /proc/self/statm")
     def test_the_read_only_audit_of_such_a_target_ends_audited(self):
@@ -188,9 +196,15 @@ class CrashIsARefusal(_Base):
         with mock.patch.object(detectors, "SCHEMA_LOADER", hostile_loader()), mock.patch.object(detectors, "SQL_LOADER_TIMEOUT_S", 3600.0), \
                 mock.patch.object(detectors, "SQL_TIME_LIMIT_S", 1.0), mock.patch.object(detectors, "SQL_LOADER_MARGIN_S", 1.0):
             conn, problems = detectors.schema_memory(self.base, [name])
-        conn.close()
+        self.addCleanup(conn.close)
+        self.assertEqual(conn.stop_reason, "time limit")
+        self.assertIsNotNone(conn._process.returncode)  # the watchdog already stopped and reaped the loader
         self.assertEqual([(p["kind"], p["refused"]) for p in problems], [("unsafe-schema-sql", ["time limit"])])
-        self.assertIn("no answer within 2 s", problems[0]["error"])
+        wait = re.search(r"no answer within ([0-9]+(?:\.[0-9]+)?) s and was stopped", problems[0]["error"])
+        self.assertIsNotNone(wait, problems[0]["error"])
+        # Parsing consumes part of the configured second, then the one-second IPC margin applies.
+        self.assertGreaterEqual(float(wait[1]), 1.0)
+        self.assertLessEqual(float(wait[1]), 2.0)
 
     def test_a_loader_that_cannot_start_fails_closed(self):
         name = self.write("schema.sql", (FIXTURE / "schema.sql").read_text(encoding="utf-8"))
@@ -433,6 +447,130 @@ class Connection(_Base):
         conn.close()  # idempotent
 
 
+class SplitterBounds(_Base):
+    def test_sqlite_statement_boundaries_keep_strings_comments_and_triggers(self):
+        table = "/* create; table */ CREATE TABLE t(x);"
+        trigger = "\n-- the trigger; next\nCREATE TRIGGER t_change AFTER INSERT ON t BEGIN UPDATE t SET x = x || ';'; END;"
+        insert = "\nINSERT INTO t VALUES ('one;two')"
+        script = table + trigger + insert
+        deadline = float("inf")
+        self.assertEqual(list(detectors._sql_statements(script, deadline)), [table, trigger, insert + ";"])
+        self.assertEqual(list(detectors._sql_statements("; -- ;\n/* ; */ \n", deadline)), [])
+        self.assertEqual(list(detectors._sql_statements("/* unclosed", deadline)), ["/* unclosed;"])
+        conn, problems = detectors.schema_memory(self.base, [self.write("schema.sql", script)])
+        try:
+            self.assertEqual(problems, [])
+            self.assertEqual(conn.execute("SELECT x FROM t").fetchall(), [("one;two;",)])
+        finally:
+            conn.close()
+
+    def test_split_scan_budget_refuses_only_the_script_that_exceeds_it(self):
+        names = [self.write("first.sql", "CREATE TABLE first(x);"),
+                 self.write("bounded.sql", "SELECT 'a;b;c;d;e;f';"),
+                 self.write("last.sql", "CREATE TABLE last(x);")]
+        with mock.patch.object(detectors, "SQL_SPLIT_SCAN_LIMIT", 32):
+            conn, problems = detectors.schema_memory(self.base, names)
+        try:
+            self.assertEqual([(p["path"], p["kind"], p["refused"]) for p in problems],
+                             [("bounded.sql", "unsafe-schema-sql", ["work limit"])])
+            self.assertEqual(conn.execute("SELECT name FROM sqlite_master WHERE type='table' ORDER BY 1").fetchall(),
+                             [("first",), ("last",)])
+        finally:
+            conn.close()
+
+    def test_parsing_uses_the_same_deadline_as_the_loader(self):
+        conn = detectors._LoaderConnection()
+        clock = [10.0]
+        complete = detectors.sqlite3.complete_statement
+
+        def charge_split_time(statement):
+            clock[0] += 0.25
+            return complete(statement)
+
+        try:
+            with (mock.patch.object(detectors.time, "monotonic", side_effect=lambda: clock[0]),
+                  mock.patch.object(detectors.sqlite3, "complete_statement", side_effect=charge_split_time),
+                  mock.patch.object(conn, "_call", return_value={}) as call):
+                self.assertIsNone(conn._script("schema.sql", "SELECT 1", budget=1.0))
+                request, timeout = call.call_args.args
+                self.assertEqual(request["bounds"]["time"], 0.75)
+                self.assertEqual(timeout, 0.75 + detectors.SQL_LOADER_MARGIN_S)
+                call.reset_mock()
+                problem = conn._script("schema.sql", "SELECT 1", budget=0.1)
+                self.assertEqual((problem["kind"], problem["refused"]), ("unsafe-schema-sql", ["time limit"]))
+                call.assert_not_called()
+        finally:
+            conn.close()
+
+
+class QueryBatchBounds(_Base):
+    def test_database_query_checks_share_one_deadline_and_report_skipped_work(self):
+        name = self.write("schema.sql", "CREATE TABLE t(x);")
+        conn, problems = detectors.schema_memory(self.base, [name])
+        self.assertEqual(problems, [])
+        self.addCleanup(conn.close)
+        clock = [10.0]
+        requests = []
+        real_call = conn._call
+
+        def call(message, timeout=None):
+            if message["op"] != "execute":
+                return real_call(message, timeout)
+            requests.append((message["bounds"]["time"], timeout))
+            try:
+                return real_call(message, timeout)
+            finally:
+                clock[0] += 0.75
+
+        queries = [("queries.py", 1, "SELECT x FROM t"), ("queries.py", 2, "SELECT missing FROM t"),
+                   ("queries.py", 3, "SELECT later FROM t")]
+        with (mock.patch.object(detectors, "schema_memory", return_value=(conn, [])),
+              mock.patch.object(detectors, "SQL_SCRIPTS_TIME_S", 1.0),
+              mock.patch.object(detectors.time, "monotonic", side_effect=lambda: clock[0]),
+              mock.patch.object(conn, "_call", side_effect=call)):
+            report = detectors.detect_database(self.base, [name], extra_queries=queries)
+        margin = detectors.SQL_LOADER_MARGIN_S
+        self.assertEqual(requests, [(1.0, 1.0 + margin), (0.25, 0.25 + margin)])
+        self.assertEqual((report["status"], report["queries"], report["queries_checked"]), ("partial", 3, 2))
+        self.assertIn("shared time bound (1 s)", report["reason"])
+        self.assertEqual([(row["kind"], row["location"]["line"]) for row in report["findings"]], [("query-error", 2)])
+
+    def test_completed_database_query_checks_keep_the_report_shape(self):
+        name = self.write("schema.sql", "CREATE TABLE t(x);")
+        report = detectors.detect_database(self.base, [name], extra_queries=[("queries.py", 1, "SELECT x FROM t")])
+        self.assertEqual((report["status"], report["reason"], report["queries"], report["findings"]), ("ran", None, 1, []))
+        self.assertNotIn("queries_checked", report)
+
+    def test_final_query_that_reaches_the_shared_bound_is_reported_partial(self):
+        name = self.write("schema.sql", "CREATE TABLE t(x);")
+        query = ("queries.py", 1, "SELECT x FROM t")
+        for watchdog in (True, False):
+            with self.subTest(watchdog=watchdog):
+                conn, problems = detectors.schema_memory(self.base, [name])
+                self.assertEqual(problems, [])
+                self.addCleanup(conn.close)
+                real_call = conn._call
+
+                def call(message, timeout=None):
+                    if message["op"] != "execute":
+                        return real_call(message, timeout)
+                    if watchdog:
+                        raise detectors._LoaderStopped("time limit", "fixture timeout")
+                    return {"error": {"class": "OperationalError", "message": "fixture timeout",
+                                      "errorname": "SQLITE_INTERRUPT", "errorcode": 9},
+                            "refused": ["time limit"]}
+
+                with (mock.patch.object(detectors, "schema_memory", return_value=(conn, [])),
+                      mock.patch.object(detectors, "SQL_SCRIPTS_TIME_S", 1.0),
+                      mock.patch.object(conn, "_call", side_effect=call)):
+                    with self.assertRaisesRegex(detectors.sqlite3.OperationalError, "fixture timeout"):
+                        conn.execute(query[2])  # the public cursor API keeps its SQLite exception
+                    report = detectors.detect_database(self.base, [name], extra_queries=[query])
+                self.assertEqual((report["status"], report["queries"], report["queries_checked"]), ("partial", 1, 0))
+                self.assertIn("shared time bound (1 s)", report["reason"])
+                self.assertEqual(report["findings"], [])
+
+
 
 # --------------------------------------------------------------------------- re-check 4 (recheck-upgrade-4 resources)
 SLOW = "WITH RECURSIVE c(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM c LIMIT 1000000000000) SELECT count(*) FROM c;"
@@ -443,12 +581,30 @@ class TimeIsBoundedPerStatement(_Base):
     100 instructions: 30 short statements of a 0.5 s LIKE each, or one 82-byte LIKE (one opcode), ran to the engine's
     60 s backstop with no refusal, and k schema files held the read-only audit for about k x 60 s."""
 
+    def test_an_expired_script_is_refused_before_sqlite_executes_it(self):
+        name = self.write("expired.sql", "CREATE TABLE a(x);")
+        with mock.patch.object(detectors, "SQL_TIME_LIMIT_S", -1.0):
+            conn, problems = detectors.schema_memory(self.base, [name])
+        try:
+            self.assertEqual([(p["path"], p["kind"], p["refused"]) for p in problems],
+                             [(name, "unsafe-schema-sql", ["time limit"])])
+            self.assertIn("schema statement splitting reached its time limit", problems[0]["error"])
+            self.assertIsNone(conn.stopped)
+            self.assertEqual(conn.execute("SELECT name FROM sqlite_master").fetchall(), [])
+        finally:
+            conn.close()
+
     def test_a_script_of_short_statements_stops_at_its_time_bound(self):
         name = self.write("short.sql", "CREATE TABLE a(x); CREATE TABLE b(x); CREATE TABLE c(x);")
-        with mock.patch.object(detectors, "SQL_PROGRESS_STEP", 10 ** 9), mock.patch.object(detectors, "SQL_TIME_LIMIT_S", -1.0):
+        # Dispatch under a positive budget. Expire it only after the first real SQLite statement.
+        self.assertEqual(detectors.SCHEMA_LOADER.count(SCRIPT_LINE), 1)
+        loader = detectors.SCHEMA_LOADER.replace(SCRIPT_LINE, SCRIPT_LINE + '                    state["deadline"] = 0.0\n')
+        compile(loader, "<schema-loader fixture>", "exec")
+        with mock.patch.object(detectors, "SQL_PROGRESS_STEP", 10 ** 9), mock.patch.object(detectors, "SCHEMA_LOADER", loader):
             conn, problems = detectors.schema_memory(self.base, [name])  # the progress handler never runs here
         try:
             self.assertEqual([(p["kind"], p["refused"]) for p in problems], [("unsafe-schema-sql", ["time limit"])])
+            self.assertIsNone(conn.stopped)
             self.assertEqual(conn.execute("SELECT name FROM sqlite_master").fetchall(), [("a",)])  # stopped after one
         finally:
             conn.close()

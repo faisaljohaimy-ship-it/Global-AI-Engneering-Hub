@@ -1,0 +1,700 @@
+{
+  "schema_version": "gaie.v10-recovery/1",
+  "observed_date_utc": "2026-11-28",
+  "operational_certification": {
+    "head": "b1a66ecb8f5d11cd7ae2e483496b286a27993d4e",
+    "tested_merge_commit": "0ff516d597fe71b677a5d9114510c08c9f3a0171",
+    "tested_tree": "ccfd860f9498bb32b9f052f86ffd561a27dc0163",
+    "registry_probe": {
+      "layer_count": 20,
+      "roles": 20,
+      "tier": "plain",
+      "interfaces_per_layer": {
+        "L01": 10,
+        "L02": 2,
+        "L03": 12,
+        "L04": 15,
+        "L05": 4,
+        "L06": 3,
+        "L07": 4,
+        "L08": 4,
+        "L09": 12,
+        "L10": 8,
+        "L11": 9,
+        "L12": 4,
+        "L13": 7,
+        "L14": 2,
+        "L15": 10,
+        "L16": 13,
+        "L17": 5,
+        "L18": 5,
+        "L19": 6,
+        "L20": 11
+      },
+      "source_files_read": 45,
+      "engines_healthy": 24,
+      "governed_actions": 127,
+      "distinct_interfaces_resolved": 135,
+      "layer_interface_bindings": 146
+    },
+    "host": {
+      "governor_tier": "plain",
+      "user_namespace_exit": 1,
+      "user_namespace_reason": "read-only /proc/self/uid_map",
+      "rootless_container_user_namespace_exit": 1,
+      "rootless_container_user_namespace_reason": "operation not permitted with default seccomp, no capabilities, read-only and no network"
+    },
+    "prior_layer_receipts": {
+      "head": "6045e15ae534584719551a9cb513b266fe1f2036",
+      "layers": [
+        "L02",
+        "L07",
+        "L10",
+        "L13",
+        "L15"
+      ],
+      "tier": "plain"
+    },
+    "hosted_scenarios": {
+      "verify_job": 141027587298,
+      "operating_system_job": 141027586798,
+      "results_in_each_broad_job": {
+        "A": {
+          "skipped": 4
+        },
+        "B": {
+          "ok": 16
+        },
+        "C": {
+          "skipped": 3
+        },
+        "D": {
+          "ok": 1
+        },
+        "E": {
+          "ok": 36
+        },
+        "F": {
+          "ok": 10
+        },
+        "G": {
+          "ok": 13
+        },
+        "H": {
+          "ok": 4,
+          "skipped": 1
+        }
+      },
+      "full_isolation_job": 141027586843,
+      "full_isolation_scenarios": {
+        "E": {
+          "ok": 49
+        },
+        "F": {
+          "ok": 10
+        }
+      }
+    },
+    "hosted_full_isolation_test_count": 92,
+    "hosted_full_isolation_skips": 0,
+    "operational_layer_checks": {
+      "L01": {
+        "resolved_interfaces": 10,
+        "chained_audit_decisions": 2,
+        "unauthorized_verification_refused": true
+      },
+      "L03": {
+        "resolved_interfaces": 12,
+        "independent_leases_held_concurrently": 2,
+        "same_task_claim_contenders": 2,
+        "successful_claims": 1,
+        "replayed_checkpoint_events": 12,
+        "build_and_upgrade_roles_staffed_each": 20,
+        "measured_cpu_quota": 4,
+        "planned_max_effective_agents": 8,
+        "planned_first_wave": 4,
+        "agents_started_by_probe": 0
+      },
+      "L04": {
+        "resolved_interfaces": 15,
+        "read_only_status_receipt_bound": true,
+        "local_probe_aggregate_source_sha256": "dc4facb92e5a2fd32414b31ca336d3b5d40b0e07e4739f9832fb79b03a08716a"
+      },
+      "L05": {
+        "hosted_passes": 33,
+        "local_sdk_stdio_round_trips": 3,
+        "verified_manifest_files": 15,
+        "network_requests": 0,
+        "project_unchanged": true
+      },
+      "L06": {
+        "local_interfaces_probed": 3,
+        "project_files_scanned": 3,
+        "new_files_written": 0,
+        "unmerged_pin_refused": true,
+        "source_sha256": {
+          "hub.py": "2b9ab74b6550a66c76954a521b3a437ad6f6388be9b94271657522be7d6970c3",
+          "hublink.py": "bd516a2b39d33c07aace48fc058bc7bafd9bda3529b7cad50d9a6fa2f52ec42d",
+          "engineering_os/gaie_inventory.py": "2081ddf7804a0766918a8c6b426d19b0529e5ecee8a7234cc54297a3b2a08225",
+          "governance/layers.json": "9e0ff089fd4ceca621fa0a2a0fd226e3894dccc1829e0cb8aeb7291cb1c16e03"
+        },
+        "hosted_factory_and_hub_passes": 45
+      },
+      "L08": {
+        "hosted_python_passes": 103,
+        "motion_definitions": 400,
+        "viewports": 2,
+        "rendered_frames": 2400,
+        "reduced_motion_cases": 800,
+        "cross_browser_passed": true
+      },
+      "L09": {
+        "exact_full_isolation_job": 141027586843,
+        "local_workspace_identity_check": "accepted intended repository and refused wrong push identity",
+        "reviewed_profile_pins_match": true
+      },
+      "L11": {
+        "sdk_identity_positive": true,
+        "sdk_identity_refusals": [
+          "wrong project",
+          "stale commit",
+          "dirty checkout"
+        ],
+        "provider_calls": 0
+      },
+      "L12": {
+        "expiry_and_digest_drift_refused": true,
+        "headroom_original_recovered_by_hash": true,
+        "local_headroom_mode": "safe fallback without installed locked SDK",
+        "hosted_headroom_passes": 31,
+        "recorded_playwright_receipt_accepted_at_fixture_clock": true
+      },
+      "L14": {
+        "linked_private_journal_entries": 2,
+        "fresh_home_restore_verified": true,
+        "cached_snapshot_refresh_verified": true,
+        "private_journal_mode": "0600"
+      },
+      "L16": {
+        "local_static_checks_passed": 9,
+        "criteria": 80,
+        "executable_criteria": 64,
+        "reproducible_source": true,
+        "generated_suites_refused_on_local_host": true
+      },
+      "L17": {
+        "full_tier_scenario_f_passes": 10,
+        "local_sql_queries_checked": 2,
+        "invalid_query_detected": true,
+        "fixture_unchanged": true,
+        "detector_source_sha256": "30c8af605e00eb3e1a2a0c7ef185fcbdb4c8476787109e2603475a1ac1b8ec78"
+      },
+      "L18": {
+        "initial_head": "b1a66ecb8f5d11cd7ae2e483496b286a27993d4e",
+        "negative_scenario_cases_passed": 2,
+        "initial_encodes": 2,
+        "initial_frames_per_output": 420,
+        "initial_qa_status": "failed: BT.709 transfer and primaries absent from both encoded streams",
+        "initial_chromium_version": 159,
+        "initial_ffprobe_version": "7.1.5",
+        "corrected_source_pr": 41,
+        "corrected_pr_head": "6e8e6bd50893576c27a8722eea82bd6b8be3f484",
+        "corrected_pr_tree": "c44f7f9435f4d5de17112ddfb26454f0491e3486",
+        "hosted_merge_checkout": "cab398c532204146102cdb3166c62a349956798a",
+        "ownership_run": 46168444084,
+        "ownership_ready_event_run": 46169715669,
+        "verify_run": 46168444220,
+        "operating_system_run": 46168444218,
+        "hosted_workflows_passed": 8,
+        "hosted_initial_jobs_passed": 11,
+        "hosted_python_cases_per_broad_job": 2593,
+        "hosted_skips_per_broad_job": 113,
+        "hosted_expected_failures_per_broad_job": 15,
+        "hosted_unexpected_failures_per_broad_job": 0,
+        "hosted_codec_regression_skipped_due_to_missing_ffmpeg": true,
+        "fresh_studio_job_id": 141054427962,
+        "fresh_studio_artifact_id": 15272519827,
+        "ready_for_review": true,
+        "actual_render_head": "d3a7acc05265edff92d2d15804c47e4f7ca69217",
+        "same_production_encoder_blob": "7268775ad55299f6683f3627bcf47ae07883b465",
+        "actual_render_pipeline_sha256": "97df2deaabb0b3778dcf3a9285e748f45d91c2ce9f8a3b8c9d59385d727ebbf6",
+        "actual_render_manifest_sha256": "408ee7c30fe9a000457bd55cbf622e6fd1dfccc2f07b3c8c5bf978c4c927f76b",
+        "actual_render_synthetic_inputs": true,
+        "actual_render_seconds": 17.585,
+        "output_duration_seconds": 14,
+        "output_dimensions": [[640, 360], [320, 180]],
+        "output_frames_each": 420,
+        "output_frame_rate": 30,
+        "confirmed_bt709_color_fields": 3,
+        "observed_color_range": "tv",
+        "subtitles_passed": 4,
+        "media_qa_passed": true,
+        "focused_codec_and_adjacent_qa_checks_passed": 7,
+        "pre_fix_negative_control_refused_both_outputs": true,
+        "post_fix_distinct_cinematic_interfaces_resolved": 5,
+        "post_fix_cinematic_engines_healthy": 2,
+        "browser_external_requests": 0,
+        "model_calls": 0
+      },
+      "L19": {
+        "synthetic_expected_output_matches": true,
+        "fixture_file_reads_before_after": [
+          480,
+          12
+        ],
+        "fixture_wall_ms_before_after": [
+          32.001,
+          0.907
+        ],
+        "model_calls": 0,
+        "billed_cost_measured": false
+      },
+      "L20": {
+        "self_review_refused": true,
+        "wrong_commit_and_changed_source_refused": true,
+        "local_gate_passed_for_synthetic_subject": true,
+        "private_receipt_sha256": "3a8c672c7ac73b63616bf041a67c9bf154c18cc76066b6ef140ffc3b27597bea",
+        "authenticated_release_review": false
+      }
+    },
+    "l19_host_diagnosis": {
+      "initial_temporary_path": "/dev/shm",
+      "policy_refused_special_path": true,
+      "corrected_temporary_path": "/tmp",
+      "targeted_passes": 51,
+      "optional_skips": 3,
+      "failures": 0,
+      "frozen_context_budget_tests_replayed_in_initial_run": 7,
+      "frozen_tests_repeated_for_diagnosis": false,
+      "production_code_changed": false
+    },
+    "release_readiness": {
+      "repository_version": "0.2.0",
+      "owner_decision_comment": 7240696056,
+      "sec_17_owner_required": true,
+      "sec_17_full_os_boundary_verified": false,
+      "sec_17_current_browser_memory_probe": {
+        "head": "6e8e6bd50893576c27a8722eea82bd6b8be3f484",
+        "chromium": "159.0.8154.6",
+        "playwright": "1.65.1",
+        "address_space_limit_mib": 65536,
+        "ip_sockets_denied": true,
+        "page_outcome": "Target crashed before drawing",
+        "sampled_vm_peak_kib": 54926980,
+        "sampled_rss_high_water_kib": 92828,
+        "sampling_interval_ms": 50,
+        "proves_optimal_limit": false,
+        "full_tier": false,
+        "receipt_sha256": "176189dbd322d082f29d687c0b838604a00062747993082dbfbb2857a3aa2e0a"
+      },
+      "sec_17_environment_mitigation": {
+        "branch": "codex/v10-cinematic-sec17-env",
+        "head": "2f2229c3bf0127c4ee6ecf25e2ba84031a9dcb5c",
+        "tree": "d64c3ac5c734bebeb631350e99b0ffc6261cba7e",
+        "child_launch_paths_checked": 4,
+        "caller_environment_marker_visible": false,
+        "independent_focused_checks_passed": 12,
+        "scoped_security_scan_findings": 0,
+        "component_ownership_passed": true,
+        "actual_render_runtime_head": "e3286f7cad606ff4e1ea81bae6bb8e55014152b5",
+        "actual_render_manifest_sha256": "288f1e7340f4f47927562a466b43d7bc8fede571fd2f801a2f9814607990226e",
+        "actual_render_qa_passed": true,
+        "actual_render_seconds": 18.159,
+        "video_output_bytes_match_pre_mitigation": true,
+        "os_isolation": "unverified",
+        "finding_status": "open",
+        "integrated": false
+      },
+      "scenario_g_source_hashes": {
+        "engineering_os/release_engine.py": "c8961f14916dae90c644c7f45e95e085efe0834b5b2a07f0e9e5a0df8d596f36",
+        "tests/fixtures/release/scenario_g.py": "7de569a78d754e6e59b9935007ad70b0682a0d1b517b28738a361230c38d8a35"
+      },
+      "existing_synthetic_cases_matched": 34,
+      "real_candidate_guard": "REFUSED",
+      "guard_refusal_codes": [
+        "receipts-missing",
+        "authorization-missing",
+        "review-gate-missing"
+      ],
+      "release_side_effects": {
+        "tag_created": false,
+        "pushed": false,
+        "published": false,
+        "deployed": false,
+        "network_requests": 0
+      }
+    },
+    "ordered_integration_rehearsal": {
+      "trusted_main_predecessor": "fc98da13594ab6ade97c8aca7777d652e725c67d",
+      "first_delivery_tree": "90a60d384a50141afcb3b7706e2bfbd8c0adcd6e",
+      "sqlite_delivery_tree": "ccfd860f9498bb32b9f052f86ffd561a27dc0163",
+      "protected_conflict_path": "scripts/check_component_ownership.py",
+      "keeper_options": {
+        "standalone": {
+          "tree": "40e0dd231e631f5fb1951b91f92a43df3539e0ec",
+          "checker_blob": "a6f076e659de66b587d56d8a2d5bef3d0d102506",
+          "trusted_checker_refused_untrusted_head": true,
+          "denied_paths": 11
+        },
+        "sdk-backed": {
+          "tree": "ccfd860f9498bb32b9f052f86ffd561a27dc0163",
+          "checker_blob": "52c0fa685a6eb4f88e094cc8cefab9b2caf7f6a4",
+          "trusted_checker_refused_untrusted_head": true,
+          "denied_paths": 12
+        }
+      },
+      "integration_handover_preserved": true,
+      "cinematic_delivery_tree": "c44f7f9435f4d5de17112ddfb26454f0491e3486",
+      "cinematic_composition_after_main_predecessor": {
+        "standalone_checker_tree": "a5bd57804026717714fa217cb0ca211d0181e309",
+        "sdk_backed_checker_tree": "c44f7f9435f4d5de17112ddfb26454f0491e3486",
+        "between_choices_only_changed_path": "scripts/check_component_ownership.py"
+      },
+      "handoff_comment": 7242917582,
+      "integration_pr_ready_for_review_observed": true,
+      "integration_pr_review_submissions_observed": 0,
+      "main_head_observed": "65c84fe784489f0b6dd77eaabbe11afd4bfaf13d",
+      "public_integration_refs_changed": false
+    },
+    "claude_only_scenario_i_executed": false,
+    "full_layer_certification_claimed": false
+  },
+  "continuity": {
+    "integration_base": "8a2660b31b6e99e580af359b39b0461961ffddfe",
+    "previous_delivery": "99537b5740925c886e85d8a8014897d75dc357e5",
+    "previous_delivery_test_tree": "ef0063ff43b1f8f06b5104df651fd3bd977e0d83",
+    "previous_delivery_ownership_run": 46157726920,
+    "previous_delivery_unexpected_failures": 5,
+    "corrected_delivery": "6045e15ae534584719551a9cb513b266fe1f2036",
+    "corrected_delivery_tree": "90a60d384a50141afcb3b7706e2bfbd8c0adcd6e",
+    "corrected_delivery_test_commit": "d8c745dba2dcea67e174a122b1cb918596c91fbb",
+    "corrected_delivery_ownership_run": 46158918858,
+    "corrected_delivery_hosted_checks": {
+      "workflows_successful": 8,
+      "jobs_successful": 11,
+      "verify_run": 46158918842,
+      "operating_system_run": 46158918870,
+      "python_cases_per_run": 2585,
+      "skips_per_run": 112,
+      "expected_failures_per_run": 15,
+      "unexpected_failures_per_run": 0,
+      "previously_failing_cases_passed": 5,
+      "headroom_cases_passed": 31,
+      "studio_recipes": 400,
+      "studio_viewports": 2,
+      "studio_frames": 2400,
+      "studio_artifact": 15269371988,
+      "studio_artifact_sha256": "b55e90bbcb41c4872d618dfaf467ed71c613d22d93b27144d8568b0e4d767eb3",
+      "fresh_studio_job_seconds": 89,
+      "desktop_lighthouse_lcp_ms": 202.8845,
+      "mobile_lighthouse_lcp_ms": 752.9351,
+      "integration_handoff_comment": 7241526603
+    },
+    "corrected_delivery_local_capability_smokes": {
+      "ast_navigation": {
+        "source_path": "engineering_os/agent_team.py",
+        "source_sha256": "94b5031dbc81b9a7de950023717b58af1fcb4a431066f8853272d42cd7b10ffb",
+        "tool_version": "ast-grep 0.51.3",
+        "definition": "admit",
+        "line": 542,
+        "matches": 1,
+        "single_invocation_ms": 16.366
+      },
+      "memory_cache": {
+        "source_path": "engineering_os/memory.py",
+        "source_sha256": "045ce4ab026b316f8b8808394d3c4425e517a6296126a6238cd36aafc6809826",
+        "unchanged_snapshot_reads": 3,
+        "initial_parses": 1,
+        "snapshot_reads_after_atomic_change": 2,
+        "parses_after_atomic_change": 1,
+        "returned_snapshot_mutation_isolated": true,
+        "reopened_snapshot_matches": true
+      },
+      "model_calls": 0
+    },
+    "local_fixture_and_ownership_cases_passed": 18,
+    "local_live_audit_cases_passed": 9,
+    "verified_local_layers": {
+      "L02": {"test_files": 1, "test_cases": 15},
+      "L07": {"test_files": 3, "test_cases": 39}
+    },
+    "corrected_delivery_verified_layer_cases": {
+      "L02": 15,
+      "L07": 39,
+      "L10": 40,
+      "L13": 93,
+      "L15": 153
+    },
+    "corrected_delivery_verified_layer_tier": "plain, scrubbed process-only profiles",
+    "main_bootstrap": {
+      "pr": 39,
+      "head": "fc98da13594ab6ade97c8aca7777d652e725c67d",
+      "base": "65c84fe784489f0b6dd77eaabbe11afd4bfaf13d",
+      "tested_merge_commit": "f04582a0baea609222300469e2922108364d7c46",
+      "workflows_passed": 5,
+      "jobs_passed": 8,
+      "handoff_comment": 7241214866,
+      "installed": false
+    },
+    "sqlite_bounds": {
+      "pr": 40,
+      "source_head": "a38538a9eeb102f7d3240d569a0458b332ad1eec",
+      "base": "6045e15ae534584719551a9cb513b266fe1f2036",
+      "initial_hosted_checks": {
+        "head": "1a3506e0977d2e564e1872763f9c9f0d9a2ef9b7",
+        "tested_merge_commit": "9164f024ceaef9dc6d1f15d71c4c62f1e2eb6711",
+        "tested_tree": "03f4f49597ff0d10f892efc90f8a8073f38553b3",
+        "ownership_run": 46159424287,
+        "verify_run": 46159424228,
+        "operating_system_run": 46159424301,
+        "unexpected_failures_per_run": 2
+      },
+      "head": "b1a66ecb8f5d11cd7ae2e483496b286a27993d4e",
+      "tested_merge_commit": "0ff516d597fe71b677a5d9114510c08c9f3a0171",
+      "tested_tree": "ccfd860f9498bb32b9f052f86ffd561a27dc0163",
+      "ownership_run": 46160846348,
+      "verify_run": 46160846231,
+      "operating_system_run": 46160846297,
+      "hosted_checks": {
+        "workflows_successful": 8,
+        "jobs_successful_on_sync": 11,
+        "ownership_runs_after_metadata_updates": [46162102455, 46162118421],
+        "python_cases_per_run": 2592,
+        "skips_per_run": 112,
+        "expected_failures_per_run": 15,
+        "unexpected_failures_per_run": 0,
+        "headroom_cases_passed": 31,
+        "studio_job": 141030780621,
+        "studio_artifact": 15270187222,
+        "integration_handoff_comment": 7241804595,
+        "ready_for_review": true
+      },
+      "splitter_tests_per_sqlite_version": 18,
+      "final_query_deadline_tests_per_sqlite_version": 6,
+      "sqlite_versions": ["3.46.1", "3.53.1"],
+      "corrected_fixture_suite_passed_per_sqlite_version": 10,
+      "independent_concurrent_fixture_assertions_passed": 9,
+      "integrated": false
+    }
+  },
+  "architectural_checkpoint": {
+    "integration_head": "78cdf847ef51f8ab3eccd09b27d12f86a9bb1dad",
+    "codex_head": "268bbb548e6919dabd0ec4e5e30a72c8f91c0414",
+    "clean_merge_tree": "ce5e1a5e6986646460a6b5d47ec0e665cd348582",
+    "registered_engines": 24,
+    "healthy_engines": 24,
+    "governed_actions": 127,
+    "layer_contracts": 20,
+    "resolved_layer_interfaces": 135,
+    "focused_registry_tests_passed": 13,
+    "ci_recovery_source": "132da46",
+    "original_ci_failures": 6,
+    "independent_workflow_and_release_checks_passed": 32,
+    "workflow_and_live_security_audit_checks_passed": 11,
+    "integrated_ci_and_security_checks": {"passed": 94, "skipped": 1, "total": 95},
+    "tracked_audit_evidence_changed": false,
+    "bootstrap_source": "028080c",
+    "bootstrap_pr": 38,
+    "bootstrap_workflows_passed": 7,
+    "bootstrap_status": "Ready for trusted-base owner review. Workflow activation is a protected owner step.",
+    "workflow_installation_artifact": "fbb4a4be89bea4d8956844d81e90c9c2b67bd168",
+    "coordinator_bootstrap_request_comment": 7240575622,
+    "coordinator_safe_shutdown_reply_comment": 7240580689,
+    "coordinator_trigger_correction_comment": 7240593222,
+    "latest_governance_rehearsal": {
+      "observed_integration_base": "e3d2c762ee374bba6c851269828638ffdd1a6f70",
+      "source": "e111e9e9db0aaf801dc813aefb8fe90ddc77064d",
+      "tree": "9c72388e2f4c359f87d9e3f50b584e4f986c50d2",
+      "synthetic_trusted_base_tree": "3077fbbccf20fcd9b26bfcb424f0e6e1619685ea",
+      "synthetic_ownership_check_passed": true,
+      "targeted_tests_passed_under_umask_0002": 55,
+      "real_trusted_base_installed": false
+    },
+    "agent_admission_advisory": {
+      "source": "7afb0eed5a000b81ce75f7209ae101f8e51e9bbe",
+      "status": "Separate repair. Needs a refreshed Scenario I receipt before adoption."
+    },
+    "integration_checks": {
+      "tested_merge_commit": "9225be184223182b76afcfb5a9819323b43496c1",
+      "required_workflows_passed": 7,
+      "verify_run": 46151522436,
+      "operating_system_run": 46151522370,
+      "python_cases_per_run": 2389,
+      "unexpected_python_failures": 0,
+      "locked_headroom_tests_passed": 31
+    },
+    "codex_delivery_checks": {
+      "head": "645ac8934a48f93daeacbfa5b6cebf703a9f5216",
+      "tested_tree": "64c25912008fead5b43239b00d1aecdaa53c38db",
+      "tested_merge_commit": "d790752295c836c1639789d6ede8cee239ac6c31",
+      "standard_workflows_passed": 7,
+      "verify_run": 46152231899,
+      "operating_system_run": 46152231939,
+      "python_cases_per_run": 2443,
+      "unexpected_python_failures": 0,
+      "ownership_run": 46152231968,
+      "ownership_status": "No attestation before trusted-base bootstrap and approved workflow installation.",
+      "synthetic_trusted_base_tree": "fe95c8302eddbc5f04790abef7ecd551b9391081",
+      "synthetic_trusted_base_check_passed": true
+    },
+    "build_engine_tests_passed": 39,
+    "master_and_router_tests_passed": 53,
+    "native_sdk_checks_passed": 1,
+    "local_strict_f5_execution_verified": false,
+    "portable_and_release_acceptance_checks_passed": 90,
+    "team_fixes_rehearsal": {
+      "integration_head": "26999040c58c9e0b96e1df4d5407f81a65346a1b",
+      "source": "a2e10bddd7cc3420c26acd76492416da2e213c9d",
+      "stale_skill_projections_repaired": 2,
+      "codex_tests_passed_including_native_sdk": 51,
+      "team_and_router_tests_passed": 103
+    },
+    "updated_memory_and_journal_rehearsal": {
+      "source": "77e3532a467cd66750597417d81925d7d6a372ac",
+      "tree": "0baaf2e78381ffc86170197a8c15f47285838d5f",
+      "memory_and_security_passed": 101,
+      "root_only_tests_skipped": 2,
+      "hub_and_scanner_delta_tests_passed": 46,
+      "upgrade_and_audit_passed": 19,
+      "orchestration_passed": 11,
+      "healing_fixture_passed": 40,
+      "sdk_and_native_passed": 14,
+      "strict_healing_activation": "Refused on local plain namespace tier."
+    }
+  },
+  "release_snapshot": {
+    "integration_pr": 31,
+    "integration_head": "e5d8d35b95289584204d7fdafc391656649ed8b4",
+    "prior_integration_checkpoint": "9cdf90b773576771cbca24c7061c905f492811be",
+    "head_verify_run": 46150561516,
+    "head_operating_system_run": 46150561501,
+    "main_head": "65c84fe784489f0b6dd77eaabbe11afd4bfaf13d",
+    "released": false,
+    "final_review_and_ci_complete": false
+  },
+  "repair_checks": {
+    "governor_fixture": "6e9dde138efcba4f674ba4999474b9304b156e12",
+    "governor_fixture_pr35_workflows_passed": 7,
+    "governor_fixture_pr35_operating_system_run": 46149391874,
+    "governor_fixture_pr35_verify_run": 46149391751,
+    "independent_wave2_control_plane_and_registry_passes": 101,
+    "wave2_control_plane_router_master_and_layers": {
+      "passed": 151,
+      "skipped": 1,
+      "total": 152
+    },
+    "journal_pin": "34842982",
+    "sqlite_fixture": "26c502a",
+    "sqlite_tested_head": "1cba4d101477c8eaf86fbce7afd43c78d446d96f",
+    "sqlite_3_46_1_argument_ceiling_127": {
+      "passed": 13,
+      "total": 13
+    },
+    "sqlite_3_53_1_argument_ceiling_1000": {
+      "passed": 13,
+      "total": 13
+    },
+    "journal_memory_and_orchestration": {
+      "passed": 91,
+      "skipped": 2,
+      "total": 93
+    },
+    "journal_fixture_sha256": "d694b7a2e3f2d4f42b20492f528d06e7c3ed5749588485983713e3e8a208cbfb",
+    "task_lease_claims_per_second_120_processes": [
+      1980,
+      1995
+    ],
+    "tested_python_workflow_runs": [
+      46148391117,
+      46148391145
+    ],
+    "master_team_upgrade_requirements_tests_at_9cdf90b": {
+      "passed": 191,
+      "total": 191
+    },
+    "build_engine_tests_at_9cdf90b": {
+      "passed": 39,
+      "total": 39
+    },
+    "context_wrapper_tests_at_9cdf90b": {
+      "passed": 26,
+      "skipped": 1,
+      "total": 27
+    },
+    "headroom_real_sdk_tests": {
+      "passed": 31,
+      "total": 31
+    }
+  },
+  "native_codex_repair": {
+    "base_pr": 37,
+    "base_head": "268bbb548e6919dabd0ec4e5e30a72c8f91c0414",
+    "tested_delta_commit": "acd00d20f8461fb93d74fa23c19ac160751f03d8",
+    "independent_portable_test_passes": 27,
+    "staged_head": "2a561ec",
+    "native_sdk_and_layer_coverage_passes": 15,
+    "scope": "Portable installer concurrent saves and interrupted recovery, nested test coverage."
+  },
+  "historical_local_candidate": {
+    "source": "15eace6bd47fca4630935d5b04b4c91b2211a52a",
+    "scenario_i": {
+      "bootstrap_steps": 34,
+      "claude_cli_entries": 12,
+      "claude_version": "2.1.332"
+    },
+    "native_codex": {
+      "version": "0.172.0-alpha.2",
+      "project_skills": 6,
+      "discovered_roles": 2
+    },
+    "native_sdk": "Claude Code connected to local stdio. Codex discovered and invoked verification and search. The fixture simulates merged ancestry.",
+    "local_checkpoint_passes": 7,
+    "hosted_model_session_tested": false,
+    "live_context7_tested": false,
+    "status": "Historical local rehearsal before the ownership lock. Final combined source and Scenario I evidence remain with Claude Code."
+  },
+  "headroom": {
+    "source": "9cdf90b773576771cbca24c7061c905f492811be",
+    "sdk": "0.45.0",
+    "sample": "python3 hub.py capabilities",
+    "input_bytes": 63173,
+    "output_bytes": 16945,
+    "trials": 5,
+    "cold_cli_median_ms": 465.03,
+    "warm_reuse_cli_median_ms": 58.28,
+    "verified_full_retrieval": true,
+    "original_sha256": "a09098b6b7c632425d39303f88ed32f3c945b597b7a4c6132297b59e177165fc",
+    "output_sha256": "355977f3dc084386030edeb559742bac7630e2bb0b290425687b28ec5ec36936",
+    "network_boundary": "linux-seccomp-no-ip",
+    "tokenizer": "Legacy Anthropic tokenizer distributed by the locked litellm 1.111.0 package",
+    "tokenizer_sha256": "c241737df24b4e7f7c9af4fdcee29a0ca903dcb288a8b753bc346a3092911767",
+    "sample_input_tokens": 18637,
+    "sample_output_tokens": 7415,
+    "sample_token_reduction_percent": 60.21,
+    "provider_token_savings": null,
+    "credit_savings": null
+  },
+  "retrieval_and_indexing": {
+    "source": "1cba4d101477c8eaf86fbce7afd43c78d446d96f",
+    "repeats": 7,
+    "synthetic_python_files": 160,
+    "full_tree_median_ms": 158.677,
+    "changed_file_median_ms": 71.771,
+    "ast_parse_counts_full_vs_explicit_one_file": [
+      160,
+      1
+    ],
+    "same_process_cold_retrieval_median_ms": 43.655,
+    "same_process_warm_retrieval_median_ms": 7.329,
+    "search_implementation": "Deterministic lexical concept groups and AST symbol matching",
+    "embeddings_used": false
+  },
+  "wow_bus": {
+    "patch_pr": 20,
+    "tested_main": "c608dcb",
+    "local_candidate": "4727a46353d894792118f8d3069e69e453039397",
+    "biltix_tests_passed": 227,
+    "preview_identity_collision_count": 3,
+    "production_changes": false
+  }
+}
