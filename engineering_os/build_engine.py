@@ -60,6 +60,8 @@ RESERVED_TABLES = frozenset({"schema_migrations", "app_account", "app_session"})
 RESERVED_FIELDS = frozenset({"id", "created_at", "updated_at", "created_by"})
 RESERVED_SEGMENTS = frozenset({"progress"})
 MAX_SPEC_BYTES = 512 * 1024
+MAX_SOURCE_FILE_BYTES = 32 * 1024 * 1024
+MAX_SOURCE_RECHECK_BYTES = 64 * 1024 * 1024
 MAX_TEXT = 10000
 MAX_BODY_BYTES = 64 * 1024
 PBKDF2_ITERATIONS = 600000
@@ -2485,6 +2487,7 @@ def _stage_content(ctx):
         "architecture": {
             "components": [file_ref(path) for path in ("app/model.py", "app/db.py", "app/auth.py", "app/server.py",
                                                        "app/seed.py", "static/app.js", "manage.py", *pages)],
+            "source_files": [file_ref(path) for path in sorted(files)],
             "decisions": [{"id": "ADR-001", "decision": "modular monolith on the Python standard library + SQLite"},
                           {"id": "ADR-002", "decision": "same-origin JSON API with per-session CSRF tokens"},
                           {"id": "ADR-003", "decision": "local PBKDF2 accounts, HttpOnly SameSite=Strict sessions, roles from the spec"},
@@ -2602,16 +2605,83 @@ def write_factory_evidence(target, ctx):
     return plan, receipts, evaluation
 
 
+def _verify_application_bytes(app_dir, root, receipts, evaluation):
+    # Older builds bind the references in each verified artifact. New builds also bind
+    # the complete generated source snapshot in the architecture artifact.
+    source_fields = {
+        "requirements": ("spec", "acceptance"),
+        "architecture": ("components", "document", "source_files"),
+        "database": ("migrations", "rollback"),
+        "api": ("reference",),
+        "backend": ("services",),
+        "frontend": ("components",),
+        "documentation": ("setup", "operations"),
+    }
+    verified = {stage["id"] for stage in evaluation["stages"] if stage["status"] == "verified"}
+    expected = {}
+    for receipt in receipts:
+        stage = receipt["stage"]
+        if stage not in verified or stage not in source_fields:
+            continue
+        artifact = receipt["artifact"]
+        content = factory._read_artifact(root, artifact["path"], artifact["sha256"])["content"]
+        for field in source_fields[stage]:
+            if field == "source_files" and field not in content:
+                continue  # v1 artifacts written before the generated source snapshot was recorded
+            value = content[field]
+            references = value if isinstance(value, list) else [value]
+            if not references:
+                raise ValueError("empty application source references")
+            for reference in references:
+                if not isinstance(reference, dict) or set(reference) != {"path", "sha256"}:
+                    raise ValueError("invalid application source reference")
+                path, digest = reference["path"], reference["sha256"]
+                if not isinstance(path, str) or not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
+                    raise ValueError("invalid application source path or digest")
+                if expected.setdefault(path, digest) != digest:
+                    raise ValueError(f"conflicting application source digests for {path!r}")
+    if len(expected) > 128:
+        raise ValueError("too many application source files")
+    total = 0
+    for path, digest in expected.items():
+        limit = min(MAX_SOURCE_FILE_BYTES, MAX_SOURCE_RECHECK_BYTES - total)
+        data = factory._read_artifact_bytes(app_dir, path, max_bytes=limit, single_link=True)
+        total += len(data)
+        if _sha_bytes(data) != digest:
+            raise ValueError(f"application source bytes changed for {path!r}")
+
+
 def evaluate(app_dir):
-    """Re-validate the stored receipts against the application's current bytes (no execution)."""
-    root = pathlib.Path(app_dir) / FACTORY_DIR
+    """Re-validate receipts and the application source bytes they bind, without executing the app."""
+    app_dir = pathlib.Path(app_dir)
+    if not app_dir.is_absolute():
+        # Leading parents refer to the actual working directory. Reject later parent
+        # components rather than erasing a possible symlink during normalization.
+        base = pathlib.Path.cwd()
+        parents = 0
+        for part in app_dir.parts:
+            if part != "..":
+                break
+            base = base.parent
+            parents += 1
+        app_dir = base.joinpath(*app_dir.parts[parents:])
+    if ".." in app_dir.parts:
+        raise BuildError("factory application path contains a non-leading parent component")
+    root = app_dir / FACTORY_DIR
     try:
-        request = json.loads((root / "request.json").read_text(encoding="utf-8"))
-        receipts = json.loads((root / "receipts.json").read_text(encoding="utf-8"))
+        request = json.loads(factory._read_artifact_bytes(root, "request.json", max_bytes=MAX_SOURCE_FILE_BYTES,
+                                                         single_link=True))
+        receipts = json.loads(factory._read_artifact_bytes(root, "receipts.json", max_bytes=MAX_SOURCE_FILE_BYTES,
+                                                          single_link=True))
     except (OSError, ValueError) as error:
         raise BuildError(f"factory evidence unreadable: {error}") from None
     plan = factory.plan_factory(request)
-    return factory.evaluate_factory(plan, receipts, artifact_root=root)
+    evaluation = factory.evaluate_factory(plan, receipts, artifact_root=root)
+    try:
+        _verify_application_bytes(app_dir, root, receipts, evaluation)
+    except (OSError, ValueError, KeyError) as error:
+        raise BuildError(f"factory application source could not be verified: {error}") from None
+    return evaluation
 
 
 # ---------------------------------------------------------------------------

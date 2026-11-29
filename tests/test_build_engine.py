@@ -15,6 +15,7 @@ import pathlib
 import socket
 import stat
 import subprocess
+import sys
 import tempfile
 import unittest
 import urllib.request
@@ -489,6 +490,85 @@ class GeneratedApplicationTests(Workspace):
         artifact = root / "artifacts/requirements.json"
         artifact.write_text(artifact.read_text().replace("synthetic", "changed"))
         self.assertEqual(factory.evaluate_factory(plan, receipts, artifact_root=root)["verified_count"], 0)
+
+    def test_evaluate_rechecks_generated_source_bytes_after_local_edits(self):
+        for relative in ("app/server.py", "static/app.css"):
+            with self.subTest(relative=relative):
+                path = self.app / relative
+                original = path.read_bytes()
+                path.write_bytes(original + b"\n")
+                with self.assertRaisesRegex(engine.BuildError, "application source bytes changed"):
+                    engine.evaluate(self.app)
+                path.write_bytes(original)
+                self.assertEqual(engine.evaluate(self.app), self.report["factory"])
+
+    def test_evaluate_uses_the_bound_factory_reader_without_an_sdk_import(self):
+        with mock.patch.dict(sys.modules, {"sdk": None, "sdk.engineering_sdk": None}):
+            self.assertEqual(engine.evaluate(self.app), self.report["factory"])
+
+    def test_evaluate_refuses_shared_source_files_and_respects_its_read_budget(self):
+        source = self.app / "static/app.css"
+        alias = self.tmp / "app-style-copy.css"
+        os.link(source, alias)
+        with self.assertRaisesRegex(engine.BuildError, "factory application source could not be verified"):
+            engine.evaluate(self.app)
+        alias.unlink()
+        with mock.patch.object(engine, "MAX_SOURCE_RECHECK_BYTES", 1):
+            with self.assertRaisesRegex(engine.BuildError, "factory application source could not be verified"):
+                engine.evaluate(self.app)
+        self.assertEqual(engine.evaluate(self.app), self.report["factory"])
+
+    def test_bound_source_reader_requires_the_prechecked_regular_file_identity(self):
+        relative = "static/app.css"
+        source = self.app / relative
+        other = self.app / "app/server.py"
+        self.assertFalse(os.path.samestat(source.stat(), other.stat()))
+        with mock.patch.object(factory.os, "fstat", return_value=other.stat()):
+            with self.assertRaisesRegex(factory.FactoryError, "Artifact read or integrity check failed") as refused:
+                factory._read_artifact_bytes(self.app, relative, single_link=True)
+        self.assertEqual(str(refused.exception.__cause__), "Artifact changed during open")
+        self.assertEqual(factory._read_artifact_bytes(self.app, relative, single_link=True), source.read_bytes())
+
+    def test_standalone_evaluate_accepts_a_relative_parent_and_refuses_links(self):
+        sibling = self.workspace / "verifier"
+        sibling.mkdir()
+        (self.workspace / "app-link").symlink_to(self.app, target_is_directory=True)
+        command = [sys.executable, "-B", "-m", "engineering_os.build_engine", "evaluate"]
+        environ = {"PATH": os.defpath, "PYTHONPATH": str(ROOT), "LANG": "C.UTF-8"}
+        relative = f"../{self.app.name}"
+        result = subprocess.run([*command, relative], cwd=sibling, env=environ, capture_output=True,
+                                text=True, timeout=20, check=True)
+        self.assertEqual(json.loads(result.stdout), self.report["factory"])
+
+        for relative in ("../app-link", f"../app-link/../{self.app.name}"):
+            with self.subTest(relative=relative):
+                result = subprocess.run([*command, relative], cwd=sibling, env=environ, capture_output=True,
+                                        text=True, timeout=20, check=False)
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertEqual(json.loads(result.stdout)["error"], "BuildError")
+
+    def test_evaluate_accepts_earlier_receipts_and_checks_their_source_references(self):
+        workspace = self.tmp / "legacy-workspace"
+        workspace.mkdir()
+        app = workspace / "legacy-app"
+        stage_content = engine._stage_content
+
+        def legacy_content(context):
+            content = stage_content(context)
+            del content["architecture"]["source_files"]
+            return content
+
+        with mock.patch.object(engine, "_stage_content", side_effect=legacy_content):
+            report = engine.build(scenario_a_spec(), out_dir=app, hub_revision=self.revision,
+                                  workspace=workspace, environ=self.environ, now=NOW, verify=False)
+        self.assertEqual(engine.evaluate(app), report["factory"])
+        path = app / "app/server.py"
+        original = path.read_bytes()
+        path.write_bytes(original + b"\n")
+        with self.assertRaisesRegex(engine.BuildError, "application source bytes changed"):
+            engine.evaluate(app)
+        path.write_bytes(original)
+        self.assertEqual(engine.evaluate(app), report["factory"])
 
     def test_source_commit_is_deterministic(self):
         other = self.tmp / "second-workspace"
