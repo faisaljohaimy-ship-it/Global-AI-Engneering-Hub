@@ -156,8 +156,8 @@ def _plan(plan):
     return plan
 
 
-def _read_artifact(root, relative, expected):
-    _digest(expected)
+def _read_artifact_bytes(root, relative, *, max_bytes=MAX_ARTIFACT_BYTES, single_link=False):
+    """Bounded regular-file read under a tree, with no followed links."""
     if not isinstance(relative, str) or not relative or len(relative) > 256 or '\\' in relative:
         raise FactoryError('Invalid artifact path')
     parts = pathlib.PurePosixPath(relative).parts
@@ -184,10 +184,21 @@ def _read_artifact(root, relative, expected):
             os.close(directory)
         with os.fdopen(fd, 'rb') as stream:
             info = os.fstat(stream.fileno())
-            if not stat.S_ISREG(info.st_mode) or info.st_size > MAX_ARTIFACT_BYTES:
+            if not stat.S_ISREG(info.st_mode) or info.st_size > max_bytes or (single_link and info.st_nlink != 1):
                 raise FactoryError('Artifact must be a bounded regular file')
-            raw = stream.read(MAX_ARTIFACT_BYTES + 1)
-        if not raw or len(raw) > MAX_ARTIFACT_BYTES or hashlib.sha256(raw).hexdigest() != expected:
+            raw = stream.read(max_bytes + 1)
+        if len(raw) > max_bytes:
+            raise FactoryError('Artifact exceeds the read limit')
+    except (OSError, ValueError) as error:
+        raise FactoryError('Artifact read or integrity check failed') from error
+    return raw
+
+
+def _read_artifact(root, relative, expected):
+    _digest(expected)
+    raw = _read_artifact_bytes(root, relative)
+    try:
+        if not raw or hashlib.sha256(raw).hexdigest() != expected:
             raise FactoryError('Artifact bytes missing, oversized or changed')
         value = load_json(raw)
     except (OSError, UnicodeError, ValueError) as error:

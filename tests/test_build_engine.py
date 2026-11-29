@@ -502,6 +502,22 @@ class GeneratedApplicationTests(Workspace):
                 path.write_bytes(original)
                 self.assertEqual(engine.evaluate(self.app), self.report["factory"])
 
+    def test_evaluate_uses_the_bound_factory_reader_without_an_sdk_import(self):
+        with mock.patch.dict(sys.modules, {"sdk": None, "sdk.engineering_sdk": None}):
+            self.assertEqual(engine.evaluate(self.app), self.report["factory"])
+
+    def test_evaluate_refuses_shared_source_files_and_respects_its_read_budget(self):
+        source = self.app / "static/app.css"
+        alias = self.tmp / "app-style-copy.css"
+        os.link(source, alias)
+        with self.assertRaisesRegex(engine.BuildError, "factory application source could not be verified"):
+            engine.evaluate(self.app)
+        alias.unlink()
+        with mock.patch.object(engine, "MAX_SOURCE_RECHECK_BYTES", 1):
+            with self.assertRaisesRegex(engine.BuildError, "factory application source could not be verified"):
+                engine.evaluate(self.app)
+        self.assertEqual(engine.evaluate(self.app), self.report["factory"])
+
     def test_standalone_evaluate_accepts_a_relative_parent_and_refuses_links(self):
         sibling = self.workspace / "verifier"
         sibling.mkdir()

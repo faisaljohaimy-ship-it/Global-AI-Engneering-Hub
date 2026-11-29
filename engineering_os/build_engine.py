@@ -60,6 +60,7 @@ RESERVED_TABLES = frozenset({"schema_migrations", "app_account", "app_session"})
 RESERVED_FIELDS = frozenset({"id", "created_at", "updated_at", "created_by"})
 RESERVED_SEGMENTS = frozenset({"progress"})
 MAX_SPEC_BYTES = 512 * 1024
+MAX_SOURCE_FILE_BYTES = 32 * 1024 * 1024
 MAX_SOURCE_RECHECK_BYTES = 64 * 1024 * 1024
 MAX_TEXT = 10000
 MAX_BODY_BYTES = 64 * 1024
@@ -2604,7 +2605,7 @@ def write_factory_evidence(target, ctx):
     return plan, receipts, evaluation
 
 
-def _verify_application_bytes(app_dir, root, receipts, evaluation, read_audit_file):
+def _verify_application_bytes(app_dir, root, receipts, evaluation):
     # Older builds bind the references in each verified artifact. New builds also bind
     # the complete generated source snapshot in the architecture artifact.
     source_fields = {
@@ -2643,22 +2644,19 @@ def _verify_application_bytes(app_dir, root, receipts, evaluation, read_audit_fi
         raise ValueError("too many application source files")
     total = 0
     for path, digest in expected.items():
-        data = read_audit_file(app_dir, path)
+        limit = min(MAX_SOURCE_FILE_BYTES, MAX_SOURCE_RECHECK_BYTES - total)
+        data = factory._read_artifact_bytes(app_dir, path, max_bytes=limit, single_link=True)
         total += len(data)
-        if total > MAX_SOURCE_RECHECK_BYTES:
-            raise ValueError("application source files exceed recheck size limit")
         if _sha_bytes(data) != digest:
             raise ValueError(f"application source bytes changed for {path!r}")
 
 
 def evaluate(app_dir):
     """Re-validate receipts and the application source bytes they bind, without executing the app."""
-    from sdk.engineering_sdk import read_audit_file
-
     app_dir = pathlib.Path(app_dir)
     if not app_dir.is_absolute():
-        # Leading parents refer to the actual working directory. Keep any later parent
-        # component for the safe reader to reject rather than erasing a possible symlink.
+        # Leading parents refer to the actual working directory. Reject later parent
+        # components rather than erasing a possible symlink during normalization.
         base = pathlib.Path.cwd()
         parents = 0
         for part in app_dir.parts:
@@ -2667,16 +2665,20 @@ def evaluate(app_dir):
             base = base.parent
             parents += 1
         app_dir = base.joinpath(*app_dir.parts[parents:])
+    if ".." in app_dir.parts:
+        raise BuildError("factory application path contains a non-leading parent component")
     root = app_dir / FACTORY_DIR
     try:
-        request = json.loads(read_audit_file(root, "request.json"))
-        receipts = json.loads(read_audit_file(root, "receipts.json"))
+        request = json.loads(factory._read_artifact_bytes(root, "request.json", max_bytes=MAX_SOURCE_FILE_BYTES,
+                                                         single_link=True))
+        receipts = json.loads(factory._read_artifact_bytes(root, "receipts.json", max_bytes=MAX_SOURCE_FILE_BYTES,
+                                                          single_link=True))
     except (OSError, ValueError) as error:
         raise BuildError(f"factory evidence unreadable: {error}") from None
     plan = factory.plan_factory(request)
     evaluation = factory.evaluate_factory(plan, receipts, artifact_root=root)
     try:
-        _verify_application_bytes(app_dir, root, receipts, evaluation, read_audit_file)
+        _verify_application_bytes(app_dir, root, receipts, evaluation)
     except (OSError, ValueError, KeyError) as error:
         raise BuildError(f"factory application source could not be verified: {error}") from None
     return evaluation
