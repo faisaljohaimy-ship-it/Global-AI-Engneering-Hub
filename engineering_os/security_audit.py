@@ -1121,17 +1121,14 @@ FINDINGS = (
      "at memory_mb 1024, Chromium's renderers abort at the 65536 ceiling and need more than 80 GiB of address space; "
      "a browser profile or a higher ceiling is an owner decision); isolation/e2e_isolation=\"process-only\" is an "
      "explicit opt-in recorded per suite in the build report and the factory testing artifact"),
-    ("SEC-17", "low", "The video pipeline starts ffmpeg, ffprobe and the node renderer with the caller's whole "
-     "environment and without the governor's OS sandbox",
-     "engineering_os/video_pipeline.py:_run", "untrusted-code-outside-sandbox", ("open", "fixed"), probe_video_children,
-     "probe_video_children (stand-in node and ffmpeg programs record whether a caller variable reached _run, _node "
+    ("SEC-17", "low", "Video pipeline children require both a scrubbed caller environment and verified OS isolation",
+     "engineering_os/video_pipeline.py:_run", "untrusted-code-outside-sandbox", ("open", "open"), probe_video_children,
+     "probe_video_children (stand-in node and ffmpeg programs measure caller environment visibility in _run, _node "
      "and both children of _render_frames)",
-     "fixed argument lists (no shell), timeouts, a Playwright route that aborts requests leaving the page's origin; "
-     "not enforced: environment scrub, filesystem and network isolation. Open, owner decision: "
-     "engineering_os/video_pipeline.py is reserved for the earlier session, so no other lane may change it; the "
-     "owner releases it or that session applies env= with a minimal environment in _run, _node and _render_frames "
-     "(what the probe measures) and governor.sandbox_run, where the node renderer needs the same browser profile "
-     "as SEC-16's E2E (owner: cinematic)"),
+     "Fixed argument lists, timeouts and a Playwright page-origin request guard. The environment probe measures "
+     "only the caller environment. Closing SEC-17 also requires verified filesystem and network isolation of "
+     "the media children, including the browser renderer under an approved full-tier profile."),
+
 )
 
 # Probes whose result depends on the governor sandbox tier this host provides: their committed status is a
@@ -1156,6 +1153,8 @@ def registered_findings():
             row["host_dependent"] = True
         if error:
             row["probe_error"] = error
+        elif identifier == "SEC-17":
+            row["measurements"] = {"caller_environment_visible": exploitable, "os_isolation": "unverified"}
         rows.append(row)
     return rows
 

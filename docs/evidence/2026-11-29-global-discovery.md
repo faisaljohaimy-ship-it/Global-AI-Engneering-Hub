@@ -18,11 +18,13 @@ License observations are based on upstream repository disclosures and are not co
 - [Rive](https://rive.app/game-ui): live data-bound vector motion.
 - [dotLottie release notes](https://github.com/LottieFiles/dotlottie-web/releases): reload-safe animated theme swap.
 
+The [six structured discovery records](2026-11-29-motion-discovery-candidates.json) remain available for review outside the pinned motion catalog.
+
 Treat these as design candidates, not newly invented global effects. Require reduced-motion alternatives, flash safety, deterministic rendering, Safari/Chromium compatibility and measured performance. Remotion is source-available, not OSI open source; [current terms](https://www.remotion.dev/docs/terms) and [license FAQ](https://www.remotion.dev/docs/license/faq) describe free eligibility (individuals and teams of at most three, among other categories) and specific written-permission requirements for government/public-sector bodies under the nonprofit route. Recheck entity and use-case eligibility before institutional delivery.
 
 ## Evidence
 - Registry commit: e7026b2c9c136abf149edf686e2ff7cf874ad662 — 129 to 133 entries.
-- Motion catalog commit: df312e1367820324f20dea2686d02dbafce96d04 — 156 to 162 entries.
+- Motion catalog commit: df312e1367820324f20dea2686d02dbafce96d04 — 156 to 162 entries. This records the historical write before the six candidates were moved to discovery-only evidence.
 - Both writes used the fetched blob SHA; subsequent read-back matched written content and returned blob SHA, and IDs were unique case-insensitively.
 - integrations/PROGRAMS.json inspected; 22 entries, GitHub marked available in existing evidence, other 21 candidates; unchanged.
 - Additional cost incurred by this discovery: none. No claim of a complete security audit or runtime verification.
