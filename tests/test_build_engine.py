@@ -490,6 +490,40 @@ class GeneratedApplicationTests(Workspace):
         artifact.write_text(artifact.read_text().replace("synthetic", "changed"))
         self.assertEqual(factory.evaluate_factory(plan, receipts, artifact_root=root)["verified_count"], 0)
 
+    def test_evaluate_rechecks_generated_source_bytes_after_local_edits(self):
+        for relative in ("app/server.py", "static/app.css"):
+            with self.subTest(relative=relative):
+                path = self.app / relative
+                original = path.read_bytes()
+                path.write_bytes(original + b"\n")
+                with self.assertRaisesRegex(engine.BuildError, "application source bytes changed"):
+                    engine.evaluate(self.app)
+                path.write_bytes(original)
+                self.assertEqual(engine.evaluate(self.app), self.report["factory"])
+
+    def test_evaluate_accepts_earlier_receipts_and_checks_their_source_references(self):
+        workspace = self.tmp / "legacy-workspace"
+        workspace.mkdir()
+        app = workspace / "legacy-app"
+        stage_content = engine._stage_content
+
+        def legacy_content(context):
+            content = stage_content(context)
+            del content["architecture"]["source_files"]
+            return content
+
+        with mock.patch.object(engine, "_stage_content", side_effect=legacy_content):
+            report = engine.build(scenario_a_spec(), out_dir=app, hub_revision=self.revision,
+                                  workspace=workspace, environ=self.environ, now=NOW, verify=False)
+        self.assertEqual(engine.evaluate(app), report["factory"])
+        path = app / "app/server.py"
+        original = path.read_bytes()
+        path.write_bytes(original + b"\n")
+        with self.assertRaisesRegex(engine.BuildError, "application source bytes changed"):
+            engine.evaluate(app)
+        path.write_bytes(original)
+        self.assertEqual(engine.evaluate(app), report["factory"])
+
     def test_source_commit_is_deterministic(self):
         other = self.tmp / "second-workspace"
         other.mkdir()
