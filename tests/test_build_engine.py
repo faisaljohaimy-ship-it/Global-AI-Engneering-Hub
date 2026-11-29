@@ -518,6 +518,17 @@ class GeneratedApplicationTests(Workspace):
                 engine.evaluate(self.app)
         self.assertEqual(engine.evaluate(self.app), self.report["factory"])
 
+    def test_bound_source_reader_requires_the_prechecked_regular_file_identity(self):
+        relative = "static/app.css"
+        source = self.app / relative
+        other = self.app / "app/server.py"
+        self.assertFalse(os.path.samestat(source.stat(), other.stat()))
+        with mock.patch.object(factory.os, "fstat", return_value=other.stat()):
+            with self.assertRaisesRegex(factory.FactoryError, "Artifact read or integrity check failed") as refused:
+                factory._read_artifact_bytes(self.app, relative, single_link=True)
+        self.assertEqual(str(refused.exception.__cause__), "Artifact changed during open")
+        self.assertEqual(factory._read_artifact_bytes(self.app, relative, single_link=True), source.read_bytes())
+
     def test_standalone_evaluate_accepts_a_relative_parent_and_refuses_links(self):
         sibling = self.workspace / "verifier"
         sibling.mkdir()

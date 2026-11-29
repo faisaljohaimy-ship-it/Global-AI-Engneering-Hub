@@ -157,7 +157,7 @@ def _plan(plan):
 
 
 def _read_artifact_bytes(root, relative, *, max_bytes=MAX_ARTIFACT_BYTES, single_link=False):
-    """Bounded regular-file read under a tree, with no followed links."""
+    """Bounded regular-file read. Single-link reads also verify the entry's identity before and after open."""
     if not isinstance(relative, str) or not relative or len(relative) > 256 or '\\' in relative:
         raise FactoryError('Invalid artifact path')
     parts = pathlib.PurePosixPath(relative).parts
@@ -178,14 +178,21 @@ def _read_artifact_bytes(root, relative, *, max_bytes=MAX_ARTIFACT_BYTES, single
                                 dir_fd=directory)
                 os.close(directory)
                 directory = child
+            before = None
+            if single_link:
+                before = os.stat(path.name, dir_fd=directory, follow_symlinks=False)
+                if not stat.S_ISREG(before.st_mode) or before.st_nlink != 1 or before.st_size > max_bytes:
+                    raise FactoryError('Artifact must be a bounded regular file without aliases')
             fd = os.open(path.name, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW,
                          dir_fd=directory)
         finally:
             os.close(directory)
         with os.fdopen(fd, 'rb') as stream:
             info = os.fstat(stream.fileno())
-            if not stat.S_ISREG(info.st_mode) or info.st_size > max_bytes or (single_link and info.st_nlink != 1):
+            if not stat.S_ISREG(info.st_mode) or info.st_size > max_bytes:
                 raise FactoryError('Artifact must be a bounded regular file')
+            if before is not None and (info.st_nlink != 1 or not os.path.samestat(before, info)):
+                raise FactoryError('Artifact changed during open')
             raw = stream.read(max_bytes + 1)
         if len(raw) > max_bytes:
             raise FactoryError('Artifact exceeds the read limit')
