@@ -1,0 +1,113 @@
+{
+  "L11": {
+    "cases_passed": 82,
+    "dedicated_strict_layer_job": false,
+    "entire_python_job_cases": 2596,
+    "expected_failures": 0,
+    "failures_or_errors": 0,
+    "governance_manifest_sha256": "9e0ff089fd4ceca621fa0a2a0fd226e3894dccc1829e0cb8aeb7291cb1c16e03",
+    "governance_rule": "tests-pass",
+    "new_fixture_executions": 0,
+    "registered_modules": {
+      "tests/test_recheck_fixes_release_git.py": {
+        "cases_passed": 4,
+        "sha256": "d861c13585598c70ccb05621fe11d72de5e3ccab1f81fb9d2d592fd5e8cbdbb7"
+      },
+      "tests/test_recheck_fixes_sdk_nested.py": {
+        "cases_passed": 4,
+        "sha256": "1826c9c5b197fdc6964cdfe67be2149f794db961930fbb5395c3b03930386f19"
+      },
+      "tests/test_recheck_fixes_sdk_promisor.py": {
+        "cases_passed": 6,
+        "sha256": "76556b09129395547568a2be0f134a1a5213f66b4dc7068c8547a6c33065ab56"
+      },
+      "tests/test_release_engine.py": {
+        "cases_passed": 22,
+        "sha256": "6d9366082e3a41f56a96bd2df19dcc7f0e325a1651e935c59067b2c044fd73f9"
+      },
+      "tests/test_release_provenance.py": {
+        "cases_passed": 14,
+        "sha256": "2684d1883eee47c229d0e161517cc6ba5ac7f8ffd5fd0104eca6b27d61a73098"
+      },
+      "tests/test_remote_fixes_sdk_promisor.py": {
+        "cases_passed": 3,
+        "sha256": "aae5a5c15a1ebe9e906caa4a98a117ad6c033ad8eebf36d268b68b3e0e4ff48e"
+      },
+      "tests/test_review_fixes_sdk_submodules.py": {
+        "cases_passed": 12,
+        "sha256": "e7ed50e21504bf98c741b488aecb3568a450f47db3cc8b28b30383a0a349e39b"
+      },
+      "tests/test_sdk.py": {
+        "cases_passed": 13,
+        "sha256": "617435b3d22258cab0b8be573a599bb0659ac658cfdb751ae98466e7cd4a8ffd"
+      },
+      "tests/test_sec_cleanup_release_stamp.py": {
+        "cases_passed": 4,
+        "sha256": "29c15684b33431e6a437706ec6283fe211452662236e8283ac0e9cfa7d4c0ba8"
+      }
+    },
+    "release_or_deployment_authorization": false,
+    "runner_scope": "Existing standard hosted main Verify job, Python test step",
+    "scenario_g_cases_in_total": 13,
+    "skips": 0,
+    "status": "registered-inventory-passed-existing-hosted-run",
+    "test_step_number": 4,
+    "unexpected_successes": 0,
+    "workflow_job": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46266596096/job/141357837829"
+  },
+  "L12": {
+    "exact_main_source_hashes_match": {
+      "engineering_os/governor.py": "338420c31a4f31f68c1b8efd22917b1b29dd4652ba0effae3eb7df42d066aa15",
+      "governance/layers.json": "9e0ff089fd4ceca621fa0a2a0fd226e3894dccc1829e0cb8aeb7291cb1c16e03",
+      "scripts/discover_technology.py": "932f15502474252fce91bd872356de2da80569dc2238a1fa7204cc5b08a2346d",
+      "tests/test_technology_discovery.py": "44a3684d93dec2c055b9ac200d35978db832c91878c2a0309066d684bc5f0e86"
+    },
+    "hosted_run": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46227559577",
+    "new_executions": 0,
+    "published_evidence_sha256": "591265a5e916d2ad2f8251dd8b5032ea2c4390e18134fa77c6f3ff9b41c7b70e",
+    "source_head_of_execution": "ddad1f5b17ce256a4eda7387697a9d0ca750367c",
+    "status": "reused-scoped-strict-discovery-receipt",
+    "tests_passed": 4,
+    "whole_layer_receipt": false
+  },
+  "production_actions": 0,
+  "remote_mutations": 0,
+  "schema": "gaie.v15.a05-read-only-evidence/1",
+  "source_head": "8f67de2639113f2f7f56d9f6976aaf48590743f9",
+  "source_tree": "f26159ac224ef77257e5d51b43230d4d08d96127",
+  "tool_integration": {
+    "added_catalog_candidates": [
+      "sigstore/cosign",
+      "electric-sql/pglite",
+      "openvinotoolkit/openvino",
+      "LottieFiles/dotlottie-web"
+    ],
+    "existing_official_runtime_step": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46266596096/job/141357837829",
+    "full_native_cross_engine_execution": false,
+    "new_paid_calls": 0,
+    "newly_approved_catalog_tools": [],
+    "probe_runner_sha256": "ecbf9d56e1a433bf79212cdb9c34d25930793e21234b7bc3ebcc9f27c773117a",
+    "step_number": 10,
+    "synthetic_tested": {
+      "agent_orchestration": "Cross-engine actor labels and persisted TaskStore handover fixture",
+      "engineering_sdk": "MCP stdio handshake, exact fixture file verification and approved Headroom discovery",
+      "model_router": "Zero-budget missing project evidence refused with zero provider calls",
+      "motion_sdk": "Deterministic RTL and reduced-motion render fixture"
+    }
+  },
+  "wow_bus": {
+    "authenticated_custom_environment_list_reads": 5,
+    "authenticated_project_gets": 5,
+    "built_in_branch_rules_or_project_root_proved": false,
+    "custom_environments_returned": 0,
+    "omitted_fields": [
+      "rootDirectory",
+      "productionBranch",
+      "Git repository link",
+      "preview deployment policy"
+    ],
+    "public_source": "https://github.com/faisaljohaimy-ship-it/Wow-bus",
+    "publication_status": "held-pending-built-in-git-and-root-proof",
+    "verified_local_candidate": "4727a46"
+  }
+}

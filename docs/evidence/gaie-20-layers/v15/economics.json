@@ -1,0 +1,63 @@
+{
+  "schema": "gaie.v15-a03-economics-scope/1",
+  "head": "8f67de2639113f2f7f56d9f6976aaf48590743f9",
+  "tree": "f26159ac224ef77257e5d51b43230d4d08d96127",
+  "layer": "L19",
+  "scope": "One actual governed economics.assess invocation using measured local-only infrastructure overhead",
+  "status": "PASSED",
+  "formal_layer_receipt": false,
+  "full_os_isolation_claimed": false,
+  "measurement": {
+    "head": "8f67de2639113f2f7f56d9f6976aaf48590743f9",
+    "scope": "read exact committed bytes, parse economics AST and verify the recoverable read-only assess registration",
+    "verified_source_sha256": "be7d8e08acc3d9930c457f6e6a3489b180bd5284de2ee8d4b930bb1b9c0bda29",
+    "source_sha256_by_path": {
+      "engineering_os/economics.py": "70e3cd945a13f2b3c4d8f3753010c9ab2fc3ead76ed0a48c3a0b9498911a2aee",
+      "governance/engines.json": "a5ce11cabf4ea8f58eede4eb730ad6391a294ec7517d02b2d98e80dffa2a6e52"
+    },
+    "wall_ns": 16919103,
+    "cpu_ns": 16753787,
+    "measurement_sha256": "689c67a4c816e64f8363ac6f8fa88dc74449b2a6d64812006e0b3b4dd6f0ea7f",
+    "ledger_overhead_seconds": 0.016919103,
+    "provider_usage_rows": 0
+  },
+  "governor": {
+    "role": "context-token-economics-engineer",
+    "grant_scope": [
+      "economics.assess"
+    ],
+    "decision": "allow",
+    "audit_chain_verified": true,
+    "audit_rows": 1,
+    "audit_record_sha256": "dcfc56e6caf010ef94ca513d49a1a4b6a3ed44bcfa2894546091bdbdd307c2a9",
+    "audit_file_sha256": "741020e9a1b24e3bf2a8069e620b66db77c1012335c443d1907833b400b38ab4",
+    "usage_ledger_sha256": "529ed9dd0268d903beb948a729e98b13c75a24dbe1a3633a696f858bc28bc7dd",
+    "audit_mode": "0600",
+    "source_bound_receipt": {
+      "request_sha256": "1f775ca29f4eda29b7c38d1b40613c2c0394f7a63fce63e6862cab7991fea0c7",
+      "result_sha256": "535a02101b505ecc66e951f3610ccb211a438dc71f00891bca4763aeaab1faea",
+      "grant_id": "g-v15-a03-assess",
+      "side_effect": "none",
+      "duration_ms": 35,
+      "at": "2026-11-29T13:43:11Z",
+      "source_sha256": "e537e5b1f27b43591ad0d6830b80256f1be0391aeaeead38413f608e8c825f9a"
+    }
+  },
+  "result": {
+    "kind": "partial",
+    "accounting_complete": false,
+    "verified_local_tasks": 1,
+    "input_ledger_sha256": "57ef3dd619c5f3058510b8e9b210a7c5ed347c25658e78214baa27a1548ae335",
+    "provider_derived_token_ratios": "unknown",
+    "estimated_charge": "unknown",
+    "actual_charge": "unknown",
+    "subscription_quota": "unknown",
+    "model_calls": 0,
+    "provider_calls": 0
+  },
+  "limits": [
+    "No provider or model tokens were counted or assumed.",
+    "One local sample does not establish throughput or savings.",
+    "Protected and frozen code was not executed. No full L19 receipt or release claim."
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "source": "8f67de2639113f2f7f56d9f6976aaf48590743f9",
+  "tree": "f26159ac224ef77257e5d51b43230d4d08d96127",
+  "reviewed_pr_head_same_tree": "142f3788ad3ee6d1334d7f0a2df9167321da9396",
+  "older_tested_source": "ddad1f5b17ce256a4eda7387697a9d0ca750367c",
+  "older_tested_tree": "8743278f2ff77267a15088982eb0d4b4e2a16a95",
+  "changed_paths_since_older_source": [
+    "catalog/registry.json",
+    "docs/evidence/2026-11-29-global-discovery.md",
+    "docs/evidence/2026-11-29-motion-discovery-candidates.json"
+  ],
+  "prior_artifacts_rebound_by_source": {
+    "scenario_a": {
+      "original_job": 141072976665,
+      "official_cases": 4,
+      "generated_python_cases": 165,
+      "standalone_browser_cases": 36,
+      "browser_isolation": "explicit process-only inside private loopback-only network namespace",
+      "playwright_registry_row_unchanged": true
+    },
+    "scenario_b": {"pass": 17, "skipped": 0},
+    "native_codex": {
+      "matching_source_sha256": 10,
+      "native_roles": 2,
+      "repository_skills": 6,
+      "model_turns": 0
+    }
+  },
+  "merged_main_verify": {
+    "run": 46266596096,
+    "job": 141357837829,
+    "fixture_and_engine_passes": {
+      "tests/test_gaie_factory.py": 30,
+      "tests/test_hub.py": 15,
+      "tests/test_upgrade_engine.py": 49,
+      "tests/test_upgrade_fixes_4_loader.py": 30,
+      "tests/test_review_fixes_memory_secrets.py": 6
+    },
+    "ordinary_scenario_i_named_checks_passed": 13,
+    "scenario_i_claude_class_setup_skip": "the claude binary is not on PATH (CI runners have no Claude Code CLI); plugin steps not run"
+  },
+  "formal_receipts": {
+    "L06": {"registered_modules": 3, "interfaces": 3, "earned": false},
+    "L16": {"registered_modules": 34, "interfaces": 13, "earned": false},
+    "distinct_registered_modules": 35,
+    "protected_module_in_both": "tests/test_gaie_install_scenario_i.py",
+    "trusted_lock_status": "LOCKED",
+    "native_release_acceptance_pending": true
+  },
+  "new_local_safe_factory_receipt_sha256": "c80db2b4805af218981aa3abb85cbac16b574c636de6545abfd43e369ab7e8a3",
+  "repeated_suites": 0,
+  "remote_writes": 0
+}

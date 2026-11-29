@@ -1,0 +1,29 @@
+{
+  "run": 46269183601,
+  "job": 141365978753,
+  "source_tree": "f26159ac224ef77257e5d51b43230d4d08d96127",
+  "workflow_head": "ea3dd309",
+  "reviewed_workflow_sha256": "005697245bd3ae350678f30a8e9e6d2c5dff8678e777c2ebeaafc05c0364effd",
+  "first_fixture_run": 46269032055,
+  "first_failure": "The synthetic file shared a parent with sandbox-local mount-target ancestors.",
+  "second_run": "An unmounted sibling directory provided the distinct outside path while the same controls stayed enforced.",
+  "canonical_output_sha256": "03eefb1407efe7a07aafb51773fd933a8c36aa58d04ac68b0fe1c34f0ff723f6",
+  "measured": {
+    "chromium_executed": false,
+    "ffmpeg_executed": false,
+    "fs_isolated": true,
+    "full_governor": true,
+    "network_isolated": true,
+    "pipeline_sha256": "aae4913b2c7d1f4cd530fcfe496ff1c94aab0ab0bcfc7d616981018912a38151",
+    "production_certified": false,
+    "proof": "synthetic Python stand-in through actual video_pipeline._run",
+    "sec17_closed": false,
+    "source": "8f67de2639113f2f7f56d9f6976aaf48590743f9"
+  },
+  "verified_boundary": [
+    "allowed synthetic read/write",
+    "external synthetic path read/write denied",
+    "IPv4 socket creation denied",
+    "caller environment marker removed"
+  ]
+}

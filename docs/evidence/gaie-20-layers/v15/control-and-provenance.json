@@ -1,0 +1,179 @@
+{
+  "catalog_discovery_scoped": {
+    "discovery_status": "discovered",
+    "id": "sigstore/cosign",
+    "receipt": {
+      "at": "2026-11-29T13:42:01Z",
+      "duration_ms": 39,
+      "grant_id": "g-v15-exact-read",
+      "request_sha256": "479871ab3c537ca0deba9bbe79291f0b896fa9a01c30c00cebf7f7c8e67adfc0",
+      "result_sha256": "699905e0f352e1b0a5e6ae28d8e72cdde3584fa7482eedb26c5b8115031fb215",
+      "side_effect": "none",
+      "source_sha256": "6dfa6e7af0a014712c05e10467e796b7766b6cd8202d24fe7a25f56916c7c929"
+    }
+  },
+  "main_job_metadata_sha256": "747df7b3ddc9126ca4ff4e3423d52059eff3718517e38e0b19011c58dabe721e",
+  "main_run_metadata_sha256": "9aedc7c04cbc7e5a2f5183eef180bbbbb4e999f38821b8a03ec96c207dba5de9",
+  "orchestration": {
+    "active_native_roles_dispatched": 7,
+    "measured_host": {
+      "cpus": 5,
+      "how": "os.cpu_count(), os.getloadavg()[0], MemAvailable in /proc/meminfo",
+      "load1": 0.12,
+      "mem_available_mib": 17214,
+      "source": "measured"
+    },
+    "planned_waves": [
+      {
+        "heavy": 0,
+        "lean": 6,
+        "tasks": [
+          "a01-control",
+          "a02-governance",
+          "a03-context",
+          "a04-recovery",
+          "a05-linked",
+          "a06-media"
+        ]
+      },
+      {
+        "heavy": 0,
+        "lean": 1,
+        "tasks": [
+          "a07-review"
+        ]
+      }
+    ],
+    "policy_version": "2.1.0",
+    "private_ledger_digest": "fe850a732627a07292e075ae183d06a9cc9bfeb15277a262357840e1d6d8e129",
+    "private_ledger_events": 8,
+    "scope": "Host admission plan, actual role dispatch and a local coordination ledger. H live cohort metrics unavailable."
+  },
+  "provenance_metadata_validation": {
+    "published_release_provenance": false,
+    "receipt": {
+      "at": "2026-11-29T13:42:01Z",
+      "duration_ms": 28,
+      "grant_id": "g-v15-exact-read",
+      "request_sha256": "aae97fed4690c9b7c418242c9c8395a32e7f1c09449e1d006bf7a2582b314ec8",
+      "result_sha256": "2a399533eb6d1c030b9600461ea3e4d082d3ec2b736df2f7bb5d66bf74b8201e",
+      "side_effect": "none",
+      "source_sha256": "9a3e069db9280e8a38ce05c4a17fe56d27a42e3efd21afa2b3f38cbd5da2dcc4"
+    },
+    "workflows": [
+      {
+        "jobs": [
+          {
+            "job_id": 141357837812,
+            "name": "Audit exact tracked npm locks"
+          }
+        ],
+        "run_id": 46266596073,
+        "workflow": ".github/workflows/dependency-audit.yml"
+      },
+      {
+        "jobs": [
+          {
+            "job_id": 141357837989,
+            "name": "Full sandbox tier with no skipped isolation test"
+          }
+        ],
+        "run_id": 46266596163,
+        "workflow": ".github/workflows/isolation.yml"
+      },
+      {
+        "jobs": [
+          {
+            "job_id": 141357837999,
+            "name": "Motion Studio in firefox"
+          },
+          {
+            "job_id": 141357838197,
+            "name": "Motion Studio in webkit"
+          }
+        ],
+        "run_id": 46266596121,
+        "workflow": ".github/workflows/motion-cross-browser.yml"
+      },
+      {
+        "jobs": [
+          {
+            "job_id": 141357837824,
+            "name": "Original camera motions in Chromium"
+          }
+        ],
+        "run_id": 46266596144,
+        "workflow": ".github/workflows/nextgen-intelligence.yml"
+      },
+      {
+        "jobs": [
+          {
+            "job_id": 141361993154,
+            "name": "fresh Chromium and Motion Studio runtime evidence"
+          },
+          {
+            "job_id": 141357838349,
+            "name": "operating system and motion unit tests"
+          }
+        ],
+        "run_id": 46266596217,
+        "workflow": ".github/workflows/operating-system.yml"
+      },
+      {
+        "jobs": [
+          {
+            "job_id": 141357837954,
+            "name": "Tracked secrets and Python execution hazards"
+          }
+        ],
+        "run_id": 46266596176,
+        "workflow": ".github/workflows/security.yml"
+      },
+      {
+        "jobs": [
+          {
+            "job_id": 141357838082,
+            "name": "motion in Chromium"
+          },
+          {
+            "job_id": 141357837829,
+            "name": "test"
+          }
+        ],
+        "run_id": 46266596096,
+        "workflow": ".github/workflows/verify.yml"
+      }
+    ]
+  },
+  "registered_contract_check": {
+    "receipt": {
+      "at": "2026-11-29T13:42:02Z",
+      "duration_ms": 322,
+      "grant_id": "g-v15-exact-read",
+      "request_sha256": "8fb382a4cfa69925817bc2ac047e8745224552a73366cae193a8e7be40af10ed",
+      "result_sha256": "ba01b78a6447fbf32273e2a11eb4800a7619ce67bca6f605a55a10665b9d16cc",
+      "side_effect": "none",
+      "source_sha256": "6979600befd7a74febe31cb34754698b32e18ceac1affbc560538d9612adbc3c"
+    },
+    "result": {
+      "engines": {
+        "count": 24,
+        "valid": true
+      },
+      "layers": {
+        "count": 20,
+        "present": true,
+        "valid": true
+      },
+      "passed": true
+    }
+  },
+  "schema": "gaie.v15.a01/1",
+  "side_effects": {
+    "product_deployment": false,
+    "provider_calls": 0,
+    "published_release": false
+  },
+  "source": "8f67de2639113f2f7f56d9f6976aaf48590743f9",
+  "tree": "f26159ac224ef77257e5d51b43230d4d08d96127"
+}

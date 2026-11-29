@@ -1,0 +1,88 @@
+{
+  "schema": "gaie.v15-a03-readiness/1",
+  "source": {
+    "commit": "8f67de2639113f2f7f56d9f6976aaf48590743f9",
+    "tree": "f26159ac224ef77257e5d51b43230d4d08d96127",
+    "inspection": "read-only Git object and existing evidence review"
+  },
+  "L14": {
+    "prior_formal_status": "VERIFIED",
+    "prior_source": "ddad1f5b17ce256a4eda7387697a9d0ca750367c",
+    "checked_current_source_files": 25,
+    "record_sha256": "c87db985303454dc1e6c99983fb654727d282aa026d511bb7da0ec8c9b58b07f",
+    "source_sha256": "8ca24e758546d1c38e5c941eebfc606b146d90df871f5a06da78ce22c71ed5e9",
+    "receipt_sha256": "7f8f84d7657fd36402cfd6a9455e304f20b624ee712f33d00d18c93812ca59c0",
+    "prior_host_tier": "full",
+    "prior_profiles": {
+      "process-only": 1,
+      "strict": 9
+    },
+    "prior_cases_passed": 123,
+    "prior_known_unprivileged_skips": 2,
+    "evidence_url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46228141033",
+    "runtime_replayed": false
+  },
+  "L19": {
+    "prior_operational_status": "VERIFIED within sample scope",
+    "prior_evidence_sha256": "1d19cf60cc06e8014136a2c2b577502e495e3aa67d1bef797fffe9fdaeb30bbd",
+    "prior_launcher_and_policy_paths_byte_identical": 13,
+    "prior_bytes_before_after": [
+      51303,
+      4989
+    ],
+    "prior_local_reference_tokens_before_after": [
+      13504,
+      2783
+    ],
+    "prior_original_sha256": "64e5e79bccc48442c0ca596a3bd6823e03a7b319791d185e2a3aaeeb567b7874",
+    "prior_optimized_sha256": "68d8027292883642cab8e232885e4f1389aaa773e63f43c1fe978306e9a8c80f",
+    "prior_worker_network_boundary": "linux-seccomp-no-ip",
+    "prior_provider_tokens": null,
+    "prior_credit_savings": null,
+    "formal_receipt_status": "outstanding; the exact registry includes a frozen context-budget test and frozen interfaces",
+    "eligible_if_authorized": "A narrowly bound actual-Governor economics.assess probe on measured local-only overhead with missing provider data. Assert provider usage, charged amounts, quota and ratios remain unknown, and check exact source/audit linkage. The new purpose is authentic local accounting handoff through the real role grant, not replaying JSON compression or synthetic provider-ledger arithmetic.",
+    "avoid": [
+      "Do not claim a partial manifest as a formal layer receipt",
+      "Do not run frozen budget tests or replay same-byte passing Headroom and memory samples"
+    ]
+  },
+  "native_scenario_i": {
+    "current_status": "Claude Code model-backed exact-source acceptance remains open",
+    "claude_handover_preserved_git_blob": "16d2712cc9e8b37e0ffb96a9bf2693ccc9ed27a4",
+    "historical_native_codex_sdk_and_skill_proof_not_context7": true,
+    "current_sdk_pack_catalogue_changed_since_prior_fixture": true,
+    "requirements": [
+      "Keep native Scenario I with Claude Code. A fresh model-backed native run uses the agreed plan quota and adds no cost.",
+      "Bind acceptance to approved integrated source and record its exact SHA and evidence. Earlier no-model CLI/bootstrap and synthetic compatibility records do not close this gate."
+    ]
+  },
+  "context7_status_only": {
+    "component_state": "LOCKED",
+    "exclusive_owner": "Claude Code",
+    "codex_execution": "SUSPENDED",
+    "pr_url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/32",
+    "head": "d6fdfc00c24fa05024c3b89725110df80d1bfa3c",
+    "pr_draft": true,
+    "pr_merged": false,
+    "github_mergeable": false,
+    "formal_reviews_observed": 0,
+    "pull_request_runs_returned_for_exact_head": 0,
+    "required_unlock_evidence": [
+      "Claude Code declares implementation complete",
+      "All conflicts are resolved",
+      "Required tests pass on the exact revision",
+      "Independent security review and required approvals are recorded",
+      "The changes are merged through the approved integration path",
+      "Commit SHA and success evidence are recorded"
+    ],
+    "other_hosted_gates": [
+      "Locate existing authenticated owner decisions for F2 remote pin exception and F4 guarded outbound scope; if absent, obtain confirmation before integration.",
+      "Confirm free entitlement and scoped credential binding. Claude Code retains live safety and exact guarded-host proof."
+    ],
+    "after_unlock": "Codex may consume the approved capability and run native compatibility checks. Development remains exclusively with Claude Code."
+  },
+  "new_runtime_executions": 0,
+  "new_installs": 0,
+  "remote_mutations": 0,
+  "tracked_edits": 0
+}

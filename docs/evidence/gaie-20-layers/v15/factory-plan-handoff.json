@@ -1,0 +1,68 @@
+{
+  "audit_entries": 5,
+  "elapsed_ms": 1172,
+  "generated_apps": 0,
+  "model_calls": 0,
+  "prior_native_cli": "gaie-native-acceptance/0.172.0-alpha.2",
+  "prior_native_model_turns": 0,
+  "prior_native_source_digests_matched": 10,
+  "production_mutations": 0,
+  "safe_factory_routing_plan_receipts": {
+    "master-build": {
+      "language": "en",
+      "plan_receipt": {
+        "at": "2026-11-29T13:40:07Z",
+        "duration_ms": 6,
+        "grant_id": "g-v15-a04-master-build",
+        "request_sha256": "ea89cb428ff9e2bd8c4d55fa46037f482c5c8f35e7db567bd9fc34d92229df65",
+        "result_sha256": "74d9a150cd48d888d880294d032bbecad302fa55c3870b7db7da78ebb7bd9b85",
+        "side_effect": "none",
+        "source_sha256": "96092c2dd4b8074aa88bf306a06d074fe36887aaca6e05e1f8093ee1071d60b4"
+      },
+      "plan_sha256": "8d7e10edaf85eb69743cecb41804e04490ac849285fefe2ee8d8b8980bd88ee5",
+      "prompt_version": "1.1.0",
+      "spec_receipt": {
+        "at": "2026-11-29T13:40:07Z",
+        "duration_ms": 5,
+        "grant_id": "g-v15-a04-master-build",
+        "request_sha256": "95363e8cd9684608ec3625acdc3ee42e3ea4dadf99a4bf28a970b6bd4d7738f6",
+        "result_sha256": "cc37729e25b42bfb1ebe7dda17abd5ee8fc91c794c638283579a9a037e2f5947",
+        "side_effect": "none",
+        "source_sha256": "96092c2dd4b8074aa88bf306a06d074fe36887aaca6e05e1f8093ee1071d60b4"
+      },
+      "stage_count": 10,
+      "target_scope": "new-project",
+      "write_allowed": false
+    },
+    "master-upgrade": {
+      "language": "ar",
+      "plan_receipt": {
+        "at": "2026-11-29T13:40:08Z",
+        "duration_ms": 8,
+        "grant_id": "g-v15-a04-master-upgrade",
+        "request_sha256": "9ca080e2dbbe191969d1b4c2574eac3c99f98a84f82cd7f034dac8d06e382811",
+        "result_sha256": "74d9a150cd48d888d880294d032bbecad302fa55c3870b7db7da78ebb7bd9b85",
+        "side_effect": "none",
+        "source_sha256": "10eb1cb553be0e06ecb9235731a73d3de769bdccbeb6286837aedf9a6630a995"
+      },
+      "plan_sha256": "8d7e10edaf85eb69743cecb41804e04490ac849285fefe2ee8d8b8980bd88ee5",
+      "prompt_version": "1.1.0",
+      "spec_receipt": {
+        "at": "2026-11-29T13:40:08Z",
+        "duration_ms": 5,
+        "grant_id": "g-v15-a04-master-upgrade",
+        "request_sha256": "574e17e56485eeb8fc11ef2af1d127748b66e3184e039cdac8e7132a82f89919",
+        "result_sha256": "4eb03efc2982eb0774bae842cde7d4d3b727610ab7a5367319b91f895b73a3d1",
+        "side_effect": "none",
+        "source_sha256": "10eb1cb553be0e06ecb9235731a73d3de769bdccbeb6286837aedf9a6630a995"
+      },
+      "stage_count": 10,
+      "target_scope": "single-project",
+      "write_allowed": false
+    }
+  },
+  "scenario_a_playwright_registry_row_unchanged": true,
+  "source": "8f67de2639113f2f7f56d9f6976aaf48590743f9",
+  "tree": "f26159ac224ef77257e5d51b43230d4d08d96127",
+  "write_grant_denial": "action-not-granted"
+}

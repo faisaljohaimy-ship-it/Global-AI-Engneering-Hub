@@ -1,0 +1,28 @@
+{
+  "browser_requested_131072_mib": {
+    "executed": false,
+    "reason": "invalid-limit"
+  },
+  "ffmpeg_route": {
+    "executed": false,
+    "reason": "filesystem-isolation-unavailable"
+  },
+  "host_tier": "plain",
+  "namespace_available": false,
+  "production_changes": false,
+  "source": "8f67de2639113f2f7f56d9f6976aaf48590743f9",
+  "strict_caller_environment": {
+    "executed": false,
+    "reason": "invalid-sandbox-mode"
+  },
+  "strict_loopback_enabled": {
+    "executed": false,
+    "reason": "invalid-sandbox-mode"
+  },
+  "strict_network_enabled": {
+    "executed": false,
+    "reason": "invalid-sandbox-mode"
+  },
+  "synthetic_decoy_unchanged": true,
+  "tree": "f26159ac224ef77257e5d51b43230d4d08d96127"
+}

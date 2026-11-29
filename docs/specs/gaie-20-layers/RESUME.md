@@ -1,5 +1,13 @@
 # GAIE OS — resume page for the final integration
 
+## V15 operational certification
+
+The [V15 assurance record](../../evidence/gaie-20-layers/v15/README.md)
+binds to exact main `8f67de2`. It records the seven agent lanes, V15
+operational probes and remaining release gates. Main recovery is verified.
+The existing proposal #44 is synchronized at `2627ed1` and remains
+inactive.
+
 ## V14 current base and manual approval
 
 The [V14 approval refresh](../../evidence/gaie-20-layers/v14/manual-approval-refresh.md)

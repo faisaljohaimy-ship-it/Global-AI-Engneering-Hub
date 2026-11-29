@@ -1,5 +1,13 @@
 # GAIE OS V10 Codex handover
 
+## V15 operational handover
+
+Continue from the [V15 evidence and gate matrix](../../evidence/gaie-20-layers/v15/README.md).
+It records the verified main merge `8f67de2`, seven native lanes, and the
+exact refreshed Context7 proposal. The [main protection procedure](../../evidence/gaie-20-layers/v15/main-protection.md)
+covers the remaining separate reviewer and receiving-base controls. Use the
+approved locked policy while completing those prerequisites.
+
 ## V14 operational handover
 
 The [approval refresh](../../evidence/gaie-20-layers/v14/manual-approval-refresh.md)

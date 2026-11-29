@@ -1,0 +1,285 @@
+{
+  "schema_version": 1,
+  "kind": "gaie-v15-independent-gate-assurance",
+  "observed_at_utc": "2026-11-29 13:41:15 UTC",
+  "main": {
+    "head": "8f67de2639113f2f7f56d9f6976aaf48590743f9",
+    "tree": "f26159ac224ef77257e5d51b43230d4d08d96127",
+    "parents": [
+      "3a1998eb9d26189a62bfc709c8b9bd67774f9f95",
+      "142f3788ad3ee6d1334d7f0a2df9167321da9396"
+    ],
+    "verified_signature": true,
+    "recovered": "VERIFIED",
+    "integration_pr": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/43",
+    "merge_owner": "faisaljohaimy-ship-it",
+    "merged_at_utc": "2026-11-29T13:16:38Z",
+    "formal_independent_github_reviews": 0,
+    "independent_technical_delta_review": "completed before merge; not a separate GitHub platform APPROVED action",
+    "advisory_completed_at_utc": "2026-11-29T13:16:55Z",
+    "advisory_freshness_until_utc": "2026-11-30T13:16:55Z",
+    "exact_push_checks": [
+      {
+        "workflow": "dependency-audit",
+        "run_id": 46266596073,
+        "run_url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46266596073",
+        "completed_success": true,
+        "jobs": [
+          141357837812
+        ]
+      },
+      {
+        "workflow": "security",
+        "run_id": 46266596176,
+        "run_url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46266596176",
+        "completed_success": true,
+        "jobs": [
+          141357837954
+        ]
+      },
+      {
+        "workflow": "nextgen-intelligence",
+        "run_id": 46266596144,
+        "run_url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46266596144",
+        "completed_success": true,
+        "jobs": [
+          141357837824
+        ]
+      },
+      {
+        "workflow": "isolation",
+        "run_id": 46266596163,
+        "run_url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46266596163",
+        "completed_success": true,
+        "jobs": [
+          141357837989
+        ]
+      },
+      {
+        "workflow": "motion-cross-browser",
+        "run_id": 46266596121,
+        "run_url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46266596121",
+        "completed_success": true,
+        "jobs": [
+          141357837999,
+          141357838197
+        ]
+      },
+      {
+        "workflow": "verify",
+        "run_id": 46266596096,
+        "run_url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46266596096",
+        "completed_success": true,
+        "jobs": [
+          141357837829,
+          141357838082
+        ]
+      },
+      {
+        "workflow": "operating-system",
+        "run_id": 46266596217,
+        "run_url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46266596217",
+        "completed_success": true,
+        "jobs": [
+          141357838349,
+          141361993154
+        ]
+      }
+    ],
+    "official_broad_python_each": {
+      "cases": 2596,
+      "skipped": 113,
+      "expected_failures": 15,
+      "unexpected_failures": 0
+    },
+    "offline_headroom_cases": 31
+  },
+  "hosted_receipts": {
+    "method": "Canonical layers.receipt_status on a clean checkout of the exact merged commit, with four archived ZIP digests checked before reading.",
+    "originally_executed_on": "ddad1f5b17ce256a4eda7387697a9d0ca750367c",
+    "main_source_delta": [
+      "catalog/registry.json",
+      "docs/evidence/2026-11-29-global-discovery.md",
+      "docs/evidence/2026-11-29-motion-discovery-candidates.json"
+    ],
+    "layer": {
+      "L01": {
+        "status": "VERIFIED",
+        "reason": null,
+        "changed": [],
+        "at": "2026-11-28T18:30:19Z",
+        "source_paths": 52,
+        "receipt_sha256": "9a4ed670d2ff4bf42c1c17d2904b351d392076463d42c8ec4381941cf1eeede8",
+        "raw_file_sha256": "e9707078a4d70d169533fa58c787467aed03a1e573b8ab633ced99d37bade707",
+        "run_url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46176159688",
+        "artifact_id": 15276250297,
+        "passed": 130,
+        "skipped": 1,
+        "tier": "full",
+        "profile": "mixed"
+      },
+      "L08": {
+        "status": "VERIFIED",
+        "reason": null,
+        "changed": [],
+        "at": "2026-11-28T18:49:33Z",
+        "source_paths": 52,
+        "receipt_sha256": "1b7b5bc18ef1c4fb9d8748fedcb7520e58d6ae366343e167e6fcd05ec121530d",
+        "raw_file_sha256": "0aee243c112ef7e79ffe1c86bfcd03235383e0bc1df48372c5f0babf36d3637c",
+        "run_url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46177884655",
+        "artifact_id": 15276601651,
+        "passed": 152,
+        "skipped": 0,
+        "tier": "full",
+        "profile": "strict"
+      },
+      "L14": {
+        "status": "VERIFIED",
+        "reason": null,
+        "changed": [],
+        "at": "2026-11-29T05:13:09Z",
+        "source_paths": 25,
+        "receipt_sha256": "7f8f84d7657fd36402cfd6a9455e304f20b624ee712f33d00d18c93812ca59c0",
+        "raw_file_sha256": "86c61521b186dc65eef175063965bb9399cb81345524933badae25535fe23b76",
+        "run_url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46228141033",
+        "artifact_id": 15297096317,
+        "passed": 123,
+        "skipped": 2,
+        "tier": "full",
+        "profile": "mixed"
+      },
+      "L17": {
+        "status": "VERIFIED",
+        "reason": null,
+        "changed": [],
+        "at": "2026-11-29T05:02:51Z",
+        "source_paths": 30,
+        "receipt_sha256": "021d45d9aca8f6eb272ed20d59e3088df034b6163ceda5ddbbfcd569462332cc",
+        "raw_file_sha256": "61d3ba152fd6c4d477a669c5439085b4207bc85fb317d22df3c584d08e5c5ba1",
+        "run_url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46227347998",
+        "artifact_id": 15295439994,
+        "passed": 127,
+        "skipped": 2,
+        "tier": "full",
+        "profile": "mixed"
+      },
+      "L20": {
+        "status": "VERIFIED",
+        "reason": null,
+        "changed": [],
+        "at": "2026-11-28T18:30:39Z",
+        "source_paths": 53,
+        "receipt_sha256": "d5a516b5a7f142b7d54b64a15aecad6ca8376e60dc6fd960bcd9da0ba20a0fa9",
+        "raw_file_sha256": "2ab94b24263c7e3fe0b07df8e66f5f53bb7af93fa0f036742d376dce23a68d00",
+        "run_url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46176159688",
+        "artifact_id": 15276250297,
+        "passed": 159,
+        "skipped": 0,
+        "tier": "full",
+        "profile": "strict"
+      }
+    }
+  },
+  "historical_plain_receipts": {
+    "reference": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/blob/6fbda957bf0c21cc7cd51e37db752ab89d2b9637/docs/evidence/gaie-20-layers/v12-certification.json",
+    "source_record_sha256": "539542ec9467fa82d06a39f019278434fb69fc1f11f66faed07256a3d0afe659",
+    "current_status": "documented prior receipts; raw files unavailable; every current declaration and mandatory test/interface source unchanged; all eighteen unique registered test modules represented with successes in main Verify",
+    "data_change": "The changed catalog registry is consumed by L05 control and L07 SDK/hub; exact-main Verify corroborates current behavior independently of historical digests.",
+    "layer": {
+      "L02": {
+        "passed": 15,
+        "receipt_sha256": "3c2b13581eac7df2e8e859827b56c8287eb05fc336d23e1249ebf214f640e1e9",
+        "record_unchanged": true,
+        "byte_identical_minimum_sources": 3
+      },
+      "L05": {
+        "passed": 35,
+        "receipt_sha256": "cf54c81021d395f579397f18e197c0db999a18dc156a0a87a04f3fc02ae56011",
+        "record_unchanged": true,
+        "byte_identical_minimum_sources": 7,
+        "older_distinct_receipt": {
+          "status": "UNVERIFIED",
+          "reason": "layer record changed since the receipt",
+          "changed": [],
+          "at": "2026-11-28T13:27:22Z",
+          "receipt_sha256": "0688b3dbe729c9219b5faa4748ae66ac9e1f84a35971fa926cd148f3b7f07bf6"
+        }
+      },
+      "L07": {
+        "passed": 39,
+        "receipt_sha256": "e54cfeb7da763b7496d2663f9fe828dbdbf17ebff98046f377c970d32df99d46",
+        "record_unchanged": true,
+        "byte_identical_minimum_sources": 7
+      },
+      "L10": {
+        "passed": 40,
+        "receipt_sha256": "440e7a1348c580ce91b2dc3d0afdfc5763082b4e7c236cd72c62e969d0c16790",
+        "record_unchanged": true,
+        "byte_identical_minimum_sources": 6
+      },
+      "L13": {
+        "passed": 93,
+        "receipt_sha256": "5bb8da4c2a7035ec844de771fa3d5743945c486b5c9bc6ef94403aa7b274fe1f",
+        "record_unchanged": true,
+        "byte_identical_minimum_sources": 6
+      },
+      "L15": {
+        "passed": 153,
+        "receipt_sha256": "3ed94a54addb94e9a83c0ab530dd18189bfa3333a241b133c17cabbb08841fae",
+        "record_unchanged": true,
+        "byte_identical_minimum_sources": 12
+      }
+    }
+  },
+  "layers": {
+    "documented_formal": 11,
+    "raw_independently_revalidated": 5,
+    "historical_digest_only": 6,
+    "incomplete_formal": [
+      "L03",
+      "L04",
+      "L06",
+      "L09",
+      "L11",
+      "L12",
+      "L16",
+      "L18",
+      "L19"
+    ]
+  },
+  "unresolved": {
+    "formal_github_approval": "No independent APPROVED review in PR #43; the owner performed the authenticated recovery merge.",
+    "context7": {
+      "status": "LOCKED",
+      "exclusive_owner": "Claude Code",
+      "codex_execution": "SUSPENDED",
+      "scenario_i_native_acceptance": "OPEN",
+      "pr": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/32",
+      "governance_draft": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/44"
+    },
+    "scenario_h": {
+      "status": "Current live proof incomplete",
+      "historical_snapshot": "committed measured cohort; exact main recomputes arithmetic, verifies labels, and rejects malformed evidence",
+      "main_live_source_test": "skipped due missing original private file",
+      "historical_raw_available_to_a07": false
+    },
+    "SEC_17": {
+      "status": "OPEN",
+      "scope": "production filesystem and network isolation across actual video children; environment scrub mitigation alone does not close the finding",
+      "source": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/blob/8f67de2639113f2f7f56d9f6976aaf48590743f9/docs/evidence/gaie-20-layers/security-findings.json"
+    }
+  },
+  "release": {
+    "decision": "NO-GO",
+    "candidate_tag": "engineering-os-v0.2.0",
+    "published_candidate_tag_exists": false,
+    "candidate_provenance_run_exists": false,
+    "authenticated_publication_disposition_observed": false,
+    "latest_published": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/releases/tag/engineering-os-v0.1.4",
+    "latest_published_provenance": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46115278993",
+    "checklist": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/blob/8f67de2639113f2f7f56d9f6976aaf48590743f9/docs/specs/gaie-20-layers/RELEASE_CHECKLIST.md",
+    "distinction": "The exact merged main has all required push checks. Formal review, incomplete architecture/security/native/runtime evidence, owner publication authorization, and release provenance are separate gates."
+  },
+  "no_tests_rerun": true,
+  "no_remote_mutation": true
+}
