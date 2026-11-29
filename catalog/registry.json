@@ -1290,5 +1290,45 @@
     "license_review": "pending",
     "security_review": "pending",
     "commercial_review": "pending"
+  },
+  {
+    "id": "sigstore/cosign",
+    "source": "https://github.com/sigstore/cosign",
+    "category": "infrastructure",
+    "status": "discovered",
+    "revision": null,
+    "license_review": "pending",
+    "security_review": "pending",
+    "commercial_review": "pending"
+  },
+  {
+    "id": "electric-sql/pglite",
+    "source": "https://github.com/electric-sql/pglite",
+    "category": "enterprise",
+    "status": "discovered",
+    "revision": null,
+    "license_review": "pending",
+    "security_review": "pending",
+    "commercial_review": "pending"
+  },
+  {
+    "id": "openvinotoolkit/openvino",
+    "source": "https://github.com/openvinotoolkit/openvino",
+    "category": "ai",
+    "status": "discovered",
+    "revision": null,
+    "license_review": "pending",
+    "security_review": "pending",
+    "commercial_review": "pending"
+  },
+  {
+    "id": "LottieFiles/dotlottie-web",
+    "source": "https://github.com/LottieFiles/dotlottie-web",
+    "category": "cinema",
+    "status": "discovered",
+    "revision": null,
+    "license_review": "pending",
+    "security_review": "pending",
+    "commercial_review": "pending"
   }
 ]
