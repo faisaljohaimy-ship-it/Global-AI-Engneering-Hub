@@ -71,13 +71,12 @@ jobs:
               assert all(route.get('dev') == 'lo' for route in routes), 'No outside network route is permitted'
           assert governor.isolation_probe()['tier'] == 'full', 'Governor full tier required before any layer test'
 
-          # Exact registered order, allowed profiles and counts observed in the prior exact hosted suite.
+          # Exact registered order and counts from the test method inventory on this revision.
           expected = {
               'tests/test_engineering_memory.py': ('strict', 12, 0),
-              # The strict tier omits Git metadata. The pack registration case already passed in exact hosted Verify.
-              'tests/test_gaie_factory.py': ('strict', 30, 1),
+              'tests/test_gaie_factory.py': ('strict', 34, 0),
               'tests/test_memory_unified.py': ('strict', 26, 0),
-              'tests/test_gaie_memory_journal.py': ('process-only', 28, 2),
+              'tests/test_gaie_memory_journal.py': ('process-only', 30, 2),
               'tests/test_review_fixes_memory_readonly.py': ('strict', 8, 0),
               'tests/test_review_fixes_memory_resume_cli.py': ('strict', 3, 0),
               'tests/test_review_fixes_memory_secrets.py': ('strict', 6, 0),
@@ -142,7 +141,6 @@ jobs:
               'skips_by_module': {row['path']: row['skipped'] for row in rows if row['skipped']},
               'reviewed_skip_reasons': {
                   'tests/test_gaie_memory_journal.py': 'Two foreign-owner cases need root; the outer user is unprivileged.',
-                  'tests/test_gaie_factory.py': 'One pack registration case needs real Git history, absent in strict isolation. Exact hosted Verify ran it.',
               },
           }
           serialized = json.dumps(summary, sort_keys=True)
