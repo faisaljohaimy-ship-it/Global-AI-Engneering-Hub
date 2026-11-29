@@ -43,8 +43,6 @@ import subprocess
 import sys
 import tempfile
 
-from sdk.engineering_sdk import read_audit_file
-
 from . import contracts, factory
 from .orchestration import SECRET, sha
 
@@ -2606,7 +2604,7 @@ def write_factory_evidence(target, ctx):
     return plan, receipts, evaluation
 
 
-def _verify_application_bytes(app_dir, root, receipts, evaluation):
+def _verify_application_bytes(app_dir, root, receipts, evaluation, read_audit_file):
     # Older builds bind the references in each verified artifact. New builds also bind
     # the complete generated source snapshot in the architecture artifact.
     source_fields = {
@@ -2655,7 +2653,20 @@ def _verify_application_bytes(app_dir, root, receipts, evaluation):
 
 def evaluate(app_dir):
     """Re-validate receipts and the application source bytes they bind, without executing the app."""
-    app_dir = pathlib.Path(app_dir).absolute()
+    from sdk.engineering_sdk import read_audit_file
+
+    app_dir = pathlib.Path(app_dir)
+    if not app_dir.is_absolute():
+        # Leading parents refer to the actual working directory. Keep any later parent
+        # component for the safe reader to reject rather than erasing a possible symlink.
+        base = pathlib.Path.cwd()
+        parents = 0
+        for part in app_dir.parts:
+            if part != "..":
+                break
+            base = base.parent
+            parents += 1
+        app_dir = base.joinpath(*app_dir.parts[parents:])
     root = app_dir / FACTORY_DIR
     try:
         request = json.loads(read_audit_file(root, "request.json"))
@@ -2665,7 +2676,7 @@ def evaluate(app_dir):
     plan = factory.plan_factory(request)
     evaluation = factory.evaluate_factory(plan, receipts, artifact_root=root)
     try:
-        _verify_application_bytes(app_dir, root, receipts, evaluation)
+        _verify_application_bytes(app_dir, root, receipts, evaluation, read_audit_file)
     except (OSError, ValueError, KeyError) as error:
         raise BuildError(f"factory application source could not be verified: {error}") from None
     return evaluation

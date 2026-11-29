@@ -15,6 +15,7 @@ import pathlib
 import socket
 import stat
 import subprocess
+import sys
 import tempfile
 import unittest
 import urllib.request
@@ -500,6 +501,24 @@ class GeneratedApplicationTests(Workspace):
                     engine.evaluate(self.app)
                 path.write_bytes(original)
                 self.assertEqual(engine.evaluate(self.app), self.report["factory"])
+
+    def test_standalone_evaluate_accepts_a_relative_parent_and_refuses_links(self):
+        sibling = self.workspace / "verifier"
+        sibling.mkdir()
+        (self.workspace / "app-link").symlink_to(self.app, target_is_directory=True)
+        command = [sys.executable, "-B", "-m", "engineering_os.build_engine", "evaluate"]
+        environ = {"PATH": os.defpath, "PYTHONPATH": str(ROOT), "LANG": "C.UTF-8"}
+        relative = f"../{self.app.name}"
+        result = subprocess.run([*command, relative], cwd=sibling, env=environ, capture_output=True,
+                                text=True, timeout=20, check=True)
+        self.assertEqual(json.loads(result.stdout), self.report["factory"])
+
+        for relative in ("../app-link", f"../app-link/../{self.app.name}"):
+            with self.subTest(relative=relative):
+                result = subprocess.run([*command, relative], cwd=sibling, env=environ, capture_output=True,
+                                        text=True, timeout=20, check=False)
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertEqual(json.loads(result.stdout)["error"], "BuildError")
 
     def test_evaluate_accepts_earlier_receipts_and_checks_their_source_references(self):
         workspace = self.tmp / "legacy-workspace"
