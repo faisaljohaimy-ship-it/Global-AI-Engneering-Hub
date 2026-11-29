@@ -1589,6 +1589,66 @@
       "hint": "Motion 14.6.0 (2026-10-22); accessible keyboard alternative to pointer drag.",
       "status": "specification",
       "runtime_verified": false
+    },
+    {
+      "id": "research-cut-centered-light-leak-overlay",
+      "category": "Cinema",
+      "name": "Cut-centered light leak overlay",
+      "origin": "official documentation discovery 2026-11-29",
+      "reference": "https://www.remotion.dev/docs/transitions/transitionseries",
+      "hint": "Overlay across the cut without shortening either scene; lightLeak requires effects >=4.0.500. Test total frame count and flash accessibility.",
+      "status": "specification",
+      "runtime_verified": false
+    },
+    {
+      "id": "research-dreamy-flash-zoom",
+      "category": "Cinema",
+      "name": "Dreamy flash zoom",
+      "origin": "official documentation discovery 2026-11-29",
+      "reference": "https://www.remotion.dev/docs/transitioning",
+      "hint": "DreamyZoom presentation: zoom with gentle rotation and bright flash; provide non-flashing alternative and renderer compatibility check.",
+      "status": "specification",
+      "runtime_verified": false
+    },
+    {
+      "id": "research-directional-multisample-blur",
+      "category": "Cinema",
+      "name": "Directional multisample blur transition",
+      "origin": "official documentation discovery 2026-11-29",
+      "reference": "https://www.remotion.dev/docs/transitioning",
+      "hint": "linearBlur presentation; directional sample-based blending, distinct from radial zoom blur; test frame cost and static fallback.",
+      "status": "specification",
+      "runtime_verified": false
+    },
+    {
+      "id": "research-skeletal-clip-crossfade-time-warp",
+      "category": "Spatial",
+      "name": "Skeletal clip crossfade with time warp",
+      "origin": "official documentation discovery 2026-11-29",
+      "reference": "https://threejs.org/manual/pages/animation-system.html",
+      "hint": "Blend independent animation clips and adjust time scale for synchronized movement; test deterministic sampling and skeletal compatibility.",
+      "status": "specification",
+      "runtime_verified": false
+    },
+    {
+      "id": "research-live-data-bound-vector-motion",
+      "category": "Interactive",
+      "name": "Live data-bound vector motion",
+      "origin": "official documentation discovery 2026-11-29",
+      "reference": "https://rive.app/game-ui",
+      "hint": "Map live numeric and list properties through a view model into vector animation; isolate state-machine logic from sensitive data and cap update frequency.",
+      "status": "specification",
+      "runtime_verified": false
+    },
+    {
+      "id": "research-reload-safe-vector-theme-swap",
+      "category": "Interactive",
+      "name": "Reload-safe animated vector theme swap",
+      "origin": "official documentation discovery 2026-11-29",
+      "reference": "https://github.com/LottieFiles/dotlottie-web/releases",
+      "hint": "Reapply themeData after animation source reload as documented in React 0.22.3; preserve theme state during animated asset replacement and test memory cleanup.",
+      "status": "specification",
+      "runtime_verified": false
     }
   ]
 }
