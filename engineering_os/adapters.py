@@ -82,6 +82,9 @@ SOURCES = {
     "requirements": ("engineering_os/requirements.py",
                      *sorted(f"governance/domains/{p.name}" for p in (ROOT / "governance/domains").glob("*.json"))),
     "cinematic-production": ("engineering_os/video_pipeline.py", "engineering_os/cinematic.py",
+                             "engineering_os/__init__.py", "engineering_os/contracts.py",
+                             "engineering_os/orchestration.py", "engineering_os/governor.py",
+                             "swarm/phase3/cage.py", "scripts/security_scan.py",
                              "packages/motion-engines/registry.json"),
     # Engines registered after the wave-2 integration.
     "release-engine": ("engineering_os/release_engine.py", "engineering_os/VERSION", "engineering_os/contracts.py",
@@ -1248,7 +1251,7 @@ def cinematic_production(action, payload, ctx):
             raise AdapterError("path: an existing regular media file is required")
         if not isinstance(payload["expect"], dict):
             raise AdapterError("expect: object")
-        return module.qa_media(path, payload["expect"])
+        return module.engine("qa", {"path": str(path), "expect": payload["expect"]})
     return _unknown("cinematic-production", action)
 
 
@@ -1259,7 +1262,8 @@ def cinematic_production_health():
         native = module.inventory()["native_total"]
         tools = module.health()
         return (f"storyboard validation and planning importable ({plan['frames']} frames for the sample); "
-                f"{native} native motions in the registry; render/qa/probe tools: {tools['detail']}")
+                f"{native} native motions in the registry; local preview tools: {tools['detail']}; "
+                "governed QA requires full isolation; governed browser actions require an approved isolation profile")
     return _healthy(check)
 
 

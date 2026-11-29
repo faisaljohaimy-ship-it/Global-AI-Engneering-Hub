@@ -1,20 +1,17 @@
 """Wave-2 engines through the one governed entry, control_plane.invoke, with the real Security Governor.
 
-Every action registered by the wave-2 integration runs once with a real minimal payload in a private
-temporary workspace and must return a contract-valid receipt bound to its request, result and sources,
-plus one usage row. Unknown actions are rejected before the governor; malformed payloads fail inside the
-adapter after an audited allow, never with "has no action" (the rules of tests/test_control_plane.py).
+Wave-2 actions receive minimal payloads in private temporary workspaces. Success returns a contract-valid
+receipt bound to the request, result and sources plus one usage row. Unknown actions are rejected before
+the governor. Malformed payloads fail inside the adapter after an audited allow (test_control_plane.py).
 Every path-bearing wave-2 action refuses a location outside its grant (governor) and a location reached
 through a symbolic link (adapter, before the governor), and its adapter never runs.
-No network, model or provider is used. The media actions need ffmpeg, node and headless Chromium; they
-skip with a message where those are absent. All data is synthetic.
+No network, model or provider is used. All data is synthetic.
 """
 import contextlib
 import io
 import json
 import os
 import pathlib
-import shutil
 import sys
 import tempfile
 import unittest
@@ -40,7 +37,6 @@ NEW_ACTIONS = {"master-build": ("plan-app", "build", "evaluate-app", "request-re
                           "failure-record", "failure-recall", "task-progress", "next-steps", "brief", "where", "evidence-status"),
                "economics": ("assess", "recommend-concurrency", "estimate-scope", "estimate-infrastructure",
                              "estimate-maintenance", "estimate-rework", "context-footprint", "measured-baseline")}
-HAVE_MEDIA_TOOLS = bool(shutil.which("ffmpeg") and shutil.which("ffprobe") and shutil.which("node"))
 STORYBOARD = {"schema": "gaie.storyboard/1", "id": "registry-clip", "title": {"en": "Registry clip"}, "languages": ["en"],
               "format": {"width": 320, "height": 180, "fps": 24},
               "audio": {"bpm": 120, "music": True, "sound_design": False, "voiceover": None},
@@ -344,34 +340,73 @@ class CinematicProductionTests(_Governed):
         subtitles = self.invoke("cinematic-production", "subtitles", {"storyboard": STORYBOARD})
         self.assertIn("It works.", subtitles["en"]["vtt"])
 
-    @unittest.skipUnless(HAVE_MEDIA_TOOLS, "ffmpeg, ffprobe or node is not installed")
-    def test_render_into_a_granted_directory_then_measure_it(self):
-        media = self.work / "media"
-        try:
-            rendered = self.invoke("cinematic-production", "render", {"storyboard": STORYBOARD, "out_dir": str(media),
-                                                                      "name": "registry-clip"}, paths=[self.work])
-        except cp.EngineFailure as failure:
-            if "ToolMissing" in str(failure):
-                self.skipTest(f"headless Chromium is not available here: {failure}")
-            raise
-        self.assertTrue(rendered["qa_passed"], rendered["qa"])
-        main = next(row for row in rendered["outputs"] if row["variant"] == "main")
-        self.assertEqual(pathlib.Path(main["path"]).parent, media)
-        measured = self.invoke("cinematic-production", "qa", {"path": main["path"], "expect": {
-            "width": 320, "height": 180, "fps": 24, "frames": 48}}, paths=[self.work])
-        self.assertTrue(measured["passed"], measured["checks"])
-        self.assertTrue(all(pathlib.Path(row["path"]).parent == media for row in rendered["outputs"]))
+    def test_browser_actions_refuse_before_starting_media_tools(self):
+        from engineering_os import video_pipeline
 
-    @unittest.skipUnless(HAVE_MEDIA_TOOLS, "ffmpeg, ffprobe or node is not installed")
-    def test_probe_reports_browser_and_voice_capability(self):
-        try:
-            probe = self.invoke("cinematic-production", "probe", {})
-        except cp.EngineFailure as failure:
-            if "ToolMissing" in str(failure):
-                self.skipTest(f"headless Chromium is not available here: {failure}")
-            raise
-        self.assertIn("webgl2_executed", probe["browser"])
-        self.assertIs(probe["voiceover"]["paid_or_network_tts_used"], False)
+        media = self.work / "media"
+        with mock.patch.object(video_pipeline, "render") as render, mock.patch.object(video_pipeline, "browser_probe") as probe:
+            with self.assertRaisesRegex(cp.EngineFailure, "approved full Governor browser profile"):
+                self.invoke("cinematic-production", "render", {"storyboard": STORYBOARD, "out_dir": str(media)},
+                            paths=[self.work])
+            with self.assertRaisesRegex(cp.EngineFailure, "approved full Governor browser profile"):
+                self.invoke("cinematic-production", "probe", {})
+        render.assert_not_called()
+        probe.assert_not_called()
+        self.assertFalse(media.exists())
+
+    def test_qa_requires_the_full_tier_and_a_strict_receipt(self):
+        from engineering_os import video_pipeline
+
+        media = self.work / "clip.mp4"
+        media.write_bytes(b"synthetic fixture")
+        expect = {"width": 320, "height": 180, "fps": 24, "frames": 48}
+        payload = {"path": str(media), "expect": expect}
+        with mock.patch.object(video_pipeline, "qa_media") as direct_qa, \
+                mock.patch.object(cp.governor, "isolation_probe", return_value={"tier": "plain"}) as probe, \
+                mock.patch.object(cp.governor, "sandbox_run") as sandbox:
+            with self.assertRaisesRegex(cp.EngineFailure, "requires full Governor isolation"):
+                self.invoke("cinematic-production", "qa", payload, paths=[self.work])
+            sandbox.assert_not_called()
+            probe.return_value = {"tier": "full"}
+            sandbox.return_value = {"returncode": 0, "limit": None, "fs_isolated": False, "network_isolated": True}
+            with self.assertRaisesRegex(cp.EngineFailure, "failed in the strict Governor sandbox"):
+                self.invoke("cinematic-production", "qa", payload, paths=[self.work])
+            direct_qa.assert_not_called()
+
+    def test_qa_returns_only_a_report_from_the_strict_workspace(self):
+        from engineering_os import video_pipeline
+
+        media = self.work / "clip.mp4"
+        media.write_bytes(b"synthetic fixture")
+        expect = {"width": 320, "height": 180, "fps": 24, "frames": 48}
+        payload = {"path": str(media), "expect": expect}
+        report = {"schema": video_pipeline.QA_SCHEMA, "passed": False, "checks": {}}
+        result = {"returncode": 0, "limit": None, "fs_isolated": True, "network_isolated": True}
+        borrowed_report = self.work / "mock-host-report.json"
+        borrowed_report.write_text(json.dumps(report), "utf-8")
+
+        def run(argv, *, cwd, allowed_paths, read_paths, require_fs_isolation, **options):
+            self.assertTrue(require_fs_isolation)
+            self.assertEqual(allowed_paths, [cwd])
+            self.assertIn(str(media), read_paths)
+            self.assertNotIn(str(self.work), read_paths)
+            self.assertFalse(options.get("network"))
+            self.assertFalse(options.get("env_allow"))
+            self.assertEqual(argv[-1], str(media))
+            self.assertEqual(json.loads((pathlib.Path(cwd) / "request.json").read_text("utf-8")), expect)
+            (pathlib.Path(cwd) / "report.json").write_text(json.dumps(report), "utf-8")
+            return result
+
+        def redirect(argv, *, cwd, **options):
+            (pathlib.Path(cwd) / "report.json").symlink_to(borrowed_report)
+            return result
+
+        with mock.patch.object(cp.governor, "isolation_probe", return_value={"tier": "full"}), \
+                mock.patch.object(cp.governor, "sandbox_run", side_effect=run) as sandbox:
+            self.assertEqual(self.invoke("cinematic-production", "qa", payload, paths=[self.work]), report)
+            sandbox.side_effect = redirect
+            with self.assertRaisesRegex(cp.EngineFailure, "produced no valid report"):
+                self.invoke("cinematic-production", "qa", payload, paths=[self.work])
 
 
 class BuildEngineTests(_Governed):

@@ -37,6 +37,7 @@ import os
 import pathlib
 import re
 import shutil
+import stat
 import statistics
 import subprocess
 import sys
@@ -2674,9 +2675,9 @@ ENGINE_RECORD = {
         "validate": {"side_effect": "none", "permissions": ["read:repo", "secrets:none"], "summary": "Validate a gaie.storyboard/1 document."},
         "direct": {"side_effect": "none", "permissions": ["read:repo", "secrets:none"], "summary": "Static cinematic direction checks."},
         "subtitles": {"side_effect": "none", "permissions": ["read:repo", "secrets:none"], "summary": "WebVTT and SRT text for each language."},
-        "probe": {"side_effect": "none", "permissions": ["read:repo", "exec:sandbox", "secrets:none"], "summary": "Probe headless Chromium GPU APIs, Arabic rendering and local TTS."},
-        "render": {"side_effect": "state-write", "permissions": ["read:repo", "write:state", "exec:sandbox", "secrets:none"], "summary": "Render, encode and QA media into a state directory outside Git."},
-        "qa": {"side_effect": "none", "permissions": ["read:state", "exec:sandbox", "secrets:none"], "summary": "Measure an MP4 against an expected delivery format."},
+        "probe": {"side_effect": "none", "permissions": ["read:repo", "exec:sandbox", "secrets:none"], "summary": "Chromium and local voice probe requires an approved full Governor browser profile."},
+        "render": {"side_effect": "state-write", "permissions": ["read:repo", "write:state", "exec:sandbox", "secrets:none"], "summary": "Render and encode outside Git with an approved full Governor browser profile."},
+        "qa": {"side_effect": "none", "permissions": ["read:state", "exec:sandbox", "secrets:none"], "summary": "Measure an MP4 with FFmpeg and FFprobe in the strict offline Governor sandbox."},
     },
     "supersedes": [],
 }
@@ -2685,6 +2686,60 @@ ENGINE_RECORD = {
 def health():
     missing = [name for name in ("ffmpeg", "ffprobe", "node") if not shutil.which(name)]
     return {"ok": not missing, "detail": "tools present" if not missing else f"missing: {', '.join(missing)}"}
+
+
+def _governed_qa(path, expect):
+    from . import governor
+
+    if governor.isolation_probe()["tier"] != "full":
+        raise RenderError("governed media QA requires full Governor isolation")
+    _need(isinstance(path, str) and pathlib.Path(path).is_absolute(), "qa needs an absolute media path", VideoPipelineError)
+    package = ROOT / "engineering_os"
+    sources = [str(package / name) for name in
+               ("__init__.py", "cinematic.py", "contracts.py", "orchestration.py", "video_pipeline.py")]
+    readable = [path, *sources]
+    if os.path.isfile("/etc/ld.so.cache"):
+        readable.append("/etc/ld.so.cache")
+    worker = """
+import json
+import os
+import sys
+from pathlib import Path
+
+os.environ["PATH"] = os.defpath
+sys.path.insert(0, sys.argv[1])
+from engineering_os.video_pipeline import qa_media
+
+expect = json.loads(Path("request.json").read_text("utf-8"))
+report = qa_media(sys.argv[2], expect)
+Path("report.json").write_text(json.dumps(report, allow_nan=False), "utf-8")
+"""
+    with tempfile.TemporaryDirectory(prefix="gaie-governed-media-", dir="/tmp") as workspace:
+        work = pathlib.Path(workspace)
+        file_mb = 64
+        (work / "request.json").write_text(json.dumps(expect, allow_nan=False), "utf-8")
+        try:
+            # The 300 s probe and up to four 600 s measurements share the parent bound.
+            run = governor.sandbox_run([sys.executable, "-I", "-B", "-S", "-c", worker, str(ROOT), path],
+                                       cwd=workspace, timeout=2700, memory_mb=16384, file_mb=file_mb,
+                                       allowed_paths=[workspace], read_paths=readable, require_fs_isolation=True)
+        except governor.GovernorDenied as error:
+            raise RenderError(f"governed media QA refused by Governor ({error.reason})") from error
+        if run["returncode"] != 0 or run["limit"] or not run["fs_isolated"] or not run["network_isolated"]:
+            raise RenderError("governed media QA failed in the strict Governor sandbox")
+        try:
+            # A sandbox child controls this path. Never open a redirected host path or block on a FIFO.
+            fd = os.open(work / "report.json", os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+            with os.fdopen(fd, encoding="utf-8") as handle:
+                info = os.fstat(handle.fileno())
+                _need(stat.S_ISREG(info.st_mode) and info.st_nlink == 1 and info.st_size <= file_mb * 1024**2,
+                      "governed media QA produced no valid report", RenderError)
+                report = json.load(handle)
+        except (OSError, ValueError) as error:
+            raise RenderError("governed media QA produced no valid report") from error
+        _need(isinstance(report, dict) and report.get("schema") == QA_SCHEMA and type(report.get("passed")) is bool,
+              "governed media QA produced no valid report", RenderError)
+        return report
 
 
 def engine(action, payload, ctx=None):
@@ -2701,19 +2756,12 @@ def engine(action, payload, ctx=None):
     if action == "subtitles":
         sb = validate_storyboard(payload.get("storyboard"))
         return {lang: {"vtt": render_vtt(subtitle_cues(sb, lang), lang), "srt": render_srt(subtitle_cues(sb, lang))} for lang in sb["languages"]}
-    if action == "probe":
-        return {"browser": browser_probe()["summary"], "voiceover": voiceover_capability()}
-    if action == "render":
-        out_dir = payload.get("out_dir") or (ctx or {}).get("state_dir")
-        _need(isinstance(out_dir, str), "render needs out_dir (a state directory outside Git)", VideoPipelineError)
-        result = render(payload.get("storyboard"), out_dir, name=payload.get("name"), voiceover_dir=payload.get("voiceover_dir"),
-                        music_file=payload.get("music_file"), music_license=payload.get("music_license"))
-        return {"qa_passed": all(r["passed"] for r in result["qa"]), "outputs": result["outputs"],
-                "qa": result["qa"], "direction_passed": result["direction"]["passed"]}
+    if action in ("probe", "render"):
+        raise RenderError("governed browser media requires an approved full Governor browser profile")
     if action == "qa":
         expect = payload.get("expect")
         _need(isinstance(expect, dict), "qa needs expect", VideoPipelineError)
-        return qa_media(payload.get("path"), expect)
+        return _governed_qa(payload.get("path"), expect)
     raise VideoPipelineError(f"unknown action {action!r}")
 
 

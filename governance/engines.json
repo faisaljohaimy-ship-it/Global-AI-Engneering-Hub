@@ -1155,7 +1155,7 @@
           "exec:sandbox",
           "secrets:none"
         ],
-        "summary": "Probe headless Chromium (WebGL2, WebGPU, Arabic shaping) and local TTS in child processes; temporary files only."
+        "summary": "Chromium and local voice probe requires an approved full Governor browser profile."
       },
       "render": {
         "side_effect": "workspace-write",
@@ -1165,7 +1165,7 @@
           "exec:sandbox",
           "secrets:none"
         ],
-        "summary": "Render, encode and QA media into out_dir outside the repository (headless Chromium and ffmpeg child processes)."
+        "summary": "Render and encode media into out_dir outside Git with an approved full Governor browser profile."
       },
       "qa": {
         "side_effect": "workspace-write",
@@ -1175,7 +1175,7 @@
           "exec:sandbox",
           "secrets:none"
         ],
-        "summary": "Measure one MP4 against an expected delivery format with ffprobe/ffmpeg child processes; temporary files only."
+        "summary": "Measure one MP4 with FFmpeg and FFprobe in the strict offline Governor sandbox."
       }
     },
     "supersedes": [
