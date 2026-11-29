@@ -1,0 +1,157 @@
+name: V14 L14 exact-source layer receipt
+
+on:
+  push:
+    branches: [codex/v14-l14-receipt-proof]
+
+permissions:
+  contents: read
+
+jobs:
+  layer-receipt:
+    if: github.repository == 'faisaljohaimy-ship-it/Global-AI-Engneering-Hub'
+    name: L14 on the exact reviewed source
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ddad1f5b17ce256a4eda7387697a9d0ca750367c
+          persist-credentials: false
+      - uses: actions/setup-python@42375524e23c412d93fb67b49958b491fce71c38 # v5.4.0
+        with:
+          python-version: "3.12"
+      - name: Confirm exact reviewed source and fixture tree
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = ddad1f5b17ce256a4eda7387697a9d0ca750367c
+          test "$(git rev-parse 'HEAD^{tree}')" = 8743278f2ff77267a15088982eb0d4b4e2a16a95
+          test -z "$(git status --porcelain=v1 --untracked-files=all)"
+          git rev-parse HEAD 'HEAD^{tree}'
+      - name: Allow unprivileged user namespaces on the ephemeral runner
+        run: |
+          set -euo pipefail
+          if [ -e /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]; then
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          fi
+          if [ -e /proc/sys/kernel/unprivileged_userns_clone ]; then
+            sudo sysctl -w kernel.unprivileged_userns_clone=1
+          fi
+          unshare --user --map-root-user --mount --pid --fork --net -- true
+      - name: Verify L14 once and validate its source-bound receipt
+        id: verify
+        run: |
+          set -euo pipefail
+          runner_user=$(id -un)
+          proof_python=$(command -v python3)
+          proof_temp=$(mktemp -d /tmp/gaie-v14-l14.XXXXXX)
+          receipts=$(mktemp -d "$RUNNER_TEMP/v14-l14-receipt.XXXXXX")
+          namespace="gaie-v14-l14-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          sudo -n ip netns add "$namespace"
+          trap 'sudo -n ip netns delete "$namespace"' EXIT
+          sudo -n ip -n "$namespace" link set lo up
+          sudo -n ip netns exec "$namespace" runuser -u "$runner_user" -- /usr/bin/env -i \
+            PATH="$PATH" LANG=C.UTF-8 TMPDIR="$proof_temp" GIT_CONFIG_NOSYSTEM=1 \
+            GIT_CONFIG_GLOBAL=/dev/null PYTHONDONTWRITEBYTECODE=1 \
+            "$proof_python" -u - "$receipts" <<'PY'
+          import hashlib
+          import json
+          import os
+          import pathlib
+          import socket
+          import subprocess
+          import sys
+
+          from engineering_os import governor, layers
+
+          assert os.geteuid() != 0, 'Unprivileged test runner required'
+          assert {name for _, name in socket.if_nameindex()} == {'lo'}, 'Only private loopback is permitted'
+          for family in ('-4', '-6'):
+              routes = json.loads(subprocess.check_output(['ip', '-j', family, 'route', 'show']))
+              assert all(route.get('dev') == 'lo' for route in routes), 'No outside network route is permitted'
+          assert governor.isolation_probe()['tier'] == 'full', 'Governor full tier required before any layer test'
+
+          # Exact registered order, allowed profiles and counts observed in the prior exact hosted suite.
+          expected = {
+              'tests/test_engineering_memory.py': ('strict', 12, 0),
+              'tests/test_gaie_factory.py': ('strict', 30, 0),
+              'tests/test_memory_unified.py': ('strict', 26, 0),
+              'tests/test_gaie_memory_journal.py': ('process-only', 28, 2),
+              'tests/test_review_fixes_memory_readonly.py': ('strict', 8, 0),
+              'tests/test_review_fixes_memory_resume_cli.py': ('strict', 3, 0),
+              'tests/test_review_fixes_memory_secrets.py': ('strict', 6, 0),
+              'tests/test_recheck_fixes_memory_arabic.py': ('strict', 4, 0),
+              'tests/test_recheck_fixes_memory_doc.py': ('strict', 2, 0),
+          }
+          journal = 'tests/test_gaie_memory_journal.py'
+          journal_pin = 'ae00443d2c11974013832ace1a84052f198dd8dd787ca13f84aef72f21402f9e'
+          expected_interfaces = ['engineering_os.memory:MemoryStore', 'engineering_os.gaie_memory:Memory']
+          record, = [row for row in layers.load_layers() if row['id'] == 'L14']
+          assert record['tests'] == list(expected), 'Layer test scope differs from review'
+          assert record['interfaces'] == expected_interfaces, 'Layer interface scope differs from review'
+          pin = layers.PROCESS_ONLY_TESTS[journal]
+          assert pin['sha256'] == journal_pin and pin['executes'] == {}, 'Reviewed journal exception changed'
+          assert hashlib.sha256((layers.ROOT / journal).read_bytes()).hexdigest() == journal_pin
+          for path, (profile, _, _) in expected.items():
+              actual, _, exception = layers._profile(layers.ROOT, path)
+              assert actual == profile, path
+              if profile == 'process-only':
+                  assert exception and exception['matched'] and not exception['changed'], path
+              else:
+                  assert exception is None, path
+
+          state = pathlib.Path(sys.argv[1])
+          report = layers.verify(['L14'], state_dir=state, node=None)
+          evidence = json.loads((state / 'L14.json').read_text(encoding='utf-8'))
+          verified = layers.receipt_status(record, evidence)
+          assert report['ok'] and verified['status'] == 'VERIFIED' and not evidence['reasons'], verified
+          execution = evidence['execution']
+          assert execution['tier'] == 'full' and execution['mode'] == 'mixed', execution
+          assert execution['profiles'] == {'process-only': 1, 'strict': 9}, execution
+          assert execution['environment'] == 'scrubbed' and not execution['simulated']
+          assert execution['model_calls'] == 0 and not execution['refused'], execution
+          assert [row['ref'] for row in evidence['interfaces']] == expected_interfaces
+          assert all(row['ok'] for row in evidence['interfaces'])
+          rows = evidence['tests']
+          assert [row['path'] for row in rows] == list(expected)
+          for row in rows:
+              path = row['path']
+              profile, total, skips = expected[path]
+              isolation = row['isolation']
+              assert row['status'] == 'passed' and row['returncode'] == 0, path
+              assert row['failed'] == row['errors'] == row['expected_failures'] == 0, path
+              assert (row['ran'], row['passed'], row['skipped']) == (total, total - skips, skips), path
+              assert row['reason'] is None and not row['output_tail'], path
+              assert isolation['profile'] == profile and isolation['tier'] == 'full', path
+              assert isolation['environment'] == 'scrubbed' and isolation['sandboxed'] == (profile == 'strict'), path
+              if profile == 'process-only':
+                  exception = isolation['exception']
+                  assert exception['matched'] and exception['sha256'] == exception['reviewed_sha256'] == journal_pin, path
+          summary = {
+              'source': 'ddad1f5b17ce256a4eda7387697a9d0ca750367c',
+              'tree': '8743278f2ff77267a15088982eb0d4b4e2a16a95',
+              'layer': 'L14',
+              'status': verified['status'],
+              'network': 'private-loopback-only',
+              'execution': execution,
+              'receipt_sha256': evidence['receipt_sha256'],
+              'source_sha256': evidence['source_sha256'],
+              'counts': {key: sum(row[key] for row in rows) for key in ('ran', 'passed', 'skipped', 'expected_failures')},
+              'skips_by_module': {row['path']: row['skipped'] for row in rows if row['skipped']},
+              'reviewed_skip_reason': 'Two journal foreign-owner cases require root; process-only runs as the unprivileged outer user.',
+          }
+          serialized = json.dumps(summary, sort_keys=True)
+          (state / 'summary.json').write_text(serialized + '\n', encoding='utf-8')
+          print(serialized)
+          PY
+          test -z "$(git status --porcelain=v1 --untracked-files=all)"
+          printf 'receipts=%s\n' "$receipts" >> "$GITHUB_OUTPUT"
+      - name: Retain the verified L14 receipt and scoped test summary
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: gaie-v14-l14-${{ github.run_id }}
+          path: |
+            ${{ steps.verify.outputs.receipts }}/L14.json
+            ${{ steps.verify.outputs.receipts }}/summary.json
+          if-no-files-found: error
+          retention-days: 7
