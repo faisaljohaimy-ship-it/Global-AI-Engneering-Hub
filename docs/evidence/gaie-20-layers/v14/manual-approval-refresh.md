@@ -1,8 +1,12 @@
 # PR #43 manual approval and base refresh
 
-This procedure awaits the owner's authenticated disposition. It applies to
-recovery of main through PR #43. The release version has a separate approval
-and provenance gate.
+GitHub records the owner account merging PR #43 at 2026-11-29 13:16:38 UTC.
+The merge is `8f67de2639113f2f7f56d9f6976aaf48590743f9`, with two parents and
+the exact checked tree below. No independently submitted GitHub approval
+appears in the PR review list. The review procedure below is the recorded
+pre-merge handoff. The release version has a separate approval and
+provenance gate.
+[Merge commit](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/commit/8f67de2639113f2f7f56d9f6976aaf48590743f9)
 
 | Reference | SHA |
 | --- | --- |
@@ -49,6 +53,30 @@ showed zero formal reviews on the current head. No different account with
 repository write, maintain or admin permission appeared in the collaborator
 listing. An eligible independent reviewer still needs to be identified.
 [PR checks](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/43/checks)
+
+## Main push verification
+
+All seven required workflows passed on the exact merge at `8f67de2`.
+Both broad Python jobs recorded 2,596 cases each, including 113 skips
+and 15 expected failures, with zero unexpected failures. Verify also
+ran the 31 locked Headroom cases. The fresh Chromium and Motion Studio
+job uploaded artifact 15313240247.
+
+| Workflow | Result |
+| --- | --- |
+| Dependency audit | [Success](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46266596073) |
+| Governor isolation | [Success](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46266596163) |
+| Motion cross-browser | [Success](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46266596121) |
+| Next generation intelligence | [Success](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46266596144) |
+| operating-system | [Success](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46266596217) |
+| Security audit | [Success](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46266596176) |
+| verify | [Success](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46266596096) |
+
+The published release observed after verification was engineering-os-v0.1.4.
+The release gates still include the independent GitHub approval record and
+the outstanding operational requirements in the V14 evidence. The current
+tag and publication state apply only to the exact verified observation.
+[Published releases](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/releases)
 
 ## Manual gate
 

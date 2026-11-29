@@ -3,9 +3,10 @@
 ## V14 current base and manual approval
 
 The [V14 approval refresh](../../evidence/gaie-20-layers/v14/manual-approval-refresh.md)
-records PR #43 head `142f378`, current receiving base `3a1998e`, and the
-GitHub merge-test tree. Use those exact references only while they still match
-GitHub. The older V14 receipts below describe their original execution.
+records PR #43 head `142f378`, receiving base `3a1998e`, and the GitHub
+merge-test tree. The owner merged #43 in main at `8f67de2` with that same
+tree. The refresh records the review status and post-merge CI. The older V14
+receipts below describe their original execution.
 
 ## V14 execution checkpoint
 

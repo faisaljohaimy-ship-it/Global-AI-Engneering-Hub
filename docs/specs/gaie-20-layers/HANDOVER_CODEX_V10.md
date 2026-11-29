@@ -3,9 +3,9 @@
 ## V14 operational handover
 
 The [approval refresh](../../evidence/gaie-20-layers/v14/manual-approval-refresh.md)
-is the current PR #43 handoff. It records the refreshed head and the
-owner's manual adoption route. The earlier reference below records the
-preceding scope.
+records the owner-performed #43 merge at `8f67de2`, its exact tree, and the
+GitHub review and post-merge CI status. The earlier reference below records
+the preceding scope.
 
 A01 coordinated the six specialist lanes against exact candidate `ddad1f5`.
 The [V14 evidence](../../evidence/gaie-20-layers/v14/README.md) links the
