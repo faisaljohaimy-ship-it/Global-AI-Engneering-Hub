@@ -1,0 +1,118 @@
+{
+  "schema": 1,
+  "lane": "V16 A03",
+  "scope": "read-only policy and status review; no protected source, execution, or remote writes",
+  "main": {
+    "commit": "8f67de2639113f2f7f56d9f6976aaf48590743f9",
+    "tree": "f26159ac224ef77257e5d51b43230d4d08d96127",
+    "branch_protected": true,
+    "active_default_branch_ruleset": 28337547,
+    "effective_rules": [
+      "deletion",
+      "non_fast_forward",
+      "pull_request",
+      "required_status_checks"
+    ],
+    "effective_required_approval_count": 0,
+    "effective_required_codeowner_review": false,
+    "effective_required_status_checks": [],
+    "classic_protection_detail": "403 resource not accessible to integration",
+    "eligible_collaborators_with_write_maintain_or_admin": 1,
+    "sole_eligible_collaborator_is_repository_owner": true,
+    "refs": [
+      "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/rules/28337547",
+      "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/blob/8f67de2639113f2f7f56d9f6976aaf48590743f9/.github/CODEOWNERS"
+    ]
+  },
+  "component": {
+    "name": "Context7",
+    "policy_sha256": "c76566916e8ba3527c7dc1a73fd0b1371f8373af191476517619cbd161c14c78",
+    "task_status": "LOCKED",
+    "exclusive_owner": "Claude Code",
+    "codex_status_access": "READ ONLY",
+    "codex_write_access": "DENIED",
+    "codex_execution": "SUSPENDED",
+    "protected_lane": "same-repository claude/ via an already authorized actor",
+    "policy": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/blob/8f67de2639113f2f7f56d9f6976aaf48590743f9/governance/policies/component-ownership.json",
+    "owner_handoff": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/blob/8f67de2639113f2f7f56d9f6976aaf48590743f9/docs/specs/gaie-20-layers/COMPONENT_OWNERSHIP_HANDOFF.md"
+  },
+  "pr32": {
+    "url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/32",
+    "head": "d6fdfc00c24fa05024c3b89725110df80d1bfa3c",
+    "base": "596f8b805e5dce00bca1a19d2ae8e064c4b96f34",
+    "base_ref": "claude/eager-feynman-kztjo4",
+    "state": "open",
+    "draft": true,
+    "mergeable": false,
+    "reviews_returned": 0,
+    "pr_triggered_runs_returned": 0
+  },
+  "pr44": {
+    "url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/44",
+    "head": "2627ed15f3f54a9ec1ec27ad4adc80d7dc13c95d",
+    "tree": "a7d6ff52fc9f9c8dae0a3ca881180a7725a59b8b",
+    "base": "8f67de2639113f2f7f56d9f6976aaf48590743f9",
+    "state": "open",
+    "draft": true,
+    "mergeable": true,
+    "changed_files": [
+      "docs/specs/gaie-20-layers/V12_TEMPORARY_COMPONENT_ASSIGNMENT.md",
+      "docs/specs/gaie-20-layers/V12_TEMPORARY_COMPONENT_ASSIGNMENT_OWNER_REVIEW.template.json"
+    ],
+    "template_status": "PROPOSED",
+    "template_authorization_effect": "none",
+    "template_sha256": "e999d33930f27a60bba27884cb6a2d42a2de88d4b0fc7c4164399f6489953ab0",
+    "template_old_snapshot_base": "a7383579533c12e667abef38721c7606bb8be902",
+    "listed_successful_pr_run_ids": [
+      46268732836,
+      46268732903,
+      46268732862,
+      46268732804,
+      46268732816,
+      46268732815,
+      46268732824,
+      46268732863
+    ],
+    "reviews_returned": 0
+  },
+  "transition": {
+    "minimum_current_policy": "Actual Claude Code owner resolves and declares work complete; exact-revision required tests, independent security review and required approvals, approved integration, and commit/success evidence satisfy the remaining gates. Then Codex gains approved consumption/native compatibility only.",
+    "v16_review_approval": "Independent review of permitted policy and status is in scope. A distinct authenticated repository review, source inspection grant, assignment, or protected execution requires its applicable approved governance path.",
+    "first_eligible_actor_action": "Repository owner or already authorized coordinator submits exact trusted-base policy/checker amendment through the authorized same-repository Claude Code workflow lane. Branch naming itself does not authenticate an actor. Verify trusted-source enforcement or preserve an authenticated independent manual gate.",
+    "temporary_assignment_record": [
+      "authenticated owner and designee IDs",
+      "isolated exact head ref and receiving base SHA/tree",
+      "named task and approved paths/operations/fixture tests/evidence locations",
+      "reviewed exact-scope SHA-256",
+      "independent reviewer and decision references",
+      "coordinator and authenticated revocation channel",
+      "UTC start/expiry",
+      "receiving-base approved policy/checker SHA and required check reference",
+      "network/provider/release permissions false; six gates remain"
+    ],
+    "activation_rule": "Rights apply only after approved fail-closed governance is in force on the receiving base. Scope discrepancy, missing authentication/approval, expiry or revocation retain denial.",
+    "special_case": "If Claude declaration is unavailable, separately adopt an authenticated owner-reviewed Gate 1 amendment. The formal assignee attests completion, independent verification binds exact commit, tree and evidence, and gates 2\u20136 remain."
+  },
+  "scenario_h": {
+    "tracked_receipt": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/blob/8f67de2639113f2f7f56d9f6976aaf48590743f9/docs/evidence/gaie-20-layers/scenario-h.json",
+    "tracked_receipt_sha256": "016789be8fce6bb7c91909a214ac358f26d9576c14767956fd6d1f85121f5af6",
+    "recorded_historical_raw_sha256": "e38969cf890419058d5c8de66cc39c15e635052a364106cc455d376991123640",
+    "historical_embedded_snapshot_sha256": "4677180db70344306b118e99f7364b339ed8ea3d480c43a3df0c43abd4bfea79",
+    "documented_source_path_present": false,
+    "identified_workspace_mirrors_present": false,
+    "configured_pointer_observed": false,
+    "live_raw_status": "unavailable in verified scope",
+    "historical_measurement": {
+      "agents_measured": 8,
+      "agents_merged": 7,
+      "snapshot_agents_still_running": 3,
+      "peak_concurrency": 11
+    },
+    "twenty_role_schedule": "simulated",
+    "thousand_agent_run": "pending/frozen",
+    "previous_hosted_scope": "historical snapshot and labels checked; live metrics case skipped because raw source file absent",
+    "v14_local_advisory_receipt_sha256": "29031c4ebb3a0a2925380bdd2d556d76d0f8ecb4458d8ca2573501982f9376ed",
+    "previous_proofs_replayed": false
+  },
+  "prior_unredacted_sha256": "eb96465a1bf42eef70cd7dd726efda4e223c7d3b2a560d3d9d004f6437bee5e7"
+}

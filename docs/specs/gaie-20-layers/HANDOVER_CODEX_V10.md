@@ -1,5 +1,12 @@
 # GAIE OS V10 Codex handover
 
+## V16 operational handover
+
+Resume from [V16 evidence](../../evidence/gaie-20-layers/v16/README.md).
+Use the current merge and ruleset references there. #44 adopted the two
+proposal documents only. The active component policy and six release gates
+are the authority for native acceptance and protected work.
+
 ## V15 operational handover
 
 Continue from the [V15 evidence and gate matrix](../../evidence/gaie-20-layers/v15/README.md).

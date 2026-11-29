@@ -1,0 +1,61 @@
+{
+  "L06": {
+    "after_fixture_owner_checkpoint": {
+      "companions": [],
+      "complete": true,
+      "receipt_count": 5,
+      "report_sha256": "ba56226db61bc2a75c031d7076aed2503d7c9f7dba8032e2f7703533e4b06ca1",
+      "rows": 2
+    },
+    "audit_writes": 0,
+    "scope": "two read-only upgrade audits of a local SQLite fixture",
+    "target_code_executed": 0,
+    "while_wal_pending": {
+      "companions": [
+        "-wal"
+      ],
+      "complete": false,
+      "receipt_count": 5,
+      "report_sha256": "835340a41f655ce16d6e2c1d0fa68809cbb9967574ed1e720447f54dd95810f2",
+      "rows": 1
+    }
+  },
+  "L16": {
+    "artifact_sha256": "0c3c62d7254dac7cd06eacc5154ddaf05823fde1caba019c5360bce23726912a",
+    "evidence_commit": "d31f0b8a2c29d827f5d8c45034a7ca0b8aff3c37",
+    "generated_app_tests_executed": 0,
+    "normal_verified_stages": 2,
+    "passed_static_checks": 9,
+    "repository_remotes": 0,
+    "repository_status": "awaiting-approval",
+    "restored_verified_stages": 2,
+    "review_ready_after_restore": false,
+    "scope": "static-only generated build and independent CLI re-evaluation",
+    "stale_verified_stages": 0,
+    "static_only_report_sha256": "95dca3637fc28001a55b33b471ed4cd9d616589dd2de475f9f584360f30bc7e6"
+  },
+  "elapsed_ms": 1397,
+  "formal": {
+    "L06": {
+      "includes_protected_scenario": true,
+      "new_formal_receipt": false,
+      "registered_interfaces": 3,
+      "registered_test_modules": 3
+    },
+    "L16": {
+      "includes_protected_scenario": true,
+      "new_formal_receipt": false,
+      "registered_interfaces": 13,
+      "registered_test_modules": 34
+    }
+  },
+  "ip_sockets_denied": [
+    "IPv4",
+    "IPv6"
+  ],
+  "model_calls": 0,
+  "production_mutations": 0,
+  "provider_calls": 0,
+  "source": "8f67de2639113f2f7f56d9f6976aaf48590743f9",
+  "tree": "f26159ac224ef77257e5d51b43230d4d08d96127"
+}

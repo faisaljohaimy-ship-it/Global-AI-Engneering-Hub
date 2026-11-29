@@ -1,0 +1,58 @@
+{
+  "L11": {
+    "candidate_head": "4727a46353d894792118f8d3069e69e453039397",
+    "candidate_release_manifest_sha256": "05a77cebd1af947248ffef2c77cfde54487f6845c824450a0f1971fc038c1f2c",
+    "manifest_has_deployment_target": false,
+    "policy_result": "refused-before-checkout-or-deployment",
+    "reason": "required-project-identity-contract-missing",
+    "whole_layer_rerun": false
+  },
+  "L12": {
+    "additional_tool_activations": 0,
+    "as_of_utc": "2026-11-29T14:52:34.727807+00:00",
+    "browser_launches": 0,
+    "browser_version": "1.65.1",
+    "checks": {
+      "at_expiry_boundary": true,
+      "at_verified_receipt_time": true,
+      "expired_at_boundary_plus_one_second": true,
+      "live_clock_claim_eligible": false,
+      "wrong_digest_within_fresh_window_refused": true
+    },
+    "expires_at_utc": "2026-11-29T02:14:31.832000+00:00",
+    "maximum_age_seconds": 86400,
+    "observation": "retained reviewed receipt freshness and digest validation",
+    "recorded_at_utc": "2026-11-28T02:14:31.832000+00:00",
+    "whole_layer_rerun": false
+  },
+  "approved_live_provider_operations_started": 0,
+  "external_mutations": 0,
+  "local_policy_probe": {
+    "additional_provider_calls": 0,
+    "process_network_or_write_attempts": 0
+  },
+  "repeated_v15_sdk_or_motion_runtime_checks": 0,
+  "schema": "gaie.v16.a05-read-only-evidence/1",
+  "source_files_sha256": {
+    "catalog/capabilities/playwright.json": "66d6a5d808949b993e37a8b4e0177aea48f5f1523979ac9aa9c20e76170375de",
+    "docs/evidence/playwright-1.65.1-native-2026-11-28.json": "a97db6ef257ea5faa6fa4807a2fc250fec8259024baaeb3c48c63e95704aac7a",
+    "engineering_os/control.py": "e5c062e62ae844c55f6706363ceb1cdc79d0b96b62cf7e04cf7919cbc5527e5d",
+    "sdk/engineering_sdk.py": "934dcf6abd0c757dcc761f29499393447bb376d3ff15d04e6bccd64d2f3a3d4f"
+  },
+  "source_head": "8f67de2639113f2f7f56d9f6976aaf48590743f9",
+  "source_tree": "f26159ac224ef77257e5d51b43230d4d08d96127",
+  "v15_prior_receipt_sha256": "377e47776f97825a42a874e788e281b26e26f8ecad03ee07ca1c5259499a077b",
+  "wow_bus": {
+    "configured_roots_or_builtin_branch_rules_proved": false,
+    "new_connector_reads": {
+      "domain_list_successes": 5,
+      "domain_rows_observed": 5,
+      "domain_rows_with_explicit_branch_or_custom_environment": 0,
+      "microfrontends_config_lookup_http_404": 5,
+      "opposing_fork_protection_filters_returned_same_five_targets": true
+    },
+    "public_source": "https://github.com/faisaljohaimy-ship-it/Wow-bus",
+    "publication_status": "held-pending-authoritative-root-and-builtin-git-settings",
+    "scope": "Five previously identified connected projects only"
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "artifact_archive_git_host_digest_matched": true,
+  "artifact_archive_sha256": "88b1718c88409239f3cff639e53d333c4b09c557218636b744d43daeff6f510a",
+  "artifact_attestation_signature_checked": false,
+  "artifact_id": 15313240247,
+  "candidate_current_catalog_reference_only": true,
+  "candidate_head": "a987ba163004391beadc4288a19f3a7911921cae",
+  "candidate_tree": "3774030b8e490f2a6b9681a8a7d1cc96ce7522ba",
+  "catalog_candidate_runtime_valid_until_utc": "2026-11-30T13:32:44.400000+00:00",
+  "evidence_file_sha256": {
+    "docs/evidence/playwright-1.65.1-native-2026-11-29.json": "6ff2aa510f9554aaf535a7ae3b316f56b402d6e2888a42f51a88483e7c76041e",
+    "docs/evidence/playwright-1.65.1-native-raw-2026-11-29.json": "03dbf676097c219735480fc39a880b3b1ed4a670e3efee9ac921f94e9100db3a",
+    "docs/evidence/playwright-1.65.1-provenance-2026-11-29.json": "e639582a8e1086fc1d7d6dd841ef6761f9035d3ce858bda876fd36d8016c9dd0"
+  },
+  "frame_budget_ms": 20,
+  "local_targeted_checks_passed": 17,
+  "local_targeted_checks_skipped": 0,
+  "native_cases_passed": 3,
+  "new_browser_launches": 0,
+  "new_provider_calls": 0,
+  "official_source_main": "8f67de2639113f2f7f56d9f6976aaf48590743f9",
+  "official_source_tree": "f26159ac224ef77257e5d51b43230d4d08d96127",
+  "p95_intervals_ms": {
+    "desktop-ltr": 16.700000000000045,
+    "mobile-reduced-rtl": 16.80000000000001,
+    "mobile-rtl": 16.700000000000045
+  },
+  "policy_withdrawal_after_expiry_confirmed": true,
+  "raw_interval_samples": 90,
+  "ready_for_independent_review_and_exact_head_checks": true,
+  "remote_writes": 0,
+  "retained_companion_review_references_unchanged": true,
+  "schema": "gaie.v16.playwright-native-candidate/1",
+  "workflow_run": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46266596217/job/141361993154"
+}

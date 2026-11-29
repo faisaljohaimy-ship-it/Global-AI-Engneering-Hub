@@ -1,0 +1,97 @@
+{
+  "classification": "retrospective-complete-hosted-registered-test-inventory",
+  "current_canonical_verifier_invoked": false,
+  "formal_gaie_layer_verification_receipt": false,
+  "github_jobs": [
+    {
+      "api_job_list_json_sha256": "0904811579e476505a59c798336ee46454ada1d7c90c874abe8d5905d0b3a023",
+      "broad_step_reported_cases": 2596,
+      "checkout_log_member": "test/2_Run actions_checkout@11bd71901bbe5b1630ceea73d27597364c9af683.txt",
+      "checkout_log_sha256": "e7243e1d77a8a150673210766dd2cb72353a545b5cf2f2eacccef82dd6e8fa95",
+      "github_cli_cached_workflow_log_archive_sha256": "d6406a2d9eea1722e241cfc03c5440d06b47d5378ca932468e4cb74f956222c0",
+      "job": 141357837829,
+      "job_url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46266596096/job/141357837829",
+      "python_log_bytes": 488425,
+      "python_log_member": "test/4_Run python3 -m unittest discover -s tests -v.txt",
+      "python_log_sha256": "d32441dac3dc5a57fe2d118c306f24778444fe7c90ba2b91a70f1eae122f5a02",
+      "registered_l11_case_status_digest": "05c19ff05220b643a18323df73c5f59d873da9d97c2010d9ad10df487f3a8b06",
+      "registered_l11_unique_cases_passed": 82,
+      "run": 46266596096
+    },
+    {
+      "api_job_list_json_sha256": "44a909f745a98a709ab8f64603b9601091c932a1b63b20b5167c0e159b8e3e2b",
+      "broad_step_reported_cases": 2596,
+      "checkout_log_member": "operating system and motion unit tests/2_Run actions_checkout@11bd71901bbe5b1630ceea73d27597364c9af683.txt",
+      "checkout_log_sha256": "ec26dc377310549395e0da0c9f28a89159bcd2235e5bc1ed1ef9588c0ff76f16",
+      "github_cli_cached_workflow_log_archive_sha256": "74e80becc85a56389dc2551c9482a25f19f9fd9c0848f8dd166cbb76205e871e",
+      "job": 141357838349,
+      "job_url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46266596217/job/141357838349",
+      "python_log_bytes": 488423,
+      "python_log_member": "operating system and motion unit tests/5_Run the complete Python suite.txt",
+      "python_log_sha256": "25ad256212e962ba8d5d1e7fc2fe659a1dda5803f4658cc4975393d037345cee",
+      "registered_l11_case_status_digest": "05c19ff05220b643a18323df73c5f59d873da9d97c2010d9ad10df487f3a8b06",
+      "registered_l11_unique_cases_passed": 82,
+      "run": 46266596217
+    }
+  ],
+  "historical_formal_summary": {
+    "applies_to_current_record": false,
+    "declared_modules": 7,
+    "head": "09d51a97ee8b66b34698f7274114d078f42cb2a5",
+    "reported_cases_passed": 75
+  },
+  "latest_main_declaration_and_source_rebind": {
+    "head": "a94363eb76a0e318cc0680a0f2baf60011803c31",
+    "new_workflow_execution_claimed": false,
+    "same_l11_layer_record_and_declarations": true,
+    "tree": "a7d6ff52fc9f9c8dae0a3ca881180a7725a59b8b"
+  },
+  "layer": "L11",
+  "local_governor_preflight": {
+    "root_network_namespace_available": false,
+    "tier": "plain",
+    "user_network_namespace_available": false
+  },
+  "missing_canonical_observations": [
+    "fresh interpreter interface probes for every registered interface",
+    "actual in-tree import closure observed within each test interpreter",
+    "per-module result side-channel and actual execution isolation profiles"
+  ],
+  "new_test_executions": 0,
+  "observed_test_checkout": "8f67de2639113f2f7f56d9f6976aaf48590743f9",
+  "observed_test_tree": "f26159ac224ef77257e5d51b43230d4d08d96127",
+  "registered_declared_files_sha256": {
+    "engineering_os/__init__.py": "3b480d69dd6d595e5929668d3daa3aece10ae92700bc58e65b800660b01c9d66",
+    "engineering_os/release_engine.py": "c8961f14916dae90c644c7f45e95e085efe0834b5b2a07f0e9e5a0df8d596f36",
+    "scripts/verify_release.py": "88820b894d12b1f6437211802baa594c3854c942495c542b1d80a8bac13825d9",
+    "sdk/engineering_sdk.py": "934dcf6abd0c757dcc761f29499393447bb376d3ff15d04e6bccd64d2f3a3d4f",
+    "tests/test_recheck_fixes_release_git.py": "d861c13585598c70ccb05621fe11d72de5e3ccab1f81fb9d2d592fd5e8cbdbb7",
+    "tests/test_recheck_fixes_sdk_nested.py": "1826c9c5b197fdc6964cdfe67be2149f794db961930fbb5395c3b03930386f19",
+    "tests/test_recheck_fixes_sdk_promisor.py": "76556b09129395547568a2be0f134a1a5213f66b4dc7068c8547a6c33065ab56",
+    "tests/test_release_engine.py": "6d9366082e3a41f56a96bd2df19dcc7f0e325a1651e935c59067b2c044fd73f9",
+    "tests/test_release_provenance.py": "2684d1883eee47c229d0e161517cc6ba5ac7f8ffd5fd0104eca6b27d61a73098",
+    "tests/test_remote_fixes_sdk_promisor.py": "aae5a5c15a1ebe9e906caa4a98a117ad6c033ad8eebf36d268b68b3e0e4ff48e",
+    "tests/test_review_fixes_sdk_submodules.py": "e7ed50e21504bf98c741b488aecb3568a450f47db3cc8b28b30383a0a349e39b",
+    "tests/test_sdk.py": "617435b3d22258cab0b8be573a599bb0659ac658cfdb751ae98466e7cd4a8ffd",
+    "tests/test_sec_cleanup_release_stamp.py": "29c15684b33431e6a437706ec6283fe211452662236e8283ac0e9cfa7d4c0ba8"
+  },
+  "registered_interface_count": 9,
+  "registered_module_case_counts": {
+    "tests/test_recheck_fixes_release_git.py": 4,
+    "tests/test_recheck_fixes_sdk_nested.py": 4,
+    "tests/test_recheck_fixes_sdk_promisor.py": 6,
+    "tests/test_release_engine.py": 22,
+    "tests/test_release_provenance.py": 14,
+    "tests/test_remote_fixes_sdk_promisor.py": 3,
+    "tests/test_review_fixes_sdk_submodules.py": 12,
+    "tests/test_sdk.py": 13,
+    "tests/test_sec_cleanup_release_stamp.py": 4
+  },
+  "registered_record_sha256": "5ba1774cc40ee51d9db8235c1955420793766df04f6af7f057915078188f9eae",
+  "registered_rule": "tests-pass",
+  "remote_mutations": 0,
+  "scenario_g_unique_cases_passed": 13,
+  "schema": "gaie.hosted-l11-test-inventory/1",
+  "total_unique_registered_cases_passed": 82,
+  "total_unique_registered_cases_skipped_or_unsuccessful": 0
+}

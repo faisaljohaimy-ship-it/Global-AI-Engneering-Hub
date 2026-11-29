@@ -1,5 +1,13 @@
 # GAIE OS — resume page for the final integration
 
+## V16 operational certification
+
+The [V16 evidence](../../evidence/gaie-20-layers/v16/README.md) records the
+independently reviewed #44 merge `a94363e`, main ruleset `28337547`, and
+new Factory and deployment-eligibility probes. The merged proposal is
+inactive. Continue any Context7 handoff only through an approved
+receiving-base change that enforces the existing lock until activation.
+
 ## V15 operational certification
 
 The [V15 assurance record](../../evidence/gaie-20-layers/v15/README.md)

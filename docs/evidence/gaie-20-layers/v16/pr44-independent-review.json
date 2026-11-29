@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "kind": "gaie-v16-independent-document-adoption-review",
+  "reviewed_at_utc": "2026-11-29 14:52:33 UTC",
+  "reviewer": "Independent assurance A07",
+  "independent_of_document_producer": true,
+  "verdict": "GO",
+  "scope": "Adopt only two inactive non-executable proposal documents. An active authority change and engineering release have separate gates.",
+  "pull_request": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/44",
+  "base": "8f67de2639113f2f7f56d9f6976aaf48590743f9",
+  "head": "2627ed15f3f54a9ec1ec27ad4adc80d7dc13c95d",
+  "tested_merge_commit": "e66ad8feca096b28399f505d8a7058ea8a957be9",
+  "tested_merge_tree": "a7d6ff52fc9f9c8dae0a3ca881180a7725a59b8b",
+  "original_document_head": "dbc093795cd9e30de58c0b59afe0b0d2bf3c3ec5",
+  "exact_additions": {
+    "docs/specs/gaie-20-layers/V12_TEMPORARY_COMPONENT_ASSIGNMENT.md": "00c7c2d93c725d42c8e9c5df24dde326a0ef9608",
+    "docs/specs/gaie-20-layers/V12_TEMPORARY_COMPONENT_ASSIGNMENT_OWNER_REVIEW.template.json": "d3bb79f13e1be68fee689a7daf9bac6771643473"
+  },
+  "git_file_mode": "100644",
+  "secret_scan_findings": 0,
+  "checks": {
+    "workflow_classes": 8,
+    "jobs": 11,
+    "passed": 11,
+    "verify": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46268732836/job/141364553332",
+    "ownership": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46268732815/job/141364553199",
+    "operating_system": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46268732903",
+    "verify_python": {
+      "ran": 2596,
+      "skipped": 113,
+      "expected_failures": 15,
+      "unexpected_failures": 0
+    },
+    "offline_headroom_passed": 31
+  },
+  "active_governance": {
+    "ruleset_id": 28337547,
+    "required_human_approvals": 0,
+    "code_owner_review_required": false,
+    "required_status_checks": [],
+    "scope": "Live rule facts apply independently of historical baseline language in the proposal."
+  },
+  "policy": {
+    "authorization_effect_of_template": "none",
+    "status_of_template": "PROPOSED",
+    "approvals_populated": false,
+    "effective_component_status": "LOCKED",
+    "exclusive_owner": "Claude Code",
+    "codex_scope": "status-only",
+    "immutable_ownership_controls": [
+      ".github/CODEOWNERS",
+      ".github/workflows/component-ownership.yml",
+      "governance/policies/component-ownership.json",
+      "scripts/check_component_ownership.py",
+      "sdk/engineering_sdk.py"
+    ]
+  },
+  "limitations": {
+    "independent_github_human_approval": false,
+    "protected_execution": false,
+    "policy_activation": false,
+    "release_publication": false,
+    "remote_mutation_by_reviewer": false
+  }
+}

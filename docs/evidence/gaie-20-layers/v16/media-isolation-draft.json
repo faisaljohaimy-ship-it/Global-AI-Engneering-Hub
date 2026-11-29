@@ -1,0 +1,59 @@
+{
+  "base": "8f67de2639113f2f7f56d9f6976aaf48590743f9",
+  "candidate_tree": "dc1b3c059a2a450a107fede83d2b6dbcb3d7554c",
+  "changed_files": [
+    "engineering_os/adapters.py",
+    "engineering_os/video_pipeline.py",
+    "governance/engines.json",
+    "tests/test_engine_registry_w2.py"
+  ],
+  "cinematic_production_source_sha256": "41677b329b91c18c631c68c299d74ab046b47489d32a59b460efb21eee7874ed",
+  "disposition": "Local draft only. SEC-17 remains open.",
+  "local_host": {
+    "root": false,
+    "tier": "plain",
+    "userns_netns": false
+  },
+  "local_tools_observed": {
+    "ffmpeg": "ffmpeg version 7.1.5-0+deb13u1 Copyright (c) 2000-2026 the FFmpeg developers",
+    "ffprobe": "ffprobe version 7.1.5-0+deb13u1 Copyright (c) 2007-2026 the FFmpeg developers"
+  },
+  "patch": {
+    "file": "governed-media-isolation.patch",
+    "sha256": "db5a4a31d850635b906ec8c74b3ad12a4d43907083da27e754ac4c970f8d8217"
+  },
+  "schema": "gaie.v16.media-governor-draft-evidence/1",
+  "verification": {
+    "actual_strict_positive_qa": "Pending approved pinned FFmpeg and FFprobe on a representative full Governor host",
+    "blocked_standard_control_plane_reason": "The host-managed temporary root is rejected before invocation",
+    "blocked_standard_control_plane_test_cases": 4,
+    "browser_production": "Pending approved full Governor profile, including filesystem, network and resource-cap compatibility",
+    "direct_adapter_control_checks": {
+      "actual_plain_qa_refused": true,
+      "browser_processes_refused": 2,
+      "missing_network_isolation_refused": true,
+      "redirected_report_refused": true
+    },
+    "passed_standard_test_cases": [
+      "EngineContractTests.test_engine_actions",
+      "EngineContractTests.test_engine_record_satisfies_the_shared_contract",
+      "MediaQATests.test_conforming_file_passes"
+    ],
+    "static_checks_passed": [
+      "git diff --cached --check",
+      "registry summaries and exact runtime source binding"
+    ],
+    "worker_synthetic_media": {
+      "expected_overall": false,
+      "fixture": "12-frame video-only synthetic clip",
+      "isolation": "process-only harness (Governor full result mocked to validate adapter wiring)",
+      "measured_checks": 15,
+      "positive_checks": [
+        "video.frame_count",
+        "video.dimensions",
+        "container.faststart"
+      ],
+      "real_local_FFmpeg_and_FFprobe": true
+    }
+  }
+}

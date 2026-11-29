@@ -1,0 +1,75 @@
+{
+  "schema": 1,
+  "lane": "V16 A03 independent technical QA",
+  "disposition": "GO to stage exact candidate for integration CI and applicable approvals",
+  "candidate": {
+    "commit": "a987ba163004391beadc4288a19f3a7911921cae",
+    "tree": "3774030b8e490f2a6b9681a8a7d1cc96ce7522ba",
+    "parent_tested_main": "8f67de2639113f2f7f56d9f6976aaf48590743f9",
+    "parent_tree": "f26159ac224ef77257e5d51b43230d4d08d96127",
+    "changed_files": 4,
+    "catalog_keys_changed": [
+      "runtime_receipt",
+      "runtime_receipt_sha256",
+      "runtime_raw_receipt",
+      "provenance_manifest"
+    ]
+  },
+  "artifact": {
+    "run_url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46266596217",
+    "run_id": 46266596217,
+    "run_event": "push",
+    "head_branch": "main",
+    "run_attempt": 1,
+    "job_id": 141361993154,
+    "required_successful_steps": [
+      6,
+      7,
+      10,
+      11
+    ],
+    "id": 15313240247,
+    "bytes": 713052,
+    "catalog_refs_sha256": {
+      "native_raw": "03dbf676097c219735480fc39a880b3b1ed4a670e3efee9ac921f94e9100db3a",
+      "native_curated": "6ff2aa510f9554aaf535a7ae3b316f56b402d6e2888a42f51a88483e7c76041e",
+      "provenance": "e639582a8e1086fc1d7d6dd841ef6761f9035d3ce858bda876fd36d8016c9dd0"
+    },
+    "archive_sha256": "88b1718c88409239f3cff639e53d333c4b09c557218636b744d43daeff6f510a",
+    "archive_hash_matches_github_api": true,
+    "exact_native_member": "chromium/report.json",
+    "companion_console_member_identical": true,
+    "signed_attestation_checked": false
+  },
+  "comparison": {
+    "curation": "Remove exactly three cases[].benchmark.intervals_ms arrays. Independent jq and strict JSON comparison passed.",
+    "interval_samples": 90,
+    "p95_ms": {
+      "desktop-ltr": 16.700000000000045,
+      "mobile-rtl": 16.700000000000045,
+      "mobile-reduced-rtl": 16.80000000000001
+    },
+    "budget_ms": 20,
+    "unchanged_source_paths_with_verified_hashes": 23,
+    "unchanged_companion_motion_and_quality_receipts": 4,
+    "retained_companion_provenance": true,
+    "pinned_package_locks_verified": 3,
+    "registry_approval_and_scope_changed": false
+  },
+  "policy": {
+    "checked_utc": "2026-11-29T14:58:15.433564+00:00",
+    "valid_at_check": true,
+    "age_limit_seconds": 86400,
+    "receipt_window_ends_utc": "2026-11-30T13:32:44.400Z",
+    "refuses_before_recording_and_after_expiration": true,
+    "previous_native_receipt_expired": true,
+    "scope": "recorded Chromium localhost developer laboratory QA",
+    "release_authorized_by_this_review": false
+  },
+  "operations": {
+    "browser_launches": 0,
+    "new_provider_calls": 0,
+    "protected_or_frozen_tests": 0,
+    "git_or_remote_writes": 0
+  }
+}

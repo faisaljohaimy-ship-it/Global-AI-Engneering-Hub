@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "kind": "gaie-v16-playwright-candidate-receipt-rebinding",
+  "observed_at_utc": "2026-11-29 15:00:24 UTC",
+  "base": "a94363eb76a0e318cc0680a0f2baf60011803c31",
+  "head": "5a8cd79824125c009e128785f0a9a7c5cb6a2ed4",
+  "tree": "e8778302972c82a87002455abcb293edd9a4423c",
+  "candidate_delta": [
+    "catalog/capabilities/playwright.json",
+    "docs/evidence/playwright-1.65.1-native-2026-11-29.json",
+    "docs/evidence/playwright-1.65.1-native-raw-2026-11-29.json",
+    "docs/evidence/playwright-1.65.1-provenance-2026-11-29.json"
+  ],
+  "results": {
+    "L01": {
+      "status": "VERIFIED",
+      "reason": null,
+      "changed": [],
+      "at": "2026-11-28T18:30:19Z",
+      "number_bound": 52,
+      "changed_candidate_paths_in_bound_closure": [],
+      "changed_since_original_in_bound_closure": [],
+      "receipt_sha256": "9a4ed670d2ff4bf42c1c17d2904b351d392076463d42c8ec4381941cf1eeede8"
+    },
+    "L20": {
+      "status": "VERIFIED",
+      "reason": null,
+      "changed": [],
+      "at": "2026-11-28T18:30:39Z",
+      "number_bound": 53,
+      "changed_candidate_paths_in_bound_closure": [],
+      "changed_since_original_in_bound_closure": [],
+      "receipt_sha256": "d5a516b5a7f142b7d54b64a15aecad6ca8376e60dc6fd960bcd9da0ba20a0fa9"
+    },
+    "L08": {
+      "status": "VERIFIED",
+      "reason": null,
+      "changed": [],
+      "at": "2026-11-28T18:49:33Z",
+      "number_bound": 52,
+      "changed_candidate_paths_in_bound_closure": [],
+      "changed_since_original_in_bound_closure": [],
+      "receipt_sha256": "1b7b5bc18ef1c4fb9d8748fedcb7520e58d6ae366343e167e6fcd05ec121530d"
+    },
+    "L14": {
+      "status": "VERIFIED",
+      "reason": null,
+      "changed": [],
+      "at": "2026-11-29T05:13:09Z",
+      "number_bound": 25,
+      "changed_candidate_paths_in_bound_closure": [],
+      "changed_since_original_in_bound_closure": [],
+      "receipt_sha256": "7f8f84d7657fd36402cfd6a9455e304f20b624ee712f33d00d18c93812ca59c0"
+    },
+    "L17": {
+      "status": "VERIFIED",
+      "reason": null,
+      "changed": [],
+      "at": "2026-11-29T05:02:51Z",
+      "number_bound": 30,
+      "changed_candidate_paths_in_bound_closure": [],
+      "changed_since_original_in_bound_closure": [],
+      "receipt_sha256": "021d45d9aca8f6eb272ed20d59e3088df034b6163ceda5ddbbfcd569462332cc"
+    }
+  },
+  "context7_policy_identical": true,
+  "status": "VERIFIED_EXISTING_SOURCE_CLOSURES",
+  "note": "Rebound existing hosted receipts against candidate bytes. This check did not run candidate CI or a native browser.",
+  "rerun": false,
+  "remote_mutation": false
+}
