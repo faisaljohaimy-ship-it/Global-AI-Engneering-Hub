@@ -1,0 +1,144 @@
+name: V15 scoped media helper isolation
+
+on:
+  push:
+    branches: [codex/v15-media-isolation-proof]
+
+permissions:
+  contents: read
+
+jobs:
+  layer-receipt:
+    if: github.repository == 'faisaljohaimy-ship-it/Global-AI-Engneering-Hub'
+    name: Strict media helper on exact main
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: 8f67de2639113f2f7f56d9f6976aaf48590743f9
+          persist-credentials: false
+      - uses: actions/setup-python@42375524e23c412d93fb67b49958b491fce71c38 # v5.4.0
+        with:
+          python-version: "3.12"
+      - name: Confirm exact reviewed source and fixture tree
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 8f67de2639113f2f7f56d9f6976aaf48590743f9
+          test "$(git rev-parse 'HEAD^{tree}')" = f26159ac224ef77257e5d51b43230d4d08d96127
+          test -z "$(git status --porcelain=v1 --untracked-files=all)"
+          git rev-parse HEAD 'HEAD^{tree}'
+      - name: Allow unprivileged user namespaces on the ephemeral runner
+        run: |
+          set -euo pipefail
+          if [ -e /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]; then
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          fi
+          if [ -e /proc/sys/kernel/unprivileged_userns_clone ]; then
+            sudo sysctl -w kernel.unprivileged_userns_clone=1
+          fi
+          unshare --user --map-root-user --mount --pid --fork --net -- true
+      - name: Verify the strict media-helper boundary with a synthetic Python stand-in
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 8f67de2639113f2f7f56d9f6976aaf48590743f9
+          test "$(git rev-parse 'HEAD^{tree}')" = f26159ac224ef77257e5d51b43230d4d08d96127
+          python=$(command -v python3)
+          runner=$(id -un)
+          scope=$(mktemp -d /tmp/gaie-a06-peer.XXXXXX)
+          mkdir -m 0700 "$scope/tmp"
+          namespace="gaie-a06-peer-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          sudo -n ip netns add "$namespace"
+          trap 'sudo -n ip netns delete "$namespace"' EXIT
+          sudo -n ip -n "$namespace" link set lo up
+          sudo -n ip netns exec "$namespace" runuser -u "$runner" -- /usr/bin/env -i \
+            HOME="$scope" PATH="$PATH" LANG=C.UTF-8 TMPDIR="$scope/tmp" \
+            GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null PYTHONDONTWRITEBYTECODE=1 \
+            "$python" -u - "$scope" <<'PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import socket
+          import subprocess
+          import sys
+
+          from engineering_os import governor
+
+          assert os.geteuid() != 0 and {name for _, name in socket.if_nameindex()} == {'lo'}
+          for family in ('-4', '-6'):
+              routes = json.loads(subprocess.check_output(['ip', '-j', family, 'route', 'show']))
+              assert all(route.get('dev') == 'lo' for route in routes)
+          assert governor.isolation_probe()['tier'] == 'full'
+          source = '8f67de2639113f2f7f56d9f6976aaf48590743f9'
+          scope = Path(sys.argv[1])
+          workspace = scope / 'allowed'
+          workspace.mkdir(mode=0o700)
+          (workspace / 'allowed.txt').write_text('synthetic input', encoding='utf-8')
+          decoy = scope / 'synthetic-outside.txt'
+          decoy.write_text('synthetic outside', encoding='utf-8')
+          source_dir = scope / 'source'
+          package = source_dir / 'engineering_os'
+          package.mkdir(parents=True, mode=0o700)
+          files = ('__init__.py', 'video_pipeline.py', 'cinematic.py', 'contracts.py', 'orchestration.py')
+          for name in files:
+              (package / name).write_bytes(subprocess.check_output(['git', 'show', f'{source}:engineering_os/{name}']))
+
+          standin = '''
+          import errno
+          import json
+          import os
+          from pathlib import Path
+          import socket
+          import sys
+          assert os.getenv('GAIE_SYNTHETIC_A06') is None
+          assert Path('allowed.txt').read_text(encoding='utf-8') == 'synthetic input'
+          forbidden = Path(sys.argv[1])
+          for operation in (forbidden.read_bytes, lambda: forbidden.write_text('unexpected', encoding='utf-8')):
+              try:
+                  operation()
+              except OSError as error:
+                  assert error.errno in {errno.ENOENT, errno.EPERM, errno.EACCES, errno.EROFS}
+              else:
+                  raise AssertionError('synthetic outside path was accessible')
+          try:
+              endpoint = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+          except PermissionError:
+              pass
+          else:
+              endpoint.close()
+              raise AssertionError('strict mode allowed creating an IPv4 socket')
+          Path('allowed-output.txt').write_text('synthetic output', encoding='utf-8')
+          print(json.dumps({'caller_marker_absent': True, 'private_read_write': True,
+                            'outside_read_write_denied': True, 'ipv4_socket_creation_denied': True}, sort_keys=True))
+          '''
+          helper = '''
+          import os
+          import sys
+          sys.path.insert(0, sys.argv[1])
+          from engineering_os import video_pipeline
+          os.environ['GAIE_SYNTHETIC_A06'] = 'synthetic only'
+          result = video_pipeline._run([sys.executable, '-I', '-B', '-c', sys.argv[3], sys.argv[2]], timeout=15)
+          print(result.stdout, end='')
+          '''
+          run = governor.sandbox_run([str(Path(sys.executable).resolve()), '-I', '-B', '-c', helper,
+                                       str(source_dir), str(decoy), standin],
+                                      cwd=str(workspace), timeout=30, memory_mb=1024, file_mb=8,
+                                      allowed_paths=(str(workspace),), read_paths=(str(source_dir),),
+                                      require_fs_isolation=True, network=False)
+          if run['returncode'] != 0:
+              raise SystemExit(f'Synthetic companion failed with exit {run["returncode"]}')
+          assert run['fs_isolated'] is True and run['network_isolated'] is True
+          assert decoy.read_text(encoding='utf-8') == 'synthetic outside'
+          assert (workspace / 'allowed-output.txt').read_text(encoding='utf-8') == 'synthetic output'
+          assert json.loads(run['stdout']) == {'caller_marker_absent': True, 'private_read_write': True,
+                                              'outside_read_write_denied': True, 'ipv4_socket_creation_denied': True}
+          print(json.dumps({'proof': 'synthetic Python stand-in through actual video_pipeline._run',
+                            'source': source, 'pipeline_sha256': hashlib.sha256((package / 'video_pipeline.py').read_bytes()).hexdigest(),
+                            'full_governor': True, 'fs_isolated': True, 'network_isolated': True,
+                            'ffmpeg_executed': False, 'chromium_executed': False,
+                            'production_certified': False, 'sec17_closed': False}, sort_keys=True))
+          PY
+      - name: Confirm the checked-out main tree stayed clean
+        run: test -z "$(git status --porcelain=v1 --untracked-files=all)"
