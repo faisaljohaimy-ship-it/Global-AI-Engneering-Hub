@@ -76,7 +76,9 @@ jobs:
           workspace = scope / 'allowed'
           workspace.mkdir(mode=0o700)
           (workspace / 'allowed.txt').write_text('synthetic input', encoding='utf-8')
-          decoy = scope / 'synthetic-outside.txt'
+          outside = scope / 'host-only'
+          outside.mkdir(mode=0o700)
+          decoy = outside / 'synthetic-outside.txt'
           decoy.write_text('synthetic outside', encoding='utf-8')
           source_dir = scope / 'source'
           package = source_dir / 'engineering_os'
@@ -128,7 +130,10 @@ jobs:
                                       allowed_paths=(str(workspace),), read_paths=(str(source_dir),),
                                       require_fs_isolation=True, network=False)
           if run['returncode'] != 0:
-              raise SystemExit(f'Synthetic companion failed with exit {run["returncode"]}')
+              error_kinds = ('AssertionError', 'FileNotFoundError', 'PermissionError',
+                             'ImportError', 'ModuleNotFoundError', 'RenderError', 'ToolMissing')
+              kinds = [kind for kind in error_kinds if kind in run['stderr']]
+              raise SystemExit(f'Synthetic companion failed with exit {run["returncode"]}; types={kinds}')
           assert run['fs_isolated'] is True and run['network_isolated'] is True
           assert decoy.read_text(encoding='utf-8') == 'synthetic outside'
           assert (workspace / 'allowed-output.txt').read_text(encoding='utf-8') == 'synthetic output'
