@@ -555,7 +555,7 @@ PROCESS_ONLY_TESTS = {
         "sha256": "467105df68027a4d518911a8f7ba7799d1a10958cac109750095ffa47989539f", "executes": {},
         "reason": "relaunches the strict workspace supervisor, which " + _NESTED},
     "tests/test_isolation_fixes_mounts.py": {
-        "sha256": "eee8c3e127a67022ebb55fc081b51f7fd9281bad18f9b03d5062552d0fe9da21", "executes": {},
+        "sha256": "b22e53d74d5e9fbf8cecd77fa095043ea100ccd8a9bae9220ce7f2eee82e4904", "executes": {},
         "reason": "reads the strict sandbox's own mount table (recheck-isolation item 1), which " + _NESTED},
     "tests/test_isolation_fixes_relaunch_binding.py": {
         "sha256": "9ed4a1a16cf9a3989cb738f14c23901b2b9a84cd42baa8d04bab9c224f9476dc", "executes": {},
