@@ -1,0 +1,459 @@
+{
+  "schema_version": 1,
+  "record_type": "independent_engineering_assurance",
+  "assignment": {
+    "agent": "A07",
+    "role": "Independent Engineering Assurance",
+    "layer": "L20",
+    "reviewer_is_patch_author": false
+  },
+  "observed_utc": "2026-11-29 05:02:29 UTC",
+  "repository": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub",
+  "head": {
+    "pr": 43,
+    "url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/43",
+    "commit": "ddad1f5b17ce256a4eda7387697a9d0ca750367c",
+    "tree": "8743278f2ff77267a15088982eb0d4b4e2a16a95",
+    "base": "a7383579533c12e667abef38721c7606bb8be902",
+    "github_merge_checkout": "14ce8d6fdbde6061b2e1b2392815c35e7140e0aa",
+    "ready": true,
+    "mergeable": true,
+    "merged": false
+  },
+  "main": {
+    "commit": "a7383579533c12e667abef38721c7606bb8be902",
+    "tree": "a93679ba60c2ddc898edfe408024e99cf1449c68",
+    "protected": false,
+    "required_status_contexts": 0,
+    "branch_rules": 0,
+    "push_workflows_passed": 5,
+    "push_workflows_required": 7,
+    "failed": {
+      "verify": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46169876502",
+      "operating_system": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46169876525"
+    },
+    "failed_suite_cases_each": 2525,
+    "failed_cases_each": 5,
+    "dependent_browser": "skipped",
+    "failure_roots": [
+      "Synthetic memory URI fixture host triggered pii-email and four audit assertions",
+      "Legacy 134-blob fixture expected a size-only refusal where SQLite reported memory exhaustion"
+    ],
+    "dependency_audit": {
+      "url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46169876510",
+      "conclusion": "success",
+      "completed_utc": "2026-11-28T17:20:06Z"
+    }
+  },
+  "decisions": {
+    "independent_main_recovery": {
+      "technical_assessment": "GO",
+      "authorization_decision": "NO-GO",
+      "scope": "Restore the five reproduced main failure cases via PR 43, independently of release",
+      "blockers": [
+        "No authenticated, independent exact-head GitHub review or owner approval observed",
+        "The actual integration must be performed by the authorized coordinator using the approved exact head and merge commit"
+      ],
+      "next_boundary": "After recorded approvals and unchanged head/base, use the approved merge path and validate all seven exact-main workflows"
+    },
+    "release": {
+      "tag": "engineering-os-v0.2.0",
+      "decision": "NO-GO",
+      "blockers": [
+        "No approved recovery merge or successful exact post-recovery main workflow set",
+        "Eleven layers lack full receipts in the V12 evidence inventory, and six recorded local receipts were not independently retrieved",
+        "Scenario H live metrics absent and Scenario I protected native acceptance incomplete",
+        "SEC-17 production filesystem and network isolation incomplete",
+        "No published v0.2.0 tag, release, or provenance"
+      ],
+      "latest_published": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/releases/tag/engineering-os-v0.1.4",
+      "policy": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/blob/ddad1f5b17ce256a4eda7387697a9d0ca750367c/docs/specs/gaie-20-layers/RELEASE_CHECKLIST.md",
+      "provenance_code": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/blob/ddad1f5b17ce256a4eda7387697a9d0ca750367c/scripts/verify_release.py",
+      "final_requirements": "Two-parent approved exact merge into main, seven exact-main successful workflow classes and ten named jobs, advisory audit within 24 hours, independent review, owner publication, successful Release Provenance"
+    }
+  },
+  "review": {
+    "formal_github_reviews": 0,
+    "requested_reviewers": 0,
+    "requested_teams": 0,
+    "review_url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/43",
+    "handoff": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/43#issuecomment-7243916579",
+    "governance_files_verified_unchanged": [
+      ".github/CODEOWNERS",
+      ".github/workflows/component-ownership.yml",
+      "governance/policies/component-ownership.json",
+      "scripts/check_component_ownership.py",
+      "sdk/engineering_sdk.py"
+    ],
+    "context7": {
+      "status": "LOCKED",
+      "exclusive_owner": "Claude Code",
+      "codex_scope": "read-only status",
+      "current_pr": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/32"
+    },
+    "sources": {
+      "pr_37": "6045e15 is candidate ancestor",
+      "pr_40": "b1a66ec is candidate ancestor",
+      "pr_41": "6e8e6bd is candidate ancestor",
+      "pr_42": "Codex handover bytes carried separately, existing HANDOVER preserved byte-for-byte",
+      "pr_39": "standalone checker superseded by trusted main installation"
+    }
+  },
+  "hosted": {
+    "workflow_classes": 8,
+    "successful_initial_jobs": 11,
+    "initial_checkouts": "14ce8d6fdbde6061b2e1b2392815c35e7140e0aa",
+    "broad_cases_each": 2596,
+    "skips_each": 113,
+    "expected_failures_each": 15,
+    "unexpected_failures_each": 0,
+    "previous_five_failures_cleared": true,
+    "ffmpeg_unit_test_skipped": "ffmpeg/ffprobe not installed in both broad unit jobs",
+    "headroom_cases_passed": 31,
+    "full_tier_isolation_cases_passed": 92,
+    "full_tier_isolation_cases_skipped": 0,
+    "workflows": [
+      {
+        "id": 46176340385,
+        "name": "Component ownership",
+        "status": "completed",
+        "conclusion": "success",
+        "url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46176340385"
+      },
+      {
+        "id": 46175052470,
+        "name": "Dependency audit",
+        "status": "completed",
+        "conclusion": "success",
+        "url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46175052470"
+      },
+      {
+        "id": 46175052522,
+        "name": "Component ownership",
+        "status": "completed",
+        "conclusion": "success",
+        "url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46175052522"
+      },
+      {
+        "id": 46175052520,
+        "name": "Next generation intelligence",
+        "status": "completed",
+        "conclusion": "success",
+        "url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46175052520"
+      },
+      {
+        "id": 46175052535,
+        "name": "Governor isolation",
+        "status": "completed",
+        "conclusion": "success",
+        "url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46175052535"
+      },
+      {
+        "id": 46175052518,
+        "name": "Security audit",
+        "status": "completed",
+        "conclusion": "success",
+        "url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46175052518"
+      },
+      {
+        "id": 46175052509,
+        "name": "Motion cross-browser",
+        "status": "completed",
+        "conclusion": "success",
+        "url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46175052509"
+      },
+      {
+        "id": 46175052501,
+        "name": "operating-system",
+        "status": "completed",
+        "conclusion": "success",
+        "url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46175052501"
+      },
+      {
+        "id": 46175052608,
+        "name": "verify",
+        "status": "completed",
+        "conclusion": "success",
+        "url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46175052608"
+      }
+    ],
+    "ownership_post_ready": {
+      "url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46176340385/job/141075806091",
+      "trusted_checkout": "a7383579533c12e667abef38721c7606bb8be902",
+      "reviewed_head": "ddad1f5b17ce256a4eda7387697a9d0ca750367c"
+    },
+    "browser": {
+      "url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46175052501/job/141075109530",
+      "artifact_id": 15275806159,
+      "recipes": 400,
+      "viewports": 2,
+      "frames": 2400,
+      "reduced_motion_cases": 800
+    },
+    "governed_activation": {
+      "ran_here": 32,
+      "failed_here": 1,
+      "catalog_only": 6,
+      "engines_covered": 18,
+      "followup": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46176568118",
+      "followup_qa_cases": 9,
+      "followup_healing_receipt_chain_entries": 25,
+      "scope": "synthetic governed follow-up",
+      "calls_with_exact_result": [
+        "engineering-sdk",
+        "agent-orchestration",
+        "model-router",
+        "motion-sdk"
+      ]
+    }
+  },
+  "layer_receipts": {
+    "documented_total": 9,
+    "documented_plain_host_only": [
+      "L02",
+      "L05",
+      "L07",
+      "L10",
+      "L13",
+      "L15"
+    ],
+    "documented_plain_host_cases": {
+      "L02": 15,
+      "L05": 35,
+      "L07": 39,
+      "L10": 40,
+      "L13": 93,
+      "L15": 153
+    },
+    "archive_revalidation_scope": "Independently re-downloaded ZIPs and matched repository artifact digests, then validated each receipt and source file using exact candidate layers.receipt_status. The six local raw exact receipts were unavailable.",
+    "historical_raw_L05": {
+      "timestamp_utc": "2026-11-28T13:27:22Z",
+      "current_status": "UNVERIFIED",
+      "reason": "layer record changed; this is not the later claimed exact receipt"
+    },
+    "still_scoped_or_missing": [
+      "L03",
+      "L04",
+      "L06",
+      "L09",
+      "L11",
+      "L12",
+      "L14",
+      "L16",
+      "L17",
+      "L18",
+      "L19"
+    ],
+    "independently_revalidated": [
+      {
+        "id": "L01",
+        "status": "VERIFIED",
+        "passed": 130,
+        "skips": 1,
+        "profiles": {
+          "strict": 6,
+          "process_only": 1
+        },
+        "receipt_sha256": "9a4ed670d2ff4bf42c1c17d2904b351d392076463d42c8ec4381941cf1eeede8",
+        "artifact_id": 15276250297,
+        "artifact_sha256": "f8565d76e6781eb2395c1f5af60fab84a4ea57b7286eb4a97a295768aa42245f",
+        "url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46176159688/job/141075226735"
+      },
+      {
+        "id": "L08",
+        "status": "VERIFIED",
+        "passed": 152,
+        "skips": 0,
+        "profiles": {
+          "strict": 15
+        },
+        "receipt_sha256": "1b7b5bc18ef1c4fb9d8748fedcb7520e58d6ae366343e167e6fcd05ec121530d",
+        "artifact_id": 15276601651,
+        "artifact_sha256": "0013127b243baa41c7d00ef5c3ded461ed07c55ee44d753dd4c46aebfdbf2162",
+        "url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46177884655/job/141080612520"
+      },
+      {
+        "id": "L20",
+        "status": "VERIFIED",
+        "passed": 159,
+        "skips": 0,
+        "profiles": {
+          "strict": 9
+        },
+        "receipt_sha256": "d5a516b5a7f142b7d54b64a15aecad6ca8376e60dc6fd960bcd9da0ba20a0fa9",
+        "artifact_id": 15276250297,
+        "artifact_sha256": "f8565d76e6781eb2395c1f5af60fab84a4ea57b7286eb4a97a295768aa42245f",
+        "url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46176159688/job/141075226735"
+      }
+    ]
+  },
+  "scenarios": {
+    "A": {
+      "pass": 4,
+      "skip": 0,
+      "scope": "Exact candidate. Full Governor Python suite and explicitly recorded process-only browser within private loopback network namespace",
+      "url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46175451861/job/141072976665"
+    },
+    "B": {
+      "pass": 17,
+      "skip": 0,
+      "scope": "Exact hosted manifest-bound upgrade cases",
+      "url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46175052608/job/141071740731"
+    },
+    "C": {
+      "scope": "Real previous local preview, production video module byte-identical to candidate, scoped BT.709/media checks; no full production isolation",
+      "preview_source": "e3286f7cad606ff4e1ea81bae6bb8e55014152b5",
+      "module_blob": "0e37e480dd10026b70b8d9748c703bab9ec92793",
+      "manifest_sha256": "288f1e7340f4f47927562a466b43d7bc8fede571fd2f801a2f9814607990226e",
+      "hosted_ffmpeg_case": "skipped in both broad jobs"
+    },
+    "D": {
+      "pass": 1,
+      "skip": 0,
+      "scope": "Exact hosted persistent-memory manifest-bound case",
+      "url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46175052608/job/141071740731"
+    },
+    "E": {
+      "pass": 50,
+      "skip": 0,
+      "scope": "Exact hosted full Governor tier; no hard process-count guarantee inferred",
+      "url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46175052535/job/141071740229"
+    },
+    "F": {
+      "pass": 10,
+      "skip": 0,
+      "scope": "Exact hosted full Governor tier; independent synthetic healing follow-up",
+      "url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46175052535/job/141071740229",
+      "followup": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46176568118/job/141076515697"
+    },
+    "G": {
+      "pass": 13,
+      "skip": 0,
+      "scope": "Exact synthetic release engine; no production release",
+      "url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46175052608/job/141071740731",
+      "exact_candidate_release_refused": [
+        "receipts-missing",
+        "authorization-missing",
+        "review-gate-missing"
+      ]
+    },
+    "H": {
+      "pass": 4,
+      "skip": 1,
+      "scope": "Exact manifested orchestration tests; live private host metrics absent",
+      "url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46175052608/job/141071740731"
+    },
+    "I": {
+      "decision": "BLOCKED",
+      "scope": "Protected native acceptance incomplete. Native Codex and synthetic portable checkpoint receipts do not substitute for Claude Code acceptance.",
+      "url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/32"
+    }
+  },
+  "rollback": {
+    "disposition": "READ_ONLY_REHEARSAL_PASSED",
+    "candidate_github_merge_checkout": "14ce8d6fdbde6061b2e1b2392815c35e7140e0aa",
+    "first_parent": "a7383579533c12e667abef38721c7606bb8be902",
+    "reverse_applied_in_temporary_git_index": true,
+    "expected_restored_tree": "a93679ba60c2ddc898edfe408024e99cf1449c68",
+    "actual_restored_tree": "a93679ba60c2ddc898edfe408024e99cf1449c68",
+    "restored_baseline": "Current main tree that still has two red workflows, not a separately certified healthy release",
+    "production_rollback_executed": false,
+    "authorized_if_needed": "Use an independently reviewed revert PR against the actual merged commit, preserve history and require fresh exact-main CI"
+  },
+  "omega": {
+    "result": "no independently verifiable delivery found",
+    "exact_v12_coordination": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/blob/ddad1f5b17ce256a4eda7387697a9d0ca750367c/docs/specs/gaie-20-layers/V12_COORDINATION.md",
+    "evidence_branch": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/blob/6fbda957bf0c21cc7cd51e37db752ab89d2b9637/docs/evidence/gaie-20-layers/v12-certification.json",
+    "observations": [
+      "GitHub issue and PR searches for OMEGA returned zero",
+      "Remote OMEGA and planned gap-assurance branches not found",
+      "Existing ledger defines a second-session task and path ownership handoff, without an independently observed task ID, base/head, source paths, tests, reviewer and rollback delivery"
+    ],
+    "boundary": "Private activity unknown. Do not assume an external session is idle or accept a handoff without exact evidence"
+  },
+  "l17_proof": {
+    "reviewed_file": ".github/workflows/v14-l17-receipt-proof.yml",
+    "reviewed_sha256": "b49916f1dff6fec96ce68d44c8764a07f6d57a6cd42312a0d494e57a2935c6c2",
+    "decision": "GO for one exact isolated formal proof run",
+    "target": "ddad1f5b17ce256a4eda7387697a9d0ca750367c",
+    "tree": "8743278f2ff77267a15088982eb0d4b4e2a16a95",
+    "manifest_tests": 8,
+    "interfaces": 5,
+    "reviewed_profiles": {
+      "process_only_with_matching_pins": 4,
+      "loopback": 1,
+      "strict": 3
+    },
+    "scope": "Ephemeral full-tier host; scrubbed unprivileged private-loopback namespace; no provider or protected tests; one separately recorded synthetic mixed-tier test compensates for nested restriction. An unavailable FFprobe is disclosed as a skip.",
+    "execution_not_performed_by_a07": true
+  },
+  "l17_validated_addendum": {
+    "validated_at_utc": "2026-11-29T05:05:16+00:00",
+    "observed_receipt_at_utc": "2026-11-29T05:02:51Z",
+    "independent_status": "VERIFIED",
+    "source_paths": 30,
+    "source_changes": [],
+    "method": "Independent GitHub artifact download and hash match, full source/record/schema check through layers.receipt_status on clean exact checkout, and independently inspected hosted logs and reviewed workflow Git blob.",
+    "run_id": 46227347998,
+    "job_id": 141235261750,
+    "run_url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46227347998",
+    "job_url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46227347998/job/141235261750",
+    "workflow_commit": "d322def62be56ae94a32de99820da9e952d530a4",
+    "workflow_sha256": "b49916f1dff6fec96ce68d44c8764a07f6d57a6cd42312a0d494e57a2935c6c2",
+    "target": "ddad1f5b17ce256a4eda7387697a9d0ca750367c",
+    "tree": "8743278f2ff77267a15088982eb0d4b4e2a16a95",
+    "artifact_id": 15295439994,
+    "artifact_sha256": "f32693dfae9a67548c30fa7d620bdc7b364fe9857f6da65037eed1aef1d65299",
+    "receipt_file_sha256": "61d3ba152fd6c4d477a669c5439085b4207bc85fb317d22df3c584d08e5c5ba1",
+    "summary_file_sha256": "43a70bf10d8a2d96535a1397df62bb3979e0e9c5ea248e69595b76151aa07522",
+    "receipt_sha256": "021d45d9aca8f6eb272ed20d59e3088df034b6163ceda5ddbbfcd569462332cc",
+    "source_sha256": "fa2bf65d19e49e940806c7b5a92de78be3f301bb9b9a799b3d83f4560857ac30",
+    "manifest_tests": 8,
+    "interface_checks_passed": 5,
+    "counts": {
+      "expected_failures": 0,
+      "passed": 127,
+      "ran": 129,
+      "skipped": 2,
+      "errors": 0,
+      "failed": 0
+    },
+    "execution": {
+      "environment": "scrubbed",
+      "mode": "mixed",
+      "model_calls": 0,
+      "process_only": [
+        "runs detectors.Sandbox, which builds its own governor sandbox for the code it tests; namespaces cannot be nested inside the layer sandbox (inner tier measured plain), so inside it would only take its refusal branches",
+        "runs heal() through detectors.Sandbox, which builds its own governor sandbox for the code it tests; namespaces cannot be nested inside the layer sandbox (inner tier measured plain), so inside it would only take its refusal branches"
+      ],
+      "profiles": {
+        "loopback": 1,
+        "process-only": 4,
+        "strict": 4
+      },
+      "refused": [],
+      "sandboxed": false,
+      "simulated": false,
+      "tier": "full"
+    },
+    "outer_network": "private-loopback-only",
+    "ffprobe_available": false,
+    "declared_skips": {
+      "tests/test_healing.py": "FFprobe unavailable on hosted runner",
+      "tests/test_heal_fixes_3_report.py": "Nested Governor full tier is unavailable within the strict manifest subprocess; exact case separately executed in full tier"
+    },
+    "supplemental_separate_from_manifest_counts": {
+      "passed": 1,
+      "skips": 0,
+      "test": "tests.test_heal_fixes_3_report.MixedTierHealTests.test_a_mixed_run_reports_that_target_code_ran_in_the_full_tier",
+      "tier": "full"
+    },
+    "updated_layer_inventory": {
+      "documented_formal": 10,
+      "independently_raw_verified": 4,
+      "documented_only": 6,
+      "incomplete": 10
+    },
+    "decision_unchanged": true
+  }
+}

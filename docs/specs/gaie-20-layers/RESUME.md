@@ -1,5 +1,20 @@
 # GAIE OS — resume page for the final integration
 
+## V14 execution checkpoint
+
+The [V14 evidence](../../evidence/gaie-20-layers/v14/README.md) records the
+seven-agent execution against [#43](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/43)
+at `ddad1f5` and tree `8743278f`. It contains the independent decision, source
+bindings, new operational checks, and exact next gates. Continue solely through
+#43 for integration while its head and base remain unchanged. Keep the five
+prior main fixes together and revalidate any new head before approval.
+
+The temporary Context7 assignment is a separate
+[draft #44](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/44).
+Current component ownership remains locked to Claude Code. The
+[Codex handover](HANDOVER_CODEX_V10.md#v14-operational-handover) records the
+required GitHub approval, production isolation and linked-project gates.
+
 ## V12 verification evidence anchor
 
 The candidate is [#43](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/43)

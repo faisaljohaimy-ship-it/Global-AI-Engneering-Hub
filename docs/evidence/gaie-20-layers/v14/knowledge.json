@@ -1,0 +1,131 @@
+{
+  "schema": "gaie.v14-a03-operational-handoff/1",
+  "observed_date_utc": "2026-11-29",
+  "source": {
+    "commit": "6fbda957bf0c21cc7cd51e37db752ab89d2b9637",
+    "tree": "122476e9564f01c2b2d76560442ba91edb8a9f72",
+    "runtime_baseline_commit": "ddad1f5b17ce256a4eda7387697a9d0ca750367c",
+    "runtime_baseline_tree": "8743278f2ff77267a15088982eb0d4b4e2a16a95",
+    "entire_runtime_tree_byte_identical": true,
+    "documentation_delta": [
+      "docs/evidence/gaie-20-layers/v12-certification.json",
+      "docs/specs/gaie-20-layers/RESUME.md"
+    ]
+  },
+  "prior_evidence": {
+    "repository_relative_record": "docs/evidence/gaie-20-layers/v12-certification.json",
+    "record_sha256": "539542ec9467fa82d06a39f019278434fb69fc1f11f66faed07256a3d0afe659",
+    "integration_pr_url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/43",
+    "exact_verify_run_url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46175052608",
+    "formal_receipts": {
+      "L02": {
+        "passed": 15,
+        "receipt_sha256": "3c2b13581eac7df2e8e859827b56c8287eb05fc336d23e1249ebf214f640e1e9"
+      },
+      "L07": {
+        "passed": 39,
+        "receipt_sha256": "e54cfeb7da763b7496d2663f9fe828dbdbf17ebff98046f377c970d32df99d46"
+      },
+      "L13": {
+        "passed": 93,
+        "receipt_sha256": "5bb8da4c2a7035ec844de771fa3d5743945c486b5c9bc6ef94403aa7b274fe1f"
+      }
+    },
+    "formal_receipt_tier": "plain",
+    "prior_formal_receipts_reexecuted": false
+  },
+  "scoped_operational_checks": {
+    "L14": {
+      "result": "passed",
+      "formal_layer_receipt": false,
+      "host_tier": "plain",
+      "command_profile": "Local Python stdin driver using the native control-plane memory put action and a separate clean read-only Python process",
+      "invocations": [
+        "control_plane.invoke(memory, put)",
+        "MemoryStore(read_only=True).search",
+        "MemoryStore.checkpoint",
+        "MemoryStore.restore"
+      ],
+      "methodology": "Two synthetic projects with the same lexical search phrase. Narrow real role grant allowed puts. A new interpreter read the private journal and checked project filtering. Checkpoint replay restored in a separate empty store.",
+      "governed_writes": 2,
+      "new_process_rows_alpha_beta_unknown": [
+        1,
+        1,
+        0
+      ],
+      "journal_mode": "0600",
+      "read_modified_journal": false,
+      "checkpoint_revision": 2,
+      "restored_journal_bytes_match": true,
+      "project_bound_store_refused_multiscope_checkpoint": true,
+      "journal_sha256": "a200ad963e5509d9466a7be93255bc66bf9c3a220f2a1249cf3a093fd45f8be6",
+      "checkpoint_sha256": "32e622f36c9ff26874e5d46a7565be67751b9afb52b62f8b90a5d34cf2b5a2d6",
+      "limits": [
+        "Synthetic query filtering and checkpoint binding are not a production authorization decision.",
+        "A full L14 receipt is outstanding. The shared factory suite belongs to L06/L16 verification and was not re-executed."
+      ]
+    },
+    "L19": {
+      "result": "passed",
+      "formal_layer_receipt": false,
+      "host_tier": "plain",
+      "worker_network_boundary": "linux-seccomp-no-ip",
+      "command_profile": "Existing reviewed Headroom venv Python stdin driver. Call tools.headroom_context.optimize twice with kind tool-json, then retrieve with full=True.",
+      "headroom_version": "0.45.0",
+      "fixture": {
+        "kind": "synthetic bilingual project-knowledge metadata",
+        "rows": 180,
+        "row_key_pattern": "synthetic-a03-000 through synthetic-a03-179",
+        "fixed_fields": {
+          "category": "project knowledge checkpoint",
+          "profile": "offline-fixture",
+          "status": "verified",
+          "note": "Synthetic cross-process metadata rows with repeated stable attributes for offline validation. لا بيانات خاصة."
+        },
+        "serialization": "UTF-8 JSON array, ensure_ascii=False, indent=2, trailing LF"
+      },
+      "original_sha256": "64e5e79bccc48442c0ca596a3bd6823e03a7b319791d185e2a3aaeeb567b7874",
+      "optimized_sha256": "68d8027292883642cab8e232885e4f1389aaa773e63f43c1fe978306e9a8c80f",
+      "input_output_bytes": [
+        51303,
+        4989
+      ],
+      "ccr_roundtrip_verified": true,
+      "immutable_reuse_verified": true,
+      "wall_clock_ms": {
+        "cold_optimize": 454.041713,
+        "warm_reuse": 3.297841,
+        "method": "One perf_counter_ns interval around each API call in the same launcher process. No process startup or provider claim."
+      },
+      "token_counts": {
+        "sdk_estimate_before_after": [
+          15407,
+          1294
+        ],
+        "local_reference_before_after": [
+          13504,
+          2783
+        ],
+        "local_reference_name": "Legacy Anthropic tokenizer bundled by litellm 1.111.0; loaded directly from JSON with tokenizers.Tokenizer.from_file and no special tokens",
+        "local_reference_sha256": "c241737df24b4e7f7c9af4fdcee29a0ca903dcb288a8b753bc346a3092911767",
+        "provider_tokens": null
+      },
+      "provider_context_usage": null,
+      "billed_cost": null,
+      "limits": [
+        "A full L19 receipt is outstanding. No frozen budget suite was replayed.",
+        "The bytes, time and reference tokens are from one local sample. Provider consumption and general performance are not measured."
+      ],
+      "original_sha256_and_bytes_verified": true
+    }
+  },
+  "side_effects": {
+    "model_calls": 0,
+    "provider_calls": 0,
+    "paid_calls": 0,
+    "remote_mutations": 0,
+    "tracked_repository_edits": 0,
+    "context7_calls": 0,
+    "frozen_suite_replays": 0
+  }
+}

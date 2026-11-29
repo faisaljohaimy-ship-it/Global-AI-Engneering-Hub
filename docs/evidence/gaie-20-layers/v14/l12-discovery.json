@@ -1,0 +1,31 @@
+{
+  "counts": {
+    "errors": 0,
+    "expected_failures": 0,
+    "failures": 0,
+    "skips": 0,
+    "tests": 4,
+    "unexpected_successes": 0
+  },
+  "execution": {
+    "filesystem_isolated": true,
+    "ip_socket_creation_denied": true,
+    "network_isolated": true,
+    "profile": "strict",
+    "provider_calls": 0,
+    "tier": "full"
+  },
+  "formal_whole_layer_receipt": false,
+  "layer": "L12",
+  "schema": "gaie.v14.scoped-layer-proof/1",
+  "scope": "technology discovery synthetic fixture only",
+  "source_files": {
+    "engineering_os/governor.py": "338420c31a4f31f68c1b8efd22917b1b29dd4652ba0effae3eb7df42d066aa15",
+    "governance/layers.json": "9e0ff089fd4ceca621fa0a2a0fd226e3894dccc1829e0cb8aeb7291cb1c16e03",
+    "scripts/discover_technology.py": "932f15502474252fce91bd872356de2da80569dc2238a1fa7204cc5b08a2346d",
+    "tests/test_technology_discovery.py": "44a3684d93dec2c055b9ac200d35978db832c91878c2a0309066d684bc5f0e86"
+  },
+  "source_head": "ddad1f5b17ce256a4eda7387697a9d0ca750367c",
+  "source_tree": "8743278f2ff77267a15088982eb0d4b4e2a16a95",
+  "status": "passed"
+}

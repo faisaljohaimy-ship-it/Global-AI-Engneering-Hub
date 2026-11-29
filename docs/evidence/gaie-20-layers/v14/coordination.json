@@ -1,0 +1,105 @@
+{
+  "source": {
+    "head": "ddad1f5b17ce256a4eda7387697a9d0ca750367c",
+    "tree": "8743278f2ff77267a15088982eb0d4b4e2a16a95",
+    "tracked_worktree_clean": true
+  },
+  "l03": {
+    "scope": "actual task coordination with advisory local store and separate native Codex dispatch",
+    "assigned": [
+      "a01",
+      "a02",
+      "a03",
+      "a04",
+      "a05",
+      "a06",
+      "a07",
+      "omega"
+    ],
+    "events": 9,
+    "checkpoint_sha256": "c56189bb103202c7913871e64bbf16cdf87a302a23d56df5d492e41c3cb61881",
+    "restored_exact_state": true,
+    "dependency_order": [
+      "L01",
+      "L02",
+      "L03",
+      "L04",
+      "L13",
+      "L05",
+      "L07",
+      "L09",
+      "L06",
+      "L12",
+      "L14",
+      "L08",
+      "L10",
+      "L19",
+      "L15",
+      "L17",
+      "L18",
+      "L11",
+      "L16",
+      "L20"
+    ],
+    "dependency_graph_sha256": "43e1ffb2dfb41cc241945edb00b66e40f16a741365f7b0b7d058f9d989d65f6e",
+    "external_handoffs_received": 0
+  },
+  "l04": {
+    "scope": "CLI discovery/health and read-only governor probes in private state",
+    "cli": [
+      "health",
+      "capabilities",
+      "integrations",
+      "engine-health"
+    ],
+    "healthy_engines": 24,
+    "registered_engines": 24,
+    "registered_engine_actions": 127,
+    "registered_unique_interfaces": 135,
+    "authorized_actions": [
+      {
+        "engine": "capability-registry",
+        "action": "architecture",
+        "receipt": {
+          "request_sha256": "4dc58022004e891eef0cea63ddc359fa9b27f078c3f34f66a7729620ad679dfa",
+          "result_sha256": "585f4283cfac5117c0f4a6c9df5275e60e229b8cea96d4b805d3ba46912bbc81",
+          "grant_id": "g-v14-a01-audit",
+          "side_effect": "none",
+          "duration_ms": 5,
+          "at": "2026-11-29T04:59:49Z",
+          "source_sha256": "1f4c6f025b29a7f10f434a4deaccb94da7bbd0e0268d5b094e4cc09cd7f9f939"
+        }
+      },
+      {
+        "engine": "layers",
+        "action": "status",
+        "receipt": {
+          "request_sha256": "ab29a6cbe77240bde1cd98222c973065d17ff4eeb559f5820d918801a73a3ff0",
+          "result_sha256": "b1c1d2183375c36da05ec5657199c8db937b1f4e1ec8179e996fb6ae30d1c3f5",
+          "grant_id": "g-v14-a01-audit",
+          "side_effect": "none",
+          "duration_ms": 128,
+          "at": "2026-11-29T04:59:49Z",
+          "source_sha256": "7667aadb05743d7edd7abb61e3cde638fe60998054a4980d0a0edf9b479d5c79"
+        }
+      },
+      {
+        "engine": "requirements",
+        "action": "packs",
+        "receipt": {
+          "request_sha256": "a03b71b0bd1ccdedd456c41ae4ead0e7b7459bc333d76c58f582ffc37f6e291a",
+          "result_sha256": "19987f5988a83689a4803b3c644606997dce2b766f9c1ab7c64d72ba585eede3",
+          "grant_id": "g-v14-a01-audit",
+          "side_effect": "none",
+          "duration_ms": 27,
+          "at": "2026-11-29T04:59:49Z",
+          "source_sha256": "8cc304715a4f0bde08a9657d539b6d008a8629b29e7bfde23881ce21d792f61d"
+        }
+      }
+    ],
+    "unassigned_read_action_denied": true
+  },
+  "l15": {
+    "scope": "requirements domain-pack read with actual governor; existing formal receipt reused"
+  }
+}

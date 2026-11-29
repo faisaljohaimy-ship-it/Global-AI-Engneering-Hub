@@ -1,0 +1,156 @@
+{
+  "source": "ddad1f5b17ce256a4eda7387697a9d0ca750367c",
+  "tree": "8743278f2ff77267a15088982eb0d4b4e2a16a95",
+  "scenario_c": {
+    "actual_render_source": "e3286f7cad606ff4e1ea81bae6bb8e55014152b5",
+    "unchanged_media_runtime_at_candidate": true,
+    "existing_render_reverified_by_content_hash": true,
+    "manifest_sha256": "288f1e7340f4f47927562a466b43d7bc8fede571fd2f801a2f9814607990226e",
+    "pipeline_sha256": "aae4913b2c7d1f4cd530fcfe496ff1c94aab0ab0bcfc7d616981018912a38151",
+    "outputs": [
+      {
+        "variant": "main",
+        "sha256": "5b08059cbd31140445236baf41e7dec642aa43eac677467272001f5f83446f02",
+        "dimensions": [
+          640,
+          360
+        ],
+        "fps": "30/1",
+        "frames": 420,
+        "seconds": 14.0,
+        "bt709": true,
+        "qa_checks": 22
+      },
+      {
+        "variant": "mobile",
+        "sha256": "90502a44be472d45a396d91ca0069fd65c847a35055a705e3cfee78e80cc03ed",
+        "dimensions": [
+          320,
+          180
+        ],
+        "fps": "30/1",
+        "frames": 420,
+        "seconds": 14.0,
+        "bt709": true,
+        "qa_checks": 22
+      }
+    ],
+    "caption_files_passed": 4,
+    "rtl_direction_checks": 121,
+    "minimum_contrast": 5.65,
+    "browser_version": "159.0.8154.6",
+    "network": "linux-seccomp-no-ip",
+    "filesystem_isolation": false,
+    "hardware_gpu_tested": false,
+    "ffmpeg": "ffmpeg version 7.1.5-0+deb13u1 Copyright (c) 2000-2026 the FFmpeg developers",
+    "ffprobe": "ffprobe version 7.1.5-0+deb13u1 Copyright (c) 2007-2026 the FFmpeg developers"
+  },
+  "l08": {
+    "status": "VERIFIED",
+    "counts": {
+      "errors": 0,
+      "expected_failures": 0,
+      "failed": 0,
+      "passed": 152,
+      "ran": 152,
+      "skipped": 0
+    },
+    "profiles": {
+      "strict": 15
+    },
+    "receipt_sha256": "1b7b5bc18ef1c4fb9d8748fedcb7520e58d6ae366343e167e6fcd05ec121530d",
+    "run": 46177884655
+  },
+  "motion_studio": {
+    "artifact_id": 15275806159,
+    "run_id": 46175052501,
+    "recipes": 400,
+    "viewports": 2,
+    "frame_samples": 2400,
+    "scope": "browser laboratory evidence; not physical GPU certification"
+  },
+  "blender": {
+    "status": "pass",
+    "package": "blender 4.3.2+dfsg-2 amd64",
+    "device": "CPU",
+    "engine": "CYCLES",
+    "elapsed_seconds": 1.763,
+    "binary_sha256": "0dfe9af0f3e67643ecf15327fa5e14e7315f61d1a81afdcafe76a71b1918e2b4",
+    "png_sha256": "017437952592431e4ec5c099eb4f5c4e2773186ae80707efb6df036f42e64d42",
+    "size": [
+      32,
+      32
+    ],
+    "ip_sockets_blocked": true
+  },
+  "tool_review": {
+    "remotion-dev/remotion": {
+      "status": "discovered",
+      "revision": null,
+      "license_review": "pending",
+      "security_review": "pending",
+      "commercial_review": "pending"
+    },
+    "blender/blender": {
+      "status": "discovered",
+      "revision": null,
+      "license_review": "pending",
+      "security_review": "pending",
+      "commercial_review": "pending"
+    },
+    "mrdoob/three.js": {
+      "status": "discovered",
+      "revision": null,
+      "license_review": "pending",
+      "security_review": "pending",
+      "commercial_review": "pending"
+    },
+    "ffmpeg/ffmpeg": {
+      "status": "discovered",
+      "revision": null,
+      "license_review": "pending",
+      "security_review": "pending",
+      "commercial_review": "pending"
+    }
+  },
+  "l18": {
+    "status": "formal_receipt_pending",
+    "declared_modules": [
+      "tests/test_cinematic_intelligence.py",
+      "tests/test_engine_motion_link.py",
+      "tests/test_nextgen_camera.mjs",
+      "tests/test_video_pipeline.py",
+      "tests/test_digital_show.py",
+      "tests/test_render_options.mjs"
+    ],
+    "blocker": "Strict formal video suite needs the full hosted tier, a reviewed artifact toolchain and a usable policy-authorized browser profile without skipped runtime claims."
+  },
+  "sec17": {
+    "status": "OPEN",
+    "environment_scrub_included": true,
+    "production_governor_wrapper_present": false,
+    "browser_current_limit_mib": 65536,
+    "requested_unapproved_limit_mib": 131072,
+    "boundary_probe": {
+      "browser_request_131072_mb": {
+        "reason": "invalid-limit",
+        "started": false,
+        "status": "denied-before-exec"
+      },
+      "host_tier": "plain",
+      "policy_edits": false,
+      "production_changes": false,
+      "source": "ddad1f5b17ce256a4eda7387697a9d0ca750367c",
+      "strict_offline_media_helpers": {
+        "reason": "filesystem-isolation-unavailable",
+        "started": false,
+        "status": "denied-before-exec"
+      },
+      "strict_with_loopback": {
+        "reason": "invalid-sandbox-mode",
+        "started": false,
+        "status": "denied-before-exec"
+      }
+    }
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "L06": {
+    "case": "static disposable inventory and omitted environment values",
+    "digest": "7bb16573b5aca22dac44f979829dd652b20f48ef326d9486634c18bbaeddd5bd",
+    "files_scanned": 4
+  },
+  "L16": {
+    "case": "verified pinned MASTER documents",
+    "master": {
+      "MASTER_BUILD": {
+        "sha256": "d45579e201c497fe113959338bb0b2725cd57300b2215dbffa764b22d7eed159",
+        "version": "1.1.0"
+      },
+      "MASTER_UPGRADE": {
+        "sha256": "4f8f29f6f169c7cc2605cf50562a696890bb61c4f3c103c7f495817c414a2e34",
+        "version": "1.1.0"
+      }
+    },
+    "verified_documents": 2
+  },
+  "L17": {
+    "analysis": {
+      "at": "2026-11-29T04:58:56Z",
+      "duration_ms": 3,
+      "grant_id": "g-v14-a04-artifact-proof",
+      "request_sha256": "fbae9ca84fc442fc344d01dea80c1b1989e9950db2b5f61e70bd3c2cc65b862f",
+      "result_sha256": "2fd4d34481e965edf1103c32c6784e5a0d9e8e7f8f13b66004c05e82a1cf3d34",
+      "side_effect": "none",
+      "source_sha256": "7b54b9fee6b160cb9983cfc7d10202823a94cce3798e08b33cd2bacc92b17a0a"
+    },
+    "artifact_receipt_sha256": "d78e696201362ae764f50648f36e2acb496de7f421c76fe551d0942c7e386eb6",
+    "audit_entries": 4,
+    "case": "governed static diagnosis and declarative artifact rollback",
+    "governor_tier": "plain",
+    "tampered_candidate_refused": true,
+    "verification": {
+      "at": "2026-11-29T04:58:56Z",
+      "duration_ms": 3,
+      "grant_id": "g-v14-a04-artifact-proof",
+      "request_sha256": "f6cf891e10c4c870c9b46f3d66b066110dacd1c7ce1c028fc9f2fa6fbd274ffc",
+      "result_sha256": "a147000d7baeeb17325c018c796f8b4c324d0efa0c1c66891387d34e4578d57d",
+      "side_effect": "workspace-write",
+      "source_sha256": "7b54b9fee6b160cb9983cfc7d10202823a94cce3798e08b33cd2bacc92b17a0a"
+    }
+  },
+  "model_calls": 0,
+  "production_mutations": 0,
+  "source": "ddad1f5b17ce256a4eda7387697a9d0ca750367c",
+  "tokens_billed": 0,
+  "tree": "8743278f2ff77267a15088982eb0d4b4e2a16a95"
+}

@@ -1,0 +1,162 @@
+{
+  "additional_paid_calls": 0,
+  "counts": {
+    "V12_authenticated_reads_reused": 10,
+    "V14_current_service_surfaces_used": 2,
+    "V14_paid_calls": 0,
+    "deferred": 3,
+    "excluded": 1,
+    "programs": 22,
+    "proposed_packs": 10,
+    "recovered_sources": 3,
+    "reference_only": 1,
+    "registered_packs": 5
+  },
+  "external_changes": 0,
+  "full_private_receipt_sha256": "e23854ac392acc631cbb8a3b6b9892601b5ecbaa4b44a8d13cd50f3bced9706c",
+  "new_local_qualification": {
+    "checked_files": 3,
+    "pack": "motion-runtime",
+    "pin": "a7383579533c12e667abef38721c7606bb8be902",
+    "scope": "Checksum-verified disposable fixture, no host product or production activation"
+  },
+  "pack_categories": {
+    "deferred": [
+      "catalog-media-tools",
+      "nexios-modern-stack",
+      "q-infinity-motion-pack"
+    ],
+    "excluded_count": 1,
+    "proposed": [
+      "ai-intelligence",
+      "context-engineering",
+      "cinematic-gpu",
+      "enterprise-development",
+      "browser-intelligence",
+      "devsecops",
+      "agent-evaluation",
+      "digital-twin",
+      "database-intelligence",
+      "engineering-recovery"
+    ],
+    "recovered_source": [
+      "video-skill-wrappers-8",
+      "nexios-modern-skills-pack",
+      "nexios-modern-agents-tools-pack"
+    ],
+    "reference_only": [
+      "shared-ai-catalog"
+    ],
+    "registered": [
+      "engineering-sdk",
+      "motion-sdk",
+      "motion-runtime",
+      "headroom-context",
+      "gaie-factory"
+    ]
+  },
+  "platforms": [
+    {
+      "name": "GitHub",
+      "surface_status": "authenticated_connector_metadata_read_v14"
+    },
+    {
+      "name": "Vercel",
+      "release_limitation": "Project roots and branch deployment rules unverified",
+      "surface_status": "authenticated_connector_metadata_read_v14"
+    },
+    {
+      "name": "Supabase",
+      "surface_status": "authenticated_connector_metadata_read_v12"
+    },
+    {
+      "name": "Google Drive",
+      "surface_status": "authenticated_connector_metadata_read_v12"
+    },
+    {
+      "name": "Render",
+      "surface_status": "connector_catalog_available_uninstalled"
+    },
+    {
+      "name": "Canva",
+      "surface_status": "authenticated_connector_metadata_read_v12"
+    },
+    {
+      "name": "Figma",
+      "surface_status": "authenticated_connector_metadata_read_v12"
+    },
+    {
+      "name": "Runway",
+      "surface_status": "authenticated_connector_metadata_read_v12"
+    },
+    {
+      "name": "Higgsfield",
+      "surface_status": "authenticated_connector_metadata_read_v12"
+    },
+    {
+      "name": "HeyGen",
+      "surface_status": "authenticated_connector_metadata_read_v12"
+    },
+    {
+      "name": "ElevenLabs",
+      "surface_status": "connector_or_runtime_unavailable_in_examined_scope"
+    },
+    {
+      "name": "n8n",
+      "surface_status": "connector_or_runtime_unavailable_in_examined_scope"
+    },
+    {
+      "name": "Lovable",
+      "surface_status": "authenticated_connector_metadata_read_v12"
+    },
+    {
+      "name": "OpenRouter",
+      "surface_status": "connector_or_runtime_unavailable_in_examined_scope"
+    },
+    {
+      "name": "Remotion",
+      "surface_status": "runtime_unverified"
+    },
+    {
+      "name": "Blender",
+      "surface_status": "offline_local_candidate_qualification",
+      "verified_scope": "one synthetic CPU render",
+      "version": "4.3.2"
+    },
+    {
+      "name": "FFmpeg",
+      "surface_status": "offline_local_candidate_qualification",
+      "verified_scope": "offline synthetic preview and QA",
+      "version": "7.1.5"
+    },
+    {
+      "name": "Three.js",
+      "surface_status": "runtime_unverified"
+    },
+    {
+      "name": "Motion",
+      "surface_status": "runtime_unverified"
+    },
+    {
+      "name": "GSAP",
+      "surface_status": "runtime_unverified"
+    },
+    {
+      "name": "Rive",
+      "surface_status": "runtime_unverified"
+    },
+    {
+      "name": "Lottie",
+      "surface_status": "runtime_unverified"
+    }
+  ],
+  "schema": "gaie.v14.a05.public-receipt/1",
+  "source_head": "ddad1f5b17ce256a4eda7387697a9d0ca750367c",
+  "source_tree": "8743278f2ff77267a15088982eb0d4b4e2a16a95",
+  "wow_bus": {
+    "branch_publication_status": "blocked_current_roots_and_deployment_rules_unverified",
+    "linked_project_count": 5,
+    "local_candidate": "4727a46353d894792118f8d3069e69e453039397",
+    "repository": "https://github.com/faisaljohaimy-ship-it/Wow-bus"
+  }
+}

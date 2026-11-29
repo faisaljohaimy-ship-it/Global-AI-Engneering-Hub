@@ -1,5 +1,33 @@
 # GAIE OS V10 Codex handover
 
+## V14 operational handover
+
+A01 coordinated the six specialist lanes against exact candidate `ddad1f5`.
+The [V14 evidence](../../evidence/gaie-20-layers/v14/README.md) links the
+source-bound and scoped operational results. The original Claude handover stays
+at its candidate blob. The second-session intake is reserved. No reviewed OMEGA
+handoff was present in the examined GitHub refs or pull requests.
+
+- **Integration.** Adopt #43 as the single candidate and preserve the exact
+  candidate SHA, tree and hosted checks. Obtain the owner's authenticated
+  disposition and an independent approved review from a different eligible
+  GitHub account. The author is the only current CODEOWNER. GitHub reports no
+  configured branch protection. Confirm enforced rules or use an authenticated
+  manual gate accepted by the owner. Follow the release checklist to record
+  exact post-merge main checks before release.
+- **Governance.** Keep draft #44 independent. Its two documents propose a
+  time-limited change only. Maintain the existing policy and preserve #32/#33
+  until the governing approval and policy enforcement are in place. Include
+  the executable SDK dependency in the subsequent authorized trust-chain
+  review, together with an eligible independent Code Owner.
+- **Release.** Close the unresolved exact-source layer and scenario gates.
+  SEC-17 requires verified production filesystem and network isolation for
+  media children and an approved browser profile. H needs live wave metrics.
+  I requires the authorized native handoff and completion evidence.
+- **Linked projects.** Wow-bus has reviewed local candidate `4727a46`. Verify
+  the five current Git mappings, Root Directory values, build settings and
+  branch-to-environment rules in Vercel before a push can trigger deployments.
+
 ## Operational certification checkpoint
 
 The verified delivery stack is #37 `6045e15` followed by #40 `b1a66ec`.
