@@ -246,8 +246,11 @@ class LiveTests(Fixture):
         self.assertEqual(rows["/usr"][3], "ro")
         self.assertEqual(rows["/"][2:], ["tmpfs", "ro"])
         self.assertNotIn("/etc", rows)  # strict hides /etc
-        self.assertEqual([path for path, row in rows.items() if row[3] == "rw" and row[2] != "tmpfs"],
-                         [str(self.workspace)])
+        # A bind mount keeps the backing filesystem type, including tmpfs on some hosts.
+        self.assertCountEqual([row[0] for row in table["mounts"] if row[3] == "rw"],
+                              ["/dev", "/tmp", str(self.workspace)])
+        for path in ("/dev", "/tmp"):
+            self.assertEqual(rows[path][1:], ["/", "tmpfs", "rw"])
         legacy = governor.sandbox_run(["/bin/sh", "-c", "true"], cwd=self.workspace, timeout=20,
                                       allowed_paths=[self.workspace])
         self.assertIn("/etc", {row[0] for row in legacy["mounts"]["mounts"]})
