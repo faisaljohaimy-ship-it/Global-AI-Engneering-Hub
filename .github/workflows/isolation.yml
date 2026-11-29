@@ -16,7 +16,7 @@ jobs:
   full-tier:
     name: Full sandbox tier with no skipped isolation test
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -60,3 +60,25 @@ jobs:
             echo "::error::an isolation test was skipped; on this job a skip is a failure"
             exit 1
           fi
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "24"
+      - name: Build and exercise the standalone Scenario A application in Chromium
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/scenario-a-browsers
+          NODE_PATH: ${{ github.workspace }}/motion-library/verify/node_modules
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts --no-audit --no-fund --prefix motion-library/verify
+          motion-library/verify/node_modules/.bin/playwright install --with-deps chromium --only-shell
+          python3 - <<'PYTEST'
+          import unittest
+
+          suite = unittest.defaultTestLoader.discover("tests", pattern="test_build_engine_e2e.py")
+          count = suite.countTestCases()
+          if count < 4:
+              raise SystemExit(f"Scenario A discovery found only {count} acceptance tests")
+          result = unittest.TextTestRunner(verbosity=2).run(suite)
+          if not result.wasSuccessful() or result.skipped or result.testsRun != count:
+              raise SystemExit("Every discovered Scenario A acceptance test must run and pass")
+          PYTEST
