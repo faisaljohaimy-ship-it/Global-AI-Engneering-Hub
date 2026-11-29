@@ -1,0 +1,67 @@
+{
+  "template_version": 1,
+  "status": "PROPOSED",
+  "authorization_effect": "none",
+  "component": "Context7",
+  "repository": "faisaljohaimy-ship-it/Global-AI-Engneering-Hub",
+  "review_snapshot": {
+    "base_sha": "a7383579533c12e667abef38721c7606bb8be902",
+    "base_tree_sha": "a93679ba60c2ddc898edfe408024e99cf1449c68"
+  },
+  "assignment": {
+    "work_item": null,
+    "requested_designee": "Codex",
+    "authenticated_actor_id": null,
+    "receiving_base_sha": null,
+    "exact_head_ref": null,
+    "approved_paths": [],
+    "approved_operations": [],
+    "approved_fixture_tests": [],
+    "approved_evidence_locations": [],
+    "scope_sha256": null,
+    "starts_at_utc": null,
+    "expires_at_utc": null,
+    "network_access": false,
+    "provider_access": false,
+    "release_authority": false
+  },
+  "approvals": {
+    "owner": {
+      "authenticated_actor_id": null,
+      "decision_reference": null,
+      "exact_scope_sha256": null
+    },
+    "independent_reviewer": {
+      "authenticated_actor_id": null,
+      "decision_reference": null,
+      "exact_scope_sha256": null
+    },
+    "receiving_base_governance": {
+      "approved_policy_and_checker_sha": null,
+      "exact_base_check_reference": null
+    }
+  },
+  "revocation": {
+    "authority": "repository owner",
+    "authenticated_decision_channel": null,
+    "handover_coordinator": null,
+    "status": "not-issued"
+  },
+  "failure_behavior": "Retain LOCKED unless the owner has authenticated all required approvals and exact scope, the receiving base enforces them, and the assignment is current and unrevoked.",
+  "current_completion_gates": [
+    "Claude Code declares implementation complete",
+    "All conflicts are resolved",
+    "Required tests pass on the exact revision",
+    "Independent security review and required approvals are recorded",
+    "The changes are merged through the approved integration path",
+    "Commit SHA and success evidence are recorded"
+  ],
+  "proposed_separate_gate_1_amendment": {
+    "status": "PROPOSED",
+    "owner_decision_reference": null,
+    "reviewed_policy_revision": null,
+    "condition": "The owner establishes that the Claude declaration is unavailable and formally assigns completion responsibility.",
+    "replacement_evidence": "Completion attestation from the formally responsible assignee plus independent verification of the exact revisions and evidence.",
+    "remaining_gates": "Preserve gates 2 through 6."
+  }
+}
