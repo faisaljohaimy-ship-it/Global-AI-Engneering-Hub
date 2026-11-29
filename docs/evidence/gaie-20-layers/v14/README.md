@@ -51,7 +51,11 @@ needs coverage in a separately authorized governance change for future updates.
 
 Draft #44 is the exact existing two-document proposal at `dbc0937`. It
 leaves the assignment, privileges and Context7 lock in effect. No Context7
-development, execution or native acceptance occurred in this work.
+development, execution or native acceptance occurred in this work. Component
+Ownership passed. Both broad suites on the current main base reproduced the four
+known LiveAudit failures and one SQLite fixture failure already corrected on #43.
+[Draft Verify job](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46227025085/job/141234278606) ·
+[Draft OS job](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46227025133/job/141234278426)
 [Governance proposal #44](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/44)
 
 The stable release remains engineering-os-v0.1.4. A protected final merge
@@ -110,14 +114,16 @@ and FFprobe remains separately evidenced on the exact source.
 Native Codex discovery, six skills, two roles and two read-only Engineering
 SDK stdio operations are recorded in the earlier exact evidence. Actual
 local Headroom, Motion Runtime, scoped Blender CPU/Cycles and FFmpeg preview
-checks supplement that record. Candidate catalog entries such as Remotion
+checks supplement that record. Local ast-grep 0.51.3 found eight coordination
+mutation sites on the exact source. Candidate catalog entries such as Remotion
 and Three.js still require their runtime and review evidence. The new Headroom
 sample measured 51,303 to 4,989 bytes and 13,504 to 2,783 tokens under the local
 reference tokenizer. One cold invocation took 454.042 ms and one warm cache
 lookup took 3.298 ms. No provider usage or whole-session billing claim follows
 from those observations.
 [Native and catalog record](../v12-certification.json) ·
-[Headroom methodology](knowledge.json)
+[Headroom methodology](knowledge.json) · [AST navigation](ast-navigation.json) ·
+[Priority tool and lock matrix](priority-tools.json)
 
 Wow-bus repair `4727a46` remains local. The connector confirmed five Git
 links but did not return current build roots or branch deployment rules.

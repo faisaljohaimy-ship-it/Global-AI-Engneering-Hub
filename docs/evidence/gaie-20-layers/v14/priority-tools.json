@@ -1,0 +1,127 @@
+{
+  "schema": "gaie.v14.priority-tool-matrix/1",
+  "source_head": "ddad1f5b17ce256a4eda7387697a9d0ca750367c",
+  "source_tree": "8743278f2ff77267a15088982eb0d4b4e2a16a95",
+  "source_files_sha256": {
+    "activation/tools.json": "6d11d05a865c7961a6be4618cc4812b4d1b60b406b81c07620cb02048d1b773b",
+    "docs/evidence/capability-activation-2026-11-28.json": "7fa2ffdf036bd1a43bf0240783cbd6d366140b33f8326a6abc232585b2eec58a",
+    "catalog/capabilities/playwright.json": "66d6a5d808949b993e37a8b4e0177aea48f5f1523979ac9aa9c20e76170375de",
+    "catalog/capabilities/headroom.json": "c93b2004b43349965c7527971c4bef141b9032dd7de5c9b5e3346b2171b84bcb",
+    "docs/evidence/gaie-20-layers/activation.json": "0c31a5c8ac858b899cce61bf8a603700cdaabb338c4203a20bbd0fcbb5d649ba"
+  },
+  "historical_receipt_date": "2026-11-28",
+  "catalog_recorded": "2026-11-28",
+  "historical_scope": "Revision-pinned tool entries and receipts retained from the preceding activation host",
+  "historical_tools": [
+    {
+      "id": "pydantic/pydantic-ai",
+      "version": "2.68.0",
+      "license": "MIT",
+      "labels": [
+        "DISCOVERED",
+        "REVIEWED",
+        "INSTALLED",
+        "OPERATIONAL",
+        "TESTED",
+        "HOST VERIFIED"
+      ],
+      "scope": "Previous recorded activation host evidence",
+      "live_v14_activation_observed": false,
+      "upstream_git_revision": null,
+      "lock": "activation/locks/pydantic-ai/requirements.lock"
+    },
+    {
+      "id": "UKGovernmentBEIS/inspect_ai",
+      "version": "0.3.289",
+      "license": "MIT",
+      "labels": [
+        "DISCOVERED",
+        "REVIEWED",
+        "INSTALLED",
+        "OPERATIONAL",
+        "TESTED",
+        "HOST VERIFIED"
+      ],
+      "scope": "Previous recorded activation host evidence",
+      "live_v14_activation_observed": false,
+      "upstream_git_revision": null,
+      "lock": "activation/locks/inspect-ai/requirements.lock"
+    },
+    {
+      "id": "promptfoo/promptfoo",
+      "version": "0.125.1",
+      "license": "MIT",
+      "labels": [
+        "DISCOVERED",
+        "REVIEWED",
+        "INSTALLED",
+        "OPERATIONAL",
+        "TESTED",
+        "HOST VERIFIED"
+      ],
+      "scope": "Previous recorded activation host evidence",
+      "live_v14_activation_observed": false,
+      "upstream_git_revision": null,
+      "lock": "activation/locks/promptfoo/package-lock.json"
+    },
+    {
+      "id": "microsoft/playwright-mcp",
+      "version": "0.0.85",
+      "license": "Apache-2.0",
+      "labels": [
+        "DISCOVERED",
+        "REVIEWED",
+        "INSTALLED",
+        "OPERATIONAL",
+        "TESTED"
+      ],
+      "scope": "Previous recorded activation host evidence",
+      "live_v14_activation_observed": false,
+      "upstream_git_revision": "4e0794dd0a0176519830a5ed27b491137cf9338f",
+      "lock": "activation/locks/playwright-mcp/package-lock.json"
+    },
+    {
+      "id": "ChromeDevTools/chrome-devtools-mcp",
+      "version": "1.13.0",
+      "license": "Apache-2.0",
+      "labels": [
+        "DISCOVERED",
+        "REVIEWED",
+        "INSTALLED",
+        "OPERATIONAL",
+        "TESTED"
+      ],
+      "scope": "Previous recorded activation host evidence",
+      "live_v14_activation_observed": false,
+      "upstream_git_revision": "b1e35e3ab1774664dfc66a2cb813a392535fe160",
+      "lock": "activation/locks/chrome-devtools-mcp/package-lock.json"
+    },
+    {
+      "id": "upstash/context7",
+      "version": "4.7.0",
+      "license": "MIT",
+      "labels": [
+        "DISCOVERED",
+        "REVIEWED",
+        "BLOCKED"
+      ],
+      "scope": "Active ownership lock checked by status only",
+      "live_v14_activation_observed": false,
+      "active_policy": "LOCKED"
+    }
+  ],
+  "playwright": {
+    "id": "microsoft/playwright",
+    "version": "1.65.1",
+    "revision": "bbd948344ea9a60bf1e6f125c02ca99b2b51593b",
+    "scope": "Hosted developer QA from the candidate, with 400 motion recipes and two Chromium viewports",
+    "runtime_proof": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46175052501"
+  },
+  "headroom": {
+    "id": "headroomlabs-ai/headroom",
+    "version": "0.45.0",
+    "revision": "ce0460cfa8598dc939243dbc7aec4b2d35f4e44a",
+    "scope": "Current local synthetic fixture executed twice with original integrity check and no IP network",
+    "runtime_proof": "knowledge.json"
+  }
+}

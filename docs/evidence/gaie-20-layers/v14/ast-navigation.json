@@ -1,0 +1,22 @@
+{
+  "schema": "gaie.v14.tool-use/1",
+  "tool": "ast-grep",
+  "observed_version": "0.51.3",
+  "source_head": "ddad1f5b17ce256a4eda7387697a9d0ca750367c",
+  "source_file": "engineering_os/orchestration.py",
+  "source_sha256": "93f1dc59e0187dcfab0ffe61ea4ed518cb806ca8ebcc2f8b1ea00fa993b243de",
+  "executable_sha256": "c756ecb0ad72c4a735d2b000f2c42c2d138cfc393e04a473d1a49f72edc704a1",
+  "lock_file": "integrations/headroom/requirements.lock",
+  "pattern": "self._mutate($$$ARGS)",
+  "matched_call_sites_one_based": [
+    410,
+    433,
+    441,
+    452,
+    462,
+    482,
+    494,
+    508
+  ],
+  "operation": "Local read-only AST navigation of coordination state transitions; existing binary"
+}
