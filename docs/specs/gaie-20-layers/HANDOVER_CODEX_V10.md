@@ -5,7 +5,11 @@
 Resume from [V16 evidence](../../evidence/gaie-20-layers/v16/README.md).
 Use the current merge and ruleset references there. #44 adopted the two
 proposal documents only. The active component policy and six release gates
-are the authority for native acceptance and protected work.
+are the authority for native acceptance and protected work. #45 refreshed
+the scoped Playwright receipt at `b083256` with seven successful main
+workflows. The reviewed Factory and SEC-17 drafts are on separate branches.
+Their outstanding qualifications and the exact owner ruleset update are in
+the V16 record.
 
 ## V15 operational handover
 

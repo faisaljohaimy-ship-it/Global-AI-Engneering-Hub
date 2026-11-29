@@ -23,7 +23,7 @@ record is bound to the exact checked documents.
 All seven post-merge main workflows succeeded and all ten required jobs
 matched exact commit `a94363e`. The result passed the release script's workflow
 and job metadata validators. This receipt does not represent publication.
-[Exact main gate](pr44-main-gate.json)
+[Exact main gate](pr44-main-gate.json) · [Exact job test totals](pr44-main-tests.json)
 
 The inactive template has empty approval fields and no authorization
 effect. Context7 stays locked to Claude Code. The owner or currently
@@ -41,7 +41,8 @@ contexts. The owner can edit the existing active ruleset directly, or use
 an approved connection with `Administration: write` on this repository.
 The repository still uses two-parent merges for the release path.
 [Owner settings](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/settings/rules) ·
-[Exact update body](ruleset-28337547-update.json)
+[Exact update body](ruleset-28337547-update.json) ·
+[Effective settings JSON](ruleset-28337547-effective.json)
 
 ## Browser runtime qualification
 
@@ -65,6 +66,18 @@ references and three evidence files changed. A07 confirmed that all five
 raw layer receipts still match the candidate's bound source.
 [Candidate layer revalidation](pr45-layer-rebind.json) ·
 [Exact-head technical review](pr45-independent-rebind.json)
+
+All eight PR workflows and their eleven required GitHub Actions jobs
+succeeded. A standard two-parent merge pinned the reviewed PR head.
+Main commit `b08325631beed3ec33f753580c93f4db182029fa` has the same
+tree as the reviewed synthetic merge. All seven post-merge main workflows
+and all ten required jobs passed on that exact commit. The two broad jobs
+each ran 2,596 cases, with 113 skips, 15 expected failures and zero
+unexpected failures.
+[Exact PR gate](pr45-exact-gate.json) ·
+[Merge identity](pr45-merged-commit.json) ·
+[Exact main gate](pr45-main-gate.json) ·
+[Exact job test totals](pr45-main-tests.json)
 
 ## Operational boundaries
 
@@ -102,6 +115,13 @@ plain-host digests remain on record. Nine layers need their formal receipts.
   imports, runtime profiles, and interface probes of the canonical verifier.
   [Integration checks](integration-probes.json) ·
   [Exact hosted case inventory](l11-hosted-inventory.json)
+- A03 ran the exact Headroom integration case missing from archived L19
+  coverage using the existing reviewed 0.45.0 distribution and its pinned
+  dependencies. The direct confirmation completed in 1.213 seconds with
+  one pass and subprocess exit 0. The test proved lossless synthetic JSON
+  compression and source retrieval under mandatory no-IP seccomp. The
+  frozen budget suite remains outside this receipt.
+  [L19 scoped Headroom proof](l19-headroom-positive.json)
 - A03 verified that the documented raw Scenario H measurement is absent.
   The existing gate requires the original raw file with the recorded SHA.
   A new cohort would require an independently reviewed event verifier and
@@ -117,7 +137,23 @@ plain-host digests remain on record. Nine layers need their formal receipts.
   and FFprobe on a full host, and production Chromium needs an approved
   profile compatible with existing resource limits.
   [V15 hosted boundary](../v15/media-hosted-boundary.json) ·
-  [V16 draft and exact checks](media-isolation-draft.json)
+  [V16 draft and exact checks](media-isolation-draft.json) ·
+  [Scoped draft branch commit](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/commit/2ab44d8a52bdce2e6a18e3b11e24799082f56034)
+  A06 verified the official FFmpeg 9.1 source archive by its pinned SHA256
+  and the project's PGP signature. The free Noble package lacked a current
+  security fix. The verified upstream archive provides source provenance.
+  Compilation, output digests, dependency and license approval, and the
+  positive full-isolation media proof are pending. A02 independently
+  rechecked the archive hash and reviewed the proposed LGPL-only QA scope,
+  which excludes the existing libx264-dependent render path. The catalog
+  remains at discovery status.
+  [FFmpeg source provenance](ffmpeg-source-provenance.json)
+
+A07 independently rebound the scoped L04, L11 and L19 records to main
+after #45. The L04 render and QA action seals, 13 declared L11 sources,
+and eight L19 sources matched the exact tree. The Playwright evidence
+update did not change those source paths.
+[Current scoped source verification](pr45-scoped-rebind.json)
 
 The nine outstanding formal layer receipts are L03, L04, L06, L09,
 L11, L12, L16, L18, and L19. L03 needs admitted orchestration metrics;

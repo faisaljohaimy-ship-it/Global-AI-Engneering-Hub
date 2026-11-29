@@ -1,0 +1,117 @@
+{
+  "schema_version": 1,
+  "basis": "Exact GitHub Actions workflow and job metadata",
+  "head": "5a8cd79824125c009e128785f0a9a7c5cb6a2ed4",
+  "tree": "e8778302972c82a87002455abcb293edd9a4423c",
+  "parents": [
+    "a94363eb76a0e318cc0680a0f2baf60011803c31",
+    "5a8cd79824125c009e128785f0a9a7c5cb6a2ed4"
+  ],
+  "pr": 45,
+  "tested_commit": "3161200f30336b3a5784346364f05f9c7641c802",
+  "required_workflow_count": 8,
+  "required_job_count": 11,
+  "workflows": [
+    {
+      "path": ".github/workflows/verify.yml",
+      "run_id": 46275916826,
+      "url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46275916826",
+      "jobs": [
+        {
+          "name": "motion in Chromium",
+          "job_id": 141387032359
+        },
+        {
+          "name": "test",
+          "job_id": 141387032538
+        }
+      ]
+    },
+    {
+      "path": ".github/workflows/operating-system.yml",
+      "run_id": 46275916838,
+      "url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46275916838",
+      "jobs": [
+        {
+          "name": "fresh Chromium and Motion Studio runtime evidence",
+          "job_id": 141390614576
+        },
+        {
+          "name": "operating system and motion unit tests",
+          "job_id": 141387032363
+        }
+      ]
+    },
+    {
+      "path": ".github/workflows/security.yml",
+      "run_id": 46275916965,
+      "url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46275916965",
+      "jobs": [
+        {
+          "name": "Tracked secrets and Python execution hazards",
+          "job_id": 141387032518
+        }
+      ]
+    },
+    {
+      "path": ".github/workflows/dependency-audit.yml",
+      "run_id": 46275916883,
+      "url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46275916883",
+      "jobs": [
+        {
+          "name": "Audit exact tracked npm locks",
+          "job_id": 141387032380
+        }
+      ]
+    },
+    {
+      "path": ".github/workflows/motion-cross-browser.yml",
+      "run_id": 46275916926,
+      "url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46275916926",
+      "jobs": [
+        {
+          "name": "Motion Studio in firefox",
+          "job_id": 141387032675
+        },
+        {
+          "name": "Motion Studio in webkit",
+          "job_id": 141387033022
+        }
+      ]
+    },
+    {
+      "path": ".github/workflows/nextgen-intelligence.yml",
+      "run_id": 46275916852,
+      "url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46275916852",
+      "jobs": [
+        {
+          "name": "Original camera motions in Chromium",
+          "job_id": 141387032490
+        }
+      ]
+    },
+    {
+      "path": ".github/workflows/isolation.yml",
+      "run_id": 46275917020,
+      "url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46275917020",
+      "jobs": [
+        {
+          "name": "Full sandbox tier with no skipped isolation test",
+          "job_id": 141387032919
+        }
+      ]
+    },
+    {
+      "path": ".github/workflows/component-ownership.yml",
+      "run_id": 46275916820,
+      "url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46275916820",
+      "jobs": [
+        {
+          "name": "Check exclusive component ownership",
+          "job_id": 141387031662
+        }
+      ]
+    }
+  ],
+  "release_published": false
+}

@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "kind": "gaie-v16-post-pr45-scoped-source-equivalence",
+  "observed_at_utc": "2026-11-29 15:18:32 UTC",
+  "head": "b08325631beed3ec33f753580c93f4db182029fa",
+  "tree": "e8778302972c82a87002455abcb293edd9a4423c",
+  "main_merge_verified": true,
+  "comparison": [
+    "catalog/capabilities/playwright.json",
+    "docs/evidence/playwright-1.65.1-native-2026-11-29.json",
+    "docs/evidence/playwright-1.65.1-native-raw-2026-11-29.json",
+    "docs/evidence/playwright-1.65.1-provenance-2026-11-29.json"
+  ],
+  "seal_results": [
+    {
+      "layer": "L04",
+      "source": "a94363eb76a0e318cc0680a0f2baf60011803c31",
+      "evidence_sha256": "9c9aaeb20f28ae678c3847b47a45bcc4f9ae5e719887d0a688df2b7fe21ec98b",
+      "action_sources": 6,
+      "additional_unchanged_fixture_sources": 5,
+      "action_source_sha256": "4aeaff723706f46922e5f8c2ae25d19eeb0f4ee4465eef8d2fd06f8ff4dd6e5e",
+      "observation": "The two scoped media cases passed. The render produced two QA-passing outputs, and separate registered QA passed. Render and QA action source seals match current Git blobs.",
+      "limitations": [
+        "The probe has no saved per-invocation digest.",
+        "Private local fixtures with IP sockets refused; no strict production/browser profile claim.",
+        "Full-tier exact control-plane case and canonical layer receipt remain outside this evidence."
+      ]
+    },
+    {
+      "layer": "L11",
+      "source": "8f67de2639113f2f7f56d9f6976aaf48590743f9",
+      "evidence_sha256": "f8fa396d5c15e66b764137b9b17064dca46e3b6a29f83e0c0ad2dd6103503bed",
+      "registered_source_files": 13,
+      "registered_layer_record_sha256": "5ba1774cc40ee51d9db8235c1955420793766df04f6af7f057915078188f9eae",
+      "observation": "Both recorded official jobs reported all 82 unique registered cases passing, with the same case-status digest. Current declaration and all 13 declared file seals match.",
+      "hosted_jobs": [
+        "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46266596096/job/141357837829",
+        "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46266596217/job/141357838349"
+      ],
+      "limitations": [
+        "Original hosted execution was on the recorded earlier main.",
+        "No fresh interface probe, in-process import closure, or canonical layer receipt in the inventory.",
+        "No archived logs were re-downloaded or independently rehashed on this rebind."
+      ]
+    },
+    {
+      "layer": "L19",
+      "source": "a94363eb76a0e318cc0680a0f2baf60011803c31",
+      "evidence_sha256": "f355b5798941fcd2c00ba460ba2a2e06d68402d008ee2fd05422b9b53698dab3",
+      "declared_source_files": 8,
+      "selected_case": "tests.test_context_optimization.OneIntegrationTests.test_with_the_sdk_installed_views_come_from_behind_the_boundary",
+      "direct_child_receipt_sha256": "827e7b908f05247161be25c737b08aac17d4b215fb238bcc46eda5f3c8963222",
+      "observation": "The one named positive Headroom 0.45.0 integration passed with direct child and wrapper exit 0, and all eight named source hashes match today.",
+      "limitations": [
+        "Scope is one synthetic local JSON/log fixture with worker IP socket denial.",
+        "No frozen budget suite replay, full formal L19 receipt, provider tokens, or billing claim."
+      ]
+    }
+  ],
+  "context7_policy_unchanged": true,
+  "formal_layer_count_delta": 0,
+  "tests_rerun": 0,
+  "archived_downloads": 0,
+  "remote_mutations": 0
+}

@@ -1,0 +1,42 @@
+{
+  "execution": {
+    "archive_unpacked": false,
+    "source_built": false,
+    "source_executed": false,
+    "source_installed": false
+  },
+  "openpgp": {
+    "gpg_status": "VALIDSIG",
+    "key_sha256": "397b3becedcd5a98769967ff1ff8501ddc89f8368b8f766e4701377d7dbaabe5",
+    "key_url": "https://ffmpeg.org/ffmpeg-devel.asc",
+    "signature_date": "2026-11-20",
+    "signature_sha256": "8c0bf6017492434e11766c6cc841b30e4a6b31e896eaf813de0acd05757fd50e",
+    "signature_url": "https://ffmpeg.org/releases/ffmpeg-9.1.tar.xz.asc",
+    "verified_signing_fingerprint": "FCF986EA15E6E293A5644F10B4322F04D67658D8"
+  },
+  "release": "FFmpeg 9.1",
+  "remaining_gates": [
+    "Independent release, license and security review of intended features and build configuration",
+    "Pin Ubuntu 24.04 amd64 build environment, compiler and runtime closure",
+    "Reproducibly build as approved, bind resulting ffmpeg and ffprobe binary digests",
+    "Pass an actual synthetic positive QA report under strict offline full Governor"
+  ],
+  "schema": "gaie.sec17.ffmpeg-source-provenance/1",
+  "source": {
+    "independent_checksum_sources": [
+      "https://tracker.debian.org/news/1826341/accepted-ffmpeg-791-1-source-into-experimental/",
+      "https://github.com/homebrew-ffmpeg/homebrew-ffmpeg/blob/83d89fee5bfcf182642690db34d29c5bd1d6ca6b/Formula/ffmpeg.rb"
+    ],
+    "sha256": "1a4d394ae63d190a526cd052eb4415c156b5c5e2df37efab41a7de0b8fde2433",
+    "size_bytes": 12557532,
+    "transfer": {
+      "http_status": 200,
+      "redirects": 0,
+      "size_cap_bytes": 12557532,
+      "timeout_seconds": 25
+    },
+    "url": "https://ffmpeg.org/releases/ffmpeg-9.1.tar.xz"
+  },
+  "status": "source-provenance-verified",
+  "verified_at_utc": "2026-11-29T15:11:22+00:00"
+}

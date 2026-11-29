@@ -1,0 +1,111 @@
+{
+  "schema": 1,
+  "lane": "V16 A03",
+  "scope": "L19 single optional positive Headroom integration case on synthetic local tool JSON and log fixtures",
+  "observed_utc": "2026-11-29T15:12:39.355784+00:00",
+  "tested_head": "a94363eb76a0e318cc0680a0f2baf60011803c31",
+  "tested_tree": "a7d6ff52fc9f9c8dae0a3ca881180a7725a59b8b",
+  "same_as_live_main_on_final_read": true,
+  "source_sha256": {
+    "tests/test_context_optimization.py": "83d6f6460ffbd3a4320f9a6b52b935b06474e9a571214f44fa87a59d101fe159",
+    "skills/ultra-context-optimization/scripts/hr.py": "a54d0b906665416f9b2df66e38d119c4b4a2acb0f3de5313375e8844d832b0e7",
+    "tools/headroom_context.py": "cbe2aa3abd390ec76c214a8dded622d3620e5871ba32199e22020e8925b68ca4",
+    "tools/headroom_worker.py": "09b5fc89f34113ebc10f9fe877988e70b61b4ef733b89c407d99898f597b03f6",
+    "integrations/headroom/requirements.lock": "2bfb5f5ddfb54dc16d98b8d647c7dbf7821b0e14b345f1811e430418d2f29bbb",
+    "catalog/capabilities/headroom.json": "c93b2004b43349965c7527971c4bef141b9032dd7de5c9b5e3346b2171b84bcb",
+    "skills/headroom-context-engineering/SKILL.md": "ac1f124fa1c12c260ea6d5a3e737a0e7823846548978946f4c00d1f00199ae49",
+    "hub.py": "2b9ab74b6550a66c76954a521b3a437ad6f6388be9b94271657522be7d6970c3"
+  },
+  "skill": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/blob/a94363eb76a0e318cc0680a0f2baf60011803c31/skills/headroom-context-engineering/SKILL.md",
+  "sdk": {
+    "package": "headroom-ai",
+    "version": "0.45.0",
+    "reviewed_pin": "ce0460cfa8598dc939243dbc7aec4b2d35f4e44a",
+    "python_version": "3.12.14",
+    "interpreter_isolated_flag": true,
+    "existing_reviewed_venv_reused": true,
+    "matched_dependency_version_pins": 68,
+    "matched_package_sha256_RECORD_entries": 612
+  },
+  "command": [
+    "/usr/bin/python3",
+    "-B",
+    "-m",
+    "unittest",
+    "-v",
+    "tests.test_context_optimization.OneIntegrationTests.test_with_the_sdk_installed_views_come_from_behind_the_boundary"
+  ],
+  "isolation": {
+    "execution_tier": "plain managed host with default network-blocked tool sandbox",
+    "private_data": "mode 0700 temporary directory under /tmp outside Git, test fixture cleanup",
+    "runtime_worker_boundary_asserted": "linux-seccomp-no-ip",
+    "optional_unshare_network_namespace_available": false,
+    "provider_calls": 0,
+    "downloads": 0,
+    "installations": 0
+  },
+  "configuration_refusal": {
+    "attempted_parent": "/dev/shm",
+    "tests_run": 1,
+    "test_failures": 1,
+    "result": "Headroom input path policy refused the fixture before compression or retention",
+    "root_cause": "_inspect_input rejects /dev input paths",
+    "log_sha256": "97b887690a060501ab0e89927ef99d4065ca07f77ec7f6a52a492cfc6ae6aa84"
+  },
+  "valid_fixture_retry": {
+    "tests_run": 1,
+    "tests_passed": 1,
+    "tests_skipped": 0,
+    "duration_seconds_reported_by_unittest": 1.319,
+    "unittest_result": "OK",
+    "log_sha256": "eb94c97c117fc960cf2c04773ebe7633f523e4bd97dba1ae190dddaefbc7bbfd",
+    "outer_tool_exit_status": 1,
+    "outer_tool_exit_status_caveat": "Initial retry printed unittest OK. An independent shell-only reproducer isolated the outer status 1 to the command-runner interaction with shell errexit and explicit exit 0. Direct child confirmation below recorded exit 0."
+  },
+  "proven": {
+    "synthetic_json_lossless_and_stored": true,
+    "view_fewer_than_half_input_characters": true,
+    "log_error_and_summary_preserved": true,
+    "full_original_log_retrieval_exact": true,
+    "worker_reported_required_boundary_and_reviewed_sdk_version": true
+  },
+  "full_L19_pass_claimed": false,
+  "frozen_budget_case_executed": false,
+  "locked_components_executed": false,
+  "native_Codex_or_Claude_MCP_activation_claimed": false,
+  "model_token_or_billing_savings_claimed": false,
+  "tracked_worktree_changes": false,
+  "remote_writes": 0,
+  "outer_wrapper_diagnosis": {
+    "shell_only_probe": "set -e\n/usr/bin/true\nprintf 'true_rc=%s\\n' \"$?\"\nexit 0",
+    "dummy_child_exit_status": 0,
+    "outer_tool_exit_status": 1,
+    "without_errexit_outer_tool_exit_status": 0,
+    "without_explicit_exit_outer_tool_exit_status": 0,
+    "standalone_git_status_exit_status": 0,
+    "standalone_temp_cleanup_exit_status": 0
+  },
+  "process_exit_confirmation": {
+    "observed_utc": "2026-11-29T15:14:12.386161+00:00",
+    "command": [
+      "/usr/bin/python3",
+      "-B",
+      "-m",
+      "unittest",
+      "-v",
+      "tests.test_context_optimization.OneIntegrationTests.test_with_the_sdk_installed_views_come_from_behind_the_boundary"
+    ],
+    "capture": "A direct subprocess captured returncode and the unittest transcript. No shell EXIT trap or explicit shell exit was used.",
+    "additional_runs_of_selected_case": 1,
+    "tests_run": 1,
+    "tests_passed": 1,
+    "tests_skipped": 0,
+    "unittest_result": "OK",
+    "duration_seconds_reported_by_unittest": 1.213,
+    "child_exit_status": 0,
+    "outer_tool_exit_status": 0,
+    "fixture_cleanup_completed": true,
+    "direct_child_receipt_sha256": "827e7b908f05247161be25c737b08aac17d4b215fb238bcc46eda5f3c8963222",
+    "temporary_host_paths_included": false
+  }
+}

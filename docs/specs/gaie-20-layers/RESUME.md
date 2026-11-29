@@ -7,6 +7,10 @@ independently reviewed #44 merge `a94363e`, main ruleset `28337547`, and
 new Factory and deployment-eligibility probes. The merged proposal is
 inactive. Continue any Context7 handoff only through an approved
 receiving-base change that enforces the existing lock until activation.
+Playwright developer QA was refreshed by #45 at `b083256`. All seven
+main workflows passed there. Eleven formal layer receipts are on record.
+The nine unresolved layers, SEC-17, Scenarios H and I, and the ruleset
+update remain in the V16 evidence.
 
 ## V15 operational certification
 
