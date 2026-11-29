@@ -31,10 +31,10 @@ manifest.
 [Component Ownership](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46176340385) ·
 [PR #25](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/25)
 
-A07 independently verified the exact hosted archives for L01, L08, L17 and
+A07 independently verified the exact hosted archives for L01, L08, L14, L17 and
 L20. Six more exact plain-host receipts are recorded in the prior evidence.
 The six raw plain-host receipts were unavailable for independent revalidation
-in this session. Ten layers have formal receipts on record.
+in this session. Eleven layers have formal receipts on record.
 The candidate's inverse tree operation reconstructed the previous main tree
 in a temporary index. It did not exercise a production rollback.
 [V12 evidence](../v12-certification.json)
@@ -84,14 +84,14 @@ specialties, synthetic planner output and measured live Scenario H metrics.
 
 | Layer evidence | Scope |
 | --- | --- |
-| L01, L08, L17, L20 | Formal hosted, raw source-bound receipts independently revalidated. L01 mixed profiles, 130 passes and one declared skip. L08 152 strict passes and L20 159 strict passes, each with no skips. L17 counted 127 passes and two declared skips in mixed profiles. A separate full-tier supplemental case passed. |
+| L01, L08, L14, L17, L20 | Formal hosted, raw source-bound receipts independently revalidated. L01 mixed profiles, 130 passes and one declared skip. L08 152 strict passes and L20 159 strict passes, each with no skips. L14 counted 123 passes and two declared skips in mixed profiles. L17 counted 127 passes and two declared skips in mixed profiles. A separate full-tier supplemental case passed. |
 | L02, L05, L07, L10, L13, L15 | Formal plain-host history recorded on the exact candidate. |
 | L03, L04 | Exact prior hosted and new scoped orchestration/control-plane checks. The full L03 suite includes frozen scope, and L04 has unsupported broader runtime cases. |
 | L06, L16 | Scoped exact inventory and A/B Factory evidence. The registered formal checks include locked native Scenario I. |
 | L09 | Dedicated full Governor tests and exact hosted coverage. Its full formal suite includes three frozen suites. |
 | L11 | 14 prior targeted provenance cases and 13 synthetic G cases. No publication or deployment. |
 | L12 | Four exact discovery fixture cases passed in the strict full tier, with IPv4 and IPv6 denied and zero skips. Its formal suite includes a locked receipt binding case. [Receipt](l12-discovery.json) · [Run](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46227559577) |
-| L14, L19 | New operational memory/Headroom measurements. L14 lacks a fresh formal multi-module receipt. The full L19 suite includes a frozen budget suite. |
+| L19 | New operational Headroom measurements. The full suite includes a frozen budget suite. |
 | L18 | Actual scoped media rendering and reverified bytes. A full formal receipt needs an authorized browser profile. SEC-17 remains open for production filesystem and network isolation. |
 
 Scenario A passed four official hosted cases under the reviewed mixed
@@ -100,6 +100,13 @@ to their test scope, and G uses a synthetic release. Scenario C has a real
 offline preview with BT.709 and subtitle QA, without a production isolation
 claim. H passed four synthetic cases and skipped its live-measurement case.
 I remains locked and the Claude Code native run remains unverified.
+The L14 receipt covers all nine registered test modules and both interfaces.
+Two proof-harness attempts rejected mismatched expected test counts. The final
+harness bound the counts to the exact source inventory. The two observed skips
+are the journal cases that require changing file ownership as root.
+[L14 layer receipt](l14-layer.json) · [L14 summary](l14-summary.json) ·
+[L14 hosted run](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46228141033)
+
 The L17 receipt covers all eight registered test modules and five interfaces.
 The two formal skips were the FFprobe case and the nested Governor case.
 A supplemental run executed the latter successfully under the full Governor,

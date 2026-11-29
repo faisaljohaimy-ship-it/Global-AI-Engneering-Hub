@@ -455,5 +455,58 @@
       "incomplete": 10
     },
     "decision_unchanged": true
+  },
+  "l14_validated_addendum": {
+    "independent_reviewer": "A07",
+    "source": "ddad1f5b17ce256a4eda7387697a9d0ca750367c",
+    "tree": "8743278f2ff77267a15088982eb0d4b4e2a16a95",
+    "run": 46228141033,
+    "job": 141237706105,
+    "artifact_id": 15297096317,
+    "artifact_service_sha256": "425a4d7693fc9cb4cab51a679aec3af76adbb71afc9517d5e4b724e0c8d950ba",
+    "workflow_head": "2801399cc16f4eb2cbea6da52bf7627b0c6ba2a5",
+    "workflow_sha256": "d9fbb93f9463d80d9a285806e49e19f3bbca34b7064670c2893612177187d7f1",
+    "receipt_sha256": "7f8f84d7657fd36402cfd6a9455e304f20b624ee712f33d00d18c93812ca59c0",
+    "raw_receipt_sha256": "86c61521b186dc65eef175063965bb9399cb81345524933badae25535fe23b76",
+    "raw_summary_sha256": "ccf82ea50ed4b69f977963d0d2c2aab86de64cc92b24a05a5da6404882b3f35e",
+    "status": "VERIFIED",
+    "counts": {
+      "expected_failures": 0,
+      "passed": 123,
+      "ran": 125,
+      "skipped": 2
+    },
+    "bound_source_files": 25,
+    "registered_test_modules": 9,
+    "registered_interfaces": 2,
+    "execution": {
+      "environment": "scrubbed",
+      "mode": "mixed",
+      "model_calls": 0,
+      "process_only": [
+        "chowns its memory directories to uid 65534 to prove a foreign owner is refused; the layer sandbox's user namespace maps only the caller, so chown gives EINVAL"
+      ],
+      "profiles": {
+        "process-only": 1,
+        "strict": 9
+      },
+      "refused": [],
+      "sandboxed": false,
+      "simulated": false,
+      "tier": "full"
+    },
+    "skips": {
+      "tests/test_gaie_memory_journal.py": "Two foreign-owner cases need root; the outer user is unprivileged."
+    },
+    "proof_harness_count_mismatch_runs": [
+      46227849651,
+      46228020090
+    ],
+    "layer_inventory_after_addendum": {
+      "formal_receipts_recorded": 11,
+      "hosted_raw_independently_revalidated": 5,
+      "historical_plain_host": 6,
+      "missing_formal_receipts": 9
+    }
   }
 }

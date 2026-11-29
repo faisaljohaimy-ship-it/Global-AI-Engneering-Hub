@@ -8,6 +8,9 @@ at `ddad1f5` and tree `8743278f`. It contains the independent decision, source
 bindings, new operational checks, and exact next gates. Continue solely through
 #43 for integration while its head and base remain unchanged. Keep the five
 prior main fixes together and revalidate any new head before approval.
+The V14 checks added two formal layer receipts: L14 and L17. Eleven layers
+have formal receipts on record, including five independently revalidated
+hosted archives. L12 now has scoped strict discovery evidence.
 
 The temporary Context7 assignment is a separate
 [draft #44](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/44).
