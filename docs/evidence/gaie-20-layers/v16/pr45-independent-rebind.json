@@ -1,0 +1,58 @@
+{
+  "schema": 1,
+  "scope": "Independent technical byte/provenance rebind for exact PR #45. Browser/CI/provider actions not repeated.",
+  "disposition": "GO for this precise technical scope; merge requires exact-head CI and repository approvals",
+  "reviewed_at_utc": "2026-11-29T15:06:02.564201+00:00",
+  "pr": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/45",
+  "head": "5a8cd79824125c009e128785f0a9a7c5cb6a2ed4",
+  "receiving_base": "a94363eb76a0e318cc0680a0f2baf60011803c31",
+  "synthetic_gitHub_merge": {
+    "commit": "3161200f30336b3a5784346364f05f9c7641c802",
+    "tree": "e8778302972c82a87002455abcb293edd9a4423c",
+    "verified_parents": [
+      "a94363eb76a0e318cc0680a0f2baf60011803c31",
+      "5a8cd79824125c009e128785f0a9a7c5cb6a2ed4"
+    ]
+  },
+  "original_independent_review": {
+    "head": "a987ba163004391beadc4288a19f3a7911921cae",
+    "receiving_base_at_review": "8f67de2639113f2f7f56d9f6976aaf48590743f9",
+    "receipt_sha256": "15e3817bf0542c2b86dbe2f45b67a1cab904532fc77024d0252a3449a48fc753",
+    "artifact_id": 15313240247,
+    "artifact_workflow_run": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46266596217"
+  },
+  "base_movement": "Two docs-only proposal files were added since the original independent review; retained artifact and validated closure do not change.",
+  "toolchain_runtime_source_paths_equal": 23,
+  "files": [
+    {
+      "path": "catalog/capabilities/playwright.json",
+      "status": "M",
+      "bytes": 5010,
+      "sha256": "7584aee51fe10e526a72578520081e8328b6f3ad0b4cb4632c877cdf899a8892"
+    },
+    {
+      "path": "docs/evidence/playwright-1.65.1-native-2026-11-29.json",
+      "status": "A",
+      "bytes": 7434,
+      "sha256": "6ff2aa510f9554aaf535a7ae3b316f56b402d6e2888a42f51a88483e7c76041e"
+    },
+    {
+      "path": "docs/evidence/playwright-1.65.1-native-raw-2026-11-29.json",
+      "status": "A",
+      "bytes": 10180,
+      "sha256": "03dbf676097c219735480fc39a880b3b1ed4a670e3efee9ac921f94e9100db3a"
+    },
+    {
+      "path": "docs/evidence/playwright-1.65.1-provenance-2026-11-29.json",
+      "status": "A",
+      "bytes": 7755,
+      "sha256": "e639582a8e1086fc1d7d6dd841ef6761f9035d3ce858bda876fd36d8016c9dd0"
+    }
+  ],
+  "verified_chromium_localhost_developer_QA_expires_utc": "2026-11-30T13:32:44.400Z",
+  "artifact_runtime_claim": "Exact historic hosted artifact from 8f67de2 for source-equivalent Chromium laboratory scope. New PR #45 checks are separate from that evidence.",
+  "is_authenticated_github_approval": false,
+  "repeated_tests": 0,
+  "new_browser_launches": 0,
+  "remote_writes": 0
+}

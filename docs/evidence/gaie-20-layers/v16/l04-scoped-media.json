@@ -1,0 +1,138 @@
+{
+  "schema_version": 1,
+  "kind": "gaie-v16-a07-scoped-control-plane-evidence-and-layer-gaps",
+  "observed_at_utc": "2026-11-29 15:09:25 UTC",
+  "source": "a94363eb76a0e318cc0680a0f2baf60011803c31",
+  "tree": "a7d6ff52fc9f9c8dae0a3ca881180a7725a59b8b",
+  "official_broad_evidence": {
+    "pr_tested_source": "e66ad8feca096b28399f505d8a7058ea8a957be9",
+    "same_tree": "a7d6ff52fc9f9c8dae0a3ca881180a7725a59b8b",
+    "url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46268732836/job/141364553332",
+    "l04_test_methods": 149,
+    "l04_passed": 146,
+    "l04_skipped": 3
+  },
+  "l04_scoped": {
+    "first_attempt": {
+      "cases": 2,
+      "errors": 2,
+      "reason": "The default executor blocked AF_UNIX shutdown and Chromium could not start."
+    },
+    "fixtures": "The two exact published CinematicProductionTests were selected by name. Only the workspace root under the host-managed temporary root was relocated to private scratch outside the managed Git marker. The rendered fixture was registry-clip, 320 by 180, 24 fps, 48 frames.",
+    "probe": {
+      "test": "tests.test_engine_registry_w2.CinematicProductionTests.test_probe_reports_browser_and_voice_capability",
+      "status": "passed",
+      "verified_contract_and_ledger": true,
+      "browser_version": "159.0.8154.6",
+      "playwright_version": "1.65.1",
+      "exact_invocation_receipt_recovered": false
+    },
+    "direction_diagnosis": {
+      "static_checks_passed": 7,
+      "failed_browser_checks": [
+        "typography.font_available.en"
+      ],
+      "failed_family": "Inter",
+      "browser_checks": 10,
+      "disposition": "Existing pinned Inter files were supplied through a private FONTCONFIG_FILE. No source or thresholds changed."
+    },
+    "render_and_qa": {
+      "browser_sha256": "24eb0a14de64ab0c9c2e283a5512ca817db64af8fd853cdb4d818f19a8e23b9b",
+      "errors": 0,
+      "failure_indicators": [],
+      "failures": 0,
+      "fixture_scratch_relocated": true,
+      "font_files": {
+        "Inter-Bold.ttf": "288316099b1e0a47a4716d159098005eef7c0066921f34e3200393dbdb01947f",
+        "Inter-Regular.ttf": "40d692fce188e4471e2b3cba937be967878f631ad3ebbbdcd587687c7ebe0c82",
+        "InterVariable.ttf": "4989b125924991b90d05b2d16e0e388c48f7d5bb8b30539bbf9c755278d0ccaf"
+      },
+      "formal_layer_receipt": false,
+      "governed_receipts": {
+        "qa": {
+          "output_count": 0,
+          "qa_passed": true,
+          "receipt": {
+            "at": "2026-11-29T15:08:13Z",
+            "duration_ms": 158,
+            "grant_id": "g-test-w2-registry",
+            "request_sha256": "727cfacad55ef3187f5007d5bc4aac775a19672e8114ea4ebd923d48d7a638de",
+            "result_sha256": "92da208e1092fc46847e18b9a9587ed5c3126788b411a342bf92f5e885d6b24a",
+            "side_effect": "workspace-write",
+            "source_sha256": "4aeaff723706f46922e5f8c2ae25d19eeb0f4ee4465eef8d2fd06f8ff4dd6e5e"
+          }
+        },
+        "render": {
+          "output_count": 2,
+          "qa_passed": true,
+          "receipt": {
+            "at": "2026-11-29T15:08:13Z",
+            "duration_ms": 3366,
+            "grant_id": "g-test-w2-registry",
+            "request_sha256": "8be7a6c4a791e1afe42699539cc331434bad4cc5156474c59c1bd125a3934c94",
+            "result_sha256": "11681dc382903db2235462ca80cca7bf0b7e5060043fd592ee6db09ff39b74dc",
+            "side_effect": "workspace-write",
+            "source_sha256": "4aeaff723706f46922e5f8c2ae25d19eeb0f4ee4465eef8d2fd06f8ff4dd6e5e"
+          }
+        }
+      },
+      "head": "a94363eb76a0e318cc0680a0f2baf60011803c31",
+      "ip_socket_creation_denied": true,
+      "local_ipc_shutdown_verified": true,
+      "production_isolation_claim": false,
+      "skips": 0,
+      "status": "passed",
+      "test": "test_render_into_a_granted_directory_then_measure_it",
+      "tree": "a7d6ff52fc9f9c8dae0a3ca881180a7725a59b8b",
+      "wall_seconds": 3.566
+    },
+    "boundary": "A scrubbed environment, denied IPv4 and IPv6 socket creation, and enabled local AF_UNIX IPC. No strict production filesystem claim.",
+    "canonical_full_receipt": false,
+    "remaining_exact_case": "tests.test_control_plane.RealGovernorTests.test_real_strict_test_run_cannot_read_an_interpreter_prefix_decoy",
+    "remaining_reason": "Archived exact tree run skipped this case because it did not provide the full tier. The standard dedicated isolation job does not include test_control_plane.py. No re-execution was performed for it."
+  },
+  "layer_gaps": {
+    "L03": {
+      "formal_verified": false,
+      "requires": "Frozen swarm suite plus missing same-origin live Scenario H evidence."
+    },
+    "L04": {
+      "formal_verified": false,
+      "requires": "Full-tier evidence for real strict control-plane case and canonical source-bound 6-module/15-interface receipt."
+    },
+    "L06": {
+      "formal_verified": false,
+      "requires": "Registered Scenario I native acceptance under current component lock."
+    },
+    "L09": {
+      "formal_verified": false,
+      "requires": "Full registered 38-module manifest includes frozen p3 cage/team and phase2 swarm checks. Existing dedicated full-tier Governor run covers narrower scope."
+    },
+    "L11": {
+      "scope": "Assigned to A05; excluded from this read-only review."
+    },
+    "L12": {
+      "formal_verified": false,
+      "requires": "Canonical 4-module/4-interface receipt. No new protected activation-receipt binding execution.",
+      "scoped_strict_cases": 4,
+      "scoped_archive": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46227559577"
+    },
+    "L16": {
+      "formal_verified": false,
+      "requires": "Registered Scenario I native acceptance under current component lock. Operational MASTER build and audit proofs remain scoped."
+    },
+    "L18": {
+      "formal_verified": false,
+      "requires": "Positive production FFmpeg and Chromium under an approved Governor profile and canonical registered receipt. Private preview and synthetic boundary attestations remain scoped."
+    },
+    "L19": {
+      "formal_verified": false,
+      "requires": "Canonical 6-module/6-interface receipt includes frozen test_p3_context_budget.py. Broad suite skipped four cases; separate 31 optional Headroom cases pass and recover three overlapping skipped cases. The exact context_optimization SDK-present case was not in that optional run.",
+      "local_reference_sample": "Existing scope includes a genuine offline cold/warm sample with local tokenizer counts and zero provider calls."
+    }
+  },
+  "formal_layer_inventory_change": 0,
+  "source_edits": false,
+  "remote_mutations": false,
+  "new_protected_or_frozen_execution": false
+}

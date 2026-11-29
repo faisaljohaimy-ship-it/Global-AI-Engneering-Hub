@@ -20,6 +20,11 @@ record is bound to the exact checked documents.
 [Independent review](pr44-independent-review.json) · [Merge identity](pr44-merged-commit.json) ·
 [Layer receipt revalidation](pr44-layer-rebind.json)
 
+All seven post-merge main workflows succeeded and all ten required jobs
+matched exact commit `a94363e`. The result passed the release script's workflow
+and job metadata validators. This receipt does not represent publication.
+[Exact main gate](pr44-main-gate.json)
+
 The inactive template has empty approval fields and no authorization
 effect. Context7 stays locked to Claude Code. The owner or currently
 authorized coordinator first needs a separate approved change to the
@@ -58,7 +63,8 @@ uses head `5a8cd79`, receiving base `a94363e`, and checked merge tree
 `e8778302972c82a87002455abcb293edd9a4423c`. Only the Playwright evidence
 references and three evidence files changed. A07 confirmed that all five
 raw layer receipts still match the candidate's bound source.
-[Candidate revalidation](pr45-layer-rebind.json)
+[Candidate layer revalidation](pr45-layer-rebind.json) ·
+[Exact-head technical review](pr45-independent-rebind.json)
 
 ## Operational boundaries
 
@@ -67,11 +73,24 @@ hosted receipts for L01, L08, L14, L17 and L20 were revalidated against
 the new main tree, with zero bound source changes. The six historical
 plain-host digests remain on record. Nine layers need their formal receipts.
 
+- A07 ran the two benign media cases skipped by the exact-main broad
+  suite. The browser and voice probe succeeded. Rendering the granted test
+  fixture produced two files that passed QA, with the existing reviewed
+  Inter font supplied through the local test environment. The scoped run
+  denied IPv4 and IPv6 while permitting required local IPC. The remaining
+  strict case and the canonical L04 receipt were outside this result.
+  [L04 scoped media proof](l04-scoped-media.json)
 - A04 ran a new offline Factory/L06/L16 proof. It generated one disposable
   application, verified static results, exercised evidence drift and
   restoration across three processes, and verified SQLite WAL refusal
   and revalidation without writes to the audited target.
-  [Factory receipt](factory-offline-recovery.json)
+  A04 repaired generated-source verification on a reviewed isolated branch
+  at `d2fa51b`. Three targeted tests passed on that head and the changed-file
+  scan reported zero findings. Source binding now uses the
+  existing Factory reader without a new SDK dependency. The branch needs
+  renewed Factory, build/upgrade and L15 receipts before adoption.
+  [Factory receipt](factory-offline-recovery.json) ·
+  [Reviewed Factory repair](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/commit/d2fa51b6fec0da4cdf04b6b6ee89db1fba8a5543)
 - A05 confirmed five Vercel domain bindings with no explicit branch or
   custom environment selection. The builds' root directories and Git
   deployment rules remain unavailable. It verified that the SDK refuses
