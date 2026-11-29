@@ -1,5 +1,8 @@
 # GAIE OS V14 operational evidence
 
+[Current #43 source and manual approval checkpoint](manual-approval-refresh.md).
+The evidence below records the preceding execution and its original source.
+
 Observed 2026-11-29. The source under review is `ddad1f5b17ce256a4eda7387697a9d0ca750367c`,
 tree `8743278f2ff77267a15088982eb0d4b4e2a16a95`, with
 `a7383579533c12e667abef38721c7606bb8be902` as the current main base. The

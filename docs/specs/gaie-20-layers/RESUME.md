@@ -1,5 +1,12 @@
 # GAIE OS — resume page for the final integration
 
+## V14 current base and manual approval
+
+The [V14 approval refresh](../../evidence/gaie-20-layers/v14/manual-approval-refresh.md)
+records PR #43 head `142f378`, current receiving base `3a1998e`, and the
+GitHub merge-test tree. Use those exact references only while they still match
+GitHub. The older V14 receipts below describe their original execution.
+
 ## V14 execution checkpoint
 
 The [V14 evidence](../../evidence/gaie-20-layers/v14/README.md) records the
