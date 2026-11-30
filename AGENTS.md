@@ -34,7 +34,13 @@ front end to the Headroom capability above: one store, one pinned version, one b
 Read `governance/policies/engine-collaboration.json` and use the existing router.
 Choose the best authorized available engine (ChatGPT, Codex or Claude Code) for
 each engineering task. Preferred responsibilities are not permanent exclusivity.
-Use private leases, small relevant context, exact revision evidence and independent
+For full architecture delivery, build or upgrade, account for all twenty roles
+and schedule independent work at the maximum effective safe concurrency the
+actual host and agent-team admission policy allow. Use smaller teams for narrow
+work when faster. Record actual agent identities or unavailable roles; do not
+claim launch from a roster. Resume checkpoints and use incremental tests while
+working, with mandatory final suites. Verify persistent host activation separately
+from temporary environment setup. Use private leases, small relevant context, exact revision evidence and independent
 review. Checkpoint and hand over unfinished authorized work when a host or quota
 is unavailable; do not assume a model, tool, subscription or cross-host session exists.
 Use the approved local Headroom path only for eligible tool outputs. An independently
