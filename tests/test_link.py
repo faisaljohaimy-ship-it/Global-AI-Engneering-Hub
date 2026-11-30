@@ -153,6 +153,31 @@ class LinkTests(unittest.TestCase):
         self.assertEqual((target / hublink.MANIFEST).read_bytes(), prior_manifest)
         self.assertFalse((target / hublink.MOTION_DIR / "ui-fade-in.json").exists())
 
+    def test_apply_rechecks_written_capability_before_manifest_commit(self):
+        target = self.project()
+        self.register(target, "skill:hub-capabilities", apply=True)
+        managed = target / ".claude/skills/hub-capabilities/SKILL.md"
+        managed.write_bytes(b"project edit before repair\n")
+        manifest = target / hublink.MANIFEST
+        prior_manifest = manifest.read_bytes()
+        intervening = b"independent edit after replacement\n"
+        replace = pathlib.Path.replace
+
+        def edit_after_replace(path, destination):
+            replaced = replace(path, destination)
+            if destination == managed:
+                managed.write_bytes(intervening)
+            return replaced
+
+        with mock.patch.object(pathlib.Path, "replace", edit_after_replace):
+            with self.assertRaisesRegex(ValueError, "rollback could not restore:.*hub-capabilities") as caught:
+                self.register(target, "motion:ui-fade-in", apply=True)
+        self.assertIn("Changed during registration:", str(caught.exception.__cause__))
+        self.assertEqual(managed.read_bytes(), intervening)
+        self.assertEqual(manifest.read_bytes(), prior_manifest)
+        self.assertFalse((target / hublink.MOTION_DIR).exists())
+        self.assertFalse(manifest.with_suffix(".json.tmp").exists())
+
     def test_stale_plan_does_not_replace_another_registration(self):
         target = self.project()
         self.register(target, "skill:hub-capabilities", apply=True)

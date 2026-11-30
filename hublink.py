@@ -441,7 +441,8 @@ def _apply_registration(target, manifest_path, old_manifest, new_manifest, chang
                         stamp = _file_stamp(replacement)
                         replacement.replace(destination)
                     completed.append((relative, backup, stamp, data))
-                for relative, expected in unchanged:
+                expected_files = unchanged + [(relative, data) for relative, _, _, data in completed]
+                for relative, expected in expected_files:
                     destination = _destination(target, relative)
                     if _regular_bytes(destination, relative) != expected:
                         raise ValueError(f"Changed during registration: {relative}; retry")
