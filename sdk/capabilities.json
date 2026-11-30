@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "sdk_version": "1.0.1",
+  "sdk_version": "1.1.0",
   "policy": "Discover selectively; inspect status, license, security, exact lockfile version and budget before enabling a tool. Candidates are never executable approvals.",
   "capabilities": [
     {
@@ -12,7 +12,8 @@
         "target",
         "release",
         "registry",
-        "discover"
+        "discover",
+        "installed"
       ]
     },
     {
