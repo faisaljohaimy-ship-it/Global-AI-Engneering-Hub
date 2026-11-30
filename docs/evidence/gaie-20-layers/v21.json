@@ -173,10 +173,14 @@
       "scope": "Historical cohort arithmetic validated; a new cohort needs authenticated inputs"
     },
     "I": {
-      "local_provisioning_passed": 9,
-      "evidence_integrity_passed": 4,
-      "native_cli_class_skipped": true,
-      "scope": "Fixture install and preserved receipt validated. Fresh authenticated Claude Code session pending"
+      "bootstrap_steps_recorded": 34,
+      "tests_passed": 15,
+      "skips": 0,
+      "offline_claude_cli_version": "2.1.332",
+      "model_calls": 0,
+      "fresh_model_session": "pending",
+      "source_sha256": "a7355bfb8ee6b3a91c930b9a9cda908fcd12a2c87b2fb463a4b92c185713eb52",
+      "scope": "Independent project and fresh HOME. Native offline plugin validation, install and discovery."
     }
   },
   "pending_release_requirements": [
@@ -192,7 +196,8 @@
     "docs/evidence/gaie-20-layers/v21-github.json": "cb57832658b7c85f5ae6647aee14b45dffa5bac153805899ae4d2425b42fe82f",
     "docs/evidence/gaie-20-layers/v21-sec17.json": "78d5213b789d1a11a1923beb2b019db0f16c9c12abff02dc0f4ec6fb3906338e",
     "docs/evidence/2026-11-30-integration-recheck.json": "aa6dc80d86f26b954d52b39f05f61b450f00b89f1f90726ddaf0bd4443e02c6b",
-    "docs/evidence/gaie-20-layers/local-tool-verification-v21.json": "3ce6c0b9026100961e50b5d72a696e46fbeb4accd67bcd322c31dfeae43c3af5"
+    "docs/evidence/gaie-20-layers/local-tool-verification-v21.json": "3ce6c0b9026100961e50b5d72a696e46fbeb4accd67bcd322c31dfeae43c3af5",
+    "docs/evidence/gaie-20-layers/scenario-i.json": "9de3366795748c0c8c897ad811174e39602b1942329d391841aedd613f399f22"
   },
   "efficiency": {
     "parallel_lanes_staffed": 7,
@@ -224,5 +229,17 @@
       "scope": "An orchestrator source and test edit in the A06 lane"
     }
   },
-  "activation_source_revision": "3ce0f9437cd60822df44a09285d24360830c5d21"
+  "activation_source_revision": "3ce0f9437cd60822df44a09285d24360830c5d21",
+  "verify_first_attempt": {
+    "head": "e633adb18f16aabf0c5bf5f4eac6b90b280142db",
+    "tests_run": 2613,
+    "failures": 3,
+    "skipped": 113,
+    "expected_failures": 15,
+    "issues_addressed": [
+      "Scenario I source-bound receipt regeneration",
+      "explicit Git subcommands in test planner"
+    ],
+    "run_url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46329340333"
+  }
 }
