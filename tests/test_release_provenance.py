@@ -156,6 +156,16 @@ class ReleaseProvenanceTests(unittest.TestCase):
         incomplete=copy.deepcopy(jobs);incomplete['total_count']=101
         with self.assertRaises(ValueError):approved_jobs(incomplete,path,12,self.sha)
 
+    def test_attempt_specific_jobs_require_the_selected_attempt(self):
+        path = '.github/workflows/security.yml'
+        job = {'name': next(iter(WORKFLOWS[path])), 'id': 1, 'run_id': 12, 'run_attempt': 2,
+               'head_sha': self.sha, 'status': 'completed', 'conclusion': 'success'}
+        self.assertEqual(len(approved_jobs({'total_count': 1, 'jobs': [job]}, path, 12, self.sha, run_attempt=2)), 1)
+        for attempt in (1, 3, None, True):
+            jobs = {'total_count': 1, 'jobs': [dict(job, run_attempt=attempt)]}
+            with self.subTest(attempt=attempt), self.assertRaisesRegex(ValueError, 'another workflow attempt'):
+                approved_jobs(jobs, path, 12, self.sha, run_attempt=2)
+
     def test_later_failed_or_stale_advisory_audit_cannot_use_an_old_green_push(self):
         path='.github/workflows/dependency-audit.yml'
         for event in ('schedule','workflow_dispatch'):
@@ -170,9 +180,9 @@ class ReleaseProvenanceTests(unittest.TestCase):
         with self.assertRaises(ValueError):approved_runs(data,self.sha,self.repo,self.now)
         refresh = dict(audit, event='workflow_dispatch', id=99, updated_at=self.now.isoformat())
         data['workflow_runs'].append(refresh)
-        push_runs, audit_id = _release_runs(data, self.sha, self.repo, self.now)
-        self.assertEqual(push_runs[path], audit['id'])
-        self.assertEqual(audit_id, refresh['id'])
+        push_runs, fresh_run = _release_runs(data, self.sha, self.repo, self.now)
+        self.assertEqual(push_runs[path], (audit['id'], audit['run_attempt']))
+        self.assertEqual(fresh_run, (refresh['id'], refresh['run_attempt']))
         self.assertEqual(approved_runs(data, self.sha, self.repo, self.now)[path], refresh['id'])
 
     def test_successful_advisory_cannot_replace_a_successful_audit_push(self):
@@ -192,22 +202,30 @@ class ReleaseProvenanceTests(unittest.TestCase):
 
     def test_provenance_verifies_and_records_jobs_from_both_audit_runs(self):
         push = next(run for run in self.runs['workflow_runs'] if run['path'] == DEPENDENCY_AUDIT)
-        refresh = dict(push, event='workflow_dispatch', id=99)
+        push['updated_at'] = (self.now - datetime.timedelta(seconds=1)).isoformat()
+        self.runs['workflow_runs'].append(dict(push, run_attempt=2))
+        refresh = dict(push, event='workflow_dispatch', id=99, updated_at=self.now.isoformat())
         self.runs['workflow_runs'].append(refresh)
         for failed in (push['id'], refresh['id'], None):
             documents = {}
             for run in self.runs['workflow_runs']:
                 jobs = [
                     {'name': name, 'id': index, 'run_id': run['id'], 'head_sha': self.sha,
+                     'run_attempt': run['run_attempt'],
                      'status': 'completed', 'conclusion': 'failure' if run['id'] == failed else 'success'}
                     for index, name in enumerate(sorted(WORKFLOWS[run['path']]), 1)
                 ]
-                documents[run['id']] = {'total_count': len(jobs), 'jobs': jobs}
+                documents[run['id'], run['run_attempt']] = {'total_count': len(jobs), 'jobs': jobs}
 
             def read(route, _token):
                 if '/actions/runs?' in route:
                     return self.runs
-                return documents[int(route.rsplit('/', 2)[1])]
+                run_id, separator, attempt, jobs_route = route.rsplit('/', 4)[1:]
+                self.assertEqual(separator, 'attempts')
+                self.assertEqual(jobs_route, 'jobs?per_page=100')
+                if int(run_id) == push['id']:
+                    self.assertEqual(int(attempt), 2)
+                return documents[int(run_id), int(attempt)]
 
             with self.subTest(failed=failed), tempfile.TemporaryDirectory() as directory:
                 output = pathlib.Path(directory) / 'provenance.json'
@@ -224,9 +242,10 @@ class ReleaseProvenanceTests(unittest.TestCase):
                     with patch('builtins.print'):
                         main()
                 provenance = json.loads(output.read_bytes())
-                runs = {run['workflow']: run['run_id'] for run in provenance['workflows']}
-                self.assertEqual(runs[DEPENDENCY_AUDIT], push['id'])
+                runs = {run['workflow']: (run['run_id'], run['run_attempt']) for run in provenance['workflows']}
+                self.assertEqual(runs[DEPENDENCY_AUDIT], (push['id'], 2))
                 self.assertEqual(provenance['fresh_dependency_audit']['run_id'], refresh['id'])
+                self.assertEqual(provenance['fresh_dependency_audit']['run_attempt'], 1)
 
     def test_later_failed_rerun_of_older_numbered_audit_blocks_newer_numbered_green_run(self):
         data=copy.deepcopy(self.runs)
