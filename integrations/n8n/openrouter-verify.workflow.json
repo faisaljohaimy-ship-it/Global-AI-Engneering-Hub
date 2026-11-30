@@ -1,0 +1,134 @@
+{
+  "name": "GAIE OpenRouter — verify existing credential",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "426169a5-41e9-4fbc-9338-c228aa8e0a10",
+      "name": "Manual verification",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://openrouter.ai/api/v1/key",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openRouterApi",
+        "options": {
+          "redirect": {
+            "redirect": {
+              "followRedirects": false,
+              "maxRedirects": 0
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          },
+          "timeout": 10000,
+          "sendCredentialsOnCrossOriginRedirect": false
+        }
+      },
+      "id": "e033aab9-9c9a-4d20-8f02-55bd8109728c",
+      "name": "Verify existing OpenRouter credential",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        260,
+        0
+      ],
+      "executeOnce": true,
+      "retryOnFail": false,
+      "onError": "continueRegularOutput",
+      "notes": "Select an existing OpenRouter credential inside your n8n instance. This GET does not generate content. Credential bindings are intentionally absent from this shareable workflow.",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "98cbcf2c-a91a-42bd-9f57-b53c4f086ef6",
+              "name": "provider",
+              "value": "openrouter",
+              "type": "string"
+            },
+            {
+              "id": "9f4ef75b-7d47-4467-bd44-49e877f6a345",
+              "name": "check",
+              "value": "authenticated-key-metadata",
+              "type": "string"
+            },
+            {
+              "id": "3703ce8f-c787-440a-a786-2523cfe2d29d",
+              "name": "status",
+              "value": "={{ $json.statusCode === 200 && $json.body !== null && typeof $json.body === 'object' && !Array.isArray($json.body) && !Object.prototype.hasOwnProperty.call($json.body, 'error') && $json.body.data !== null && typeof $json.body.data === 'object' && !Array.isArray($json.body.data) && typeof $json.body.data.is_free_tier === 'boolean' ? 'verified' : 'failed' }}",
+              "type": "string"
+            },
+            {
+              "id": "aa35be05-360a-4f16-a624-98c1be18c27b",
+              "name": "inference_verified",
+              "value": false,
+              "type": "boolean"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      },
+      "id": "7fd3560c-e48f-4a56-810d-51bed19115ce",
+      "name": "Sanitized connection receipt",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        540,
+        0
+      ],
+      "notes": "Only the four receipt fields leave this node. No label, key, balance, account ID, raw response or error message is copied.",
+      "notesInFlow": true
+    }
+  ],
+  "connections": {
+    "Manual verification": {
+      "main": [
+        [
+          {
+            "node": "Verify existing OpenRouter credential",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify existing OpenRouter credential": {
+      "main": [
+        [
+          {
+            "node": "Sanitized connection receipt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "executionTimeout": 20,
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false,
+    "saveExecutionProgress": false
+  },
+  "pinData": {},
+  "tags": []
+}

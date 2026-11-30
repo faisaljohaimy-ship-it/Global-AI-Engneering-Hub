@@ -413,6 +413,10 @@ def main():
                 " (live_recheck_performed stays false)")
     commands.add_parser("motions", help=recorded, description=recorded)
     commands.add_parser("integrations")
+    openrouter_parser = commands.add_parser("openrouter", help="Inspect or verify the existing OpenRouter binding; no inference")
+    openrouter_parser.add_argument("argv", nargs=argparse.REMAINDER)
+    toolchain_parser = commands.add_parser("toolchain", help="Inspect acceleration tools and alternate readiness without executing them")
+    toolchain_parser.add_argument("--capability")
     search = commands.add_parser("search")
     search.add_argument("query")
     recommend_parser = commands.add_parser("recommend")
@@ -512,6 +516,16 @@ def main():
         result = control.motions()
     elif args.cmd == "integrations":
         result = control.integrations()
+    elif args.cmd == "openrouter":
+        from engineering_os import openrouter
+        sys.exit(openrouter.main(args.argv))
+    elif args.cmd == "toolchain":
+        from engineering_os import toolchain
+        try:
+            result = toolchain.readiness(capability=args.capability)
+        except (ValueError, OSError):
+            print(json.dumps({"status": "error", "reason": "Invalid toolchain manifest or capability"}))
+            sys.exit(2)
     elif args.cmd == "search":
         result = [
             item

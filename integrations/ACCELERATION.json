@@ -1,0 +1,428 @@
+{
+  "schema_version": 1,
+  "tools": [
+    {
+      "id": "codex",
+      "name": "Codex",
+      "kind": "binary",
+      "probe": "codex",
+      "source": "https://developers.openai.com/codex/",
+      "catalog_id": null
+    },
+    {
+      "id": "claude-code",
+      "name": "Claude Code",
+      "kind": "binary",
+      "probe": "claude",
+      "source": "https://code.claude.com/docs/en/overview",
+      "catalog_id": null
+    },
+    {
+      "id": "opencode",
+      "name": "OpenCode",
+      "kind": "binary",
+      "probe": "opencode",
+      "source": "https://opencode.ai/docs/providers/",
+      "catalog_id": null
+    },
+    {
+      "id": "aider",
+      "name": "Aider",
+      "kind": "binary",
+      "probe": "aider",
+      "source": "https://aider.chat/docs/llms/openrouter.html",
+      "catalog_id": null
+    },
+    {
+      "id": "goose",
+      "name": "Goose",
+      "kind": "binary",
+      "probe": "goose",
+      "source": "https://block.github.io/goose/",
+      "catalog_id": null
+    },
+    {
+      "id": "hermes",
+      "name": "Hermes Agent",
+      "kind": "binary",
+      "probe": "hermes",
+      "source": "https://github.com/NousResearch/hermes-agent",
+      "catalog_id": null
+    },
+    {
+      "id": "openrouter",
+      "name": "OpenRouter",
+      "kind": "service",
+      "probe": null,
+      "source": "https://openrouter.ai/docs/guides/routing/provider-selection",
+      "catalog_id": null
+    },
+    {
+      "id": "litellm",
+      "name": "LiteLLM",
+      "kind": "python-package",
+      "probe": "litellm",
+      "source": "https://docs.litellm.ai/docs/router/learn/reliability",
+      "catalog_id": null
+    },
+    {
+      "id": "groq",
+      "name": "Groq",
+      "kind": "service",
+      "probe": null,
+      "source": "https://console.groq.com/docs/models",
+      "catalog_id": null
+    },
+    {
+      "id": "ollama",
+      "name": "Ollama",
+      "kind": "binary",
+      "probe": "ollama",
+      "source": "https://github.com/ollama/ollama",
+      "catalog_id": "ollama/ollama"
+    },
+    {
+      "id": "llama.cpp",
+      "name": "llama.cpp",
+      "kind": "binary",
+      "probe": "llama-cli",
+      "source": "https://github.com/ggml-org/llama.cpp",
+      "catalog_id": "ggml-org/llama.cpp"
+    },
+    {
+      "id": "vllm",
+      "name": "vLLM",
+      "kind": "python-package",
+      "probe": "vllm",
+      "source": "https://github.com/vllm-project/vllm",
+      "catalog_id": "vllm-project/vllm"
+    },
+    {
+      "id": "sglang",
+      "name": "SGLang",
+      "kind": "python-package",
+      "probe": "sglang",
+      "source": "https://github.com/sgl-project/sglang",
+      "catalog_id": null
+    },
+    {
+      "id": "official-docs",
+      "name": "Official versioned documentation",
+      "kind": "workflow",
+      "probe": null,
+      "source": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub",
+      "catalog_id": null
+    },
+    {
+      "id": "devdocs",
+      "name": "DevDocs",
+      "kind": "service",
+      "probe": null,
+      "source": "https://devdocs.io/help",
+      "catalog_id": null
+    },
+    {
+      "id": "agent-skills",
+      "name": "Agent Skills standard",
+      "kind": "standard",
+      "probe": null,
+      "source": "https://github.com/agentskills/agentskills",
+      "catalog_id": null
+    },
+    {
+      "id": "superpowers",
+      "name": "Superpowers workflows",
+      "kind": "workflow",
+      "probe": null,
+      "source": "https://github.com/obra/superpowers",
+      "catalog_id": null
+    },
+    {
+      "id": "mcp",
+      "name": "Model Context Protocol",
+      "kind": "standard",
+      "probe": null,
+      "source": "https://modelcontextprotocol.io/",
+      "catalog_id": null
+    },
+    {
+      "id": "acp",
+      "name": "Agent Client Protocol",
+      "kind": "standard",
+      "probe": null,
+      "source": "https://agentclientprotocol.com/",
+      "catalog_id": null
+    },
+    {
+      "id": "playwright",
+      "name": "Playwright",
+      "kind": "python-package",
+      "probe": "playwright",
+      "source": "https://github.com/microsoft/playwright",
+      "catalog_id": "microsoft/playwright"
+    },
+    {
+      "id": "stagehand",
+      "name": "Stagehand",
+      "kind": "binary",
+      "probe": "stagehand",
+      "source": "https://github.com/browserbase/stagehand",
+      "catalog_id": null
+    },
+    {
+      "id": "uv",
+      "name": "uv",
+      "kind": "binary",
+      "probe": "uv",
+      "source": "https://github.com/astral-sh/uv",
+      "catalog_id": "astral-sh/uv"
+    },
+    {
+      "id": "pip",
+      "name": "pip",
+      "kind": "python-package",
+      "probe": "pip",
+      "source": "https://pip.pypa.io/en/stable/",
+      "catalog_id": null
+    },
+    {
+      "id": "ruff",
+      "name": "Ruff",
+      "kind": "binary",
+      "probe": "ruff",
+      "source": "https://github.com/astral-sh/ruff",
+      "catalog_id": "astral-sh/ruff"
+    },
+    {
+      "id": "pnpm",
+      "name": "pnpm",
+      "kind": "binary",
+      "probe": "pnpm",
+      "source": "https://github.com/pnpm/pnpm",
+      "catalog_id": "pnpm/pnpm"
+    },
+    {
+      "id": "npm",
+      "name": "npm",
+      "kind": "binary",
+      "probe": "npm",
+      "source": "https://docs.npmjs.com/",
+      "catalog_id": null
+    },
+    {
+      "id": "bun",
+      "name": "Bun",
+      "kind": "binary",
+      "probe": "bun",
+      "source": "https://github.com/oven-sh/bun",
+      "catalog_id": "oven-sh/bun"
+    },
+    {
+      "id": "nx",
+      "name": "Nx",
+      "kind": "binary",
+      "probe": "nx",
+      "source": "https://github.com/nrwl/nx",
+      "catalog_id": "nrwl/nx"
+    },
+    {
+      "id": "turborepo",
+      "name": "Turborepo",
+      "kind": "binary",
+      "probe": "turbo",
+      "source": "https://turborepo.dev/docs/crafting-your-repository/caching",
+      "catalog_id": null
+    },
+    {
+      "id": "langgraph",
+      "name": "LangGraph",
+      "kind": "python-package",
+      "probe": "langgraph",
+      "source": "https://github.com/langchain-ai/langgraph",
+      "catalog_id": "langchain-ai/langgraph"
+    },
+    {
+      "id": "temporal",
+      "name": "Temporal",
+      "kind": "binary",
+      "probe": "temporal",
+      "source": "https://github.com/temporalio/temporal",
+      "catalog_id": "temporalio/temporal"
+    },
+    {
+      "id": "n8n",
+      "name": "n8n",
+      "kind": "binary",
+      "probe": "n8n",
+      "source": "https://docs.n8n.io/",
+      "catalog_id": null
+    },
+    {
+      "id": "headroom",
+      "name": "Headroom",
+      "kind": "python-package",
+      "probe": "headroom-ai",
+      "source": "https://github.com/headroomlabs-ai/headroom",
+      "catalog_id": "headroomlabs-ai/headroom"
+    },
+    {
+      "id": "bounded-reading",
+      "name": "Scoped reads and private checkpoints",
+      "kind": "workflow",
+      "probe": null,
+      "source": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub",
+      "catalog_id": null
+    },
+    {
+      "id": "promptfoo",
+      "name": "promptfoo",
+      "kind": "binary",
+      "probe": "promptfoo",
+      "source": "https://github.com/promptfoo/promptfoo",
+      "catalog_id": "promptfoo/promptfoo"
+    },
+    {
+      "id": "ffmpeg",
+      "name": "FFmpeg",
+      "kind": "binary",
+      "probe": "ffmpeg",
+      "source": "https://ffmpeg.org/",
+      "catalog_id": null
+    },
+    {
+      "id": "blender",
+      "name": "Blender",
+      "kind": "binary",
+      "probe": "blender",
+      "source": "https://www.blender.org/",
+      "catalog_id": null
+    }
+  ],
+  "capabilities": [
+    {
+      "id": "coding",
+      "primary": "codex",
+      "alternates": [
+        "claude-code",
+        "opencode",
+        "aider",
+        "goose",
+        "hermes"
+      ],
+      "condition": "Verify native host, model binding, exact repository and transferred writer lease. A model API is not a native coding session."
+    },
+    {
+      "id": "model-access",
+      "primary": "openrouter",
+      "alternates": [
+        "litellm",
+        "groq"
+      ],
+      "condition": "Every endpoint requires its own approved model, privacy, budget, quota and project evidence. Stop on denied access; no account rotation."
+    },
+    {
+      "id": "local-inference",
+      "primary": "ollama",
+      "alternates": [
+        "llama.cpp",
+        "vllm",
+        "sglang"
+      ],
+      "condition": "Review weights, licence, hardware capacity and compatibility. Reuse available compute; no paid GPU provisioning."
+    },
+    {
+      "id": "documentation",
+      "primary": "official-docs",
+      "alternates": [
+        "devdocs"
+      ],
+      "condition": "Use matching-version public documentation; preserve provenance and retrieve originals. An offline cache must actually exist."
+    },
+    {
+      "id": "skills",
+      "primary": "agent-skills",
+      "alternates": [
+        "superpowers"
+      ],
+      "condition": "A format and a workflow collection are complementary. Review each requested workflow at a pinned revision; no bulk installation or policy replacement."
+    },
+    {
+      "id": "agent-protocol",
+      "primary": "mcp",
+      "alternates": [
+        "acp"
+      ],
+      "condition": "Protocols serve different interfaces. Use only a reviewed adapter satisfying the same task contract; no drop-in equivalence claim."
+    },
+    {
+      "id": "browser",
+      "primary": "playwright",
+      "alternates": [
+        "stagehand"
+      ],
+      "condition": "Reuse an approved local browser/session and explicit site authority; do not route failed site permission through another browser."
+    },
+    {
+      "id": "python-environment",
+      "primary": "uv",
+      "alternates": [
+        "pip"
+      ],
+      "condition": "Preserve lockfile and Python compatibility. Approve and pin exact packages before install."
+    },
+    {
+      "id": "python-lint",
+      "primary": "ruff",
+      "alternates": [],
+      "condition": "Use the reviewed project configuration; do not replace tests with linting."
+    },
+    {
+      "id": "javascript-packages",
+      "primary": "pnpm",
+      "alternates": [
+        "npm",
+        "bun"
+      ],
+      "condition": "Use the project lockfile and one selected package manager. A switch needs reviewed conversion and reproducible validation."
+    },
+    {
+      "id": "build-cache",
+      "primary": "nx",
+      "alternates": [
+        "turborepo"
+      ],
+      "condition": "Choose the task runner already used by the project. Cache keys include lockfile, sources, toolchain and environment; no parallel competing runner."
+    },
+    {
+      "id": "orchestration",
+      "primary": "langgraph",
+      "alternates": [
+        "temporal",
+        "n8n"
+      ],
+      "condition": "These tools have different execution models. Require a project-specific adapter and durable idempotency for external writes."
+    },
+    {
+      "id": "context",
+      "primary": "headroom",
+      "alternates": [
+        "bounded-reading"
+      ],
+      "condition": "Preserve protected content and retrievable originals; the SDK runs only behind the existing reviewed offline boundary."
+    },
+    {
+      "id": "evaluation",
+      "primary": "promptfoo",
+      "alternates": [],
+      "condition": "Run public synthetic fixtures first. Live evaluations require an approved provider binding and budget."
+    },
+    {
+      "id": "media",
+      "primary": "ffmpeg",
+      "alternates": [
+        "blender"
+      ],
+      "condition": "Match the required edit or render contract and verify actual output. These engines are not interchangeable for every task."
+    }
+  ]
+}
