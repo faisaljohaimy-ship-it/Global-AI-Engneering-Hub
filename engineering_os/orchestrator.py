@@ -1189,7 +1189,12 @@ def scenario_h(metrics, *, commits=None, cpus=4, agents_per_cpu=AGENTS_PER_CPU, 
     timeline = [[edge, sum(row["duration_s"] > edge for row in rows) + len(running)] for edge in edges if edge < span]
     mean = (sum(min(row["duration_s"], span) for row in rows) + len(running) * span) / span
     host = host_cap(cpus, agents_per_cpu)
-    wave = {"label": "wave 1+2a measured cohort", "agents": len(rows), "duration_seconds": int(round(span)),
+    label = "measured cohort"
+    if len(metrics["waves"]) == 1:
+        name = metrics["waves"][0].get("wave")
+        if isinstance(name, str) and 0 < len(name) <= 150:
+            label = f"wave {name.partition(' (')[0]} measured cohort"
+    wave = {"label": label, "agents": len(rows), "duration_seconds": int(round(span)),
             "tasks_verified": len(merged), "tokens": tokens, "conflicts": len(entries),
             "failures": len(rows) - len(merged), "batch": 1}
     if source:
@@ -1246,9 +1251,9 @@ def scenario_h(metrics, *, commits=None, cpus=4, agents_per_cpu=AGENTS_PER_CPU, 
 
 HOST_PRESSURE = re.compile(r"EAGAIN|BlockingIOError|load avg|load average", re.I)
 CLAIMS_NOT_MADE = (
-    "No 20-agent concurrent run happened in this effort: the measured peak is the 11 agents of wave 1+2a.",
-    "The 1,000-agent research run belongs to the swarm session; no result of it is in this tree, so it is pending here.",
-    "Token figures are host-reported subagent token counts; no money or subscription quota is derived from them.",
+    "The figures describe the supplied cohort and do not establish current host capacity.",
+    "The 1,000-agent research run requires separate measured evidence.",
+    "Token figures come from the supplied metrics; no money or subscription quota is derived from them.",
     "The simulated 20-agent schedule is a plan produced by plan() and schedule(); no agent ran for it.",
 )
 
@@ -1258,29 +1263,33 @@ def scenario_h_evidence(metrics_bytes, metrics_path, *, commits=None, revision_r
     """The docs/evidence/gaie-20-layers/scenario-h.json document: the measured figures with their method,
     the source snapshot and digests, host-pressure observations, a clearly labelled simulated 20-agent
     schedule and the status of the swarm session's 1,000-agent run."""
-    metrics = load_json(metrics_bytes)
+    try:
+        metrics = load_json(metrics_bytes)
+    except (TypeError, ValueError) as error:
+        raise OrchestratorError(f"invalid metrics JSON: {type(error).__name__}") from None
     results = scenario_h(metrics, commits=commits, cpus=cpus, source=metrics_path)
     twenty = plan("gaie-20-layer", now=now, root=root)
     first = schedule(twenty, [], cpus=cpus, root=root)
     present = sorted(path.name for path in (pathlib.Path(root) / "swarm/phase3/evidence").glob("*.json"))
+    reproduce = f"python3 -m engineering_os.orchestrator scenario-h --metrics <wave-metrics.json> --cpus {cpus}"
+    if revision_range:
+        reproduce += f" --git-range {revision_range}"
     return {
         "schema": EVIDENCE_KIND, "scenario": "H", "kind": "measured", "simulated": False,
-        "title": "Adaptive agent orchestration measured on the GAIE 20-layer integration effort",
-        "method": ("Figures are computed by engineering_os.orchestrator.scenario_h from the wave-metrics snapshot "
-                   "below (host task notifications and integrator gate logs of real agents) and, for merge times, "
-                   "from the first-parent history of the integration branch. Each result carries its definition. "
-                   "The next-wave size is economics.recommend_concurrency on the measured cohort with the host cap "
-                   "of a 4-CPU host. Deterministic code; no model was called."),
+        "title": "Adaptive agent orchestration cohort measurement",
+        "method": ("Figures are computed by engineering_os.orchestrator.scenario_h from the supplied wave-metrics "
+                   "snapshot and optional first-parent Git history. The next-wave size uses "
+                   f"economics.recommend_concurrency with the policy cap for the supplied {cpus} CPUs. "
+                   "Calculation is deterministic and makes no model calls."),
         "source": {"path": str(metrics_path), "sha256": contracts.sha256(metrics_bytes),
                    "snapshot_sha256": sha256(metrics), "snapshot": metrics,
-                   "note": "the metrics file is a snapshot taken while three agents were still running"},
+                   "note": f"agents still running at snapshot time: {results['agents_still_running']}"},
         "git_source": None if commits is None else {
-            "branch": "claude/gaie-20-layer-integration", "range": revision_range,
-            "command": f"git log --first-parent --reverse --format='%h %cI %s' {revision_range}", "commits": commits},
+            "branch": None, "range": revision_range, "commits": commits,
+            "command": f"git log --first-parent --reverse --format='%h %cI %s' {revision_range}" if revision_range else None},
         "results": results,
         "host_cap_policy": dict(host_cap(cpus), rationale=(
-            "Agents run model calls remotely but tests, builds and gates locally; the observations below show "
-            "load-sensitive subprocess tests failing at 11 concurrent agents on 4 shared CPUs.")),
+            "The policy limits simultaneous local tests, builds and gates using the supplied CPU count.")),
         "host_pressure": list(observations),
         "simulated_20_agent_schedule": {
             "simulated": True, "kind": "simulated",
@@ -1295,8 +1304,7 @@ def scenario_h_evidence(metrics_bytes, metrics_path, *, commits=None, revision_r
             "note": "the files present describe the third phase's development agents and coordinator, not the "
                     "1,000-agent run, whose results are not in this tree"},
         "claims_not_made": list(CLAIMS_NOT_MADE),
-        "reproduce": ("python3 -m engineering_os.orchestrator scenario-h --metrics <wave-metrics.json> "
-                      f"--git-range {revision_range} --checkpoints <checkpoints dir> --evidence"),
+        "reproduce": f"{reproduce} --checkpoints <checkpoints dir> --evidence",
         "provider_calls": 0}
 
 

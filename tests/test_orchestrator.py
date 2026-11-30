@@ -662,6 +662,23 @@ class ScenarioHTests(unittest.TestCase):
             with self.subTest(start=wave.get("started_utc")), self.assertRaises(OrchestratorError):
                 scenario_h({"waves": [wave]}, commits=[commit])
 
+    def test_new_receipt_describes_the_supplied_cohort(self):
+        agent = dict(self.snapshot["waves"][0]["agents"][0], merged=True)
+        metrics = {"waves": [{"wave": "check", "agents": [agent], "still_running": ["other"]}]}
+        data = json.dumps(metrics).encode()
+        receipt = orchestrator.scenario_h_evidence(data, "metrics.json", cpus=6)
+
+        self.assertEqual(receipt["source"]["snapshot"], metrics)
+        self.assertEqual(receipt["source"]["sha256"], sha256(data))
+        self.assertEqual(receipt["source"]["note"], "agents still running at snapshot time: 1")
+        self.assertEqual(receipt["results"]["next_wave"]["wave_record"]["label"], "wave check measured cohort")
+        self.assertEqual(receipt["host_cap_policy"]["cpus"], 6)
+        self.assertIn("--cpus 6", receipt["reproduce"])
+        self.assertNotIn("--git-range", receipt["reproduce"])
+        self.assertIsNone(receipt["git_source"])
+        with self.assertRaises(OrchestratorError):
+            orchestrator.scenario_h_evidence(b"{", "broken.json")
+
 
 class EngineTests(unittest.TestCase):
     def test_contract_entrypoint_and_health(self):
