@@ -1,0 +1,23 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "gaie-chatgpt",
+  "version": "1.0.0",
+  "description": "Turn engineering requests in English or Arabic into scoped intake briefs for an authorized engineering workspace.",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "GAIE Engineering Intake",
+        "shortDescription": "Scope engineering requests",
+        "longDescription": "Clarify the requested outcome, target, and acceptance criteria for building, upgrading, optimizing, auditing, fixing, animating, or releasing software. Prepare a concise handoff in English or Arabic for an authorized engineering workspace. The workflow runs in conversation and requires no external service connection.",
+        "developerName": "GAIE",
+        "category": "Developer Tools",
+        "logo": "./assets/intake.svg",
+        "composerIcon": "./assets/intake.svg",
+        "defaultPrompt": [
+          "Prepare a handoff to speed up a sample web application.",
+          "حوّل طلب تدقيق مشروع تجريبي إلى موجز لفريق الهندسة."
+        ]
+      }
+    }
+  }
+}

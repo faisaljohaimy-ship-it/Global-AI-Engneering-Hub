@@ -1,0 +1,28 @@
+{
+  "description": "Local engineering routing for Codex sessions.",
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "^startup$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I -S -B \"${PLUGIN_ROOT}/hooks/dispatch.py\"",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I -S -B \"${PLUGIN_ROOT}/hooks/dispatch.py\"",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,340 @@
+"""Verify automatic routing and discover trusted-state boundaries in a real Codex host."""
+
+import json
+import os
+import pathlib
+import selectors
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest import mock
+
+from engineering_os import automatic, gaie_memory, orchestration, project_registry
+
+
+ROOT = pathlib.Path(automatic.__file__).resolve().parents[1]
+PROJECT = "demo-project"
+ORIGIN = "https://github.com/faisaljohaimy-ship-it/gaie-fixture.git"
+PRIVATE_MARKER = "fixture-content-should-never-leave-the-checkout"
+AUDIT_PROMPTS = ("Audit this repository", "افحص هذا المستودع")
+
+
+class AutomaticActivationTests(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory(prefix="gaie-automatic-test-")
+        self.addCleanup(temporary.cleanup)
+        self.root = pathlib.Path(temporary.name).resolve()
+        self.home = self.root / "gaie"
+        self.checkout = self.root / "checkout"
+        self.checkout.mkdir(mode=0o700)
+        self.env = {"GAIE_HOME": str(self.home)}
+        self.git("init", "-q")
+        self.git("remote", "add", "origin", ORIGIN)
+        (self.checkout / "README.md").write_text(PRIVATE_MARKER, encoding="utf-8")
+        self.git("add", "README.md")
+        self.git("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
+                 "commit", "-qm", "base")
+        project_registry.register(
+            PROJECT, environ=self.env, apply=True, repository=ORIGIN,
+            aliases=["Demo Project", "المشروع التجريبي"],
+        )
+
+    def git(self, *arguments):
+        subprocess.run(
+            ["git", "-C", str(self.checkout), *arguments],
+            check=True, capture_output=True, timeout=10,
+        )
+
+    def classify(self, prompt, **extra_env):
+        return automatic.classify(prompt, self.checkout, environ={**self.env, **extra_env})
+
+    def hook_environment(self, **extra_env):
+        return {
+            **self.env, "PATH": os.defpath, "PYTHONPATH": str(ROOT), "PYTHONDONTWRITEBYTECODE": "1", **extra_env,
+        }
+
+    def run_hook(self, payload, **extra_env):
+        return subprocess.run(
+            [sys.executable, "-m", "engineering_os.automatic_hooks"],
+            env=self.hook_environment(**extra_env), cwd=self.checkout, input=payload,
+            capture_output=True, text=True, timeout=10,
+        )
+
+    def test_implicit_audit_routes_in_english_and_arabic_without_writes(self):
+        before = (self.checkout / "README.md").read_bytes()
+        for prompt in AUDIT_PROMPTS:
+            with self.subTest(prompt=prompt):
+                result = self.classify(prompt)
+                self.assertEqual((result["status"], result["intent"], result["path"]),
+                                 ("routed", "audit", "local-read-only"))
+                self.assertTrue(result["evidence"])
+                self.assertIsInstance(result["context"], str)
+                self.assertTrue(result["context"])
+                self.assertNotIn(PRIVATE_MARKER, json.dumps(result))
+        self.assertEqual((self.checkout / "README.md").read_bytes(), before)
+        self.assertFalse((self.home / "memory").exists())
+
+    def test_qualified_audit_stays_advisory_without_full_inventory(self):
+        with mock.patch.object(automatic.gaie_inventory, "inventory") as inventory:
+            result = self.classify("Audit only the tests in this repository", GAIE_AUTOMATIC_RECORD="1")
+        self.assertEqual((result["status"], result["intent"], result["path"]),
+                         ("routed", "audit", "host-governed"))
+        self.assertFalse(result.get("evidence"))
+        inventory.assert_not_called()
+        self.assertFalse((self.home / "memory").exists())
+
+    def test_nested_git_checkout_does_not_affect_parent_audit_metrics(self):
+        before = self.classify(AUDIT_PROMPTS[0])
+        nested = self.checkout / "independent-project"
+        nested.mkdir()
+        subprocess.run(["git", "-C", str(nested), "init", "-q"],
+                       check=True, capture_output=True, timeout=10)
+        (nested / "tests").mkdir()
+        (nested / "tests" / "test_nested.py").write_text(PRIVATE_MARKER, encoding="utf-8")
+        workflows = nested / ".github" / "workflows"
+        workflows.mkdir(parents=True)
+        (workflows / "nested.yml").write_text(PRIVATE_MARKER, encoding="utf-8")
+        after = self.classify(AUDIT_PROMPTS[0])
+        self.assertEqual(after["path"], "local-read-only")
+        self.assertEqual(after["evidence"]["metrics"], before["evidence"]["metrics"])
+        self.assertEqual(after["evidence"]["sha256"], before["evidence"]["sha256"])
+
+    def test_audit_refuses_a_checkout_after_git_origin_changes(self):
+        self.git("remote", "set-url", "origin", "https://github.com/faisaljohaimy-ship-it/unregistered-fixture.git")
+        for prompt in AUDIT_PROMPTS:
+            with self.subTest(prompt=prompt):
+                result = self.classify(prompt, GAIE_AUTOMATIC_RECORD="1")
+                self.assertEqual(result["status"], "needs-clarification")
+                self.assertFalse(result.get("evidence"))
+        self.assertFalse((self.home / "memory").exists())
+
+    def test_unrelated_prompt_has_no_context_or_persistence(self):
+        result = self.classify("What is the capital of France?", GAIE_AUTOMATIC_RECORD="1")
+        self.assertEqual(result["status"], "ignored")
+        self.assertFalse(result.get("context"))
+        self.assertFalse((self.home / "memory").exists())
+
+    def test_recording_is_project_scoped_and_excludes_source_and_prompt_text(self):
+        result = self.classify(AUDIT_PROMPTS[0], GAIE_AUTOMATIC_RECORD="1")
+        self.assertEqual(result["status"], "routed")
+        self.assertIn(result["evidence"]["memory_status"], {"stored", "duplicate", "merged"})
+        fresh = subprocess.run(
+            [sys.executable, "-m", "engineering_os.automatic", "--cwd", str(self.checkout)],
+            env=self.hook_environment(GAIE_AUTOMATIC_RECORD="1"), input=AUDIT_PROMPTS[1],
+            capture_output=True, text=True, timeout=10,
+        )
+        self.assertEqual(fresh.returncode, 0, fresh.stderr)
+        repeated = json.loads(fresh.stdout)
+        self.assertEqual(repeated["evidence"]["memory_id"], result["evidence"]["memory_id"])
+        rows = gaie_memory.Memory(PROJECT, environ=self.env).entries()
+        self.assertEqual(len(rows), 1)
+        stored = json.dumps(rows, ensure_ascii=False)
+        self.assertNotIn(PRIVATE_MARKER, stored)
+        self.assertNotIn(AUDIT_PROMPTS[0], stored)
+        self.assertNotIn(str(self.checkout), stored)
+        evidence = [receipt for row in rows for receipt in row["evidence"]]
+        self.assertTrue(evidence)
+        for receipt in evidence:
+            self.assertEqual(set(receipt), {"kind", "sha256"})
+            self.assertRegex(receipt["sha256"], r"^[0-9a-f]{64}$")
+        self.assertEqual(gaie_memory.Memory("other-project", environ=self.env).entries(), [])
+
+    def test_recording_recovers_an_expired_automatic_worker_lease(self):
+        write_error = OSError("fixture stopped after claiming the receipt")
+        with mock.patch.object(gaie_memory.Memory, "add", side_effect=write_error):
+            interrupted = self.classify(AUDIT_PROMPTS[0], GAIE_AUTOMATIC_RECORD="1")
+        self.assertEqual(interrupted["evidence"]["memory_status"], "unavailable")
+        directory = self.home / "automatic" / "tasks" / PROJECT
+        store = orchestration.TaskStore(directory)
+        [active] = store.tasks()
+        self.assertEqual(active["status"], "active")
+        self.assertEqual(active["owner"], automatic.AUTOMATIC_WORKER)
+
+        busy = self.classify(AUDIT_PROMPTS[0], GAIE_AUTOMATIC_RECORD="1")
+        self.assertEqual(busy["evidence"]["memory_status"], "busy")
+        self.assertFalse((self.home / "memory").exists())
+
+        expired_at = active["lease"]["expires_at"] + 1
+        expiring_store = orchestration.TaskStore(directory, clock=lambda: expired_at)
+        with (
+            mock.patch.object(automatic.orchestration, "TaskStore", return_value=expiring_store),
+            mock.patch.object(automatic.time, "time", return_value=expired_at),
+        ):
+            recovered = self.classify(AUDIT_PROMPTS[1], GAIE_AUTOMATIC_RECORD="1")
+        self.assertEqual(recovered["evidence"]["memory_status"], "stored")
+        self.assertEqual(recovered["evidence"]["task_status"], "review")
+        self.assertEqual(len(gaie_memory.Memory(PROJECT, environ=self.env).entries()), 1)
+        events = store.snapshot()["events"]
+        self.assertEqual([event["operation"] for event in events],
+                         ["create", "claim", "recover", "claim", "submit"])
+
+    def test_changed_revision_can_record_despite_an_abandoned_previous_lease(self):
+        with mock.patch.object(gaie_memory.Memory, "add", side_effect=OSError("interrupted fixture write")):
+            first = self.classify(AUDIT_PROMPTS[0], GAIE_AUTOMATIC_RECORD="1")
+        self.assertEqual(first["evidence"]["memory_status"], "unavailable")
+        self.git("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
+                 "commit", "--allow-empty", "-qm", "different revision")
+        directory = self.home / "automatic" / "tasks" / PROJECT
+        [abandoned] = orchestration.TaskStore(directory).tasks()
+        expired_at = abandoned["lease"]["expires_at"] + 1
+        advanced_store = orchestration.TaskStore(directory, clock=lambda: expired_at)
+        with (
+            mock.patch.object(automatic.orchestration, "TaskStore", return_value=advanced_store),
+            mock.patch.object(automatic.time, "time", return_value=expired_at),
+        ):
+            second = self.classify(AUDIT_PROMPTS[0], GAIE_AUTOMATIC_RECORD="1")
+        self.assertEqual(second["evidence"]["memory_status"], "stored")
+        self.assertEqual(second["evidence"]["task_status"], "review")
+        self.assertNotEqual(first["evidence"]["sha256"], second["evidence"]["sha256"])
+        tasks = advanced_store.tasks()
+        self.assertEqual({row["status"] for row in tasks}, {"active", "review"})
+        self.assertEqual(len({row["branch"] for row in tasks}), 2)
+
+    def test_mutating_requests_do_not_create_an_automatic_execution_receipt(self):
+        for prompt, intent in (("Fix the failing tests here", "repair"), ("Deploy this repository", "release")):
+            with self.subTest(prompt=prompt):
+                result = self.classify(prompt, GAIE_AUTOMATIC_RECORD="1")
+                self.assertEqual((result["status"], result["intent"], result["path"]),
+                                 ("routed", intent, "approval-required"))
+                self.assertFalse(result.get("evidence"))
+        self.assertFalse((self.home / "memory").exists())
+
+    def test_prompt_with_multiple_registered_projects_does_not_start_local_work(self):
+        project_registry.register(
+            "second-project", environ=self.env, apply=True,
+            repository="https://github.com/faisaljohaimy-ship-it/gaie-fixture-second.git",
+            aliases=["Other Project", "المشروع الآخر"],
+        )
+        for prompt in (
+            "Audit Demo Project and Other Project",
+            "Audit Demo Project and Unregistered Project",
+            "افحص المشروع التجريبي والمشروع الآخر",
+        ):
+            with self.subTest(prompt=prompt):
+                result = self.classify(prompt, GAIE_AUTOMATIC_RECORD="1")
+                self.assertEqual(result["status"], "needs-clarification")
+                self.assertFalse(result.get("evidence"))
+        self.assertFalse((self.home / "memory").exists())
+
+    def test_prompt_hook_accepts_native_envelope_and_abstains_for_unrelated_input(self):
+        for prompt in (*AUDIT_PROMPTS, "What is the capital of France?"):
+            with self.subTest(prompt=prompt):
+                event = {
+                    "hook_event_name": "UserPromptSubmit", "cwd": str(self.checkout),
+                    "prompt": prompt, "session_id": "fixture-thread",
+                    "transcript_path": str(self.root / "unused.jsonl"),
+                }
+                run = self.run_hook(json.dumps(event))
+                self.assertEqual(run.returncode, 0, run.stderr)
+                if prompt in AUDIT_PROMPTS:
+                    output = json.loads(run.stdout)["hookSpecificOutput"]
+                    self.assertEqual(output["hookEventName"], "UserPromptSubmit")
+                    self.assertTrue(output["additionalContext"])
+                    self.assertNotIn(PRIVATE_MARKER, run.stdout)
+                else:
+                    self.assertFalse(run.stdout.strip())
+
+    def test_prompt_hook_abstains_for_invalid_and_child_events(self):
+        event = {"hook_event_name": "UserPromptSubmit", "cwd": str(self.checkout), "prompt": AUDIT_PROMPTS[0]}
+        for payload in (
+            "{malformed",
+            " " * (128 * 1024 + 1),
+            json.dumps({**event, "agent_id": "fixture-child"}),
+            json.dumps({**event, "cwd": "relative/path"}),
+            json.dumps({**event, "hook_event_name": "UnsupportedEvent"}),
+        ):
+            with self.subTest(payload_length=len(payload)):
+                run = self.run_hook(payload, GAIE_AUTOMATIC_RECORD="1")
+                self.assertEqual(run.returncode, 0, run.stderr)
+                self.assertFalse(run.stdout.strip())
+        self.assertFalse((self.home / "memory").exists())
+
+    def test_session_start_provides_bounded_guidance_only_in_registered_checkout(self):
+        event = {"hook_event_name": "SessionStart", "cwd": str(self.checkout), "source": "startup"}
+        run = self.run_hook(json.dumps(event), GAIE_AUTOMATIC_RECORD="1")
+        self.assertEqual(run.returncode, 0, run.stderr)
+        output = json.loads(run.stdout)["hookSpecificOutput"]
+        self.assertEqual(output["hookEventName"], "SessionStart")
+        self.assertEqual(output["additionalContext"], automatic.START_CONTEXT)
+        self.assertNotIn(str(self.checkout), run.stdout)
+        unregistered = self.run_hook(json.dumps({**event, "cwd": str(self.root)}), GAIE_AUTOMATIC_RECORD="1")
+        self.assertEqual(unregistered.returncode, 0, unregistered.stderr)
+        self.assertFalse(unregistered.stdout.strip())
+        self.assertFalse((self.home / "memory").exists())
+
+
+@unittest.skipUnless(os.environ.get("GAIE_CODEX_NATIVE_TEST") == "1",
+                     "Opt in to the installed Codex app-server verification")
+class NativeCodexHookDiscoveryTests(unittest.TestCase):
+    def test_host_discovers_both_handlers_and_keeps_unreviewed_hooks_untrusted(self):
+        codex = shutil.which("codex")
+        self.assertIsNotNone(codex, "Installed Codex CLI is required for this opt-in test")
+        with tempfile.TemporaryDirectory(prefix="gaie-native-codex-") as temporary:
+            base = pathlib.Path(temporary).resolve()
+            profile = base / "codex"
+            profile.mkdir(mode=0o700)
+            env = {"HOME": str(base), "CODEX_HOME": str(profile), "PATH": os.environ["PATH"], "LANG": "C.UTF-8"}
+            for arguments in (
+                ("marketplace", "add", str(ROOT), "--json"),
+                ("add", "gaie-universal@gaie-codex", "--json"),
+            ):
+                installed = subprocess.run(
+                    [codex, "plugin", *arguments], cwd=base, env=env,
+                    capture_output=True, text=True, timeout=15,
+                )
+                self.assertEqual(installed.returncode, 0, installed.stderr)
+            with subprocess.Popen(
+                [codex, "app-server", "--listen", "stdio://"], cwd=base, env=env,
+                stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, bufsize=0,
+            ) as app, selectors.DefaultSelector() as selector:
+                try:
+                    selector.register(app.stdout, selectors.EVENT_READ)
+
+                    def request(message):
+                        app.stdin.write(json.dumps(message).encode("utf-8") + b"\n")
+                        if "id" not in message:
+                            return None
+                        # Unbuffered pipe prevents the selector from missing a buffered reply.
+                        for _ in range(20):
+                            self.assertTrue(selector.select(timeout=5), "Codex app-server response timed out")
+                            line = app.stdout.readline(65536)
+                            self.assertTrue(line, "Codex app-server exited without a response")
+                            reply = json.loads(line)
+                            if reply.get("id") == message["id"]:
+                                self.assertNotIn("error", reply)
+                                return reply["result"]
+                        self.fail("Codex app-server did not return the requested response")
+
+                    startup = request({"method": "initialize", "id": 1, "params": {
+                        "clientInfo": {"name": "gaie-hook-verification", "version": "0.1.0"},
+                        "capabilities": {"experimentalApi": True},
+                    }})
+                    self.assertEqual(pathlib.Path(startup["codexHome"]), profile)
+                    request({"method": "initialized"})
+                    result = request({"method": "hooks/list", "id": 2, "params": {"cwds": [str(base)]}})
+                    [workdir] = result["data"]
+                    self.assertFalse(workdir["errors"])
+                    self.assertEqual(
+                        {hook["eventName"] for hook in workdir["hooks"]}, {"sessionStart", "userPromptSubmit"},
+                    )
+                    for hook in workdir["hooks"]:
+                        self.assertEqual(hook["trustStatus"], "untrusted")
+                        self.assertEqual(hook["source"], "plugin")
+                        self.assertEqual(hook["pluginId"], "gaie-universal@gaie-codex")
+                        self.assertIn("dispatch.py", hook["command"])
+                        self.assertTrue(hook["enabled"])
+                        self.assertRegex(hook["currentHash"], r"^sha256:[0-9a-f]{64}(?:/sha256:[0-9a-f]{64})?$")
+                finally:
+                    app.stdin.close()
+                    if app.poll() is None:
+                        app.terminate()
+                        try:
+                            app.wait(timeout=5)
+                        except subprocess.TimeoutExpired:
+                            app.kill()
+
+
+if __name__ == "__main__":
+    unittest.main()

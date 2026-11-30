@@ -1,0 +1,116 @@
+"""Load native GAIE hooks from the operator's pinned hub checkout."""
+
+import hashlib
+import io
+import os
+from pathlib import Path, PurePosixPath
+import re
+import subprocess
+import sys
+import tempfile
+
+
+MAX_FILES = 128
+MAX_SNAPSHOT_BYTES = 8 * 1024 * 1024
+RUNTIME_PATHS = (
+    "engineering_os", "scripts/security_scan.py", "projects/aliases.json", "projects/registry.json",
+    "governance/agent-roles.json", "governance/policies/agent-team.json",
+    "governance/policies/gaie-routes.json", "governance/policies/master-prompts.json",
+    "prompts/MASTER_BUILD.md", "prompts/MASTER_UPGRADE.md",
+    "skills/gaie-audit/SKILL.md", "skills/gaie-build/SKILL.md", "skills/gaie-cinematic/SKILL.md",
+    "skills/gaie-master-router/SKILL.md", "skills/gaie-release/SKILL.md", "skills/gaie-upgrade/SKILL.md",
+)
+
+
+def _git(root, *args, stdin=None):
+    env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
+    env["GIT_CONFIG_NOSYSTEM"] = "1"
+    env["GIT_CONFIG_GLOBAL"] = os.devnull
+    return subprocess.run(
+        ["git", "--no-optional-locks", "--no-replace-objects", "--no-lazy-fetch", "-C", root, *args],
+        env=env,
+        input=stdin,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+        check=True,
+        timeout=2,
+    ).stdout
+
+
+def _approved_root():
+    root_setting = os.environ.get("GAIE_AUTOMATIC_HUB_ROOT", "")
+    revision = os.environ.get("GAIE_AUTOMATIC_HUB_REVISION", "")
+    if not root_setting or not re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", revision):
+        return None
+    root = Path(root_setting)
+    if not root.is_absolute():
+        return None
+    root = root.resolve(strict=True)
+    repository = Path(os.fsdecode(_git(root, "rev-parse", "--show-toplevel").rstrip(b"\n")))
+    if repository.resolve(strict=True) != root:
+        return None
+    if _git(root, "rev-parse", "--verify", "HEAD").strip() != revision.encode("ascii"):
+        return None
+    return root, revision
+
+
+def _snapshot(root, revision, destination):
+    rows = _git(root, "ls-tree", "-r", "-l", "-z", revision, "--", *RUNTIME_PATHS).split(b"\0")[:-1]
+    if not 1 <= len(rows) <= MAX_FILES:
+        raise ValueError("Runtime snapshot file count outside limits")
+    files = {}
+    total = 0
+    for row in rows:
+        fields, path_bytes = row.split(b"\t", maxsplit=1)
+        mode, kind, object_id, size_text = fields.split()
+        name = path_bytes.decode("utf-8")
+        path = PurePosixPath(name)
+        if (mode not in (b"100644", b"100755") or kind != b"blob"
+                or path.is_absolute() or ".." in path.parts or "\\" in name
+                or path.as_posix() != name or path in files
+                or len(object_id) != len(revision) or not re.fullmatch(rb"[0-9a-f]+", object_id)):
+            raise ValueError("Invalid runtime snapshot entry")
+        size = int(size_text)
+        total += size
+        if size < 0 or total > MAX_SNAPSHOT_BYTES:
+            raise ValueError("Runtime snapshot size outside limits")
+        files[path] = object_id, size
+    if PurePosixPath("engineering_os/automatic_hooks.py") not in files:
+        raise ValueError("Pinned runtime has no native hook entrypoint")
+
+    requested = b"".join(object_id + b"\n" for object_id, _ in files.values())
+    data = io.BytesIO(_git(root, "cat-file", "--batch", stdin=requested))
+    algorithm = "sha1" if len(revision) == 40 else "sha256"
+    for path, (object_id, size) in files.items():
+        size_bytes = str(size).encode("ascii")
+        if data.readline(128) != object_id + b" blob " + size_bytes + b"\n":
+            raise ValueError("Pinned runtime object metadata differs")
+        content = data.read(size)
+        digest = hashlib.new(algorithm, b"blob " + size_bytes + b"\0" + content).hexdigest().encode("ascii")
+        if digest != object_id or data.read(1) != b"\n":
+            raise ValueError("Pinned runtime object contents differ")
+        target = destination.joinpath(*path.parts)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(content)
+    if data.read(1):
+        raise ValueError("Unexpected trailing runtime object data")
+
+
+def main():
+    try:
+        approved = _approved_root()
+        if approved is None:
+            return
+        root, revision = approved
+        with tempfile.TemporaryDirectory(prefix="gaie-hook-runtime-") as location:
+            snapshot = Path(location)
+            _snapshot(root, revision, snapshot)
+            sys.path.append(location)
+            from engineering_os.automatic_hooks import main as run_hook
+            run_hook(hub_root=root)
+    except (ImportError, OSError, subprocess.SubprocessError, ValueError):
+        return
+
+
+if __name__ == "__main__":
+    main()

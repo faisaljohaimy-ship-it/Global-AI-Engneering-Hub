@@ -1,0 +1,7 @@
+{
+  "name": "gaie-universal",
+  "version": "1.0.0",
+  "description": "Routes engineering requests to a verified GAIE hub and preserves project approval boundaries.",
+  "skills": "./skills/",
+  "hooks": "./hooks/hooks.json"
+}
