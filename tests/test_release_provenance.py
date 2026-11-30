@@ -10,7 +10,7 @@ import datetime
 from unittest.mock import patch
 from scripts.verify_release import (
     DEPENDENCY_AUDIT, NOT_RELEASE_GATING, TAG_PATTERN, WORKFLOWS,
-    _release_runs, _verify_main_merge, approved_runs, approved_jobs, main,
+    _merged_pull_request, _release_runs, _verify_main_merge, approved_runs, approved_jobs, main,
 )
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -122,6 +122,10 @@ class ReleaseProvenanceTests(unittest.TestCase):
         self.sha='a'*40
         self.repo='owner/public-hub'
         self.now=datetime.datetime.now(datetime.timezone.utc)
+        self.candidate = 'b' * 40
+        self.pull = {'number': 14, 'state': 'closed', 'merged_at': self.now.isoformat(),
+                     'merge_commit_sha': self.sha, 'base': {'ref': 'main', 'repo': {'full_name': self.repo}},
+                     'head': {'sha': self.candidate}}
         self.runs={'workflow_runs':[{'path':path,'head_sha':self.sha,'head_branch':'main','event':'push',
             'repository':{'full_name':self.repo},'head_repository':{'full_name':self.repo},
             'id':index,'run_number':index,'run_attempt':1,'status':'completed','conclusion':'success','updated_at':self.now.isoformat()}
@@ -218,6 +222,8 @@ class ReleaseProvenanceTests(unittest.TestCase):
                 documents[run['id'], run['run_attempt']] = {'total_count': len(jobs), 'jobs': jobs}
 
             def read(route, _token):
+                if route == f'/repos/{self.repo}/commits/{self.sha}/pulls?per_page=100':
+                    return [self.pull]
                 if '/actions/runs?' in route:
                     return self.runs
                 run_id, separator, attempt, jobs_route = route.rsplit('/', 4)[1:]
@@ -232,7 +238,7 @@ class ReleaseProvenanceTests(unittest.TestCase):
                 argv = ['verify_release.py', '--tag', 'engineering-os-v0.2.0', '--repository', self.repo,
                         '--output', str(output)]
                 with patch.object(sys, 'argv', argv), patch('scripts.verify_release.github_json', side_effect=read), \
-                     patch('scripts.verify_release._verify_main_merge'), \
+                     patch('scripts.verify_release._verify_main_merge', return_value=self.candidate), \
                      patch('scripts.verify_release.subprocess.check_output', return_value=self.sha):
                     if failed is not None:
                         with self.assertRaisesRegex(ValueError, 'Required job did not succeed'):
@@ -246,6 +252,8 @@ class ReleaseProvenanceTests(unittest.TestCase):
                 self.assertEqual(runs[DEPENDENCY_AUDIT], (push['id'], 2))
                 self.assertEqual(provenance['fresh_dependency_audit']['run_id'], refresh['id'])
                 self.assertEqual(provenance['fresh_dependency_audit']['run_attempt'], 1)
+                self.assertEqual(provenance['integration_pull_request']['number'], self.pull['number'])
+                self.assertEqual(provenance['integration_pull_request']['head_sha'], self.candidate)
 
     def test_later_failed_rerun_of_older_numbered_audit_blocks_newer_numbered_green_run(self):
         data=copy.deepcopy(self.runs)
@@ -265,12 +273,27 @@ class ReleaseProvenanceTests(unittest.TestCase):
                     _verify_main_merge(self.sha)
             ancestor.assert_not_called()
             git.return_value = ' '.join(parents[:2]) + '\n'
-            _verify_main_merge(self.sha)
+            self.assertEqual(_verify_main_merge(self.sha), parents[1])
             git.assert_called_with(['git', 'show', '-s', '--format=%P', self.sha], text=True, timeout=20)
             ancestor.assert_called_once_with(
                 ['git', 'merge-base', '--is-ancestor', self.sha, 'origin/main'], check=True, timeout=20,
             )
 
+    def test_release_requires_one_exact_merged_pull_request_into_main(self):
+        result = _merged_pull_request([self.pull], self.repo, self.sha, self.candidate)
+        self.assertEqual(result, {'number': 14, 'url': f'https://github.com/{self.repo}/pull/14',
+                                  'merged_at': self.pull['merged_at'], 'merge_commit_sha': self.sha,
+                                  'head_sha': self.candidate})
+        for field, value in (
+            ('state', 'open'), ('merged_at', None), ('merge_commit_sha', 'c' * 40),
+            ('base', {'ref': 'feature', 'repo': {'full_name': self.repo}}),
+            ('base', {'ref': 'main', 'repo': {'full_name': 'other/public-hub'}}),
+            ('head', {'sha': 'd' * 40}),
+        ):
+            with self.subTest(field=field, value=value), self.assertRaisesRegex(ValueError, 'one merged pull request'):
+                _merged_pull_request([dict(self.pull, **{field: value})], self.repo, self.sha, self.candidate)
+        with self.assertRaisesRegex(ValueError, 'one merged pull request'):
+            _merged_pull_request([self.pull, dict(self.pull, number=15)], self.repo, self.sha, self.candidate)
 
 
 class ReleaseGatingWorkflowTests(unittest.TestCase):

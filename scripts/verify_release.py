@@ -114,6 +114,39 @@ def _verify_main_merge(commit):
     if len(parents) != 2:
         raise ValueError('Engineering release tag must point to a two-parent merge commit')
     subprocess.run(['git', 'merge-base', '--is-ancestor', commit, 'origin/main'], check=True, timeout=20)
+    return parents[1]
+
+
+def _merged_pull_request(document, repository, commit, candidate):
+    if not isinstance(document, list):
+        raise ValueError('Invalid pull request inventory')
+    matched = []
+    for entry in document:
+        if not isinstance(entry, dict):
+            continue
+        if entry.get('merge_commit_sha') != commit or entry.get('state') != 'closed':
+            continue
+        merged_at, number = entry.get('merged_at'), entry.get('number')
+        if not isinstance(merged_at, str) or not merged_at.strip() or type(number) is not int or number <= 0:
+            continue
+        base, head = entry.get('base'), entry.get('head')
+        if not isinstance(base, dict) or not isinstance(head, dict):
+            continue
+        target = base.get('repo')
+        if (not isinstance(target, dict) or target.get('full_name') != repository
+                or base.get('ref') != 'main' or head.get('sha') != candidate):
+            continue
+        matched.append(entry)
+    if len(matched) != 1:
+        raise ValueError('Release commit must match one merged pull request into this repository main')
+    number = matched[0]['number']
+    return {
+        'number': number,
+        'url': f'https://github.com/{repository}/pull/{number}',
+        'merged_at': matched[0]['merged_at'],
+        'merge_commit_sha': commit,
+        'head_sha': candidate,
+    }
 
 
 def _verified_workflow(repository, token, path, run, commit):
@@ -138,9 +171,11 @@ def main():
     if not re.fullmatch(r'[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+',args.repository):raise ValueError('Invalid repository')
     commit=subprocess.check_output(['git','rev-parse','--verify',f'refs/tags/{args.tag}^{{commit}}'],text=True,timeout=20).strip()
     if not re.fullmatch('[a-f0-9]{40}',commit):raise ValueError('Invalid commit')
-    _verify_main_merge(commit)
+    candidate = _verify_main_merge(commit)
     token=os.environ.get('GH_TOKEN','')
     base=f'/repos/{args.repository}'
+    pulls = github_json(f'{base}/commits/{commit}/pulls?per_page=100', token)
+    pull_request = _merged_pull_request(pulls, args.repository, commit, candidate)
     run_document = github_json(f'{base}/actions/runs?head_sha={commit}&branch=main&per_page=100', token)
     runs, audit = _release_runs(run_document, commit, args.repository)
     verified = {path: _verified_workflow(args.repository, token, path, run, commit) for path, run in runs.items()}
@@ -148,6 +183,7 @@ def main():
     if audit != runs[DEPENDENCY_AUDIT]:
         fresh_audit = _verified_workflow(args.repository, token, DEPENDENCY_AUDIT, audit, commit)
     result={'schema_version':1,'tag':args.tag,'commit':commit,'main_ancestor':True,
+            'integration_pull_request':pull_request,
             'verified_at_utc':datetime.datetime.now(datetime.timezone.utc).isoformat(),
             'workflows':list(verified.values()), 'fresh_dependency_audit':fresh_audit,
             'product_deployment_performed':False}
