@@ -95,13 +95,10 @@ gh workflow run release.yml --repo "$REPO" -f tag="$TAG"
 One job, "Verify published engineering release provenance", 5-minute limit,
 permissions `contents: read` and `actions: read`. `scripts/verify_release.py`:
 
-- the tag matches the shape above;
-- the tag resolves to a commit, and that commit is an ancestor of `origin/main`;
-- for each required workflow, the latest run at that commit on `main` in this
-   repository (event `push`; for `dependency-audit.yml` also `schedule` or
-   `workflow_dispatch`) is `completed` with `success`, and the dependency audit is at
-   most 24 hours old;
-- in each of those runs, every required job is present exactly once and succeeded:
+- The tag matches the shape above and resolves to a two-parent merge commit that is an ancestor of `origin/main`.
+- The latest `push` run of each required workflow succeeded at that exact commit on `main` in this repository.
+- The latest dependency audit at that same commit succeeded within 24 hours. A `push`, `schedule` or `workflow_dispatch` can supply this freshness evidence.
+- Every required job is present exactly once and succeeded in each of those runs. The table lists the required jobs.
 
    | Workflow | Required jobs |
    |---|---|
@@ -113,9 +110,10 @@ permissions `contents: read` and `actions: read`. `scripts/verify_release.py`:
    | `.github/workflows/nextgen-intelligence.yml` | `Original camera motions in Chromium` |
    | `.github/workflows/isolation.yml` | `Full sandbox tier with no skipped isolation test` |
 
-It uploads the Actions artifact `engineering-release-provenance-<run_id>` (30-day
-retention) holding `schema_version`, `tag`, `commit`, `main_ancestor`,
-`verified_at_utc`, `workflows` (workflow, run_id, url, jobs) and
+It uploads the Actions artifact `engineering-release-provenance-<run_id>` with
+30-day retention. The artifact includes `schema_version`, `tag`, `commit`,
+`main_ancestor`, `verified_at_utc`, `workflows` (the seven push runs with their
+jobs), `fresh_dependency_audit` (the latest audit run with its jobs) and
 `product_deployment_performed: false`.
 
 8. **Check the result:**
