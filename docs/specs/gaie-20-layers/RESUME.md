@@ -1,5 +1,30 @@
 # GAIE OS — resume page for the final integration
 
+## Architecture hardening follow-up
+
+The follow-up branch starts from the reviewed CI baseline `d926039` of PR #48.
+The branch keeps deployment and hosted test results distinct from local test receipts.
+
+- Factory stages generated projects inside the granted workspace and publishes
+  only a completed build. Failed source or evidence work leaves the destination
+  eligible for retry. Selective project registration stages its file changes,
+  restores them after ordinary apply errors, and reports competing edits.
+- FFmpeg and FFprobe local inputs use a file and pipe protocol allowlist. SEC-17
+  still requires filesystem and network isolation measured on a production media worker.
+- Scenario H uses actual first-parent merge topology for new Git evidence. The
+  historical cohort remains unchanged. Scenario I rejects an incomplete or
+  unrelated session stream and records fresh offline install evidence. The
+  live cohort and model-backed discovery session still need their own evidence.
+- Release eligibility requires distinct review identities. The L20 aggregate
+  binds each approved item to the release commit. Release provenance requires
+  the exact two-parent main merge, successful original push runs, and a
+  separately fresh advisory audit.
+
+The owner-authorized ruleset update remains blocked by the administrative API.
+Keep the reviewed candidate available until the branch has exact-head CI and
+independent review. Production release requires the active governance, runtime
+evidence and post-merge gates listed in the release checklist.
+
 ## V21 integration, 2026-11-30
 
 [PR #48](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/48)
