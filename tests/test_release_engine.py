@@ -116,6 +116,7 @@ class ScenarioG(Synthetic):
         receipts = F.receipts(tested)
         receipts["repository"] = "Owner/Project"
         receipts["jobs"][0]["run_attempt"] = 2
+        receipts["jobs"][1]["run_id"] = receipts["jobs"][0]["run_id"]
         payload = self.payload(f, repository="owner/project", receipts=receipts)
         planned = engine.engine("plan", payload, {})
         self.assertEqual(planned["decision"], "ELIGIBLE", planned["refusals"])
@@ -150,6 +151,20 @@ class ScenarioG(Synthetic):
                 second.update(changed)
                 result = engine.engine("eligibility", payload, {})
                 self.assertEqual([item["code"] for item in result["refusals"]], ["job-attempt-mismatch"])
+
+    def test_g3_annotated_run_binds_required_jobs_without_attempts(self):
+        commit = self.template["tested"]
+        for annotated_job in (0, 1):
+            with self.subTest(annotated_job=annotated_job):
+                receipts = F.receipts(commit)
+                jobs = receipts["jobs"]
+                self.assertNotEqual(jobs[0]["run_id"], jobs[1]["run_id"])
+                self.assertEqual(engine.check_receipts(receipts, F.REQUIRED, commit)[0], [])
+                jobs[annotated_job]["run_attempt"] = 1
+                refusals, _ = engine.check_receipts(receipts, F.REQUIRED, commit)
+                self.assertEqual([item["code"] for item in refusals], ["job-attempt-mismatch"])
+                jobs[1 - annotated_job]["run_id"] = jobs[annotated_job]["run_id"]
+                self.assertEqual(engine.check_receipts(receipts, F.REQUIRED, commit)[0], [])
 
     def test_g4_refused_without_owner_authorization_for_this_sha_and_version(self):
         self.criterion("G4")
