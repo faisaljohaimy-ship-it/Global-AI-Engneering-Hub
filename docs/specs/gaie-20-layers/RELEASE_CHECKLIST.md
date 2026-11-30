@@ -1,7 +1,7 @@
 # GAIE OS — post-merge release checklist
 
-Follow these steps after the current integration PR is approved. For V12 this is
-the PR from `codex/v12-final-integration`, after the earlier #31 merge.
+Follow these steps after the current integration PR is approved. For V21 this is
+[PR #48](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/48).
 A hub release consists of the integration merge into `main` and the published
 GitHub Release whose new tag sits on that exact merge commit.
 `.github/workflows/release.yml` verifies the published release.
@@ -22,7 +22,7 @@ Exactly `engineering-os-v` followed by three dot-separated numbers
 (`scripts/verify_release.py` checks `engineering-os-v[0-9]+\.[0-9]+\.[0-9]+`).
 Rejected, and leaving a failed "Release provenance" run behind if published:
 `engineering-os-v1.0.0-rc.1`, `v1.0.0`, `engineering-sdk-v1.0.1`. The Engineering SDK
-(label 1.0.1) ships inside the OS release and gets no tag of its own.
+(label 1.1.0) ships inside the OS release and gets no tag of its own.
 
 ```sh
 python3 -c "import re,sys;sys.exit(not re.fullmatch(r'engineering-os-v[0-9]+\.[0-9]+\.[0-9]+',sys.argv[1]))" "$TAG" && echo ok
