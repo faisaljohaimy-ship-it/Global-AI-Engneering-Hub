@@ -1,0 +1,101 @@
+{
+  "schema_version": 1,
+  "recorded_at_utc": "2026-11-30T00:25:21+00:00",
+  "reference_main": "58c543d1eca7833cdd74e16af3d787c410812808",
+  "integration_pr": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/48",
+  "target_release": "engineering-os-v0.2.0",
+  "release_status": "unpublished",
+  "team": {
+    "a01": "integration, independent project SDK, engineering memory",
+    "a02": "layer contracts and case-level acceptance",
+    "a03": "SEC-17 isolation and independent ownership review",
+    "a04": "integrations and component ownership handoff",
+    "a05": "Factory, engine execution and approved tools",
+    "a06": "acceptance, test selection and measurements",
+    "a07": "GitHub configuration, PR #7 and release provenance"
+  },
+  "inventory": {
+    "layers": {
+      "registered": 20,
+      "scope": "The registry lists contracts. Case-level verification is reported in its own receipts."
+    },
+    "engines": {
+      "registered": 24,
+      "registered_actions": 127,
+      "governed_smoke_engines_passed": 24,
+      "governed_invocation_outcomes": {
+        "failed-here": 1,
+        "ran-here": 38
+      },
+      "expected_denials_verified": 3
+    },
+    "external_tools": {
+      "registered": 133,
+      "approved": [
+        "headroomlabs-ai/headroom",
+        "microsoft/playwright"
+      ],
+      "discovered_pending_review": 131,
+      "scope": "Catalog approval and independent local activation have separate receipts."
+    },
+    "skills": {
+      "registered": 22,
+      "factory_entrypoint_smokes": 1,
+      "native_skill_invocations_verified_in_activation": 0
+    },
+    "integrations": {
+      "registered_programs": 22,
+      "discovered": 22,
+      "authenticated_read_probes_passed": 10,
+      "local_functional_tests_passed": 2,
+      "scoped_tests_passed": 12,
+      "unavailable": 10,
+      "project_adoptions_verified": 0
+    },
+    "models": {
+      "discovered": 5,
+      "live_model_invocations_tested": 0
+    },
+    "roles": {
+      "registered": 20,
+      "v21_staffed": 7
+    }
+  },
+  "project_linkage": {
+    "scope": "Strict read-only verification of registered public repositories with existing pins",
+    "projects_verified": 3,
+    "files_verified": 6,
+    "hub_pin": "4f39e1d115e220629d73e56864813545022acc99",
+    "projects": [
+      "wow-bus",
+      "biz-pulse-ar",
+      "n8n-docs"
+    ],
+    "upgraded_or_deployed_by_operator": 0
+  },
+  "sdk": {
+    "version": "1.1.0",
+    "offline_installed_inventory_tested": true,
+    "native_codex_mcp_fixture_tested": true,
+    "previous_manifest_compatible": true,
+    "sdk_suite_passed": 14
+  },
+  "acceptance_scope": {
+    "H": "Historical cohort reproduced. A new live cohort with exact latency, token-use and merge inputs remains unmeasured.",
+    "I": "Independent fixture install and receipt checks passed. The fresh authenticated Claude Code session remains pending."
+  },
+  "pending_release_requirements": [
+    "Final integration head needs all intended PR checks and exact-head independent approval",
+    "Ruleset 28337547 has zero effective required check contexts. Administrative change awaits the verified V19 source or specific authorization of the replacement draft",
+    "PR #7 verified local patch awaits a protected remote delivery path",
+    "Recovery commit e242dcf was unavailable in inspected Git and GitHub sources",
+    "Production media isolation SEC-17 and component ownership completion remain open",
+    "Release merge, exact merge-commit workflows, and published provenance"
+  ],
+  "evidence_sha256": {
+    "docs/evidence/gaie-20-layers/activation-v21.json": "0b7fae0801f8b6f1a3db9e6bab5b1ace4deac450d12c4440340032eb897cdd3f",
+    "docs/evidence/gaie-20-layers/v21-github.json": "cb57832658b7c85f5ae6647aee14b45dffa5bac153805899ae4d2425b42fe82f",
+    "docs/evidence/gaie-20-layers/v21-sec17.json": "78d5213b789d1a11a1923beb2b019db0f16c9c12abff02dc0f4ec6fb3906338e",
+    "docs/evidence/2026-11-30-integration-recheck.json": "aa6dc80d86f26b954d52b39f05f61b450f00b89f1f90726ddaf0bd4443e02c6b"
+  }
+}

@@ -1,5 +1,43 @@
 # GAIE OS — resume page for the final integration
 
+## V21 integration, 2026-11-30
+
+[PR #48](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/48)
+integrates seven isolated execution lanes from verified main
+`58c543d1eca7833cdd74e16af3d787c410812808`. The [V21 evidence](../../evidence/gaie-20-layers/v21.json)
+records source revisions, scope, and pending gates. The
+[GitHub readback](../../evidence/gaie-20-layers/v21-github.json) records the
+observed checks and rules at that checkpoint.
+
+- Main passed all seven push workflows, covering ten jobs. The eleventh intended
+  context, exclusive component ownership, applies to pull requests. Require all
+  eleven on the integration head before merge and repeat the seven main
+  workflows on the exact merge commit.
+- The independent SDK is at 1.1.0. Projects can inspect locally verified
+  installations through the SDK CLI and MCP. The three registered public
+  projects passed strict verification at their existing pins.
+- The activation sweep exercised all 24 registered engines through scoped
+  grants. Layer verification and acceptance receipts record skips and missing
+  case results explicitly. See [layer verification](LAYERS.md).
+- The Scenario H historical snapshot remains valid for its recorded cohort.
+  A live wave still needs measured inputs. Scenario I local provisioning and
+  receipt checks passed. Fresh native Claude Code invocation is pending.
+- SEC-17 stays open. The [isolation receipt](../../evidence/gaie-20-layers/v21-sec17.json)
+  distinguishes the local scrub, synthetic CI isolation, and production
+  deployment identity. Production worker filesystem and network isolation
+  still needs measured evidence.
+- [PR #32](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/32)
+  remains an open draft under the current component ownership policy. See the
+  [ownership handoff](COMPONENT_OWNERSHIP_HANDOFF.md) for exact-revision gates.
+- PR #7's exact trusted-base repair is `dea627cd7ffd9e156f7e847206838face3729215`
+  and passed an independent check locally. The rule still covers its Dependabot
+  branch. Ruleset `28337547` currently requires zero check contexts and has
+  thirteen bypass actors. The requested V19 script and local commit `e242dcf`
+  were unavailable in the accessible sources. The V21 policy draft awaits
+  authorization as the replacement for V19.
+- `engineering-os-v0.2.0` remains unpublished. Advance through the
+  [release checklist](RELEASE_CHECKLIST.md) after the release gates pass.
+
 ## V12 active integration
 
 PR #31 merged into `main` at `a738357`. Two CI workflows on that SHA reported
