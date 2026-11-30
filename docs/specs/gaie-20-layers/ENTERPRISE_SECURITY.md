@@ -50,8 +50,9 @@ child passed through `video_pipeline._run` inside the strict Governor. The
 media helper and Governor sources are byte-identical at the V15 checkout and
 the V21 base. [V15 CI job](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46269183601/job/141365978753)
 
-GitHub records a successful Vercel deployment at the V21 base. Its deployment
-status records publication and provides no media worker isolation measurement.
+GitHub and Vercel record a successful production deployment at the V21 base.
+The Vercel build log records a source clone, build and output deployment. It
+contains no media execution or worker isolation measurement.
 The V16 draft isolates governed QA on a full-tier host and declines governed
 browser probe and render until a browser profile is approved. The draft is
 unmerged and leaves the direct media entry points outside its QA boundary.
