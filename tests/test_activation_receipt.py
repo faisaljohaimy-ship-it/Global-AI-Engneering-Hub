@@ -16,7 +16,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location("activation_receipt", ROOT / "scripts" / "activation_receipt.py")
 gen = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(gen)
-RECEIPT = json.loads((ROOT / gen.RECEIPT).read_text())
+RECEIPT = json.loads((ROOT / gen.CURRENT_RECEIPT).read_text())
 
 
 def sha(relative):
@@ -30,10 +30,16 @@ def first(rows, status="ran-here"):
 class ReceiptBindingTests(unittest.TestCase):
     def test_committed_receipt_satisfies_the_schema(self):
         self.assertEqual(gen.validate(RECEIPT), [])
+        self.assertEqual(RECEIPT["schema"], gen.SCHEMA)
         self.assertIn(RECEIPT["mode"], ("full", "no-tools"))
         self.assertEqual(set(RECEIPT["statuses"]), set(gen.STATUSES))
         self.assertEqual((RECEIPT["provider_calls"], RECEIPT["paid_services"], RECEIPT["keys_read"], RECEIPT["deployments"]),
                          (0, 0, 0, 0))
+
+    def test_prior_receipt_remains_readable(self):
+        archive = json.loads((ROOT / gen.RECEIPT).read_text())
+        self.assertEqual(archive["schema"], gen.ARCHIVE_SCHEMA)
+        self.assertEqual(gen.validate(archive), [])
 
     def test_receipt_is_bound_to_its_generator(self):
         generator = RECEIPT["generator"]
@@ -81,15 +87,22 @@ class ReceiptBindingTests(unittest.TestCase):
             self.assertEqual(measured["byte_reduction"], 0, "a fallback claims no reduction")
 
     def test_engine_rows_follow_the_generator_cases_and_name_registered_engines(self):
-        cases, denials = gen.engine_cases(pathlib.Path("/nonexistent"), ROOT)
+        with tempfile.TemporaryDirectory() as folder:
+            release = gen.release_case(pathlib.Path(folder))
+            cases, denials = gen.engine_cases(pathlib.Path("/nonexistent"), ROOT, release)
         called = [row for row in RECEIPT["engines"] if row["action"] is not None]
         self.assertEqual([(row["engine"], row["action"]) for row in called], [(case[0], case[1]) for case in cases])
         registered = {record["id"] for record in json.loads((ROOT / "governance" / "engines.json").read_text())}
-        self.assertLessEqual({row["engine"] for row in RECEIPT["engines"]}, registered | set(RECEIPT["registered_engines"]))
-        self.assertLessEqual({row["engine"] for row in called}, registered)
+        self.assertEqual({row["engine"] for row in called}, registered)
+        self.assertEqual({row["engine"] for row in called
+                          if row["status"] == "ran-here" and row.get("result_verified") is True}, registered)
+        self.assertEqual(RECEIPT["summary"]["engines_smoke_passed"], len(registered))
         for row in called:
             self.assertEqual(row["via"], "hub.py invoke")
             self.assertTrue(row["command"].startswith(f"python3 hub.py invoke {row['engine']} {row['action']} "))
+        release_row = next(row for row in called if row["engine"] == "release-engine")
+        self.assertEqual(release_row["fixture"], gen.RELEASE_FIXTURE)
+        self.assertEqual(release_row["fixture_sha256"], sha(gen.RELEASE_FIXTURE))
         self.assertEqual([(row["engine"], row["action"], row["expected_reason"]) for row in RECEIPT["refusals"]],
                          [(case[0], case[1], case[4]) for case in denials])
         for row in RECEIPT["refusals"]:
@@ -153,6 +166,10 @@ class ValidationTests(unittest.TestCase):
     def test_refusal_must_exit_3_to_count_as_ran(self):
         index = first(RECEIPT["refusals"])
         self.assertTrue(self.mutated(lambda r: r["refusals"][index].update(exit=0)))
+
+    def test_successful_exit_without_a_verified_engine_result_is_refused(self):
+        index = next(index for index, row in enumerate(RECEIPT["engines"]) if row["engine"] == "release-engine")
+        self.assertTrue(self.mutated(lambda receipt: receipt["engines"][index].update(result_verified=False)))
 
     def test_no_tools_mode_cannot_claim_a_tool_or_headroom_ran(self):
         def tool(receipt):
