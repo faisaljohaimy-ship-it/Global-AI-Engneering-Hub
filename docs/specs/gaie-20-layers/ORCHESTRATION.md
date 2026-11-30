@@ -201,6 +201,12 @@ agent merges by 55.4 minutes after the start (10.83 per hour) and 3 integrator r
 `recommend_concurrency` on that cohort, with the 4-CPU host cap of 8, gives **4 agents** for the next
 wave (conflict-shrink: 7 conflicts in a wave of 8). No 20-agent concurrent run happened.
 
+Collect each new measured cohort with one common start time and a unique identifier for every
+finished or still-running agent. The report requires positive measured elapsed time and rejects
+inconsistent cohort timestamps and duplicate identifiers. A measured zero-token cohort reports
+`null` for verified tasks per million tokens. Recomputing the embedded historical snapshot checks
+the arithmetic and preserves the original scope of the measurement.
+
 ## 9. Honest limits
 
 * Overlap detection is conservative for patterns; it may refuse two patterns that never share a file.

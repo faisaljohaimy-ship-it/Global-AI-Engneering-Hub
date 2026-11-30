@@ -1070,21 +1070,37 @@ def _agent_rows(metrics):
     _need(isinstance(metrics, dict) and isinstance(metrics.get("waves"), list) and metrics["waves"],
           "metrics: {waves: [...]}")
     rows, running, started = [], [], None
+    seen = set()
     for wave in metrics["waves"]:
         _need(isinstance(wave, dict) and isinstance(wave.get("agents"), list), "metrics wave: agents list")
-        started = started or wave.get("started_utc")
-        running += list(wave.get("still_running", []))
+        if wave.get("started_utc") is not None:
+            current_start = wave["started_utc"]
+            moment = _parse_utc(current_start)
+            _need(started is None or _parse_utc(started) == moment, "metrics waves must have a common start")
+            started = started or current_start
+        active = wave.get("still_running", [])
+        _need(isinstance(active, list), "metrics wave: still_running list")
+        for agent in active:
+            _metric_agent_id(agent, seen)
+        running.extend(active)
         for agent in wave["agents"]:
-            for key in ("tokens", "tool_uses", "duration_s", "gate_reruns"):
-                _number(agent.get(key), f"{agent.get('id')}.{key}", 0, 10**12)
+            _need(isinstance(agent, dict), "metrics agent: object")
+            identifier = _metric_agent_id(agent.get("id"), seen)
+            for key in ("tokens", "tool_uses", "gate_reruns"):
+                _number(agent.get(key), f"{identifier}.{key}", 0, 10**12, integer=True)
+            _number(agent.get("duration_s"), f"{identifier}.duration_s", 0, 10**12)
             _need(isinstance(agent.get("merged"), bool) and isinstance(agent.get("conflicts"), list),
-                  f"{agent.get('id')}: merged flag and conflicts list")
-            follow = agent.get("followup") or {}
+                  f"{identifier}: merged flag and conflicts list")
+            follow = agent.get("followup")
+            follow = {} if follow is None else follow
+            _need(isinstance(follow, dict), f"{identifier}.followup: object")
+            for key in ("tokens", "tool_uses", "duration_s"):
+                _number(follow.get(key, 0), f"{identifier}.followup.{key}", 0, 10**12, integer=key != "duration_s")
             # The metrics note says the resumed agent's subagent_tokens are cumulative: the follow-up figure
             # already includes the first run. Tool uses and durations are per run and add up.
             tokens = max(agent["tokens"], follow.get("tokens", 0))
             texts = [str(item) for item in agent["conflicts"]]
-            rows.append({"id": agent["id"], "role": agent.get("role"), "merged": agent["merged"], "tokens": tokens,
+            rows.append({"id": identifier, "role": agent.get("role"), "merged": agent["merged"], "tokens": tokens,
                          "tokens_if_followup_additive": agent["tokens"] + follow.get("tokens", 0),
                          "tool_uses": agent["tool_uses"] + follow.get("tool_uses", 0),
                          "duration_s": agent["duration_s"], "active_s": agent["duration_s"] + follow.get("duration_s", 0),
@@ -1092,6 +1108,13 @@ def _agent_rows(metrics):
                          "integrator_fixes": sum("fixed by integrator" in text for text in texts),
                          "sent_back": sum("sent back" in text for text in texts)})
     return rows, running, started
+
+
+def _metric_agent_id(identifier, seen):
+    _need(isinstance(identifier, str) and identifier.strip(), "metrics agent: non-empty id")
+    _need(identifier not in seen, f"metrics: duplicate agent id {identifier!r}")
+    seen.add(identifier)
+    return identifier
 
 
 def _conflict_kind(text):
@@ -1103,6 +1126,7 @@ def _r(value, digits=4):
 
 
 def _parse_utc(text):
+    _need(isinstance(text, str), f"time {text!r}: ISO-8601")
     for pattern in ("%Y-%m-%dT%H:%M:%S%z", "%Y-%m-%dT%H:%MZ", "%Y-%m-%dT%H:%M:%SZ"):
         try:
             moment = datetime.datetime.strptime(text, pattern)
@@ -1122,7 +1146,9 @@ def git_metrics(commits, started_utc):
     merges, fixes, after_main = [], [], False
     for row in commits:
         _need(isinstance(row, dict) and set(row) == {"commit", "at", "subject"}, "commit: commit, at, subject")
+        _need(isinstance(row["subject"], str), "commit: text subject")
         minutes = (_parse_utc(row["at"]) - start).total_seconds() / 60
+        _need(minutes >= 0, "commit: timestamp precedes the metrics start")
         match = _AGENT_MERGE.match(row["subject"])
         if match:
             merges.append({"agent": match.group(1), "commit": row["commit"], "minutes_after_start": _r(minutes, 2)})
@@ -1134,6 +1160,7 @@ def git_metrics(commits, started_utc):
                           "cause": "main-moved" if after_main else "agent-output"})
     _need(merges, "commits: no agent merge found")
     last = merges[-1]["minutes_after_start"]
+    _need(last > 0, "commits: merge elapsed time must be positive at report precision")
     rework = [fix for fix in fixes if fix["cause"] == "agent-output"]
     return {"agent_merges": len(merges), "merges": merges, "first_merge_minutes": merges[0]["minutes_after_start"],
             "last_merge_minutes": last, "merges_per_hour": _r(len(merges) / (last / 60)),
@@ -1150,7 +1177,8 @@ def scenario_h(metrics, *, commits=None, cpus=4, agents_per_cpu=AGENTS_PER_CPU, 
     rows, running, started = _agent_rows(metrics)
     merged = [row for row in rows if row["merged"]]
     _need(merged, "metrics: no merged agent")
-    span = max(max(row["duration_s"] for row in rows), max(row["active_s"] for row in rows))
+    span = max(row["active_s"] for row in rows)
+    _need(span > 0, "metrics: measured elapsed time must be positive")
     tokens = sum(row["tokens"] for row in rows)
     entries = [text for row in rows for text in row["conflicts"]]
     kinds = {}
@@ -1183,7 +1211,7 @@ def scenario_h(metrics, *, commits=None, cpus=4, agents_per_cpu=AGENTS_PER_CPU, 
         "tokens": {"total": tokens, "per_merged_task": _r(tokens / len(merged), 2),
                    "per_measured_task": _r(tokens / len(rows), 2),
                    "per_merged_task_if_followup_additive": _r(sum(r["tokens_if_followup_additive"] for r in rows) / len(merged), 2),
-                   "verified_tasks_per_million_tokens": _r(len(merged) / (tokens / 1e6)),
+                   "verified_tasks_per_million_tokens": _r(len(merged) / (tokens / 1e6)) if tokens else None,
                    "definition": "all tokens of measured agents (merged or not) / merged agents; the resumed agent's "
                                  "follow-up figure is taken as cumulative, as the metrics note says"},
         "tool_uses": {"total": sum(row["tool_uses"] for row in rows),
