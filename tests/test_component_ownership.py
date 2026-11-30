@@ -3,6 +3,7 @@
 from collections import defaultdict
 from contextlib import redirect_stderr, redirect_stdout
 import io
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import tempfile
 import unittest
@@ -91,6 +92,52 @@ class ComponentOwnershipTests(unittest.TestCase):
                     self.run_gate(head, base=base, policy_file=policy_file)
                 self.assertEqual(error.exception.code, 2)
                 policy_file.read_text.assert_not_called()
+
+
+    def reviewed_grant(self, head, paths):
+        current = datetime.now(timezone.utc)
+        return {
+            "status": "APPROVED", "scope": "OFFLINE_RECOVERY",
+            "repository": self.repository, "head_ref": "recovery/fixture",
+            "head_sha": head, "merge_base_sha": self.base,
+            "assignee_engine": "Codex", "approved_paths": paths,
+            "owner_approval_ref": "fixture-owner-review",
+            "independent_review_ref": "fixture-independent-review",
+            "issued_at": (current - timedelta(minutes=5)).isoformat(),
+            "expires_at": (current + timedelta(hours=1)).isoformat(),
+            "revoked": False,
+        }
+
+    def test_exact_reviewed_assignment_and_denials(self):
+        self.write("addons/Reviewed-Adapter.txt")
+        head = self.commit("synthetic recovery")
+        grant = self.reviewed_grant(head, ["addons/Reviewed-Adapter.txt"])
+        self.policy["reviewed_assignments"] = [grant]
+        self.addCleanup(self.policy.pop, "reviewed_assignments", None)
+        self.assertEqual(self.run_gate(head, head_ref="recovery/fixture"), 0)
+        self.assertEqual(self.run_gate(head, head_ref="different/fixture"), 1)
+        self.assertEqual(self.run_gate(head, head_ref="recovery/fixture", head_repository="fork/workspace"), 1)
+        cases = (
+            {"head_sha": self.base}, {"merge_base_sha": head},
+            {"approved_paths": ["notes/wrong.txt"]},
+            {"approved_paths": ["addons/Reviewed-Adapter.txt", "notes/extra.txt"]},
+            {"revoked": True}, {"status": "PROPOSED"}, {"scope": "LIVE"},
+            {"assignee_engine": "unknown"}, {"independent_review_ref": grant["owner_approval_ref"]},
+            {"issued_at": "2020-01-01T00:00:00Z", "expires_at": "2020-01-02T00:00:00Z"},
+            {"issued_at": "invalid"}, {"expires_at": "2999-01-01T00:00:00Z"},
+        )
+        for changes in cases:
+            with self.subTest(changes=changes):
+                self.policy["reviewed_assignments"] = [{**grant, **changes}]
+                self.assertEqual(self.run_gate(head, head_ref="recovery/fixture"), 1)
+
+    def test_reviewed_assignment_cannot_change_governance(self):
+        path = "governance/restricted.json"
+        self.write(path)
+        head = self.commit("synthetic governance change")
+        self.policy["reviewed_assignments"] = [self.reviewed_grant(head, [path])]
+        self.addCleanup(self.policy.pop, "reviewed_assignments", None)
+        self.assertEqual(self.run_gate(head, head_ref="recovery/fixture"), 1)
 
 
 if __name__ == "__main__":
