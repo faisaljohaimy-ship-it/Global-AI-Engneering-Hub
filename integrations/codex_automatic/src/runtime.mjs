@@ -47,7 +47,7 @@ export async function isolatedProfile(operation, { workingDirectory, apiKey } = 
   const home = await realpath(await mkdtemp(join(tmpdir(), 'gaie-codex-')));
   try {
     const configuration = apiKey
-      ? 'openai_base_url = "https://api.openai.com/v1"\n'
+      ? 'model_provider = "openai"\nopenai_base_url = "https://api.openai.com/v1"\n'
       : 'model_provider = "gaie_offline_probe"\n';
     const provider = apiKey ? '' : offlineProvider;
     await writeFile(join(home, 'config.toml'), configuration + profile + provider, { mode: 0o600 });

@@ -9,7 +9,7 @@ npm run probe
 npm test
 ```
 
-`probeAppServer()` sends `initialize`, `initialized` and `thread/start` to the pinned binary in a private temporary profile. It validates the ephemeral read-only thread, disabled shell networking, and loopback-only probe provider. `inspectSdk()` checks the installed SDK and runtime version, constructs an SDK thread, and checks the thread methods. Both probes report zero model turns. Their isolated profiles receive a fixed environment without inherited sign-in state or credentials and are deleted on exit.
+`probeAppServer()` sends `initialize`, `initialized` and `thread/start` to the pinned binary in a private temporary profile. It validates the ephemeral read-only thread, disabled shell networking, and loopback-only probe provider. `inspectSdk()` checks the installed SDK and runtime version, constructs an SDK thread, and checks the thread methods. Both probes report zero model turns. Their isolated profiles receive a fixed environment without inherited sign-in state or credentials and are removed when the probes finish.
 
 ## Runtime entry points
 
