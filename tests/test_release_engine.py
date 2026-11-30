@@ -119,6 +119,34 @@ class ScenarioG(Synthetic):
     def test_g6_refused_unless_an_independent_review_gate_passed_for_this_commit(self):
         self.criterion("G6")
 
+    def test_g6_requires_independent_identities_and_exact_aggregate_items(self):
+        commit = self.template["tested"]
+        detached = {"passed": True, "commit": commit, "reviewer": "reviewer"}
+        problems, _ = engine.check_review_gate(detached, commit)
+        self.assertEqual([item["code"] for item in problems], ["review-gate-identities"])
+        problems, _ = engine.check_review_gate({**detached, "producer": " Reviewer "}, commit)
+        self.assertEqual([item["code"] for item in problems], ["review-gate-self-review"])
+        review = {"key": "lane-a", "status": "VERIFIED", "approved": True, "commit": commit,
+                  "verdict": "approve", "receipt_sha256": "a" * 64,
+                  "reviewer": "reviewer", "producer": "producer", "reasons": [],
+                  "open_findings": {"critical": 0, "high": 0, "medium": 1, "low": 0}}
+        aggregate = {"schema": engine.ASSURANCE_GATE_SCHEMA, "passed": True, "approved": ["lane-a"],
+                     "not_approved": [], "items": [review], "authenticated": False}
+        self.assertEqual(engine.check_review_gate(aggregate, commit)[0], [])
+        self.assertEqual([item["code"] for item in engine.check_review_gate(
+            {**aggregate, "authenticated": True}, commit)[0]], ["review-gate-invalid"])
+        for overrides, code in (({"commit": self.template["base"]}, "review-gate-commit"),
+                                ({"approved": False}, "review-gate-failed"),
+                                ({"verdict": "block"}, "review-gate-failed"),
+                                ({"reasons": ["unresolved issue"]}, "review-gate-failed"),
+                                ({"open_findings": {"critical": 0, "high": 1}}, "review-gate-failed"),
+                                ({"receipt_sha256": None}, "review-gate-invalid"),
+                                ({"reviewer": ""}, "review-gate-identities")):
+            with self.subTest(overrides=overrides):
+                changed = {**aggregate, "items": [{**review, **overrides}]}
+                problems, _ = engine.check_review_gate(changed, commit)
+                self.assertEqual([item["code"] for item in problems], [code])
+
     def test_g7_record_never_written_through_a_link_inside_git_or_over_a_file(self):
         results, _ = F.record_cases(self.template, self.fresh(), {"git": [], "events": []})
         self.assertEqual(len(results), 4)
@@ -278,7 +306,8 @@ class HubRelease(Synthetic):
                     "authorization": {"schema": engine.AUTHORIZATION_SCHEMA, "commit": commit, "version": version,
                                       "tag": f"engineering-os-v{version}", "authorized_by": "owner",
                                       "reference": "SYNTHETIC test authorization", "at": "2026-11-28T00:00:00Z"},
-                    "review_gate": {"passed": True, "commit": commit, "reviewer": "independent-assurance-engineer"}}
+                    "review_gate": {"passed": True, "commit": commit, "reviewer": "independent-assurance-engineer",
+                                    "producer": "github-integration-release-engineer"}}
         return directory, repo, commit, version, evidence
 
     def test_hub_record_is_recorded_with_the_tag_pending(self):

@@ -1,0 +1,156 @@
+{
+  "schema": "gaie.local-tool-verification/1",
+  "scope": "V21 synthetic developer-host tool verification",
+  "tested_source_commit": "739a18f77c392c2d1529cd12d8abf69adf05263a",
+  "tools": {
+    "headroomlabs-ai/headroom": {
+      "state": "TESTED",
+      "recorded_at_utc": "2026-11-30T00:23:39+00:00",
+      "version": "0.45.0",
+      "install": {
+        "locked_packages": 68,
+        "matches_lock": true
+      },
+      "test_command": "HEADROOM_CONTEXT_INTEGRATION=1 <venv>/bin/python -m unittest discover -s tests -p 'test_headroom*.py' -v",
+      "tests_passed": 31,
+      "measurement": {
+        "input_bytes": 64867,
+        "output_bytes": 17359,
+        "byte_reduction": 47508,
+        "byte_reduction_percent": 73.24,
+        "compression_latency_ms": 403.6,
+        "lossless": true,
+        "ccr_roundtrip": true,
+        "protected_messages_unchanged": true,
+        "network_boundary": "linux-seccomp-no-ip",
+        "exact_tokens": {
+          "before": null,
+          "after": null
+        },
+        "billing": null,
+        "original_sha256": "97f778afc5582ae07f5ad57ac4cf1c17b6626e3145cfa07228781768cbb1154e",
+        "output_sha256": "ebb2aea6c125d54ab55cc0ccb2a0b6d2fd4359488ebd9a0e0c23361587e81259",
+        "full_retrieval": {
+          "exit": 0,
+          "complete": true,
+          "sha256_matches_original": true
+        },
+        "native_agent_interception": false
+      },
+      "sample": {
+        "produced_by": "python3 hub.py capabilities",
+        "bytes": 64867,
+        "sha256": "97f778afc5582ae07f5ad57ac4cf1c17b6626e3145cfa07228781768cbb1154e",
+        "note": "the sample's content is catalogue data used only as real tool output to compress"
+      },
+      "source_sha256": {
+        "integrations/headroom/requirements.lock": "2bfb5f5ddfb54dc16d98b8d647c7dbf7821b0e14b345f1811e430418d2f29bbb",
+        "tools/headroom_context.py": "cbe2aa3abd390ec76c214a8dded622d3620e5871ba32199e22020e8925b68ca4",
+        "tools/headroom_worker.py": "09b5fc89f34113ebc10f9fe877988e70b61b4ef733b89c407d99898f597b03f6",
+        "scripts/activation_receipt.py": "06a879422900a9d89c6c200ab60160c72fe03e448b651e1908d8b2e6c45b1514",
+        "tests/test_headroom_context.py": "fa8912321cadf712aa20e1b88bd3c7ca95257747bf5124b8079ae21f4f314dba",
+        "tests/test_headroom_pack.py": "1f66d1e1751cf224e5c94bc061ac801927f0928e2cbe5f67a15a1d10098e8547"
+      },
+      "raw_measurement_sha256": "fd5ce431002af360847f8a7cc9d2f1317fb0d095d371454905eb778346b12019",
+      "test_log_sha256": "6cfd61a926b498cf8d9b19ec66f84c7ae50d8f0fd4c1628406aa620809ca7be0"
+    },
+    "microsoft/playwright": {
+      "state": "TESTED",
+      "recorded_at_utc": "2026-11-30T00:23:46.448Z",
+      "browser": {
+        "engine": "chromium",
+        "version": "159.0.8154.6",
+        "mode": "headless"
+      },
+      "toolchain": {
+        "node": "24.22.3",
+        "playwright": "1.65.1"
+      },
+      "commands": [
+        "node tests/test_chromium_stack_runtime.mjs",
+        "node motion-library/chromium-stack/smoke.mjs --frames 30 --frame-budget-ms 20 --out <directory>"
+      ],
+      "functional_rendering_cases": 3,
+      "webgpu_rendering_cases": 0,
+      "performance_budget": {
+        "status": "passed",
+        "frame_budget_ms": 20
+      },
+      "impossible_budget_refused": true,
+      "network": {
+        "bind": "127.0.0.1",
+        "external_requests": 0,
+        "authenticated_profiles": false
+      },
+      "cases": [
+        {
+          "id": "desktop-ltr",
+          "status": "passed",
+          "checks": {
+            "canvas_pixel": true,
+            "css_interpolation": true,
+            "waapi_interpolation": true,
+            "webgl_shader_pixels": true,
+            "wasm_execution": true
+          },
+          "webgl_software": true,
+          "frames": 30,
+          "median_interval_ms": 16.7,
+          "p95_interval_ms": 16.7,
+          "page_errors": 0
+        },
+        {
+          "id": "mobile-rtl",
+          "status": "passed",
+          "checks": {
+            "canvas_pixel": true,
+            "css_interpolation": true,
+            "waapi_interpolation": true,
+            "webgl_shader_pixels": true,
+            "wasm_execution": true
+          },
+          "webgl_software": true,
+          "frames": 30,
+          "median_interval_ms": 16.7,
+          "p95_interval_ms": 16.8,
+          "page_errors": 0
+        },
+        {
+          "id": "mobile-reduced-rtl",
+          "status": "passed",
+          "checks": {
+            "canvas_pixel": true,
+            "css_reduced_motion": true,
+            "waapi_reduced_motion": true,
+            "webgl_shader_pixels": true,
+            "wasm_execution": true,
+            "reduced_canvas_static": true,
+            "reduced_transform_static": true
+          },
+          "webgl_software": true,
+          "frames": 30,
+          "median_interval_ms": 16.7,
+          "p95_interval_ms": 16.7,
+          "page_errors": 0
+        }
+      ],
+      "source_sha256": {
+        "motion-library/chromium-stack/package.json": "1c5d01b838ff9f5a18cc73ebc5befa6f25063721e429be3feebaba0593311557",
+        "motion-library/chromium-stack/package-lock.json": "d9707412b1d264ae7aa625d6192170228e61a1f2a7ec777c2f001cae3ab24d3c",
+        "motion-library/chromium-stack/options.mjs": "da805dae3dfdd1a948b0d77516ec2da8dcc24ed00f721a81cd5b9038ab1b214e",
+        "motion-library/chromium-stack/native-probes.mjs": "fe07b47a73658ed5d2772ed5c906fc0f3d2a117ba6d826df24fe3bfdc172c436",
+        "motion-library/chromium-stack/smoke.mjs": "82ae20eff583d02b3230578dfb6342e5a608d5063318fbb748dab9b305709ce0",
+        "motion-library/chromium-stack/harness.html": "1ab65f6d93ac1c13d5459df0fa1fd036a52ea28fd310b2c2fa03d57f264cfd9c",
+        "tests/test_chromium_stack_runtime.mjs": "56e9b253cae378a177d6eafb6d20013bdb78130cbe4bca4679cd3550096acd33"
+      },
+      "raw_report_sha256": "8cc130baa946ebf2ba88cfb440a93e64d6594e7c434e20190e62fb2e5d7f1ff0",
+      "runtime_test_log_sha256": "cb2e0bb67390ec402cadb63135d02c766227522261f22406b23e50031f62375e"
+    }
+  },
+  "limits": {
+    "headroom": "One local public-catalog sample. Exact token use, account billing and native agent interception were not measured.",
+    "chromium": "Three bounded browser laboratory cases. No production FPS, hardware acceleration or other browser is certified.",
+    "production_projects_verified": 0,
+    "real_model_provider_calls": 0
+  }
+}

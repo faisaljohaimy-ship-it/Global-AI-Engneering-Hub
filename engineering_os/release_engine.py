@@ -45,6 +45,7 @@ SCHEMA = "gaie.release-record/1"
 PROFILE_SCHEMA = "gaie.release-profile/1"
 RECEIPTS_SCHEMA = "gaie.ci-receipts/1"
 AUTHORIZATION_SCHEMA = "gaie.release-authorization/1"
+ASSURANCE_GATE_SCHEMA = "gaie.assurance-gate/1"
 STATUS = "recorded, tag pending"
 VERSION_FILE = "engineering_os/VERSION"
 HUB_TAG = re.compile(r"engineering-os-v[0-9]+\.[0-9]+\.[0-9]+")  # the shape scripts/verify_release.py accepts
@@ -417,13 +418,23 @@ def check_authorization(document, commit, version, tag):
                       "sha256": digest(document)}
 
 
+def _check_independence(reviewer, producer, refusals):
+    identities = (reviewer, producer)
+    if any(not isinstance(value, str) or not value.strip() or len(value) > MAX_TEXT
+           or not value.isprintable() for value in identities):
+        _refuse(refusals, "review-gate-identities", "the gate must name both the reviewer and the producer")
+    elif reviewer.strip().casefold() == producer.strip().casefold():
+        _refuse(refusals, "review-gate-self-review", "the reviewer is the producer")
+
+
 def check_review_gate(result, commit, tree=None):
     """Read an independent review gate result (for example the L20 assurance gate) as data.
 
     It must name the tested commit (`commit`, `subject_commit`, `subject` or `head`) or its
     Git tree (`tree`, `subject_tree`), and every pass/fail signal it carries must pass:
     `passed` / `ok` booleans, `gate` / `status` / `verdict` words, and empty `failed` /
-    `blocked` / `unverified` lists. A result whose reviewer equals its producer fails."""
+    `blocked` / `unverified` lists. A passing result must identify distinct reviewers and producers.
+    An L20 gate can bind the commit and identify the parties in each approved item."""
     refusals = []
     if result is None:
         _refuse(refusals, "review-gate-missing", "no independent review gate result was supplied")
@@ -433,7 +444,8 @@ def check_review_gate(result, commit, tree=None):
         return refusals, None
     subjects = [result[key] for key in ("commit", "subject_commit", "subject", "head") if key in result]
     trees = [result[key] for key in ("tree", "subject_tree") if key in result]
-    if not subjects and not trees:
+    aggregate = result.get("schema") == ASSURANCE_GATE_SCHEMA
+    if not subjects and not trees and not aggregate:
         _refuse(refusals, "review-gate-unbound", "the review gate result names no commit or tree")
     elif any(value != commit for value in subjects) or any(value != tree for value in trees):
         _refuse(refusals, "review-gate-commit", "the review gate result is for another commit or tree")
@@ -453,8 +465,46 @@ def check_review_gate(result, commit, tree=None):
     elif not all(signals):
         _refuse(refusals, "review-gate-failed", "the independent review gate did not pass")
     reviewer, producer = result.get("reviewer"), result.get("producer")
-    if reviewer is not None and reviewer == producer:
-        _refuse(refusals, "review-gate-self-review", "the reviewer is the producer")
+    if signals and all(signal is True for signal in signals):
+        if aggregate:
+            items = result.get("items")
+            if (not isinstance(items, list) or not items or result.get("not_approved") != []
+                    or result.get("authenticated") is not False):
+                _refuse(refusals, "review-gate-invalid", "the L20 gate must contain approved items")
+            else:
+                keys = set()
+                for item in items:
+                    if not isinstance(item, dict) or item.get("status") != "VERIFIED" or item.get("approved") is not True:
+                        _refuse(refusals, "review-gate-failed", "an L20 gate item did not pass")
+                        break
+                    if item.get("verdict") not in ("approve", "approve-with-fixes"):
+                        _refuse(refusals, "review-gate-failed", "an L20 gate item has no approving verdict")
+                        break
+                    counts = item.get("open_findings")
+                    if (item.get("reasons") != [] or not isinstance(counts, dict)
+                            or any(type(counts.get(severity)) is not int or counts[severity] != 0
+                                   for severity in ("critical", "high"))):
+                        _refuse(refusals, "review-gate-failed", "an L20 gate item reports blocking findings or reasons")
+                        break
+                    receipt_digest = item.get("receipt_sha256")
+                    if not isinstance(receipt_digest, str) or not re.fullmatch(r"[0-9a-f]{64}", receipt_digest):
+                        _refuse(refusals, "review-gate-invalid", "an L20 gate item has no receipt digest")
+                        break
+                    key = item.get("key")
+                    if not isinstance(key, str) or not SLUG.fullmatch(key) or key in keys:
+                        _refuse(refusals, "review-gate-invalid", "L20 gate items must have distinct keys")
+                        break
+                    keys.add(key)
+                    if item.get("commit") != commit:
+                        _refuse(refusals, "review-gate-commit", "an L20 gate item is for another commit")
+                        break
+                    _check_independence(item.get("reviewer"), item.get("producer"), refusals)
+                    if refusals:
+                        break
+                if not refusals and result.get("approved") != [item["key"] for item in items]:
+                    _refuse(refusals, "review-gate-invalid", "L20 approval summary does not match its items")
+        else:
+            _check_independence(reviewer, producer, refusals)
     return refusals, {"sha256": digest(result), "reviewer": reviewer if isinstance(reviewer, str) else None}
 
 

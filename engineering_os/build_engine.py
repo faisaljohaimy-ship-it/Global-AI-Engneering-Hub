@@ -25,9 +25,11 @@ Boundaries (see docs/specs/gaie-20-layers/BUILD_ENGINE.md):
 
 import argparse
 import ast
+from contextlib import contextmanager
 import copy
 import datetime
 import errno
+import fcntl
 import hashlib
 import html
 import importlib
@@ -36,6 +38,7 @@ import json
 import os
 import pathlib
 import re
+import secrets
 import shutil
 import sqlite3
 import stat
@@ -1443,19 +1446,27 @@ def check_target(out_dir, workspace):
     return real, real_ws
 
 
+def _workspace_matches(workspace, slug):
+    workspace = pathlib.Path(workspace).absolute()
+    matches = []
+    for link_path in sorted(workspace.glob("*/.gaie/link.json")):
+        try:
+            relative = link_path.relative_to(workspace).as_posix()
+            data = json.loads(factory._read_artifact_bytes(workspace, relative, max_bytes=MAX_SPEC_BYTES))
+        except (OSError, ValueError):
+            continue
+        project = data.get("project") if isinstance(data, dict) else None
+        if isinstance(project, dict) and project.get("id") == slug:
+            matches.append({"source": "workspace", "id": slug, "path": link_path.parent.parent.name})
+    return matches
+
+
 def find_existing(spec, *, workspace, environ=None, registry=None):
     """Registries consulted for an existing project with the same identity (fail-closed)."""
     slug = spec["slug"]
     titles = {spec["title"]["en"].casefold(), spec["title"]["ar"].casefold()}
-    matches, sources = [], []
-    for link_path in sorted(pathlib.Path(workspace).glob("*/.gaie/link.json")):
-        try:
-            data = json.loads(link_path.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            continue
-        if data.get("project", {}).get("id") == slug:
-            matches.append({"source": "workspace", "id": slug, "path": link_path.parent.parent.name})
-    sources.append({"source": "workspace", "status": "checked"})
+    matches = _workspace_matches(workspace, slug)
+    sources = [{"source": "workspace", "status": "checked"}]
     if registry is not None:
         found = registry(slug, title=spec["title"]) if callable(registry) else None
         if found is None:
@@ -1492,6 +1503,70 @@ def find_existing(spec, *, workspace, environ=None, registry=None):
             matches.append({"source": row["source"], "id": row["id"]})
     sources.append({"source": "router-registry", "status": "checked (engineering_os.project_registry not present)"})
     return {"matches": matches, "sources": sources}
+
+
+def _empty_output_identity(directory, name):
+    """Return the identity of an absent or caller-owned, empty destination."""
+    try:
+        output = os.open(name, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC, dir_fd=directory)
+    except FileNotFoundError:
+        return None
+    except OSError as error:
+        raise WorkspaceError("out_dir changed or is not a regular directory") from error
+    try:
+        info = os.fstat(output)
+        _need(info.st_uid == os.geteuid(), "out_dir is not owned by the caller", WorkspaceError)
+        _need(not os.listdir(output), "out_dir exists and is not empty", WorkspaceError)
+        return (info.st_dev, info.st_ino)
+    finally:
+        os.close(output)
+
+
+@contextmanager
+def _stage_build(target, workspace, slug):
+    """Keep partial builds private. Publish completed work within one workspace operation."""
+    flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC
+    parent = os.open(workspace, flags)
+    try:
+        initial = _empty_output_identity(parent, target.name)
+        stage_parent = workspace / f".gaie-build-{secrets.token_hex(16)}"
+        os.mkdir(stage_parent.name, mode=0o700, dir_fd=parent)
+        staging = os.open(stage_parent.name, flags, dir_fd=parent)
+        try:
+            os.mkdir(target.name, mode=0o700, dir_fd=staging)
+            staged_target = os.stat(target.name, dir_fd=staging, follow_symlinks=False)
+            yield stage_parent / target.name
+            # Other builds can generate and test in parallel. Serialize just the
+            # local duplicate check and rename, against the pinned workspace.
+            fcntl.flock(parent, fcntl.LOCK_EX)
+            try:
+                _need(os.path.samestat(os.fstat(parent), workspace.lstat()),
+                      "workspace changed while building", WorkspaceError)
+                _need(os.path.samestat(os.fstat(staging), stage_parent.lstat()),
+                      "staging directory changed while building", WorkspaceError)
+                _need(os.path.samestat(staged_target, os.stat(target.name, dir_fd=staging, follow_symlinks=False)),
+                      "staged application directory changed while building", WorkspaceError)
+                _need(_empty_output_identity(parent, target.name) == initial,
+                      "out_dir changed while building", WorkspaceError)
+                matches = _workspace_matches(workspace, slug)
+                if matches:
+                    raise DuplicateProject(f"project {slug!r} already exists; route to MASTER_UPGRADE", matches)
+                os.rename(target.name, target.name, src_dir_fd=staging, dst_dir_fd=parent)
+            except OSError as error:
+                raise WorkspaceError("unable to publish the staged build") from error
+            finally:
+                fcntl.flock(parent, fcntl.LOCK_UN)
+        finally:
+            try:
+                named = os.stat(stage_parent.name, dir_fd=parent, follow_symlinks=False)
+                if os.path.samestat(os.fstat(staging), named):
+                    shutil.rmtree(stage_parent.name, dir_fd=parent)
+            except FileNotFoundError:
+                pass
+            finally:
+                os.close(staging)
+    finally:
+        os.close(parent)
 
 
 def _git_env(moment=None):
@@ -2857,7 +2932,7 @@ def build(spec, *, out_dir, hub_revision, now=None, workspace=None, environ=None
     if workspace is None:
         workspace = default_workspace(environ)
         workspace.mkdir(mode=0o700, parents=True, exist_ok=True)
-    target, workspace = check_target(out_dir, workspace)
+    output, workspace = check_target(out_dir, workspace)
     existing = find_existing(spec, workspace=workspace, environ=environ, registry=registry)
     if existing["matches"]:
         raise DuplicateProject(f"project {spec['slug']!r} already exists; route to MASTER_UPGRADE", existing["matches"])
@@ -2865,10 +2940,9 @@ def build(spec, *, out_dir, hub_revision, now=None, workspace=None, environ=None
     checks, unmapped = compile_acceptance(spec, model)
     rows, coverage_map = requirements(spec, model, checks, unmapped)
     files, link = render(spec, model, checks, hub=hub, moment=moment)
-    created = not target.exists()
-    pipeline = [{"step": "spec", "status": "passed", "validator": "engineering_os.requirements.validate_spec"},
-                {"step": "registry-check", "status": "passed", "sources": existing["sources"]}]
-    try:
+    with _stage_build(output, workspace, spec["slug"]) as target:
+        pipeline = [{"step": "spec", "status": "passed", "validator": "engineering_os.requirements.validate_spec"},
+                    {"step": "registry-check", "status": "passed", "sources": existing["sources"]}]
         _write_files(target, files)
         pipeline.append({"step": "scaffold", "status": "passed", "files": len(files)})
         _git(target, "init", "--quiet", "--template=", "-b", "main")
@@ -2879,58 +2953,51 @@ def build(spec, *, out_dir, hub_revision, now=None, workspace=None, environ=None
         source_commit = _git(target, "rev-parse", "HEAD").stdout.strip()
         git_clean = not _git(target, "status", "--porcelain").stdout.strip()
         pipeline.append({"step": "git-init", "status": "passed", "commit": source_commit})
-    except BaseException:
-        if created and target.exists():
-            shutil.rmtree(target)
-        elif target.exists():
-            for child in target.iterdir():
-                shutil.rmtree(child) if child.is_dir() and not child.is_symlink() else child.unlink()
-        raise
-    statics = static_checks(target, files, model, spec, hub)
-    suites = run_suites(target, e2e=e2e, isolation=isolation, e2e_isolation=e2e_isolation) if verify else {
-        "python": {"status": "not-run", "reason": "verify=False", "executed": False},
-        "e2e": {"status": "not-run", "reason": "verify=False", "executed": False}}
-    pipeline.append({"step": "static-checks", "status": "passed" if all(v["status"] == "passed" for v in statics.values())
-                     else "failed", "checks": {k: v["status"] for k, v in statics.items()}})
-    states = {suites["python"]["status"], suites["e2e"]["status"]}
-    pipeline.append({"step": "tests", "status": "passed" if states == {"passed"} else "failed" if "failed" in states
-                     else "not-run", "python": suites["python"].get("summary"), "e2e": suites["e2e"].get("status")})
-    catalog = expected_tests(model, spec["locales"], checks)
-    matrix = coverage_matrix(coverage_map, statics, suites, catalog)
-    repository = request_repository(target, spec=spec, moment=moment)
-    ctx = {"spec": spec, "model": model, "files": files, "statics": statics, "suites": suites, "catalog": catalog,
-           "coverage": matrix, "coverage_map": coverage_map, "requirements": rows, "checks": checks,
-           "source_commit": source_commit, "git_clean": git_clean, "repository_request": repository,
-           "open_items": open_items_for(spec, model)}
-    factory_plan, receipts, evaluation = write_factory_evidence(target, ctx)
-    pipeline.append({"step": "factory", "status": "passed" if evaluation["delivery_review_ready"] else "blocked",
-                     "verified": evaluation["verified_count"], "stages": len(factory_plan["stages"])})
-    _git(target, "add", "--", FACTORY_DIR, REQUEST_FILE)
-    _git(target, "commit", "--quiet", "-m", f"chore(gaie): factory evidence for {source_commit[:12]}\n", moment=moment)
-    evidence_commit = _git(target, "rev-parse", "HEAD").stdout.strip()
-    leftovers = [line[3:] for line in _git(target, "status", "--porcelain", "--untracked-files=all").stdout.split("\n")
-                 if line.strip()]
-    pipeline.append({"step": "repository", "status": "awaiting-approval", "request": REQUEST_FILE})
-    return {
-        "schema": REPORT_SCHEMA, "ok": bool(evaluation["delivery_review_ready"]), "project": spec["slug"],
-        "out_dir": str(target), "source_commit": source_commit, "evidence_commit": evidence_commit,
-        "hub_revision": hub["revision"], "pin_on_main": hub["on_main"], "reproducible_from_pin": link["reproducible_from_pin"],
-        "untracked_after_build": leftovers, "pipeline": pipeline,
-        "static_checks": {k: v["status"] for k, v in statics.items()},
-        "static_problems": {k: v["detail"]["problems"] for k, v in statics.items() if v["status"] != "passed"},
-        "tests": {name: {k: v for k, v in suite.items() if k != "tests"} for name, suite in suites.items()},
-        "acceptance": {"criteria": len(matrix), "executable": len(checks), "unmapped": unmapped},
-        "rules": model["rules"], "coverage": matrix, "factory": evaluation, "open_items": ctx["open_items"],
-        "repository": {"status": repository["status"], "request": REQUEST_FILE, "visibility": "private"},
-        "provider_calls": 0, "network": "none outside loopback (generated tests bind 127.0.0.1 inside the governor "
-                                        "sandbox's private loopback, or on the host on a process-only opt-in)",
-        "deployment_authorized": False,
-        "evidence_kind": {"deterministic": ["spec validation", "rendering", "static checks", "factory receipts"],
-                          "executed": [name for name, suite in (("generated unit/API/acceptance tests", suites["python"]),
-                                                                ("Playwright E2E", suites["e2e"]))
-                                       if suite.get("executed") is True],
-                          "model_reasoning": [], "simulated": []},
-    }
+        statics = static_checks(target, files, model, spec, hub)
+        suites = run_suites(target, e2e=e2e, isolation=isolation, e2e_isolation=e2e_isolation) if verify else {
+            "python": {"status": "not-run", "reason": "verify=False", "executed": False},
+            "e2e": {"status": "not-run", "reason": "verify=False", "executed": False}}
+        pipeline.append({"step": "static-checks", "status": "passed" if all(v["status"] == "passed" for v in statics.values())
+                         else "failed", "checks": {k: v["status"] for k, v in statics.items()}})
+        states = {suites["python"]["status"], suites["e2e"]["status"]}
+        pipeline.append({"step": "tests", "status": "passed" if states == {"passed"} else "failed" if "failed" in states
+                         else "not-run", "python": suites["python"].get("summary"), "e2e": suites["e2e"].get("status")})
+        catalog = expected_tests(model, spec["locales"], checks)
+        matrix = coverage_matrix(coverage_map, statics, suites, catalog)
+        repository = request_repository(target, spec=spec, moment=moment)
+        ctx = {"spec": spec, "model": model, "files": files, "statics": statics, "suites": suites, "catalog": catalog,
+               "coverage": matrix, "coverage_map": coverage_map, "requirements": rows, "checks": checks,
+               "source_commit": source_commit, "git_clean": git_clean, "repository_request": repository,
+               "open_items": open_items_for(spec, model)}
+        factory_plan, receipts, evaluation = write_factory_evidence(target, ctx)
+        pipeline.append({"step": "factory", "status": "passed" if evaluation["delivery_review_ready"] else "blocked",
+                         "verified": evaluation["verified_count"], "stages": len(factory_plan["stages"])})
+        _git(target, "add", "--", FACTORY_DIR, REQUEST_FILE)
+        _git(target, "commit", "--quiet", "-m", f"chore(gaie): factory evidence for {source_commit[:12]}\n", moment=moment)
+        evidence_commit = _git(target, "rev-parse", "HEAD").stdout.strip()
+        leftovers = [line[3:] for line in _git(target, "status", "--porcelain", "--untracked-files=all").stdout.split("\n")
+                     if line.strip()]
+        pipeline.append({"step": "repository", "status": "awaiting-approval", "request": REQUEST_FILE})
+        return {
+            "schema": REPORT_SCHEMA, "ok": bool(evaluation["delivery_review_ready"]), "project": spec["slug"],
+            "out_dir": str(output), "source_commit": source_commit, "evidence_commit": evidence_commit,
+            "hub_revision": hub["revision"], "pin_on_main": hub["on_main"], "reproducible_from_pin": link["reproducible_from_pin"],
+            "untracked_after_build": leftovers, "pipeline": pipeline,
+            "static_checks": {k: v["status"] for k, v in statics.items()},
+            "static_problems": {k: v["detail"]["problems"] for k, v in statics.items() if v["status"] != "passed"},
+            "tests": {name: {k: v for k, v in suite.items() if k != "tests"} for name, suite in suites.items()},
+            "acceptance": {"criteria": len(matrix), "executable": len(checks), "unmapped": unmapped},
+            "rules": model["rules"], "coverage": matrix, "factory": evaluation, "open_items": ctx["open_items"],
+            "repository": {"status": repository["status"], "request": REQUEST_FILE, "visibility": "private"},
+            "provider_calls": 0, "network": "none outside loopback (generated tests bind 127.0.0.1 inside the governor "
+                                            "sandbox's private loopback, or on the host on a process-only opt-in)",
+            "deployment_authorized": False,
+            "evidence_kind": {"deterministic": ["spec validation", "rendering", "static checks", "factory receipts"],
+                              "executed": [name for name, suite in (("generated unit/API/acceptance tests", suites["python"]),
+                                                                    ("Playwright E2E", suites["e2e"]))
+                                           if suite.get("executed") is True],
+                              "model_reasoning": [], "simulated": []},
+        }
 
 
 # ---------------------------------------------------------------------------

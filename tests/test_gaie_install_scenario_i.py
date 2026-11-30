@@ -17,7 +17,9 @@ See docs/specs/gaie-20-layers/INSTALL.md. SPDX-License-Identifier: MIT.
 """
 import argparse
 import datetime
+from contextlib import redirect_stdout
 import hashlib
+from io import StringIO
 import json
 import os
 import pathlib
@@ -78,8 +80,7 @@ class Lab:
 
     def __init__(self, root=None):
         if root is None:
-            base = "/tmp" if os.path.isdir("/tmp") and os.access("/tmp", os.W_OK) else None
-            root = tempfile.mkdtemp(prefix="gi-", dir=base)
+            root = tempfile.mkdtemp(prefix="gi-")
         self.root = pathlib.Path(root).resolve()
         self.root.mkdir(parents=True, exist_ok=True)
         (self.root / "tmp").mkdir(exist_ok=True)
@@ -467,20 +468,42 @@ def record_session(root, out=EVIDENCE, stream=None):
     current = sources()["digest"]
     if not (prepared["sources"] == doc["sources"]["digest"] == current):
         raise SystemExit(f"sources changed since the no-model record or the preparation: run `{RECORD}` and prepare again")
-    events = [json.loads(line) for line in stream.read_text(encoding="utf-8").splitlines() if line.strip().startswith("{")]
-    init = next(event for event in events if event.get("type") == "system" and event.get("subtype") == "init")
-    result = next((event for event in reversed(events) if event.get("type") == "result"), {})
+    try:
+        raw = stream.read_bytes()
+        events = [json.loads(line) for line in raw.decode("utf-8").splitlines() if line.strip()]
+    except (OSError, ValueError):
+        raise SystemExit("cannot read the Claude Code stream-json recording") from None
+    if not all(isinstance(event, dict) for event in events):
+        raise SystemExit("every stream-json event must be an object")
+    initializations = [event for event in events if event.get("type") == "system" and event.get("subtype") == "init"]
+    results = [event for event in events if event.get("type") == "result"]
+    if len(initializations) != 1 or len(results) != 1 or events[-1] != results[0]:
+        raise SystemExit("expected one initialization and one terminal result from a completed session")
+    init, result = initializations[0], results[0]
+    session_id = init.get("session_id")
+    if (init.get("cwd") != str(lab.root / "project") or not isinstance(session_id, str) or not session_id
+            or result.get("session_id") != session_id):
+        raise SystemExit("the recorded session does not match the prepared project and session")
+    turns = result.get("num_turns")
+    if result.get("subtype") != "success" or result.get("is_error") is not False or type(turns) is not int or turns < 1:
+        raise SystemExit("the recorded session did not complete successfully")
+    for key in ("skills", "slash_commands", "agents"):
+        values = init.get(key)
+        if values is not None and (not isinstance(values, list) or not all(isinstance(value, str) for value in values)):
+            raise SystemExit(f"the initialization has an invalid {key} list")
     seen = {"skills": sorted(init.get("skills") or []), "slash_commands": sorted(init.get("slash_commands") or []),
             "agents": sorted(init.get("agents") or [])}
     names = set(seen["skills"]) | set(seen["slash_commands"])
     checks = {"bootstrap_skills": sorted(set(skills()) & names), "plugin_skills": sorted({f"gaie:{n}" for n in skills()} & names),
               "bootstrap_agent": "gaie-verifier" in seen["agents"], "plugin_agent": "gaie:gaie-verifier" in seen["agents"]}
+    if not (checks["bootstrap_skills"] == sorted(skills()) and len(checks["plugin_skills"]) == len(skills())
+            and checks["bootstrap_agent"] and checks["plugin_agent"]):
+        raise SystemExit("the completed session did not discover the required skills and agents")
     doc["fresh_session"] = lab.scrub({
         "status": "recorded", "recorded_on": datetime.date.today().isoformat(), "hub_revision": prepared["hub_revision"],
         "sources_digest": current, "command": session_command(lab.root), "claude_code_version": init.get("claude_code_version"),
         "cwd": init.get("cwd"), **seen, "plugins": init.get("plugins"), "plugin_errors": init.get("plugin_errors"),
-        "checks": checks, "passed": checks["bootstrap_skills"] == sorted(skills()) and len(checks["plugin_skills"]) == len(skills())
-        and checks["bootstrap_agent"] and checks["plugin_agent"],
+        "checks": checks, "passed": True, "stream_sha256": hashlib.sha256(raw).hexdigest(),
         "result": {key: result.get(key) for key in ("subtype", "is_error", "num_turns", "total_cost_usd", "duration_ms")},
         "reply": str(result.get("result") or "")[:2000]})
     pathlib.Path(out).write_text(json.dumps(doc, indent=1, ensure_ascii=False, sort_keys=False) + "\n", encoding="utf-8")
@@ -636,12 +659,51 @@ class ScenarioIEvidence(unittest.TestCase):
         else:
             self.assertEqual(session["sources_digest"], self.doc["sources"]["digest"])
             self.assertTrue(session["passed"], session["checks"])
+            self.assertRegex(session["stream_sha256"], r"\A[0-9a-f]{64}\Z")
+            self.assertEqual(session["result"]["subtype"], "success")
+            self.assertIs(session["result"]["is_error"], False)
 
     def test_evidence_is_public_safe_and_states_its_limits(self):
         for private in ("/home/", "/root", "/tmp/"):
             self.assertNotIn(private, self.text)
         self.assertTrue(self.doc["not_proven"] and self.doc["observations"])
         self.assertTrue(all(row["label"].startswith("observation, not") for row in self.doc["observations"]))
+
+    def test_session_recording_requires_a_matching_successful_result(self):
+        with tempfile.TemporaryDirectory(prefix="gi-record-") as directory:
+            root = pathlib.Path(directory).resolve()
+            out = root / "receipt.json"
+            current = sources()
+            draft = json.dumps({"sources": current, "fresh_session": {"status": "pending"}})
+            out.write_text(draft, encoding="utf-8")
+            (root / "prepared.json").write_text(json.dumps({"sources": current["digest"], "hub_revision": "fixture"}))
+            stream = root / "capture.jsonl"
+            required = list(skills())
+            init = {"type": "system", "subtype": "init", "cwd": str(root / "project"), "session_id": "fixture",
+                    "skills": required + [f"gaie:{name}" for name in required],
+                    "agents": ["gaie-verifier", "gaie:gaie-verifier"]}
+            result = {"type": "result", "subtype": "success", "session_id": "fixture", "is_error": False, "num_turns": 1}
+            for rows, message in (
+                ([init], "terminal result"),
+                ([init, dict(result, is_error=True)], "complete successfully"),
+                ([init, dict(result, num_turns=0)], "complete successfully"),
+                ([dict(init, cwd=str(root / "other")), result], "prepared project"),
+                ([init, dict(result, session_id="other")], "prepared project"),
+                ([dict(init, skills=[]), result], "required skills and agents"),
+            ):
+                with self.subTest(message=message):
+                    stream.write_text("\n".join(json.dumps(row) for row in rows) + "\n", encoding="utf-8")
+                    with self.assertRaisesRegex(SystemExit, message):
+                        record_session(root, out=out, stream=stream)
+                    self.assertEqual(out.read_text(encoding="utf-8"), draft)
+
+            capture = (json.dumps(init) + "\n" + json.dumps(result) + "\n").encode()
+            stream.write_bytes(capture)
+            with redirect_stdout(StringIO()):
+                record_session(root, out=out, stream=stream)
+            session = json.loads(out.read_text(encoding="utf-8"))["fresh_session"]
+            self.assertTrue(session["passed"])
+            self.assertEqual(session["stream_sha256"], hashlib.sha256(capture).hexdigest())
 
 
 if __name__ == "__main__":

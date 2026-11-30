@@ -1,4 +1,4 @@
-# Engineering SDK 1.0.1
+# Engineering SDK 1.1.0
 
 Python standard library only. Install selected capabilities through existing
 registration after the release commit has merged:
@@ -10,6 +10,7 @@ python3 hub.py verify /absolute/project --strict
 cd /absolute/project
 python3 .engineering/sdk/engineering_sdk.py verify
 python3 .engineering/sdk/engineering_sdk.py discover --query motion
+python3 .engineering/sdk/engineering_sdk.py installed --query motion
 ```
 
 `verify` works offline, comparing vendored bytes against the project's reviewed
@@ -20,6 +21,12 @@ local verifier and has no network dependency on the public hub.
 `discover` searches the local versioned capability index, complete tool registry
 and provider integration index. New catalog entries reach a project only through
 a reviewed re-pin; a discovery candidate never becomes executable automatically.
+
+`installed` verifies the project's full local manifest, then lists the selected IDs
+matching the query. It returns the exact Hub pin and works with existing schema 1
+manifests without a Hub checkout. Project CI can use it offline to inspect what
+was vendored. Local integrity, upstream provenance and project runtime acceptance
+are separate checks.
 
 The SDK does not install Chromium, Remotion, WebGPU, AI providers or arbitrary MCP
 servers. Chromium's reviewed test dependency remains locked in the hub's existing
@@ -43,7 +50,9 @@ other servers and use the absolute project path for `--project` and the script.
 }
 ```
 
-Tools: `engineering_discover(query)` and `engineering_verify()`. Newline-delimited
+Use `engineering_discover(query, scope)` with `scope: "installed"` for installed
+capabilities. The default scope is `"catalog"`. `engineering_verify()` checks local
+integrity. Newline-delimited
 JSON-RPC stdio; no HTTP listener, credentials, installation or write tools. Wire
 protocol is tested locally; availability in each agent host must be verified there.
 
