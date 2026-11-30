@@ -66,6 +66,12 @@ network isolation in that runtime. The [V21 SEC-17 evidence](../../evidence/gaie
 records the scoped checks; the full-tier security findings snapshot retains the
 historical run.
 
+FFmpeg and FFprobe accept only the `file` and `pipe` protocols when opening
+media inputs. The pipeline still accepts local audio and video files and
+streams rendered frames to FFmpeg through stdin. This FFmpeg-level control
+leaves host filesystem access and Chromium's OS isolation to the production
+worker profile.
+
 ## 1. Trust boundaries
 
 | Actor or input | Trusted for | Not trusted for |

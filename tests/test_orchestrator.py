@@ -662,6 +662,38 @@ class ScenarioHTests(unittest.TestCase):
             with self.subTest(start=wave.get("started_utc")), self.assertRaises(OrchestratorError):
                 scenario_h({"waves": [wave]}, commits=[commit])
 
+    def test_git_merge_count_uses_actual_first_parent_history(self):
+        with tempfile.TemporaryDirectory(prefix="gaie-h-history-") as folder:
+            environment = dict(os.environ, HOME=folder, GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull,
+                               GIT_AUTHOR_NAME="Fixture", GIT_AUTHOR_EMAIL="fixture@example.invalid",
+                               GIT_COMMITTER_NAME="Fixture", GIT_COMMITTER_EMAIL="fixture@example.invalid")
+
+            def git(*args, at=NOW):
+                return subprocess.run(["git", "-c", f"core.hooksPath={os.devnull}", "-c", "commit.gpgsign=false", *args],
+                                      cwd=folder, env=dict(environment, GIT_AUTHOR_DATE=at, GIT_COMMITTER_DATE=at),
+                                      capture_output=True, check=True, text=True, timeout=10).stdout.strip()
+
+            git("init", "--quiet", "--template=", "--initial-branch=main")
+            git("commit", "--quiet", "--allow-empty", "-m", "Base")
+            base = git("rev-parse", "HEAD")
+            git("switch", "--quiet", "-c", "codex/actual-lane")
+            git("commit", "--quiet", "--allow-empty", "-m", "Agent deliverable", at="2026-11-28T06:37:23Z")
+            git("switch", "--quiet", "main")
+            git("commit", "--quiet", "--allow-empty", "-m", "Merge gaie/ordinary-commit into main",
+                at="2026-11-28T06:38:23Z")
+            git("merge", "--no-ff", "--quiet", "-m", "Merge branch 'codex/actual-lane' into main", "codex/actual-lane",
+                at="2026-11-28T06:39:23Z")
+            tip = git("rev-parse", "HEAD")
+            rows = orchestrator.first_parent_commits(folder, f"{base}..{tip}")
+
+        self.assertEqual([len(row["parents"]) for row in rows], [1, 2])
+        self.assertEqual(rows[1]["commit"], tip)
+        figures = orchestrator.git_metrics(rows, NOW)
+        self.assertEqual(figures["merges"], [{"agent": "actual-lane", "commit": rows[1]["commit"], "minutes_after_start": 3.0}])
+        self.assertEqual(figures["integrator_commits_detail"][0]["commit"], rows[0]["commit"])
+        with self.assertRaisesRegex(OrchestratorError, "no agent merge found"):
+            orchestrator.git_metrics(rows[:1], NOW)
+
     def test_new_receipt_describes_the_supplied_cohort(self):
         agent = dict(self.snapshot["waves"][0]["agents"][0], merged=True)
         metrics = {"waves": [{"wave": "check", "agents": [agent], "still_running": ["other"]}]}

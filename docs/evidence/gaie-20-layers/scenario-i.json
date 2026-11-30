@@ -9,10 +9,10 @@
  "produced_by": "python3 tests/test_gaie_install_scenario_i.py record",
  "checked_by": "python3 -m unittest tests.test_gaie_install_scenario_i",
  "recorded_on": "2026-11-30",
- "hub_revision": "7369a15287d835208ea46812279e248d78febcb1",
+ "hub_revision": "cd589099b85a1d8aa149ea25f746d39f623b3679",
  "hub_worktree_clean": true,
  "sources": {
-  "digest": "a7355bfb8ee6b3a91c930b9a9cda908fcd12a2c87b2fb463a4b92c185713eb52",
+  "digest": "c4f8aa9ed2d5c8a0c5fc3fa3f92aa7337f85e4fc175a19964675d094c3f4562e",
   "files": {
    ".claude-plugin/marketplace.json": "81f55caa3712bacbd824a557f1d357cbb23ce3bb853c358705194d6e8d3a6c73",
    ".claude-plugin/plugin.json": "542273ea9a0d0695c6fe685d5c47ea9919ec930e7aa30953af118ae1adf41afa",
@@ -45,7 +45,7 @@
    "skills/gaie-master-router/SKILL.md": "e748a808ab5ad9f9946d71e146238fc358a7704a0e003616d4ca3efb02f1d5d4",
    "skills/gaie-release/SKILL.md": "fe71d86f7eed35538535dd4d07a4139cf1303da724fcbffca76441629d285ec8",
    "skills/gaie-upgrade/SKILL.md": "d0e77f6bad393c0943c11674d8bf5364e977fca2f637dd1dd9b8ce0038e7aae3",
-   "tests/test_gaie_install_scenario_i.py": "b8be9a7668aee9e018e220ec217a847356e0b80c406ba2d98da1ed96db2503ae"
+   "tests/test_gaie_install_scenario_i.py": "66ca5176d8605379e7761e69ae24d193bfaa31edb332699ee218041adc0a4a87"
   }
  },
  "host": {
@@ -1325,7 +1325,7 @@
   },
   "cli.cache": {
    "files": 929,
-   "bytes": 15784803,
+   "bytes": 15802134,
    "has_pycache": true
   },
   "cli.home": [

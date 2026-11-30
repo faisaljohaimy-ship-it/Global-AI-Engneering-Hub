@@ -8,11 +8,12 @@ import re
 import subprocess
 import urllib.request
 
+DEPENDENCY_AUDIT = '.github/workflows/dependency-audit.yml'
 WORKFLOWS = {
     '.github/workflows/verify.yml': {'test', 'motion in Chromium'},
     '.github/workflows/operating-system.yml': {'operating system and motion unit tests', 'fresh Chromium and Motion Studio runtime evidence'},
     '.github/workflows/security.yml': {'Tracked secrets and Python execution hazards'},
-    '.github/workflows/dependency-audit.yml': {'Audit exact tracked npm locks'},
+    DEPENDENCY_AUDIT: {'Audit exact tracked npm locks'},
     '.github/workflows/motion-cross-browser.yml': {'Motion Studio in firefox', 'Motion Studio in webkit'},
     '.github/workflows/nextgen-intelligence.yml': {'Original camera motions in Chromium'},
     # Observed green on a GitHub-hosted runner at 6a0330a (run 46134437218, job 140946479217).
@@ -25,30 +26,48 @@ NOT_RELEASE_GATING = {}
 TAG_PATTERN = r'engineering-os-v[0-9]+\.[0-9]+\.[0-9]+'
 
 
-def approved_runs(document, commit, repository, now=None):
-    """Bind main CI and the latest fresh advisory audit to exact trusted workflows."""
-    result={}
-    current=now or datetime.datetime.now(datetime.timezone.utc)
+def _latest_successful_run(candidates, current, missing_error):
+    if not candidates:
+        raise ValueError(missing_error)
+    executions = []
+    for candidate in candidates:
+        updated_at = datetime.datetime.fromisoformat(candidate['updated_at'].replace('Z', '+00:00'))
+        if updated_at.utcoffset() != datetime.timedelta(0) or updated_at > current:
+            raise ValueError('Invalid workflow execution timestamp')
+        executions.append((updated_at, candidate))
+    updated_at, run = max(executions, key=lambda item: (item[0], item[1]['run_attempt'], item[1]['id']))
+    if type(run['id']) is not int or run['id'] <= 0 or run['status'] != 'completed' or run['conclusion'] != 'success':
+        raise ValueError('Latest exact-commit workflow did not succeed')
+    return updated_at, run['id']
+
+
+def _release_runs(document, commit, repository, now=None):
+    current = now or datetime.datetime.now(datetime.timezone.utc)
+    exact_runs = [
+        run for run in document['workflow_runs']
+        if run['path'] in WORKFLOWS and run['head_sha'] == commit and run['head_branch'] == 'main'
+        and run['repository']['full_name'] == repository and run['head_repository']['full_name'] == repository
+    ]
+    push_runs = {}
     for path in WORKFLOWS:
-        audit=path=='.github/workflows/dependency-audit.yml'
-        events={'push','schedule','workflow_dispatch'} if audit else {'push'}
-        candidates=[r for r in document['workflow_runs'] if r['path']==path and r['head_sha']==commit
-                    and r['head_branch']=='main' and r['event'] in events
-                    and r['repository']['full_name']==repository and r['head_repository']['full_name']==repository]
-        if not candidates:raise ValueError('Missing required main push workflow')
-        executions=[]
-        for candidate in candidates:
-            at=datetime.datetime.fromisoformat(candidate['updated_at'].replace('Z','+00:00'))
-            if at.utcoffset()!=datetime.timedelta(0) or at>current:raise ValueError('Invalid workflow execution timestamp')
-            executions.append((at,candidate))
-        at,run=max(executions,key=lambda item:(item[0],item[1]['run_attempt'],item[1]['id']))
-        if type(run['id']) is not int or run['id']<=0 or run['status']!='completed' or run['conclusion']!='success':
-            raise ValueError('Latest exact-commit workflow did not succeed')
-        if audit:
-            if not 0<=(current-at).total_seconds()<=86400:
-                raise ValueError('A successful advisory audit within24hours is required')
-        result[path]=run['id']
-    return result
+        candidates = [run for run in exact_runs if run['path'] == path and run['event'] == 'push']
+        _, push_runs[path] = _latest_successful_run(candidates, current, 'Missing required main push workflow')
+
+    audits = [
+        run for run in exact_runs if run['path'] == DEPENDENCY_AUDIT
+        and run['event'] in {'push', 'schedule', 'workflow_dispatch'}
+    ]
+    updated_at, audit_id = _latest_successful_run(audits, current, 'Missing advisory audit')
+    if current - updated_at > datetime.timedelta(hours=24):
+        raise ValueError('A successful advisory audit within 24 hours is required')
+    return push_runs, audit_id
+
+
+def approved_runs(document, commit, repository, now=None):
+    """Require all main push runs and return one workflow ID per path for existing callers."""
+    runs, audit_id = _release_runs(document, commit, repository, now)
+    runs[DEPENDENCY_AUDIT] = audit_id
+    return runs
 
 
 def approved_jobs(document, path, run_id, commit):
@@ -80,6 +99,25 @@ def github_json(route, token):
     return json.loads(raw)
 
 
+def _verify_main_merge(commit):
+    parents = subprocess.check_output(
+        ['git', 'show', '-s', '--format=%P', commit], text=True, timeout=20,
+    ).split()
+    if len(parents) != 2:
+        raise ValueError('Engineering release tag must point to a two-parent merge commit')
+    subprocess.run(['git', 'merge-base', '--is-ancestor', commit, 'origin/main'], check=True, timeout=20)
+
+
+def _verified_workflow(repository, token, path, run_id, commit):
+    jobs = github_json(f'/repos/{repository}/actions/runs/{run_id}/jobs?filter=latest&per_page=100', token)
+    return {
+        'workflow': path,
+        'run_id': run_id,
+        'url': f'https://github.com/{repository}/actions/runs/{run_id}',
+        'jobs': approved_jobs(jobs, path, run_id, commit),
+    }
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--tag',required=True)
@@ -90,17 +128,19 @@ def main():
     if not re.fullmatch(r'[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+',args.repository):raise ValueError('Invalid repository')
     commit=subprocess.check_output(['git','rev-parse','--verify',f'refs/tags/{args.tag}^{{commit}}'],text=True,timeout=20).strip()
     if not re.fullmatch('[a-f0-9]{40}',commit):raise ValueError('Invalid commit')
-    subprocess.run(['git','merge-base','--is-ancestor',commit,'origin/main'],check=True,timeout=20)
+    _verify_main_merge(commit)
     token=os.environ.get('GH_TOKEN','')
     base=f'/repos/{args.repository}'
-    runs=approved_runs(github_json(f'{base}/actions/runs?head_sha={commit}&branch=main&per_page=100',token),commit,args.repository)
-    verified=[]
-    for path,run_id in runs.items():
-        jobs=approved_jobs(github_json(f'{base}/actions/runs/{run_id}/jobs?filter=latest&per_page=100',token),path,run_id,commit)
-        verified.append({'workflow':path,'run_id':run_id,'url':f'https://github.com/{args.repository}/actions/runs/{run_id}','jobs':jobs})
+    run_document = github_json(f'{base}/actions/runs?head_sha={commit}&branch=main&per_page=100', token)
+    runs, audit_id = _release_runs(run_document, commit, args.repository)
+    verified = {path: _verified_workflow(args.repository, token, path, run_id, commit) for path, run_id in runs.items()}
+    fresh_audit = verified[DEPENDENCY_AUDIT]
+    if audit_id != runs[DEPENDENCY_AUDIT]:
+        fresh_audit = _verified_workflow(args.repository, token, DEPENDENCY_AUDIT, audit_id, commit)
     result={'schema_version':1,'tag':args.tag,'commit':commit,'main_ancestor':True,
             'verified_at_utc':datetime.datetime.now(datetime.timezone.utc).isoformat(),
-            'workflows':verified,'product_deployment_performed':False}
+            'workflows':list(verified.values()), 'fresh_dependency_audit':fresh_audit,
+            'product_deployment_performed':False}
     with args.output.open('x') as output:json.dump(result,output,indent=2);output.write('\n')
     print(json.dumps({'tag':args.tag,'commit':commit,'required_workflows':len(verified)}))
 

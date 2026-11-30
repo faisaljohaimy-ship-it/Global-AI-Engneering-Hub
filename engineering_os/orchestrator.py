@@ -1137,6 +1137,12 @@ def _parse_utc(text):
 
 
 _AGENT_MERGE = re.compile(r"^Merge (?:branch ')?gaie/([a-z0-9][a-z0-9-]*)'? into ")
+_LANE_MERGE = re.compile(
+    r"^Merge (?:branch '|pull request #[0-9]+ from [A-Za-z0-9-]+/)(?:codex|claude)/"
+    r"([a-z0-9][a-z0-9_/-]*)(?:'(?: into |$)|$)"
+)
+_GIT_OBJECT_ID = re.compile(r"[0-9a-f]{40}(?:[0-9a-f]{24})?")
+_GIT_HISTORY_FORMAT = "%H%x1f%cI%x1f%P%x1f%s"
 
 
 def git_metrics(commits, started_utc):
@@ -1144,16 +1150,29 @@ def git_metrics(commits, started_utc):
     _need(isinstance(commits, list) and commits, "commits: non-empty list of {commit, at, subject}")
     start = _parse_utc(started_utc)
     merges, fixes, after_main = [], [], False
+    with_parents = isinstance(commits[0], dict) and "parents" in commits[0]
+    required = {"commit", "at", "subject"}
+    if with_parents:
+        required.add("parents")
     for row in commits:
-        _need(isinstance(row, dict) and set(row) == {"commit", "at", "subject"}, "commit: commit, at, subject")
+        _need(isinstance(row, dict) and set(row) == required, "commits must use a consistent history format")
         _need(isinstance(row["subject"], str), "commit: text subject")
         minutes = (_parse_utc(row["at"]) - start).total_seconds() / 60
         _need(minutes >= 0, "commit: timestamp precedes the metrics start")
         match = _AGENT_MERGE.match(row["subject"])
-        if match:
+        if with_parents:
+            parents = row["parents"]
+            _need(isinstance(parents, list) and all(isinstance(parent, str) and _GIT_OBJECT_ID.fullmatch(parent)
+                                                    for parent in parents),
+                  "commit: parents must be Git object IDs")
+            is_merge = len(parents) >= 2
+            match = match or _LANE_MERGE.match(row["subject"])
+        else:
+            is_merge = row["subject"].startswith("Merge ")
+        if is_merge and match:
             merges.append({"agent": match.group(1), "commit": row["commit"], "minutes_after_start": _r(minutes, 2)})
             after_main = False
-        elif row["subject"].startswith("Merge "):
+        elif is_merge:
             after_main = "origin/main" in row["subject"]
         else:
             fixes.append({"commit": row["commit"], "subject": row["subject"],
@@ -1162,11 +1181,12 @@ def git_metrics(commits, started_utc):
     last = merges[-1]["minutes_after_start"]
     _need(last > 0, "commits: merge elapsed time must be positive at report precision")
     rework = [fix for fix in fixes if fix["cause"] == "agent-output"]
+    method = "agent merges by Git parents and branch subject" if with_parents else "agent merges by subject"
     return {"agent_merges": len(merges), "merges": merges, "first_merge_minutes": merges[0]["minutes_after_start"],
             "last_merge_minutes": last, "merges_per_hour": _r(len(merges) / (last / 60)),
             "integrator_commits": len(fixes), "integrator_commits_detail": fixes,
             "integrator_rework_commits": len(rework), "integrator_rework_per_merge": _r(len(rework) / len(merges)),
-            "definition": "first-parent commits of the integration branch: agent merges by subject; non-merge "
+            "definition": f"first-parent commits of the integration branch: {method}; non-merge "
                           "commits are the integrator's own; those after a merge of origin/main and before the "
                           "next agent merge are attributed to main moving, the rest to agent output"}
 
@@ -1286,7 +1306,8 @@ def scenario_h_evidence(metrics_bytes, metrics_path, *, commits=None, revision_r
                    "note": f"agents still running at snapshot time: {results['agents_still_running']}"},
         "git_source": None if commits is None else {
             "branch": None, "range": revision_range, "commits": commits,
-            "command": f"git log --first-parent --reverse --format='%h %cI %s' {revision_range}" if revision_range else None},
+            "command": (f"git --no-replace-objects log --first-parent --reverse --format='{_GIT_HISTORY_FORMAT}' {revision_range}"
+                        if revision_range else None)},
         "results": results,
         "host_cap_policy": dict(host_cap(cpus), rationale=(
             "The policy limits simultaneous local tests, builds and gates using the supplied CPU count.")),
@@ -1330,10 +1351,16 @@ def first_parent_commits(repo, revision_range):
     """Read-only `git log --first-parent` rows (oldest first) for Scenario H's merge timeline."""
     _need(isinstance(revision_range, str) and re.fullmatch(r"[0-9a-f]{7,40}\.\.[0-9a-f]{7,40}", revision_range),
           "range: <sha>..<sha>")
-    output = subprocess.run(["git", "-c", "core.fsmonitor=false", "-C", os.fspath(repo), "log", "--first-parent",
-                             "--reverse", "--format=%h%x1f%cI%x1f%s", revision_range],
+    output = subprocess.run(["git", "--no-replace-objects", "-c", "core.fsmonitor=false", "-C", os.fspath(repo), "log", "--first-parent",
+                             "--reverse", f"--format={_GIT_HISTORY_FORMAT}", revision_range],
                             capture_output=True, text=True, timeout=60, check=True).stdout
-    return [dict(zip(("commit", "at", "subject"), line.split("\x1f"))) for line in output.splitlines() if line]
+    rows = []
+    for line in output.split("\n"):
+        if not line:
+            continue
+        commit, at, parents, subject = line.split("\x1f", 3)
+        rows.append({"commit": commit, "at": at, "parents": parents.split(), "subject": subject})
+    return rows
 
 
 # ---------------------------------------------------------------- contract engine and CLI

@@ -204,8 +204,10 @@ wave (conflict-shrink: 7 conflicts in a wave of 8). No 20-agent concurrent run h
 Collect each new measured cohort with one common start time and a unique identifier for every
 finished or still-running agent. The report requires positive measured elapsed time and rejects
 inconsistent cohort timestamps and duplicate identifiers. A measured zero-token cohort reports
-`null` for verified tasks per million tokens. Recomputing the embedded historical snapshot checks
-the arithmetic and preserves the original scope of the measurement.
+`null` for verified tasks per million tokens. New Git timelines check first-parent history and
+record commit parents. An agent merge requires Git merge topology and a recognized `gaie/`,
+`codex/` or `claude/` integration subject. Recomputing the embedded historical snapshot checks
+the original subject-based arithmetic.
 
 ## 9. Honest limits
 
