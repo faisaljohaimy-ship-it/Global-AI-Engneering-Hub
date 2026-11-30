@@ -831,6 +831,7 @@ class MemoryStore:
         try:
             data = _read_bytes(self.path)
         except FileNotFoundError:
+            self._concept_terms.cache_clear()
             if not self._read_only:
                 raise
             try:
@@ -840,11 +841,11 @@ class MemoryStore:
             return _bind(_from_v1(load_json(legacy)), self.project)
         digest = hashlib.sha256(data).hexdigest()
         if self._cache is None or self._cache[0] != digest:
+            self._concept_terms.cache_clear()
             state = _parse(data)
             if self.project is not None and state["project"] != self.project:
                 raise IsolationError("This state directory belongs to another project")
             self._cache = (digest, state)
-            self._concept_terms.cache_clear()
         return copy.deepcopy(self._cache[1])
 
     def _check(self, project, state=None):
