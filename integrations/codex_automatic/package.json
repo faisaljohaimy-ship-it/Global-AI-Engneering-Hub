@@ -1,0 +1,19 @@
+{
+  "name": "gaie-codex-automatic",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "exports": {
+    "./app-server": "./src/app-server.mjs",
+    "./sdk": "./src/sdk.mjs"
+  },
+  "scripts": {
+    "probe": "node src/probe.mjs",
+    "test": "node test/native.test.mjs"
+  },
+  "dependencies": {
+    "@openai/codex": "0.172.0",
+    "@openai/codex-sdk": "0.172.0"
+  }
+}

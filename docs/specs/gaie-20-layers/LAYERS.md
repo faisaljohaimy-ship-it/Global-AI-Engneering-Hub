@@ -173,6 +173,9 @@ absent here and is bound, or moved to `unbound` with a reason, in the next regis
 |---|---|---|
 | `tests/codex/test_*.py` | unbound | Native Codex adapters, policy parity and dual-engine fixtures run in the required full Python CI suite. The native CLI discovery receipt is recorded separately. |
 | `tests/test_mock_bridge.py` | unbound | The full Python CI suite runs the bridge contract tests. The end-to-end mock test requires a privately staged, hash-pinned fixture and Node.js 24 or later with loopback access. |
+| `tests/test_automatic_activation.py` | unbound | The full Python CI suite exercises routing and hook contracts. Native discovery requires an isolated Codex CLI profile on a supported host. |
+| `tests/test_automatic_mcp.py` | unbound | The full Python CI suite exercises authenticated Streamable HTTP. Native MCP client interoperability is verified separately when the optional client is installed. |
+| `tests/test_gaie_plugin_install.py` | unbound | The full Python CI suite checks scoped installation and rollback. Native package installation is verified separately in a disposable Codex profile. |
 | `tests/test_p3_*.py` | unbound | Frozen phase-3 swarm suite pinned by `swarm/phase3/FREEZE.json`; timing-sensitive on a loaded host. CI runs it in `python3 -m unittest discover -s tests`. `tests/test_p3_cage.py`, `tests/test_p3_team.py` (L09) and `tests/test_p3_context_budget.py` (L19) are bound. |
 | `tests/test_chromium_stack_runtime.mjs` | unbound | Browser proof: needs Playwright Chromium from `motion-library/chromium-stack`; run by `.github/workflows/operating-system.yml`. |
 | `tests/test_motion_lab_browser.mjs` | unbound | Browser proof: needs Playwright from `motion-library/verify`; run by `.github/workflows/verify.yml`. |

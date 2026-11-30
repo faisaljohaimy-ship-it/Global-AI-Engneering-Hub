@@ -1,0 +1,20 @@
+{
+  "name": "gaie-codex",
+  "interface": {
+    "displayName": "GAIE for Codex"
+  },
+  "plugins": [
+    {
+      "name": "gaie-universal",
+      "source": {
+        "source": "local",
+        "path": "./plugins/gaie-universal"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

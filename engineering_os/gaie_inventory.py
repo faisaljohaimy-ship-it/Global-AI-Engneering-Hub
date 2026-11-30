@@ -88,7 +88,7 @@ def _manifest(directory_fd, name):
     return data if isinstance(data, dict) else {}
 
 
-def inventory(target, large_bytes=5 * 1024 * 1024):
+def inventory(target, large_bytes=5 * 1024 * 1024, *, isolate_checkouts=False):
     root = pathlib.Path(target).resolve()
     if not root.is_dir():
         raise InventoryError("existing project directory required")
@@ -102,6 +102,12 @@ def inventory(target, large_bytes=5 * 1024 * 1024):
     dependencies, scripts = set(), set()
     has_ci = has_agent_instructions = hub_linked = False
     for directory, names, files, directory_fd in os.fwalk(root, follow_symlinks=False):
+        if isolate_checkouts and pathlib.Path(directory) != root and (
+            ".git" in names or ".git" in files or
+            ("HEAD" in files and "objects" in names and ("refs" in names or "packed-refs" in files))
+        ):
+            names[:] = []
+            continue
         names[:] = sorted(name for name in names if name not in SKIP)
         if pathlib.Path(directory).relative_to(root).as_posix() in {".github/workflows", ".gitlab", ".circleci"}:
             has_ci = True
