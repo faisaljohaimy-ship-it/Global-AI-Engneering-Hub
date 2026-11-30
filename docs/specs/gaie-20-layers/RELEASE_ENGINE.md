@@ -24,7 +24,7 @@ checks run; the codes are stable).
 | G3 | Every required `(workflow, job)` of the profile has exactly one receipt for `C`, and it is `completed` / `success`. Receipts for other SHAs never count. | `receipts-missing`, `receipts-invalid`, `receipts-commit`, `job-receipt-missing`, `job-receipt-other-commit`, `job-receipt-ambiguous`, `job-failed` | `test_g3_refused_for_another_sha_a_missing_failed_or_ambiguous_job` |
 | G4 | An owner authorization record names `C`, `V` and the planned tag, with `authorized_by: "owner"`. | `authorization-missing`, `authorization-invalid`, `authorization-commit`, `authorization-version`, `authorization-tag` | `test_g4_refused_without_owner_authorization_for_this_sha_and_version` |
 | G5 | `V` is `MAJOR.MINOR.PATCH` (no pre-release or build suffix), greater than every recorded version (tags `<tag_prefix>X.Y.Z`, older changelog headings, an explicit `previous_version`), equal to the top `## <changelog_heading>V` heading and to the version file. | `version-invalid`, `version-not-increasing`, `version-changelog-mismatch`, `version-source-mismatch`, `previous-version-invalid`, `changelog-unreadable`, `version-source-unreadable`, `component-unreadable` | `test_g5_refused_for_a_version_that_is_invalid_not_greater_or_not_in_the_changelog` |
-| G6 | An independent review gate result (§3.3) is bound to `C` (or its Git tree), every pass/fail signal in it passes, and its reviewer is not its producer. | `review-gate-missing`, `review-gate-invalid`, `review-gate-unbound`, `review-gate-commit`, `review-gate-failed`, `review-gate-self-review` | `test_g6_refused_unless_an_independent_review_gate_passed_for_this_commit` |
+| G6 | An independent review gate result (§3.3) is bound to `C` (or its Git tree), every pass/fail signal in it passes, and its reviewer is not its producer. | `review-gate-missing`, `review-gate-invalid`, `review-gate-unbound`, `review-gate-commit`, `review-gate-failed`, `review-gate-identities`, `review-gate-self-review` | `test_g6_refused_unless_an_independent_review_gate_passed_for_this_commit` |
 | G7 | A record is written only for an ELIGIBLE release, outside every Git work tree, never through a symbolic link (the file or any parent), never over an existing file, mode 0600. | `record-path-symlink`, `record-path-in-repository`, `record-exists` | `test_g7_record_never_written_through_a_link_inside_git_or_over_a_file`, `test_g7_record_is_private_exclusive_and_defaults_to_the_state_directory` |
 | G8 | No push, tag, fetch, remote, network or non-Git process is ever started. Git runs only `rev-parse`, `status`, `ls-tree`, `merge-base`, `tag --list`, `cat-file` (plus `config --list` / `ls-files` inside `checkout_guard`), through the SDK's hardened runner. | (`ReleaseError` for any other Git subcommand) | `test_g8_no_push_tag_or_network_command_is_ever_executed` |
 | G9 | `verify-record` is VERIFIED only while the record matches its own digest and everything it binds is unchanged; otherwise UNVERIFIED with reasons. | `record-unreadable`, `record-invalid`, `record-digest`, `record-claims-action`, `profile-changed`, `required-jobs-changed`, `checkout-unsafe`, `commit-not-head`, `dirty-tree`, `tree-changed`, `commit-unknown`, `base-changed`, `changelog-changed`, `version-source-changed`, `component-changed`, `receipts-changed`, `authorization-changed`, `review-gate-changed`, `tag-on-other-commit` | `test_g9_verify_record_goes_unverified_after_one_byte_and_back_after_restoring`, `test_g9_verify_record_after_head_moves_or_the_profile_changes` |
@@ -102,7 +102,12 @@ assurance module; it reads the result as data:
   `approve`, `approved` pass; `fail`, `failed`, `block`, `blocked`, `unverified`, `refused`
   fail), `failed` / `blocked` / `unverified` (must be empty lists). At least one signal; any
   unknown value is `review-gate-invalid`; any failing signal is `review-gate-failed`.
-- `reviewer` equal to `producer`: `review-gate-self-review`.
+- A passing single review requires both `reviewer` and `producer`. Missing or malformed
+  identities produce `review-gate-identities`. Matching identities produce
+  `review-gate-self-review`.
+- An L20 aggregate (`gaie.assurance-gate/1`) may bind the tested commit in each item.
+  Every item must have a verified approval, its receipt digest, the exact commit,
+  and distinct reviewer and producer identities. The approval summary must match its items.
 
 The record keeps the SHA-256 of the result and the reviewer.
 

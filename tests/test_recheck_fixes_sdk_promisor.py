@@ -59,7 +59,7 @@ def plain_ls_files(repo, home):
 class PartialCloneNeverFetches(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.scratch = pathlib.Path(tempfile.mkdtemp(prefix="rp-", dir="/tmp" if os.path.isdir("/tmp") else None))
+        cls.scratch = pathlib.Path(tempfile.mkdtemp(prefix="rp-"))
         cls.addClassCleanup(shutil.rmtree, cls.scratch, ignore_errors=True)
         cls.template = F.build(cls.scratch / "t")
         cls.count = 0

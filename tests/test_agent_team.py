@@ -645,7 +645,7 @@ class TeamRecordTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.TemporaryDirectory(prefix="gaie-at-", dir="/tmp" if os.path.isdir("/tmp") else None)
+        cls.tmp = tempfile.TemporaryDirectory(prefix="gaie-at-")
         cls.base = pathlib.Path(cls.tmp.name)
         (cls.base / "home").mkdir(mode=0o700)
         cls.env = {"GAIE_HOME": str(cls.base / "home")}

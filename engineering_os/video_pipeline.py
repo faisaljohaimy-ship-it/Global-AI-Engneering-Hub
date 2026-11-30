@@ -291,6 +291,11 @@ def _child_env(private, *, browser=False):
     return env
 
 
+def _media_input(source):
+    """Limit each FFmpeg or FFprobe media input to local files or a pipe."""
+    return ["-protocol_whitelist", "file,pipe", "-i", str(source)]
+
+
 def _run(command, *, timeout=600, stdin=None, binary=False):
     argv = [_tool(command[0]), *command[1:]]
     try:
@@ -1457,7 +1462,7 @@ def _external_file(candidate, what, limits, root=ROOT):
 
 def _decode_pcm(source, target, *, channels, seconds):
     """Any audio file -> 48 kHz 16-bit PCM WAV with ffmpeg (first audio stream only, metadata dropped)."""
-    _run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-nostdin", "-y", "-i", f"file:{source}", "-map", "0:a:0", "-vn",
+    _run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-nostdin", "-y", *_media_input(f"file:{source}"), "-map", "0:a:0", "-vn",
           "-t", f"{seconds:.3f}", "-ac", str(channels), "-ar", str(SAMPLE_RATE), "-c:a", "pcm_s16le", "-map_metadata", "-1",
           "-fflags", "+bitexact", "-flags:a", "+bitexact", str(target)], timeout=300)
     return target
@@ -1570,7 +1575,7 @@ def load_music_bed(music_file, total, work, root=ROOT):
     trimmed when longer, looped with an equal-power crossfade when shorter, faded in and out."""
     source = _external_file(music_file, "music file", MUSIC, root)
     raw = work / "music.raw"
-    _run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-nostdin", "-y", "-i", f"file:{source}", "-map", "0:a:0", "-vn",
+    _run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-nostdin", "-y", *_media_input(f"file:{source}"), "-map", "0:a:0", "-vn",
           "-t", f"{min(MUSIC['max_s'], total / SAMPLE_RATE + 0.5):.3f}", "-ac", "2", "-ar", str(SAMPLE_RATE), "-f", "s16le",
           "-fflags", "+bitexact", str(raw)], timeout=300)
     data = array.array("h")
@@ -1828,13 +1833,13 @@ def master_loudness(source, target, *, timeout=300, true_peak=None):
     if true_peak is not None:
         return master_voice(source, target, true_peak, timeout=timeout)
     base = f"{PEAK_LIMITER},loudnorm=I={QA['loudness_lufs']}:TP=-2.0:LRA=11"
-    first = _run(["ffmpeg", "-hide_banner", "-nostats", "-i", str(source), "-af", base + ":print_format=json",
+    first = _run(["ffmpeg", "-hide_banner", "-nostats", *_media_input(source), "-af", base + ":print_format=json",
                   "-f", "null", "-"], timeout=timeout).stderr
     measured = json.loads(first[first.rindex("{"):first.rindex("}") + 1])
     second_filter = (f"{base}:measured_I={measured['input_i']}:measured_TP={measured['input_tp']}"
                      f":measured_LRA={measured['input_lra']}:measured_thresh={measured['input_thresh']}"
                      f":offset={measured['target_offset']}:linear=true:print_format=json")
-    second = _run(["ffmpeg", "-hide_banner", "-nostats", "-y", "-i", str(source), "-af", second_filter,
+    second = _run(["ffmpeg", "-hide_banner", "-nostats", "-y", *_media_input(source), "-af", second_filter,
                    "-ar", str(SAMPLE_RATE), "-c:a", "pcm_s16le", str(target)], timeout=timeout).stderr
     result = json.loads(second[second.rindex("{"):second.rindex("}") + 1])
     return {"input_i": float(measured["input_i"]), "input_tp": float(measured["input_tp"]),
@@ -1857,13 +1862,13 @@ def master_voice(source, target, true_peak, *, timeout=300):
     gain = QA["loudness_lufs"] - before["integrated_lufs"]
     passes = 0
     for passes in range(1, 9):
-        log = _run(["ffmpeg", "-hide_banner", "-nostats", "-i", str(source), "-af", chain(gain) + ",ebur128=framelog=quiet",
+        log = _run(["ffmpeg", "-hide_banner", "-nostats", *_media_input(source), "-af", chain(gain) + ",ebur128=framelog=quiet",
                     "-f", "null", "-"], timeout=timeout).stderr
         level = float(re.search(r"I:\s+(-?[\d.]+) LUFS", log[log.rindex("Summary:"):]).group(1))
         if abs(QA["loudness_lufs"] - level) <= 0.1001:
             break
         gain = min(40.0, gain + (QA["loudness_lufs"] - level))
-    _run(["ffmpeg", "-hide_banner", "-nostats", "-y", "-i", str(source), "-af", chain(gain), "-ar", str(SAMPLE_RATE),
+    _run(["ffmpeg", "-hide_banner", "-nostats", "-y", *_media_input(source), "-af", chain(gain), "-ar", str(SAMPLE_RATE),
           "-c:a", "pcm_s16le", str(target)], timeout=timeout)
     after = loudness(target, timeout=timeout)
     return {"input_i": before["integrated_lufs"], "input_tp": before["true_peak_dbtp"], "output_i": after["integrated_lufs"],
@@ -1899,13 +1904,13 @@ def mp4_atoms(path):
 
 def probe(path):
     out = _run(["ffprobe", "-v", "error", "-print_format", "json", "-show_format", "-show_streams", "-count_frames",
-                str(path)], timeout=300).stdout
+                *_media_input(path)], timeout=300).stdout
     return json.loads(out)
 
 
 def loudness(path, *, timeout=300):
     """Integrated loudness, loudness range and true peak of the first audio stream (ffmpeg ebur128)."""
-    log = _run(["ffmpeg", "-hide_banner", "-nostats", "-i", str(path), "-map", "0:a:0", "-af",
+    log = _run(["ffmpeg", "-hide_banner", "-nostats", *_media_input(path), "-map", "0:a:0", "-af",
                 "ebur128=peak=true:framelog=quiet", "-f", "null", "-"], timeout=timeout).stderr
     summary = log[log.rindex("Summary:"):]
     integrated = float(re.search(r"I:\s+(-?[\d.]+|-inf) LUFS", summary).group(1))
@@ -1915,7 +1920,7 @@ def loudness(path, *, timeout=300):
 
 
 def _decode_gray(path, width=64, height=36, *, timeout=300):
-    data = _run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-i", str(path), "-map", "0:v:0", "-vf",
+    data = _run(["ffmpeg", "-hide_banner", "-loglevel", "error", *_media_input(path), "-map", "0:v:0", "-vf",
                  f"scale={width}:{height}:flags=area,format=gray", "-f", "rawvideo", "-"], timeout=timeout, binary=True).stdout
     size = width * height
     return [data[i:i + size] for i in range(0, len(data) - size + 1, size)]
@@ -1939,7 +1944,7 @@ def video_cuts(path, expected_frames, *, timeout=300):
 
 
 def _decode_audio(path, *, timeout=300):
-    data = _run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-i", str(path), "-map", "0:a:0", "-ac", "1",
+    data = _run(["ffmpeg", "-hide_banner", "-loglevel", "error", *_media_input(path), "-map", "0:a:0", "-ac", "1",
                  "-ar", str(SAMPLE_RATE), "-f", "s16le", "-"], timeout=timeout, binary=True).stdout
     samples = array.array("h")
     samples.frombytes(data[: len(data) // 2 * 2])
@@ -2272,7 +2277,7 @@ def encode_command(sb, plan, audio_path, outputs, frames_input="pipe:0"):
                      f"format=yuv420p{yuv},setsar=1,{color_tags}[v{i}]")
     keys = ",".join(f"{c['ms'] / 1000:.6f}" for c in plan["cuts"]) or "0"
     command = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-nostats", "-y", "-f", "image2pipe", "-framerate", str(fps),
-               "-c:v", "png", "-i", frames_input, "-i", str(audio_path), "-filter_complex", ";".join(graph)]
+               "-c:v", "png", *_media_input(frames_input), *_media_input(audio_path), "-filter_complex", ";".join(graph)]
     language = {"en": "eng", "ar": "ara"}.get((sb["audio"]["voiceover"] or {}).get("language"), "zxx")
     for i, out in enumerate(outputs):
         command += ["-map", f"[v{i}]", "-map", "1:a:0", "-c:v", "libx264", "-preset", "medium", "-crf", str(out["crf"]),

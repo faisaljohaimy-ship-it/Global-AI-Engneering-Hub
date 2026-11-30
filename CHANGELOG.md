@@ -13,8 +13,9 @@ output comes from engineering_os/layers.py; `hub.py health` and SDK `verify` rea
 project files only as single-link regular files; SDK `target` runs Git with the
 checkout's fsmonitor and hooks off and inherited GIT_* ignored, and refuses a
 checkout with filter programs or hidden index entries. The SDK bytes differ from
-engineering-sdk-v1.0.0, so its label moves to 1.0.1 (sdk/VERSION and the
-engineering-sdk pack); it ships in this OS release with no engineering-sdk tag.
+engineering-sdk-v1.0.0. SDK 1.1.0 adds offline discovery of the verified project
+selection over the CLI and MCP, and verifies shared files once per invocation.
+Existing project manifests and default MCP catalog queries remain compatible.
 No product was modified, no repository created and nothing deployed; host
 evidence is limited to skill discovery and invocation in clean sessions. See
 docs/GAIE_FACTORY.md and docs/evidence/2026-11-28-gaie-factory.md.

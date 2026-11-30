@@ -1070,21 +1070,37 @@ def _agent_rows(metrics):
     _need(isinstance(metrics, dict) and isinstance(metrics.get("waves"), list) and metrics["waves"],
           "metrics: {waves: [...]}")
     rows, running, started = [], [], None
+    seen = set()
     for wave in metrics["waves"]:
         _need(isinstance(wave, dict) and isinstance(wave.get("agents"), list), "metrics wave: agents list")
-        started = started or wave.get("started_utc")
-        running += list(wave.get("still_running", []))
+        if wave.get("started_utc") is not None:
+            current_start = wave["started_utc"]
+            moment = _parse_utc(current_start)
+            _need(started is None or _parse_utc(started) == moment, "metrics waves must have a common start")
+            started = started or current_start
+        active = wave.get("still_running", [])
+        _need(isinstance(active, list), "metrics wave: still_running list")
+        for agent in active:
+            _metric_agent_id(agent, seen)
+        running.extend(active)
         for agent in wave["agents"]:
-            for key in ("tokens", "tool_uses", "duration_s", "gate_reruns"):
-                _number(agent.get(key), f"{agent.get('id')}.{key}", 0, 10**12)
+            _need(isinstance(agent, dict), "metrics agent: object")
+            identifier = _metric_agent_id(agent.get("id"), seen)
+            for key in ("tokens", "tool_uses", "gate_reruns"):
+                _number(agent.get(key), f"{identifier}.{key}", 0, 10**12, integer=True)
+            _number(agent.get("duration_s"), f"{identifier}.duration_s", 0, 10**12)
             _need(isinstance(agent.get("merged"), bool) and isinstance(agent.get("conflicts"), list),
-                  f"{agent.get('id')}: merged flag and conflicts list")
-            follow = agent.get("followup") or {}
+                  f"{identifier}: merged flag and conflicts list")
+            follow = agent.get("followup")
+            follow = {} if follow is None else follow
+            _need(isinstance(follow, dict), f"{identifier}.followup: object")
+            for key in ("tokens", "tool_uses", "duration_s"):
+                _number(follow.get(key, 0), f"{identifier}.followup.{key}", 0, 10**12, integer=key != "duration_s")
             # The metrics note says the resumed agent's subagent_tokens are cumulative: the follow-up figure
             # already includes the first run. Tool uses and durations are per run and add up.
             tokens = max(agent["tokens"], follow.get("tokens", 0))
             texts = [str(item) for item in agent["conflicts"]]
-            rows.append({"id": agent["id"], "role": agent.get("role"), "merged": agent["merged"], "tokens": tokens,
+            rows.append({"id": identifier, "role": agent.get("role"), "merged": agent["merged"], "tokens": tokens,
                          "tokens_if_followup_additive": agent["tokens"] + follow.get("tokens", 0),
                          "tool_uses": agent["tool_uses"] + follow.get("tool_uses", 0),
                          "duration_s": agent["duration_s"], "active_s": agent["duration_s"] + follow.get("duration_s", 0),
@@ -1092,6 +1108,13 @@ def _agent_rows(metrics):
                          "integrator_fixes": sum("fixed by integrator" in text for text in texts),
                          "sent_back": sum("sent back" in text for text in texts)})
     return rows, running, started
+
+
+def _metric_agent_id(identifier, seen):
+    _need(isinstance(identifier, str) and identifier.strip(), "metrics agent: non-empty id")
+    _need(identifier not in seen, f"metrics: duplicate agent id {identifier!r}")
+    seen.add(identifier)
+    return identifier
 
 
 def _conflict_kind(text):
@@ -1103,6 +1126,7 @@ def _r(value, digits=4):
 
 
 def _parse_utc(text):
+    _need(isinstance(text, str), f"time {text!r}: ISO-8601")
     for pattern in ("%Y-%m-%dT%H:%M:%S%z", "%Y-%m-%dT%H:%MZ", "%Y-%m-%dT%H:%M:%SZ"):
         try:
             moment = datetime.datetime.strptime(text, pattern)
@@ -1113,6 +1137,12 @@ def _parse_utc(text):
 
 
 _AGENT_MERGE = re.compile(r"^Merge (?:branch ')?gaie/([a-z0-9][a-z0-9-]*)'? into ")
+_LANE_MERGE = re.compile(
+    r"^Merge (?:branch '|pull request #[0-9]+ from [A-Za-z0-9-]+/)(?:codex|claude)/"
+    r"([a-z0-9][a-z0-9_/-]*)(?:'(?: into |$)|$)"
+)
+_GIT_OBJECT_ID = re.compile(r"[0-9a-f]{40}(?:[0-9a-f]{24})?")
+_GIT_HISTORY_FORMAT = "%H%x1f%cI%x1f%P%x1f%s"
 
 
 def git_metrics(commits, started_utc):
@@ -1120,26 +1150,43 @@ def git_metrics(commits, started_utc):
     _need(isinstance(commits, list) and commits, "commits: non-empty list of {commit, at, subject}")
     start = _parse_utc(started_utc)
     merges, fixes, after_main = [], [], False
+    with_parents = isinstance(commits[0], dict) and "parents" in commits[0]
+    required = {"commit", "at", "subject"}
+    if with_parents:
+        required.add("parents")
     for row in commits:
-        _need(isinstance(row, dict) and set(row) == {"commit", "at", "subject"}, "commit: commit, at, subject")
+        _need(isinstance(row, dict) and set(row) == required, "commits must use a consistent history format")
+        _need(isinstance(row["subject"], str), "commit: text subject")
         minutes = (_parse_utc(row["at"]) - start).total_seconds() / 60
+        _need(minutes >= 0, "commit: timestamp precedes the metrics start")
         match = _AGENT_MERGE.match(row["subject"])
-        if match:
+        if with_parents:
+            parents = row["parents"]
+            _need(isinstance(parents, list) and all(isinstance(parent, str) and _GIT_OBJECT_ID.fullmatch(parent)
+                                                    for parent in parents),
+                  "commit: parents must be Git object IDs")
+            is_merge = len(parents) >= 2
+            match = match or _LANE_MERGE.match(row["subject"])
+        else:
+            is_merge = row["subject"].startswith("Merge ")
+        if is_merge and match:
             merges.append({"agent": match.group(1), "commit": row["commit"], "minutes_after_start": _r(minutes, 2)})
             after_main = False
-        elif row["subject"].startswith("Merge "):
+        elif is_merge:
             after_main = "origin/main" in row["subject"]
         else:
             fixes.append({"commit": row["commit"], "subject": row["subject"],
                           "cause": "main-moved" if after_main else "agent-output"})
     _need(merges, "commits: no agent merge found")
     last = merges[-1]["minutes_after_start"]
+    _need(last > 0, "commits: merge elapsed time must be positive at report precision")
     rework = [fix for fix in fixes if fix["cause"] == "agent-output"]
+    method = "agent merges by Git parents and branch subject" if with_parents else "agent merges by subject"
     return {"agent_merges": len(merges), "merges": merges, "first_merge_minutes": merges[0]["minutes_after_start"],
             "last_merge_minutes": last, "merges_per_hour": _r(len(merges) / (last / 60)),
             "integrator_commits": len(fixes), "integrator_commits_detail": fixes,
             "integrator_rework_commits": len(rework), "integrator_rework_per_merge": _r(len(rework) / len(merges)),
-            "definition": "first-parent commits of the integration branch: agent merges by subject; non-merge "
+            "definition": f"first-parent commits of the integration branch: {method}; non-merge "
                           "commits are the integrator's own; those after a merge of origin/main and before the "
                           "next agent merge are attributed to main moving, the rest to agent output"}
 
@@ -1150,7 +1197,8 @@ def scenario_h(metrics, *, commits=None, cpus=4, agents_per_cpu=AGENTS_PER_CPU, 
     rows, running, started = _agent_rows(metrics)
     merged = [row for row in rows if row["merged"]]
     _need(merged, "metrics: no merged agent")
-    span = max(max(row["duration_s"] for row in rows), max(row["active_s"] for row in rows))
+    span = max(row["active_s"] for row in rows)
+    _need(span > 0, "metrics: measured elapsed time must be positive")
     tokens = sum(row["tokens"] for row in rows)
     entries = [text for row in rows for text in row["conflicts"]]
     kinds = {}
@@ -1161,7 +1209,12 @@ def scenario_h(metrics, *, commits=None, cpus=4, agents_per_cpu=AGENTS_PER_CPU, 
     timeline = [[edge, sum(row["duration_s"] > edge for row in rows) + len(running)] for edge in edges if edge < span]
     mean = (sum(min(row["duration_s"], span) for row in rows) + len(running) * span) / span
     host = host_cap(cpus, agents_per_cpu)
-    wave = {"label": "wave 1+2a measured cohort", "agents": len(rows), "duration_seconds": int(round(span)),
+    label = "measured cohort"
+    if len(metrics["waves"]) == 1:
+        name = metrics["waves"][0].get("wave")
+        if isinstance(name, str) and 0 < len(name) <= 150:
+            label = f"wave {name.partition(' (')[0]} measured cohort"
+    wave = {"label": label, "agents": len(rows), "duration_seconds": int(round(span)),
             "tasks_verified": len(merged), "tokens": tokens, "conflicts": len(entries),
             "failures": len(rows) - len(merged), "batch": 1}
     if source:
@@ -1183,7 +1236,7 @@ def scenario_h(metrics, *, commits=None, cpus=4, agents_per_cpu=AGENTS_PER_CPU, 
         "tokens": {"total": tokens, "per_merged_task": _r(tokens / len(merged), 2),
                    "per_measured_task": _r(tokens / len(rows), 2),
                    "per_merged_task_if_followup_additive": _r(sum(r["tokens_if_followup_additive"] for r in rows) / len(merged), 2),
-                   "verified_tasks_per_million_tokens": _r(len(merged) / (tokens / 1e6)),
+                   "verified_tasks_per_million_tokens": _r(len(merged) / (tokens / 1e6)) if tokens else None,
                    "definition": "all tokens of measured agents (merged or not) / merged agents; the resumed agent's "
                                  "follow-up figure is taken as cumulative, as the metrics note says"},
         "tool_uses": {"total": sum(row["tool_uses"] for row in rows),
@@ -1218,9 +1271,9 @@ def scenario_h(metrics, *, commits=None, cpus=4, agents_per_cpu=AGENTS_PER_CPU, 
 
 HOST_PRESSURE = re.compile(r"EAGAIN|BlockingIOError|load avg|load average", re.I)
 CLAIMS_NOT_MADE = (
-    "No 20-agent concurrent run happened in this effort: the measured peak is the 11 agents of wave 1+2a.",
-    "The 1,000-agent research run belongs to the swarm session; no result of it is in this tree, so it is pending here.",
-    "Token figures are host-reported subagent token counts; no money or subscription quota is derived from them.",
+    "The figures describe the supplied cohort and do not establish current host capacity.",
+    "The 1,000-agent research run requires separate measured evidence.",
+    "Token figures come from the supplied metrics; no money or subscription quota is derived from them.",
     "The simulated 20-agent schedule is a plan produced by plan() and schedule(); no agent ran for it.",
 )
 
@@ -1230,29 +1283,34 @@ def scenario_h_evidence(metrics_bytes, metrics_path, *, commits=None, revision_r
     """The docs/evidence/gaie-20-layers/scenario-h.json document: the measured figures with their method,
     the source snapshot and digests, host-pressure observations, a clearly labelled simulated 20-agent
     schedule and the status of the swarm session's 1,000-agent run."""
-    metrics = load_json(metrics_bytes)
+    try:
+        metrics = load_json(metrics_bytes)
+    except (TypeError, ValueError) as error:
+        raise OrchestratorError(f"invalid metrics JSON: {type(error).__name__}") from None
     results = scenario_h(metrics, commits=commits, cpus=cpus, source=metrics_path)
     twenty = plan("gaie-20-layer", now=now, root=root)
     first = schedule(twenty, [], cpus=cpus, root=root)
     present = sorted(path.name for path in (pathlib.Path(root) / "swarm/phase3/evidence").glob("*.json"))
+    reproduce = f"python3 -m engineering_os.orchestrator scenario-h --metrics <wave-metrics.json> --cpus {cpus}"
+    if revision_range:
+        reproduce += f" --git-range {revision_range}"
     return {
         "schema": EVIDENCE_KIND, "scenario": "H", "kind": "measured", "simulated": False,
-        "title": "Adaptive agent orchestration measured on the GAIE 20-layer integration effort",
-        "method": ("Figures are computed by engineering_os.orchestrator.scenario_h from the wave-metrics snapshot "
-                   "below (host task notifications and integrator gate logs of real agents) and, for merge times, "
-                   "from the first-parent history of the integration branch. Each result carries its definition. "
-                   "The next-wave size is economics.recommend_concurrency on the measured cohort with the host cap "
-                   "of a 4-CPU host. Deterministic code; no model was called."),
+        "title": "Adaptive agent orchestration cohort measurement",
+        "method": ("Figures are computed by engineering_os.orchestrator.scenario_h from the supplied wave-metrics "
+                   "snapshot and optional first-parent Git history. The next-wave size uses "
+                   f"economics.recommend_concurrency with the policy cap for the supplied {cpus} CPUs. "
+                   "Calculation is deterministic and makes no model calls."),
         "source": {"path": str(metrics_path), "sha256": contracts.sha256(metrics_bytes),
                    "snapshot_sha256": sha256(metrics), "snapshot": metrics,
-                   "note": "the metrics file is a snapshot taken while three agents were still running"},
+                   "note": f"agents still running at snapshot time: {results['agents_still_running']}"},
         "git_source": None if commits is None else {
-            "branch": "claude/gaie-20-layer-integration", "range": revision_range,
-            "command": f"git log --first-parent --reverse --format='%h %cI %s' {revision_range}", "commits": commits},
+            "branch": None, "range": revision_range, "commits": commits,
+            "command": (f"git --no-replace-objects log --first-parent --reverse --format='{_GIT_HISTORY_FORMAT}' {revision_range}"
+                        if revision_range else None)},
         "results": results,
         "host_cap_policy": dict(host_cap(cpus), rationale=(
-            "Agents run model calls remotely but tests, builds and gates locally; the observations below show "
-            "load-sensitive subprocess tests failing at 11 concurrent agents on 4 shared CPUs.")),
+            "The policy limits simultaneous local tests, builds and gates using the supplied CPU count.")),
         "host_pressure": list(observations),
         "simulated_20_agent_schedule": {
             "simulated": True, "kind": "simulated",
@@ -1267,8 +1325,7 @@ def scenario_h_evidence(metrics_bytes, metrics_path, *, commits=None, revision_r
             "note": "the files present describe the third phase's development agents and coordinator, not the "
                     "1,000-agent run, whose results are not in this tree"},
         "claims_not_made": list(CLAIMS_NOT_MADE),
-        "reproduce": ("python3 -m engineering_os.orchestrator scenario-h --metrics <wave-metrics.json> "
-                      f"--git-range {revision_range} --checkpoints <checkpoints dir> --evidence"),
+        "reproduce": f"{reproduce} --checkpoints <checkpoints dir> --evidence",
         "provider_calls": 0}
 
 
@@ -1294,10 +1351,16 @@ def first_parent_commits(repo, revision_range):
     """Read-only `git log --first-parent` rows (oldest first) for Scenario H's merge timeline."""
     _need(isinstance(revision_range, str) and re.fullmatch(r"[0-9a-f]{7,40}\.\.[0-9a-f]{7,40}", revision_range),
           "range: <sha>..<sha>")
-    output = subprocess.run(["git", "-c", "core.fsmonitor=false", "-C", os.fspath(repo), "log", "--first-parent",
-                             "--reverse", "--format=%h%x1f%cI%x1f%s", revision_range],
+    output = subprocess.run(["git", "--no-replace-objects", "-c", "core.fsmonitor=false", "-C", os.fspath(repo), "log", "--first-parent",
+                             "--reverse", f"--format={_GIT_HISTORY_FORMAT}", revision_range],
                             capture_output=True, text=True, timeout=60, check=True).stdout
-    return [dict(zip(("commit", "at", "subject"), line.split("\x1f"))) for line in output.splitlines() if line]
+    rows = []
+    for line in output.split("\n"):
+        if not line:
+            continue
+        commit, at, parents, subject = line.split("\x1f", 3)
+        rows.append({"commit": commit, "at": at, "parents": parents.split(), "subject": subject})
+    return rows
 
 
 # ---------------------------------------------------------------- contract engine and CLI

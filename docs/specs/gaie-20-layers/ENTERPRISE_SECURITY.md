@@ -36,6 +36,42 @@ registered row and every static row (rule, path, function, status) everywhere. T
 passes on this branch with 0 findings. The audit's own privacy rules (e-mail addresses, phone numbers,
 Saudi IBANs) report no open finding in the tracked tree.
 
+## V21 SEC-17 checkpoint
+
+SEC-17 remains open on `58c543d1eca7833cdd74e16af3d787c410812808`. The pipeline
+passes a minimal environment to FFmpeg, FFprobe and Node. The four-child
+stand-in test confirmed that the caller marker was absent from the probe,
+renderer and streaming encoder processes. Seven local media QA and encoding
+tests exercised FFmpeg and FFprobe with synthetic media. The V21 host reports
+the Governor's `plain` tier.
+
+The V15 CI job measured filesystem and network controls using a synthetic
+child passed through `video_pipeline._run` inside the strict Governor. The
+media helper and Governor sources are byte-identical at the V15 checkout and
+the V21 base. [V15 CI job](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46269183601/job/141365978753)
+
+GitHub and Vercel record a successful production deployment at the V21 base.
+The Vercel build log records a source clone, build and output deployment. It
+contains no media execution or worker isolation measurement.
+The V16 draft isolates governed QA on a full-tier host and declines governed
+browser probe and render until a browser profile is approved. The draft is
+unmerged and leaves the direct media entry points outside its QA boundary.
+[Deployment status](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/deployments)
+
+Closure requires the production media runtime and its approved full-tier
+profile to exercise FFmpeg, FFprobe, Node and Chromium through the actual media
+entry points, including the streaming renderer and encoder. Record the exact
+source and profile, expected render and QA outputs, and measured filesystem and
+network isolation in that runtime. The [V21 SEC-17 evidence](../../evidence/gaie-20-layers/v21-sec17.json)
+records the scoped checks; the full-tier security findings snapshot retains the
+historical run.
+
+FFmpeg and FFprobe accept only the `file` and `pipe` protocols when opening
+media inputs. The pipeline still accepts local audio and video files and
+streams rendered frames to FFmpeg through stdin. This FFmpeg-level control
+leaves host filesystem access and Chromium's OS isolation to the production
+worker profile.
+
 ## 1. Trust boundaries
 
 | Actor or input | Trusted for | Not trusted for |
@@ -76,7 +112,7 @@ child subreaper that ends every helper the run leaves. **Fixed (SEC-07)**; the p
 TCP listeners; measured per property in `docs/evidence/gaie-20-layers/isolation.json` |
 | layers (L04/L20) | E: a repository test runs | code: every probe and test gets exactly PATH, a private HOME and TMPDIR and LANG (all hosts); where the full tier exists it runs in the strict governor profile (repository read-only, one private workspace per run, no network, socket() denied); no whole install prefix is shown to a strict test (a tool adds its bin directory only, from a root-controlled place outside every home directory); every test on a host without the full tier runs as a scrubbed subprocess; the seven measured `layers.PROCESS_ONLY_TESTS` files do too, but only while their bytes and the fixture trees they execute match the SHA-256 digests recorded at review (an edited one runs strict; a matching one runs from the hashed bytes under `python -I` with `tests/` off `sys.path`); each test row and the receipt's `execution` record the profile, tier and reason. **Mitigated (SEC-12)**: the reviewed exception files and the repository modules they import still run outside the sandbox |
 | factory, master-build/upgrade (L16/L06) | T: an artifact root reached through a symlink. E: the generated application's tests run | code: every component opened with `O_NOFOLLOW`; the generated application is created 0700 with 0600 files; `build_engine.run_suites` runs the generated tests on a private copy in the governor sandbox (loopback profile) and refuses them without the full tier; the browser suite is refused by default (no governor profile hosts Chromium yet: measured, node aborts in the loopback profile at `memory_mb` 1024 and Chromium's renderers abort at the 65536 ceiling; a browser profile or a higher ceiling is an owner decision) and runs only on an explicit, recorded `process-only` opt-in (SEC-16 fixed) |
-| cinematic, video pipeline (L18) | T/I: media written into the repository, or into a directory others can read | code: the output path is validated first (real path outside the repository, no symbolic link in the path), then created with mode 0700 and re-checked (SEC-08 held); voice and music inputs inside the repository are refused. **Open (SEC-17, low):** ffmpeg, ffprobe and the node renderer start with the caller's whole environment (measured: a caller variable reached all four children) and without an OS sandbox. Owner decision: `engineering_os/video_pipeline.py` is reserved for the earlier session, so no other lane may change it; the owner releases it or that session applies a minimal `env=` and `governor.sandbox_run` (the node renderer needs the same browser profile as SEC-16's E2E) |
+| cinematic, video pipeline (L18) | T/I: media written into the repository, or into a directory others can read | The output path is validated, created with mode 0700 and rechecked (SEC-08 held). Voice and music inputs inside the repository are refused. **Open (SEC-17, low):** FFmpeg, FFprobe and Node receive a minimal environment. Production filesystem and network isolation remain unverified. |
 | context-intelligence (L02) | T: a retrieval id that climbs out of the store | code: ids are SHA-256 hex only; the store lives under private state |
 | hub.py, gaie_bootstrap (L01/L16) | T: writes through symlinks into target projects | code: exclusive creates (`open("x")`, `O_EXCL|O_NOFOLLOW`), symlink components refused, an install manifest limited to known paths |
 | quality-assurance (L09) | E: tests escape | code: strict `governor.sandbox_run(require_fs_isolation=True)`: one temporary writable workspace, the hub read-only, no network, no environment passthrough; refused when the full sandbox tier is unavailable |
@@ -107,7 +143,7 @@ TCP listeners; measured per property in `docs/evidence/gaie-20-layers/isolation.
 Full machine-readable list: `security-findings.json` (registered findings with a measured status, and
 static hits with path:line and rule, never a value).
 
-Counts in the committed evidence (`sandbox_tier` full): 24 findings, 17 registered and 7 static. By status: open 1
+Counts in the historical full-tier evidence: 24 findings, 17 registered and 7 static. By status: open 1
 (SEC-17), fixed 10, held 4, mitigated 2 (SEC-06, SEC-12), accepted 7 (all static). By severity: high 4,
 medium 8, low 9, info 3. Open critical or high: none, so the audit exits 0.
 
@@ -129,7 +165,7 @@ medium 8, low 9, info 3. Open critical or high: none, so the audit exits 0.
 | SEC-14 | info | held | memory checkpoints are 0600 and sealed; a tampered one does not restore | `memory.checkpoint`/`restore` | `BackupTests` |
 | SEC-15 | info | held | oversized payloads are refused before authorization | `control_plane.invoke` | `PayloadSecretTests` |
 | SEC-16 | low | **fixed** | the build engine ran the generated application's tests (`python3 -I manage.py test`, the node E2E) without the governor's OS sandbox (measured: a hostile `manage.py` wrote outside and into the target, read a planted secret and `/etc/shadow`, reached a host listener). Now each suite runs on a private copy without `.git` in `governor.sandbox_run` (full tier, loopback profile, exact environment, writable only the copy and one private directory), is refused without the full tier, and the browser suite is refused by default (Chromium needs more address space than the governor's `memory_mb` ceiling); `process-only` is an explicit opt-in recorded per suite | `engineering_os/build_engine.py` `run_suites` | behavioural probe (reads, writes, the caller's environment, a child's TCP connect to listeners on the host's loopback and address; host-dependent; the Python test and, where node is installed, a planted `ui.e2e.mjs`); tests/test_f5_build_sandbox.py; tests/test_sec_cleanup_build_suites.py |
-| SEC-17 | low | **open** | the video pipeline starts ffmpeg, ffprobe and the node renderer with the caller's whole environment and without the governor's OS sandbox; open for an owner decision: the file is reserved for the earlier session | `engineering_os/video_pipeline.py` `_run`, `_node`, `_render_frames` | probe (stand-in `node`/`ffmpeg` programs record what they received, host-dependent) |
+| SEC-17 | low | **open** | Media children receive a minimal environment. The production media paths lack verified filesystem and network isolation. | `engineering_os/video_pipeline.py` `_run`, `_node`, `_render_frames` | [V21 SEC-17 evidence](../../evidence/gaie-20-layers/v21-sec17.json) |
 
 Static hits that were reviewed and accepted (rule, enclosing function, reason in the JSON). Re-examined at this
 revision; each acceptance still holds:
@@ -192,8 +228,8 @@ The swarm itself was not changed.
   governor sandbox (SEC-16 fixed), but its browser suite is refused by default until a governor profile admits
   Chromium (owner decision; measured: renderers need more than 80 GiB of address space, above the `memory_mb`
   ceiling of 65536); on the explicit `process-only` opt-in that suite runs Chromium on the host with `--no-sandbox`.
-  The video pipeline's children still run without an OS sandbox (SEC-17 open, owner decision: the release of
-  `engineering_os/video_pipeline.py` from the earlier session's reservation). `governance/engines.json`
+  The video pipeline's children receive a minimal environment. SEC-17 stays open pending evidence
+  of filesystem and network isolation in the production media runtime. `governance/engines.json`
   declares `exec:sandbox` on actions that reach `governor.sandbox_run` only on the full tier or not at all;
   `ExecSandboxTruthTests` lists each as an explicit exception with the reason.
 - **R2. Pattern filters are not proof.** The secret scanner, the memory guard and the PII rules miss unknown formats and values

@@ -1,0 +1,232 @@
+{
+  "schema_version": 1,
+  "recorded_on_utc": "2026-11-30",
+  "source_revision": "58c543d1eca7833cdd74e16af3d787c410812808",
+  "environment": "managed Codex session",
+  "scope": "Program availability and bounded smoke checks. This receipt grants no project integration authorization.",
+  "source_sha256": {
+    "integrations/PROGRAMS.json": "ef241771303a445c4ae7b407972e185f15ec36ef7fa9add19030b5bb7c5d0133",
+    "integrations/probe_local.py": "92a33937b858a09b2ee70fb9de9fb365f9b211d72d1da76738b1617021c1ed39"
+  },
+  "counts": {
+    "discovered": 22,
+    "authenticated_read_probes_passed": 10,
+    "local_functional_tests_passed": 2,
+    "scoped_tests_passed": 12,
+    "unavailable": 10,
+    "project_adoptions_verified": 0
+  },
+  "programs": [
+    {
+      "program": "GitHub",
+      "state": "TESTED",
+      "surface": "official_mcp",
+      "probe_operation": "github_get_repo",
+      "mutation": false,
+      "result": "success",
+      "authenticated_read": true
+    },
+    {
+      "program": "Vercel",
+      "state": "TESTED",
+      "surface": "official_mcp",
+      "probe_operation": "vercel_list_teams",
+      "mutation": false,
+      "result": "success",
+      "authenticated_read": true
+    },
+    {
+      "program": "Supabase",
+      "state": "TESTED",
+      "surface": "official_mcp",
+      "probe_operation": "supabase_list_organizations",
+      "mutation": false,
+      "result": "success",
+      "authenticated_read": true
+    },
+    {
+      "program": "Google Drive",
+      "state": "TESTED",
+      "surface": "official_mcp",
+      "probe_operation": "google_drive_get_profile",
+      "mutation": false,
+      "result": "success",
+      "authenticated_read": true
+    },
+    {
+      "program": "Render",
+      "state": "BLOCKED",
+      "surface": "connector_and_cli_discovery",
+      "result": "unavailable",
+      "reason": "No callable official connector or matching local CLI was present in this session."
+    },
+    {
+      "program": "Canva",
+      "state": "TESTED",
+      "surface": "official_mcp",
+      "probe_operation": "canva_search_designs",
+      "mutation": false,
+      "result": "success",
+      "authenticated_read": true
+    },
+    {
+      "program": "Figma",
+      "state": "TESTED",
+      "surface": "official_mcp",
+      "probe_operation": "figma_whoami",
+      "mutation": false,
+      "result": "success",
+      "authenticated_read": true
+    },
+    {
+      "program": "Runway",
+      "state": "TESTED",
+      "surface": "official_mcp",
+      "probe_operation": "runway_list_workspaces",
+      "mutation": false,
+      "result": "success",
+      "authenticated_read": true
+    },
+    {
+      "program": "Higgsfield",
+      "state": "TESTED",
+      "surface": "official_mcp",
+      "probe_operation": "higgsfield_get_profile",
+      "mutation": false,
+      "result": "success",
+      "authenticated_read": true
+    },
+    {
+      "program": "HeyGen",
+      "state": "TESTED",
+      "surface": "official_mcp",
+      "probe_operation": "heygen_get_current_user",
+      "mutation": false,
+      "result": "success",
+      "authenticated_read": true
+    },
+    {
+      "program": "ElevenLabs",
+      "state": "BLOCKED",
+      "surface": "connector_and_cli_discovery",
+      "result": "unavailable",
+      "reason": "No callable official connector or matching local CLI was present in this session."
+    },
+    {
+      "program": "n8n",
+      "state": "BLOCKED",
+      "surface": "connector_and_cli_discovery",
+      "result": "unavailable",
+      "reason": "No callable official connector or matching local CLI was present in this session."
+    },
+    {
+      "program": "Lovable",
+      "state": "TESTED",
+      "surface": "official_mcp",
+      "probe_operation": "lovable_list_workspaces",
+      "mutation": false,
+      "result": "success",
+      "authenticated_read": true
+    },
+    {
+      "program": "OpenRouter",
+      "state": "BLOCKED",
+      "surface": "connector_and_cli_discovery",
+      "result": "unavailable",
+      "reason": "No callable official connector or matching local CLI was present in this session."
+    },
+    {
+      "program": "Remotion",
+      "state": "BLOCKED",
+      "surface": "local_node_resolution",
+      "result": "unavailable",
+      "reason": "The local probe could not resolve remotion."
+    },
+    {
+      "program": "Blender",
+      "state": "TESTED",
+      "surface": "local_executable",
+      "mutation": false,
+      "result": "success",
+      "version": "4.3.2",
+      "functional_check": "Render the factory scene with the Cycles CPU renderer, one sample and one thread, and validate the PNG header and 16×16 image dimensions."
+    },
+    {
+      "program": "FFmpeg",
+      "state": "TESTED",
+      "surface": "local_executable",
+      "mutation": false,
+      "result": "success",
+      "version": "7.1.5",
+      "functional_check": "Encode a synthetic 2×2 RGB frame to PNG, decode it back to RGB24, and compare every byte against the original.",
+      "fixture_rgb24_hex": "f050141450f00a141e46280a",
+      "decoded_rgb24_sha256": "aba720f3af37a37a0c5eb6075ca762dd7710ccee868611e9a18a78d511a5c5c9"
+    },
+    {
+      "program": "Three.js",
+      "state": "BLOCKED",
+      "surface": "local_node_resolution",
+      "result": "unavailable",
+      "reason": "The local probe could not resolve three."
+    },
+    {
+      "program": "Motion",
+      "state": "BLOCKED",
+      "surface": "local_node_resolution",
+      "result": "unavailable",
+      "reason": "The local probe could not resolve motion."
+    },
+    {
+      "program": "GSAP",
+      "state": "BLOCKED",
+      "surface": "local_node_resolution",
+      "result": "unavailable",
+      "reason": "The local probe could not resolve gsap."
+    },
+    {
+      "program": "Rive",
+      "state": "BLOCKED",
+      "surface": "local_node_resolution",
+      "result": "unavailable",
+      "reason": "The local probe could not resolve @rive-app/canvas."
+    },
+    {
+      "program": "Lottie",
+      "state": "BLOCKED",
+      "surface": "local_node_resolution",
+      "result": "unavailable",
+      "reason": "The local probe could not resolve lottie-web."
+    }
+  ],
+  "engineering_sdk_mcp": {
+    "state": "TESTED",
+    "version": "1.0.1",
+    "host_version": "codex-cli 0.172.0-alpha.2",
+    "scope": "Synthetic independent project, vendored read-only SDK, zero model turns and no provider setup.",
+    "commands": [
+      "python3 scripts/verify_operational_capabilities.py --only engineering-sdk",
+      "GAIE_CHECK_CODEX_SDK=1 python3 -m unittest -v tests.codex.test_gaie_sdk_mcp"
+    ],
+    "passed": [
+      "stdlib stdio handshake",
+      "native Codex MCP discovery of engineering_discover and engineering_verify",
+      "local project file integrity verification",
+      "no project bytes changed",
+      "mutating arguments and unknown tool refused"
+    ],
+    "source_sha256": {
+      "tests/codex/test_gaie_sdk_mcp.py": "41e413264d7f38fd5630b7b12d5ed3a599940f4c9458f27006e2d00e769dd854",
+      "scripts/verify_operational_capabilities.py": "ecbf9d56e1a433bf79212cdb9c34d25930793e21234b7bc3ebcc9f27c773117a",
+      "sdk/engineering_sdk.py": "934dcf6abd0c757dcc761f29499393447bb376d3ff15d04e6bccd64d2f3a3d4f",
+      "sdk/capabilities.json": "7479159a200d280034bc2e018554ff3ac429ad80fae639d302486def8f0a5c42",
+      "catalog/packs.json": "d5f7f805d7fb4d613d55924576f12ce0c3247333c88e9b0418a6afb8d4b1b4d5",
+      "catalog/registry.json": "a6305424420abf29f124d8ef6c6532663b7b6fc03411806989862c66a1df27c4"
+    }
+  },
+  "unverified": [
+    "provider write, generation or deployment",
+    "provider budgets or quotas",
+    "production pipeline or GPU",
+    "production project integration"
+  ]
+}

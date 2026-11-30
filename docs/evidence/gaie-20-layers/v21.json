@@ -1,0 +1,245 @@
+{
+  "schema_version": 1,
+  "recorded_at_utc": "2026-11-30T00:25:21+00:00",
+  "reference_main": "58c543d1eca7833cdd74e16af3d787c410812808",
+  "integration_pr": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/48",
+  "target_release": "engineering-os-v0.2.0",
+  "release_status": "unpublished",
+  "team": {
+    "a01": "integration, independent project SDK, engineering memory",
+    "a02": "layer contracts and case-level acceptance",
+    "a03": "SEC-17 isolation and independent ownership review",
+    "a04": "integrations and component ownership handoff",
+    "a05": "Factory, engine execution and approved tools",
+    "a06": "acceptance, test selection and measurements",
+    "a07": "GitHub configuration, PR #7 and release provenance"
+  },
+  "inventory": {
+    "layers": {
+      "registered": 20,
+      "scope": "The registry lists contracts. Case-level verification is reported in its own receipts.",
+      "current_selected_verification": {
+        "source_revision": "1c85f6a340951d264d8a965c254031b7c0ec39a0",
+        "rows": [
+          {
+            "id": "L02",
+            "status": "VERIFIED",
+            "tests_passed": 1,
+            "tests_total": 1,
+            "test_cases": 15,
+            "reasons": []
+          },
+          {
+            "id": "L05",
+            "status": "VERIFIED",
+            "tests_passed": 3,
+            "tests_total": 3,
+            "test_cases": 36,
+            "reasons": []
+          },
+          {
+            "id": "L14",
+            "status": "FAILED",
+            "tests_passed": 8,
+            "tests_total": 9,
+            "test_cases": 121,
+            "reasons": [
+              "tests/test_recheck_fixes_memory_arabic.py: failed (1 failing test(s))"
+            ]
+          }
+        ],
+        "l14_blocker": "An Arabic secret-refusal CLI fixture hardcodes /tmp, where the managed host mounts an empty .git marker"
+      },
+      "architecture_lane_snapshot": {
+        "source_revision": "e8c9893420a0e41627ad20354395b2f21bd53237",
+        "sandbox_tier": "plain",
+        "totals": {
+          "FAILED": 9,
+          "VERIFIED": 5
+        },
+        "successfully_revalidated_against_integration": [
+          "L02",
+          "L13"
+        ],
+        "integration_revision": "3ce0f9437cd60822df44a09285d24360830c5d21"
+      }
+    },
+    "engines": {
+      "registered": 24,
+      "registered_actions": 127,
+      "governed_smoke_engines_passed": 24,
+      "governed_invocation_outcomes": {
+        "failed-here": 1,
+        "ran-here": 38
+      },
+      "expected_denials_verified": 3
+    },
+    "external_tools": {
+      "registered": 133,
+      "approved": [
+        "headroomlabs-ai/headroom",
+        "microsoft/playwright"
+      ],
+      "discovered_pending_review": 131,
+      "scope": "Catalog approval and independent local activation have separate receipts.",
+      "locally_installed_and_tested": [
+        "headroomlabs-ai/headroom",
+        "microsoft/playwright"
+      ],
+      "production_projects_verified": 0
+    },
+    "skills": {
+      "registered": 22,
+      "factory_entrypoint_smokes": 1,
+      "native_skill_invocations_verified_in_activation": 0
+    },
+    "integrations": {
+      "registered_programs": 22,
+      "discovered": 22,
+      "authenticated_read_probes_passed": 10,
+      "local_functional_tests_passed": 2,
+      "scoped_tests_passed": 12,
+      "unavailable": 10,
+      "project_adoptions_verified": 0
+    },
+    "models": {
+      "discovered": 5,
+      "live_model_invocations_tested": 0
+    },
+    "roles": {
+      "registered": 20,
+      "v21_staffed": 7
+    }
+  },
+  "project_linkage": {
+    "scope": "Strict read-only verification of registered public repositories with existing pins",
+    "projects_verified": 3,
+    "files_verified": 6,
+    "hub_pin": "4f39e1d115e220629d73e56864813545022acc99",
+    "projects": [
+      "wow-bus",
+      "biz-pulse-ar",
+      "n8n-docs"
+    ],
+    "upgraded_or_deployed_by_operator": 0
+  },
+  "sdk": {
+    "version": "1.1.0",
+    "offline_installed_inventory_tested": true,
+    "native_codex_mcp_fixture_tested": true,
+    "previous_manifest_compatible": true,
+    "sdk_suite_passed": 14
+  },
+  "acceptance_scope": {
+    "A": {
+      "scope": "Local independent app including Chromium",
+      "passed": 2,
+      "total": 4,
+      "blocker": "Managed host root UID is 65534; the Factory refused the runtime path ancestry"
+    },
+    "B": {
+      "passed": 17,
+      "total": 17,
+      "scope": "Upgrade acceptance"
+    },
+    "C": {
+      "passed": 3,
+      "total": 3,
+      "scope": "Synthetic bilingual media acceptance with actual rendering and encoding",
+      "wall_seconds": 29.848,
+      "source_revision": "c02230c397563688270e4163ca25c80a16009943",
+      "playwright_version": "1.65.1",
+      "chromium_version": "159.0.8154.6",
+      "inter_font_sha256": "40d692fce188e4471e2b3cba937be967878f631ad3ebbbdcd587687c7ebe0c82"
+    },
+    "D": {
+      "passed": 1,
+      "total": 1,
+      "scope": "Memory resume scenario"
+    },
+    "F": {
+      "passed": 10,
+      "total": 10,
+      "scope": "Local synthetic healing scenarios"
+    },
+    "G": {
+      "passed": 13,
+      "total": 13,
+      "scope": "Synthetic release eligibility; does not publish the hub"
+    },
+    "H": {
+      "passed": 7,
+      "skipped": 1,
+      "scope": "Historical cohort arithmetic validated; a new cohort needs authenticated inputs"
+    },
+    "I": {
+      "bootstrap_steps_recorded": 34,
+      "tests_passed": 15,
+      "skips": 0,
+      "offline_claude_cli_version": "2.1.332",
+      "model_calls": 0,
+      "fresh_model_session": "pending",
+      "source_sha256": "a7355bfb8ee6b3a91c930b9a9cda908fcd12a2c87b2fb463a4b92c185713eb52",
+      "scope": "Independent project and fresh HOME. Native offline plugin validation, install and discovery."
+    }
+  },
+  "pending_release_requirements": [
+    "Final integration head needs all intended PR checks and exact-head independent approval",
+    "Ruleset 28337547 has zero effective required check contexts. Administrative change awaits the verified V19 source or specific authorization of the replacement draft",
+    "PR #7 verified local patch awaits a protected remote delivery path",
+    "Recovery commit e242dcf was unavailable in inspected Git and GitHub sources",
+    "Production media isolation SEC-17 and component ownership completion remain open",
+    "Release merge, exact merge-commit workflows, and published provenance"
+  ],
+  "evidence_sha256": {
+    "docs/evidence/gaie-20-layers/activation-v21.json": "d296f7ed9a0d2754e0a0b0b4a6d686a4f5268ff3b47ce5546295bd71cb70a9ad",
+    "docs/evidence/gaie-20-layers/v21-github.json": "cb57832658b7c85f5ae6647aee14b45dffa5bac153805899ae4d2425b42fe82f",
+    "docs/evidence/gaie-20-layers/v21-sec17.json": "78d5213b789d1a11a1923beb2b019db0f16c9c12abff02dc0f4ec6fb3906338e",
+    "docs/evidence/2026-11-30-integration-recheck.json": "aa6dc80d86f26b954d52b39f05f61b450f00b89f1f90726ddaf0bd4443e02c6b",
+    "docs/evidence/gaie-20-layers/local-tool-verification-v21.json": "3ce6c0b9026100961e50b5d72a696e46fbeb4accd67bcd322c31dfeae43c3af5",
+    "docs/evidence/gaie-20-layers/scenario-i.json": "9de3366795748c0c8c897ad811174e39602b1942329d391841aedd613f399f22"
+  },
+  "efficiency": {
+    "parallel_lanes_staffed": 7,
+    "focused_integrated_python_tests": {
+      "passed": 165,
+      "skipped": 1
+    },
+    "memory_term_cache_fixture": {
+      "records": 80,
+      "trial_pairs": 15,
+      "cold_median_ms": 3.58,
+      "warm_median_ms": 2.23,
+      "equal_results": true,
+      "source_revision": "640c1b67458ec3e7ecc70eecddba327e6643a699"
+    },
+    "headroom_fixture": {
+      "bytes_before": 64867,
+      "bytes_after": 17359,
+      "byte_reduction_percent": 73.24,
+      "original_sha256_verified": true,
+      "tokens_and_billing": null
+    },
+    "incremental_planner_scope": "Development-only AST dependency selection with full CI unchanged",
+    "model_router_scope": "Local refusal evaluated without a verified model, price or quota",
+    "incremental_planner_fixture": {
+      "test_modules_selected": 84,
+      "test_modules_indexed": 182,
+      "planning_wall_seconds": 2.97,
+      "scope": "An orchestrator source and test edit in the A06 lane"
+    }
+  },
+  "activation_source_revision": "3ce0f9437cd60822df44a09285d24360830c5d21",
+  "verify_first_attempt": {
+    "head": "e633adb18f16aabf0c5bf5f4eac6b90b280142db",
+    "tests_run": 2613,
+    "failures": 3,
+    "skipped": 113,
+    "expected_failures": 15,
+    "issues_addressed": [
+      "Scenario I source-bound receipt regeneration",
+      "explicit Git subcommands in test planner"
+    ],
+    "run_url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46329340333"
+  }
+}

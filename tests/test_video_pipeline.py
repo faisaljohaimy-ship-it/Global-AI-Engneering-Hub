@@ -390,8 +390,10 @@ class EncodeMetadataTests(unittest.TestCase):
                             "-t", "0.1", str(audio)], check=True, timeout=30)
             outputs = [{**variant, "path": directory / f"{variant['name']}.mp4"}
                        for variant in vp._variants(storyboard)]
-            subprocess.run(vp.encode_command(storyboard, plan, audio, outputs, frames_input=str(frames)),
-                           check=True, timeout=30)
+            command = vp.encode_command(storyboard, plan, audio, outputs, frames_input=str(frames))
+            inputs = [command[index - 2:index + 2] for index, arg in enumerate(command) if arg == "-i"]
+            self.assertEqual(inputs, [["-protocol_whitelist", "file,pipe", "-i", str(path)] for path in (frames, audio)])
+            subprocess.run(command, check=True, timeout=30)
             for output in outputs:
                 with self.subTest(variant=output["name"]):
                     raw = subprocess.check_output(
@@ -460,6 +462,14 @@ class MediaQATests(unittest.TestCase):
         self.assertEqual(failed, set())
         self.assertTrue(report["passed"])
         self.assertEqual(report["atoms"][:2], ["ftyp", "moov"])
+
+    def test_media_input_protocol_policy_is_applied_by_both_tools(self):
+        # Exercise the actual local AVIO policy with a non-network protocol.
+        source = "data:application/octet-stream;base64,AA=="
+        for measure in (vp.probe, vp.loudness):
+            with self.subTest(measure=measure.__name__):
+                with self.assertRaisesRegex(vp.RenderError, "Protocol 'data' not on whitelist"):
+                    measure(source)
 
     def test_wrong_fps_is_detected(self):
         report, failed = self.qa("fps25", frames=50)
