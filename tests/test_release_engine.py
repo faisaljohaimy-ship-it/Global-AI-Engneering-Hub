@@ -128,13 +128,18 @@ class ScenarioG(Synthetic):
         self.assertEqual([item["code"] for item in problems], ["review-gate-self-review"])
         review = {"key": "lane-a", "status": "VERIFIED", "approved": True, "commit": commit,
                   "verdict": "approve", "receipt_sha256": "a" * 64,
-                  "reviewer": "reviewer", "producer": "producer"}
+                  "reviewer": "reviewer", "producer": "producer", "reasons": [],
+                  "open_findings": {"critical": 0, "high": 0, "medium": 1, "low": 0}}
         aggregate = {"schema": engine.ASSURANCE_GATE_SCHEMA, "passed": True, "approved": ["lane-a"],
-                     "not_approved": [], "items": [review]}
+                     "not_approved": [], "items": [review], "authenticated": False}
         self.assertEqual(engine.check_review_gate(aggregate, commit)[0], [])
+        self.assertEqual([item["code"] for item in engine.check_review_gate(
+            {**aggregate, "authenticated": True}, commit)[0]], ["review-gate-invalid"])
         for overrides, code in (({"commit": self.template["base"]}, "review-gate-commit"),
                                 ({"approved": False}, "review-gate-failed"),
                                 ({"verdict": "block"}, "review-gate-failed"),
+                                ({"reasons": ["unresolved issue"]}, "review-gate-failed"),
+                                ({"open_findings": {"critical": 0, "high": 1}}, "review-gate-failed"),
                                 ({"receipt_sha256": None}, "review-gate-invalid"),
                                 ({"reviewer": ""}, "review-gate-identities")):
             with self.subTest(overrides=overrides):

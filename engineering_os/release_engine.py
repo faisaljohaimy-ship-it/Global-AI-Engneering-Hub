@@ -468,7 +468,8 @@ def check_review_gate(result, commit, tree=None):
     if signals and all(signal is True for signal in signals):
         if aggregate:
             items = result.get("items")
-            if not isinstance(items, list) or not items or result.get("not_approved") != []:
+            if (not isinstance(items, list) or not items or result.get("not_approved") != []
+                    or result.get("authenticated") is not False):
                 _refuse(refusals, "review-gate-invalid", "the L20 gate must contain approved items")
             else:
                 keys = set()
@@ -478,6 +479,12 @@ def check_review_gate(result, commit, tree=None):
                         break
                     if item.get("verdict") not in ("approve", "approve-with-fixes"):
                         _refuse(refusals, "review-gate-failed", "an L20 gate item has no approving verdict")
+                        break
+                    counts = item.get("open_findings")
+                    if (item.get("reasons") != [] or not isinstance(counts, dict)
+                            or any(type(counts.get(severity)) is not int or counts[severity] != 0
+                                   for severity in ("critical", "high"))):
+                        _refuse(refusals, "review-gate-failed", "an L20 gate item reports blocking findings or reasons")
                         break
                     receipt_digest = item.get("receipt_sha256")
                     if not isinstance(receipt_digest, str) or not re.fullmatch(r"[0-9a-f]{64}", receipt_digest):
