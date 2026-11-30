@@ -16,22 +16,58 @@
         "The changes are merged through the approved integration path",
         "Commit SHA and success evidence are recorded"
       ],
-      "after_unlock": "Codex may consume the approved capability and run native compatibility checks. Development remains exclusively with Claude Code.",
+      "after_unlock": "Any qualified engine may consume the approved capability and run authorized native compatibility checks. Development responsibility may be reassigned through a separately approved, time-limited, exact-head assignment; the default lock and existing Claude Code lane remain until that transition is approved.",
       "authorized_same_repository_head_prefix": "claude/",
-      "protected_path_markers": ["context7"],
+      "protected_path_markers": [
+        "context7"
+      ],
       "protected_governance_paths": [
         ".github/CODEOWNERS",
         "AGENTS.md",
         ".github/workflows/component-ownership.yml",
         "governance/policies/component-ownership.json",
-        "scripts/check_component_ownership.py"
+        "scripts/check_component_ownership.py",
+        "governance/policies/engine-collaboration.json",
+        "sdk/engineering_sdk.py",
+        "tests/test_component_ownership.py",
+        "CLAUDE.md"
       ],
       "shared_path_prefixes": [
-        ".agents/", ".claude/", ".codex/", "activation/", "catalog/", "engineering_os/",
-        "governance/", "hooks/", "integrations/", "prompts/", "scripts/", "skills/", "tests/"
+        ".agents/",
+        ".claude/",
+        ".codex/",
+        "activation/",
+        "catalog/",
+        "engineering_os/",
+        "governance/",
+        "hooks/",
+        "integrations/",
+        "prompts/",
+        "scripts/",
+        "skills/",
+        "tests/"
       ],
-      "shared_paths": [".mcp.json", "CLAUDE.md"],
-      "shared_change_markers": ["context7", "context-7", "resolve-library-id", "query-docs"]
+      "shared_paths": [
+        ".mcp.json",
+        "CLAUDE.md"
+      ],
+      "shared_change_markers": [
+        "context7",
+        "context-7",
+        "resolve-library-id",
+        "query-docs"
+      ],
+      "reviewed_assignments": [],
+      "assignment_protocol": {
+        "purpose": "Exact-head acceptance of individually approved offline recovery assignments. Empty grants preserve the current denial. A grant cannot authorize work, network access, provider spending, security changes or deployment by itself.",
+        "allowed_engines": [
+          "ChatGPT",
+          "Codex",
+          "Claude Code"
+        ],
+        "approval_source": "Trusted receiving base after authenticated owner and independent reviewer approval. Verify approval records and protected branch provenance outside this offline checker.",
+        "max_duration_days": 7
+      }
     }
   }
 }
