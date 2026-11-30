@@ -1,5 +1,24 @@
 # GAIE OS — resume page for the final integration
 
+## Post-#54 integration checkpoint, 2026-11-30
+
+The `codex/gaie-54-v23-integration` candidate preserves merged PR #54 at
+`552abe6ca32b7d4420d0f8b9a4992d1c31581027` and both source histories from
+PRs #50 and #51. The reconciliation commit `d4507d4` retained #54's Scenario I
+receipt during conflict resolution. The refreshed receipt binds 34 offline
+bootstrap steps to that clean source. Native Claude Code discovery is pending.
+
+The candidate fixes changed-test selection when staged and unstaged edits
+cancel out, and rechecks installed capabilities before committing a
+registration. The automatic CI workflows share one complete Python run.
+Manual operating-system runs retain the suite, and browser jobs still use
+their locked installations.
+
+PR #32 remains under the approved Context7 transition. PR #53 remains on its
+separate governance branch pending resolution of the trusted-base ownership
+check. Review this candidate and its exact-head checks before merge. Follow the
+[release checklist](RELEASE_CHECKLIST.md) for merge-commit evidence and publication.
+
 ## Gap closure follow-up, 2026-11-30
 
 [PR #50](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/50)
