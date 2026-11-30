@@ -614,7 +614,7 @@ Responsibilities:
 - **Tools:** `python3`
 - **Skills:** `skills/ultra-context-optimization/SKILL.md`, `skills/headroom-context-engineering/SKILL.md`
 - **Agents:** `context-token-economics-engineer`
-- **Tests:** `tests/test_economics.py`, `tests/test_p3_context_budget.py`, `tests/test_economics_measured.py`, `tests/test_context_optimization.py`, `tests/test_headroom_context.py`, `tests/test_headroom_pack.py`
+- **Tests:** `tests/test_economics.py`, `tests/test_p3_context_budget.py`, `tests/test_economics_measured.py`, `tests/test_context_optimization.py`, `tests/test_headroom_context.py`, `tests/test_headroom_pack.py`, `tests/test_plan_changed_tests.py`
 - **Scenarios:** none bound
 - **Evidence boundary:** Offline accounting over supplied ledgers; tokens, cost and subscription quota stay separate
 - **Evidence status:** VERIFIED — 6/6 test files, 120 test cases passed, 4 skipped; 25 sources bound (`source_sha256` dcd327a81cac975f…).
