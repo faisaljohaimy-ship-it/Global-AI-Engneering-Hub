@@ -9,6 +9,9 @@ updates:
     labels: []
   - package-ecosystem: github-actions
     directory: /
+    # Changes to the ownership gate follow the component governance review path.
+    exclude-paths:
+      - .github/workflows/component-ownership.yml
     schedule:
       interval: weekly
     open-pull-requests-limit: 2
