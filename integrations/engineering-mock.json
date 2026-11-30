@@ -1,0 +1,51 @@
+{
+  "activation": "disabled",
+  "files": {
+    "agents/ai-integration.json": "8cd41db85df86ea76edd440982751acfd744683a2a1791404a3337b33671f677",
+    "agents/architecture.json": "c0af124fd2deac8525173d8285240311963749163c71b837eb74d8d6a5995795",
+    "agents/database.json": "e3eaf74ace965676ca88210447029ec35e919da497f550674e702f599a355c2a",
+    "agents/development.json": "e70cb4aa99a1efde24209fec03152fe6452da67afc197054fc0b61133eca4a68",
+    "agents/devops.json": "27c7837877ce028c255828ae31e91cf3d5ba1cb66537aabb5fddb79fc748b21a",
+    "agents/qa.json": "03b56736baff0cfd0496e5933b7522d6b61c7b0e5e7076f4698a42817668fb2c",
+    "agents/security.json": "dc7c292f78ce027f331f6414c2401ddb4997b206724a0fcc0a80063130486d71",
+    "scripts/demo.mjs": "eaee98ade75a93f18339831ca728c603e58e351d65b727e1aafd4687b3f21e20",
+    "scripts/verify-concurrency.mjs": "d0a4e0d3b632438439f8179ab328521981ca92d20b884707ddeab2d693667fc0",
+    "src/adapters.mjs": "2006188bb423bb43923084cadb72c4556c0bba8940d06c2c11a568508c5cbce5",
+    "src/orchestrator.mjs": "aa3a482f4ced60647be13f882a6534e1860950fa066cbbdf51cceae8d042cb86",
+    "test/mock-services.mjs": "05ea53771d63c391215ff9d307f09d6e7276200a80431399417308d382b3fb39"
+  },
+  "id": "engineering-mock-bridge",
+  "minimum_node_major": 24,
+  "mode": "mock",
+  "roles": {
+    "ai-integration": {
+      "coordination": "research",
+      "specialist": "control-plane-integration-engineer"
+    },
+    "architecture": {
+      "coordination": "architecture",
+      "specialist": "chief-engineering-architect"
+    },
+    "database": {
+      "coordination": "database",
+      "specialist": "persistent-memory-engineer"
+    },
+    "development": {
+      "coordination": "development",
+      "specialist": "master-build-engine-engineer"
+    },
+    "devops": {
+      "coordination": "devops",
+      "specialist": "github-integration-release-engineer"
+    },
+    "qa": {
+      "coordination": "testing",
+      "specialist": "testing-self-healing-engineer"
+    },
+    "security": {
+      "coordination": "security",
+      "specialist": "enterprise-security-privacy-engineer"
+    }
+  },
+  "schema_version": 1
+}
