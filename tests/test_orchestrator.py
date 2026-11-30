@@ -626,12 +626,58 @@ class ScenarioHTests(unittest.TestCase):
             self.assertTrue((ROOT / name).is_file(), name)
 
     def test_malformed_metrics_are_refused(self):
-        bad = [None, {}, {"waves": []}, {"waves": [{"agents": [{"id": "x"}]}]},
-               {"waves": [{"agents": [dict(self.snapshot["waves"][0]["agents"][0], tokens=-1)]}]},
-               {"waves": [{"agents": [dict(self.snapshot["waves"][0]["agents"][0], merged=False)], "still_running": []}]}]
+        agent = self.snapshot["waves"][0]["agents"][0]
+        bad = [None, {}, {"waves": []}, {"waves": [{"agents": [{"id": "x"}]}]}]
+        bad += [{"waves": [wave]} for wave in (
+            {"agents": [None]},
+            {"agents": [dict(agent, id=None)]},
+            {"agents": [agent, agent]},
+            {"agents": [agent], "still_running": [agent["id"]]},
+            {"agents": [agent], "still_running": "worker"},
+            {"agents": [dict(agent, tokens=-1)]},
+            {"agents": [dict(agent, tool_uses=1.5)]},
+            {"agents": [dict(agent, followup=[])]},
+            {"agents": [dict(agent, followup={"duration_s": -1})]},
+            {"agents": [dict(agent, duration_s=0, followup=None, merged=True)]},
+            {"agents": [dict(agent, merged=False)]},
+            {"agents": [agent], "started_utc": True},
+        )]
+        bad.append({"waves": [{"agents": [agent], "started_utc": NOW},
+                              {"agents": [], "started_utc": "2026-11-28T06:39:23Z"}]})
         for value in bad:
             with self.subTest(value=str(value)[:60]), self.assertRaises(OrchestratorError):
                 scenario_h(value)
+
+    def test_zero_model_tokens_leave_token_efficiency_unavailable(self):
+        agent = dict(self.snapshot["waves"][0]["agents"][0], tokens=0, followup=None, merged=True)
+        figures = scenario_h({"waves": [{"agents": [agent]}]})
+        self.assertEqual(figures["tokens"]["total"], 0)
+        self.assertIsNone(figures["tokens"]["verified_tasks_per_million_tokens"])
+        self.assertGreater(figures["throughput"]["merged_tasks_per_hour"], 0)
+
+    def test_git_rates_require_a_start_and_positive_elapsed_time(self):
+        agent = dict(self.snapshot["waves"][0]["agents"][0], merged=True)
+        commit = {"commit": "a" * 40, "subject": "Merge gaie/check into integration", "at": NOW}
+        for wave in ({"agents": [agent]}, {"agents": [agent], "started_utc": NOW}):
+            with self.subTest(start=wave.get("started_utc")), self.assertRaises(OrchestratorError):
+                scenario_h({"waves": [wave]}, commits=[commit])
+
+    def test_new_receipt_describes_the_supplied_cohort(self):
+        agent = dict(self.snapshot["waves"][0]["agents"][0], merged=True)
+        metrics = {"waves": [{"wave": "check", "agents": [agent], "still_running": ["other"]}]}
+        data = json.dumps(metrics).encode()
+        receipt = orchestrator.scenario_h_evidence(data, "metrics.json", cpus=6)
+
+        self.assertEqual(receipt["source"]["snapshot"], metrics)
+        self.assertEqual(receipt["source"]["sha256"], sha256(data))
+        self.assertEqual(receipt["source"]["note"], "agents still running at snapshot time: 1")
+        self.assertEqual(receipt["results"]["next_wave"]["wave_record"]["label"], "wave check measured cohort")
+        self.assertEqual(receipt["host_cap_policy"]["cpus"], 6)
+        self.assertIn("--cpus 6", receipt["reproduce"])
+        self.assertNotIn("--git-range", receipt["reproduce"])
+        self.assertIsNone(receipt["git_source"])
+        with self.assertRaises(OrchestratorError):
+            orchestrator.scenario_h_evidence(b"{", "broken.json")
 
 
 class EngineTests(unittest.TestCase):

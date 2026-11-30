@@ -5,15 +5,15 @@ Regenerate it on the final commit with ONE command, from the hub root, on a host
 (see integrations/headroom/README.md; this generator looks for it at
 ${GAIE_TOOLS:-~/.gaie-tools}/headroom-venv):
 
-    python3 scripts/activation_receipt.py --out docs/evidence/gaie-20-layers/activation.json
+    python3 scripts/activation_receipt.py --out docs/evidence/gaie-20-layers/activation-v21.json
 
 On CI, or on a host without the tools (they are then reported not-installed, never ran-here):
 
-    python3 scripts/activation_receipt.py --no-tools --out docs/evidence/gaie-20-layers/activation.json
+    python3 scripts/activation_receipt.py --no-tools --out docs/evidence/gaie-20-layers/activation-v21.json
 
 Check a written receipt against the schema without running anything:
 
-    python3 scripts/activation_receipt.py --validate docs/evidence/gaie-20-layers/activation.json
+    python3 scripts/activation_receipt.py --validate docs/evidence/gaie-20-layers/activation-v21.json
 
 What one run does, in this order, all locally:
 
@@ -59,6 +59,7 @@ import os
 from pathlib import Path
 import platform
 import re
+import runpy
 import shutil
 import subprocess
 import sys
@@ -66,9 +67,12 @@ import tempfile
 import time
 
 ROOT = Path(__file__).resolve().parents[1]
-SCHEMA = "gaie.activation-receipt/1"
+SCHEMA = "gaie.activation-receipt/2"
+ARCHIVE_SCHEMA = "gaie.activation-receipt/1"
 RECEIPT = "docs/evidence/gaie-20-layers/activation.json"
-COMMAND = "python3 scripts/activation_receipt.py --out " + RECEIPT
+CURRENT_RECEIPT = "docs/evidence/gaie-20-layers/activation-v21.json"
+COMMAND = "python3 scripts/activation_receipt.py --out " + CURRENT_RECEIPT
+RELEASE_FIXTURE = "tests/fixtures/release/scenario_g.py"
 STATUSES = ("ran-here", "installed-test-blocked", "not-installed", "catalog-only", "failed-here")
 SHA = re.compile(r"^[0-9a-f]{64}$")
 GIT = ("git", "-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null")
@@ -508,8 +512,14 @@ def headroom_row(venv_python, no_tools, scratch):
 
 # ---------------------------------------------------------------- engines through hub.py invoke
 
-def engine_cases(project, hub_root):
-    """The activation scout's cheap payloads, one or more per registered engine (smoke list of 2026-11-28)."""
+def release_case(directory):
+    fixture = runpy.run_path(str(ROOT / RELEASE_FIXTURE))
+    release = fixture["build"](directory)
+    return {"root": str(release["repo"]), "profile": fixture["PROFILE"], **fixture["inputs"](release)}
+
+
+def engine_cases(project, hub_root, release):
+    """Small, local fixtures with one or more governed invocations per registered engine."""
     moment = int(time.time())
     heal = {"schema_version": 1, "project": "synthetic", "source_sha256": "b" * 64, "baseline_sha256": "a" * 64,
             "baseline_tests": {"smoke": "passed", "legacy": "passed"}, "current_tests": {"smoke": "failed", "new": "failed"},
@@ -539,6 +549,7 @@ def engine_cases(project, hub_root):
         ("master-router", "projects", {}, "none", ()),
         ("agent-swarm", "simulate", {"limit": 4, "agents": 8}, "none", ()),
         ("adaptive-scheduler", "next-wave", {"history": [], "limits": {"start": 4, "max_agents": 8}}, "none", ()),
+        ("orchestrator", "plan", {"goal": "activation-receipt", "now": stamp(now_utc()), "max_agents": 4}, "none", ()),
         ("capability-registry", "search", {"query": "playwright"}, "none", ()),
         ("capability-registry", "recommend", {"query": "browser testing"}, "none", ()),
         ("layers", "status", {"layers": ["L01"]}, "none", ()),
@@ -550,6 +561,7 @@ def engine_cases(project, hub_root):
         # Since the PR #30 hardening the adapter always reads the Hub checkout, so the grant names it.
         ("quality-assurance", "run-tests", {"modules": ["tests.test_contracts"], "timeout": 300}, "workspace-write",
          (str(hub_root),)),
+        ("security-audit", "scan", {}, "none", ()),
         ("master-release", "spec", {}, "none", ()),
         ("master-audit", "spec", {}, "none", ()),
         ("master-audit", "inventory", {"target": str(project)}, "none", (str(project),)),
@@ -559,12 +571,17 @@ def engine_cases(project, hub_root):
         ("memory", "put", memory, "state-write", ()),
         ("memory", "search", {"project": "activation-proj", "query": "activation"}, "none", ()),
         ("memory", "graph", {"project": "activation-proj"}, "none", ()),
+        ("requirements", "parse", {"command": "Build a system", "language": "en"}, "none", ()),
         ("master-build", "spec", {}, "none", ()),
         ("master-build", "plan", plan, "none", ()),
         ("self-healing", "analyze", heal, "none", ()),
         ("master-cinematic", "spec", {}, "none", ()),
         ("master-cinematic", "audit", {}, "none", ()),
+        ("cinematic-production", "inventory", {}, "none", ()),
         ("economics", "ledger", {}, "none", ()),
+        ("release-engine", "eligibility", release, "none", (release["root"],)),
+        ("independent-assurance", "assign", {"producer": "master-build-engine-engineer",
+                                            "paths": ["engineering_os/assurance.py"]}, "none", ()),
     ]
     denials = [  # must exit 3 with this reason: nothing runs
         ("memory", "put", memory, grant_for("memory", ["search"]), "action-not-granted"),
@@ -574,6 +591,63 @@ def engine_cases(project, hub_root):
          "side-effect-exceeds-grant"),
     ]
     return cases, denials
+
+
+def orchestration_plan_passed(result, payload):
+    return (result.get("schema") == "gaie.orchestration-plan/1"
+            and result.get("checks") and all(result["checks"].values())
+            and result.get("waves") and all(0 < len(wave) <= payload["max_agents"] for wave in result["waves"]))
+
+
+ENGINE_RESULT_CHECKS = {
+    ("security-governor", "validate-grant"): lambda result, _: result.get("valid") is True,
+    ("context-intelligence", "view"): lambda result, _: "ValueError: boom" in result.get("view", "")
+    and 0 < result.get("output_chars", 0) < result.get("input_chars", 0),
+    ("master-router", "route"): lambda result, _: result.get("status") == "routed"
+    and result.get("engine") == "AUDIT" and result.get("write_allowed") is False,
+    ("agent-swarm", "simulate"): lambda result, payload: result.get("tasks_scheduled", 0) > 0
+    and 0 < result.get("largest_wave", 0) <= payload["limit"],
+    ("adaptive-scheduler", "next-wave"): lambda result, payload: result.get("agents") == payload["limits"]["start"],
+    ("orchestrator", "plan"): orchestration_plan_passed,
+    ("capability-registry", "search"): lambda result, _: result.get("count", 0) > 0,
+    ("layers", "status"): lambda result, _: result.get("count") == 1,
+    ("master-upgrade", "spec"): lambda result, _: result.get("engine") == "MASTER_UPGRADE"
+    and bool(SHA.fullmatch(str(result.get("prompt_sha256")))),
+    ("motion-sdk", "catalog"): lambda result, _: result.get("count", 0) > 0,
+    ("quality-assurance", "contracts"): lambda result, _: result.get("passed") is True,
+    ("quality-assurance", "run-tests"): lambda result, _: result.get("passed") is True and result.get("tests_ran", 0) > 0,
+    ("security-audit", "scan"): lambda result, _: result.get("tool") == "engineering_os.security_audit"
+    and result.get("probes_run") is False and result.get("network") is False,
+    ("master-release", "spec"): lambda result, _: result.get("engine") == "RELEASE"
+    and result.get("skill") == "gaie-release",
+    ("master-audit", "inventory"): lambda result, _: result.get("files_scanned") == 6 and result.get("truncated") is False,
+    ("reasoning", "root-causes"): lambda result, _: len(result.get("candidate_roots", [])) == 1
+    and result.get("causality_proven") is False and result.get("provider_calls") == 0,
+    ("memory", "search"): lambda result, _: result.get("count") == 1,
+    ("requirements", "parse"): lambda result, _: result.get("result", {}).get("spec", {}).get("schema") == "gaie.spec/1",
+    ("master-build", "spec"): lambda result, _: result.get("engine") == "MASTER_BUILD"
+    and bool(SHA.fullmatch(str(result.get("prompt_sha256")))),
+    ("self-healing", "analyze"): lambda result, payload: result.get("baseline_sha256") == payload["baseline_sha256"]
+    and len(result.get("regressions", [])) == 2,
+    ("master-cinematic", "spec"): lambda result, _: result.get("engine") == "CINEMATIC"
+    and result.get("scope") == "media",
+    ("cinematic-production", "inventory"): lambda result, _: result.get("native_total", 0) > 0,
+    ("economics", "ledger"): lambda result, _: result.get("count", 0) > 0 and result.get("model_calls") == 0,
+    ("release-engine", "eligibility"): lambda result, payload: result.get("decision") == "ELIGIBLE"
+    and result.get("tested_commit") == payload["commit"] and result.get("refusals") == []
+    and result.get("performed") == {"tag_created": False, "pushed": False, "published": False,
+                                    "deployed": False, "network_requests": 0},
+    ("independent-assurance", "assign"): lambda result, payload: bool(result.get("reviewer"))
+    and result["reviewer"] != payload["producer"],
+}
+
+
+def verified_result(check, result, payload):
+    """Unexpected result shapes are recorded as failed checks."""
+    try:
+        return isinstance(result, dict) and bool(check(result, payload))
+    except (AttributeError, KeyError, TypeError, ValueError):
+        return False
 
 
 def grant_for(engine, actions, side="none", paths=()):
@@ -614,23 +688,34 @@ def engine_rows(scratch, redact):
     (scratch / "grants").mkdir(mode=0o700)
     env = {**os.environ, "GAIE_HOME": str(scratch / "gaie-home")}
     (scratch / "gaie-home").mkdir(mode=0o700)
-    cases, denials = engine_cases(project, ROOT)
+    cases, denials = engine_cases(project, ROOT, release_case(scratch / "release"))
     template = "python3 hub.py invoke {engine} {action} --payload <payload> --grant <grant> --state <private state> --host claude-code"
     rows = []
     for index, (engine, action, payload, side, paths) in enumerate(cases):
         code, parsed, out, err, seconds = invoke(engine, action, payload, grant_for(engine, [action], side, paths),
                                                  scratch, index, env)
         receipt = (parsed or {}).get("receipt") or {}
+        result = (parsed or {}).get("result")
         row = {"engine": engine, "action": action, "via": "hub.py invoke",
                "command": template.format(engine=engine, action=action),
                "payload_sha256": sha256_bytes(redact.text(json.dumps(payload, sort_keys=True, ensure_ascii=False)).encode()),
                "grant_side_effect": side, "exit": code, "duration_s": seconds, "ok": (parsed or {}).get("ok"),
                "receipt_side_effect": receipt.get("side_effect"), "result_sha256": receipt.get("result_sha256"),
                "digest": receipt.get("source_sha256"), "digest_of": "engine source files (control-plane receipt source_sha256)"}
-        if code == 0 and row["ok"] is True and row["digest"]:
-            row.update(status="ran-here", observed=observed((parsed or {}).get("result")))
+        check = ENGINE_RESULT_CHECKS.get((engine, action))
+        if check is not None:
+            row["result_verified"] = verified_result(check, result, payload)
+        if engine == "release-engine":
+            row["fixture"] = RELEASE_FIXTURE
+            row["fixture_sha256"] = sha256_file(RELEASE_FIXTURE)
+        if (code == 0 and row["ok"] is True and row["receipt_side_effect"] == side
+                and SHA.fullmatch(str(row["digest"])) and SHA.fullmatch(str(row["result_sha256"]))
+                and row.get("result_verified", True)):
+            row.update(status="ran-here", observed=observed(result))
         else:
             row.update(status="failed-here", output_head=head(out + err, 6))
+            if code == 0:
+                row["reason"] = "result or receipt did not satisfy the engine smoke check"
         rows.append(row)
     refused = []
     deny_files, deny_digest = files_digest(("engineering_os/control_plane.py", "engineering_os/governor.py"))
@@ -823,7 +908,8 @@ def build(no_tools, tools_home, out):
                 "attachment of the MCP servers to an agent host session (they are driven by a stdio probe)",
                 "any call to a real model provider; the tests use scripted, mock or echo models",
                 "native Claude or Codex skill loading; only the first command of the router skill is run",
-                "governance of the wave-2 engines: they run through their own entry points with no grant or control-plane receipt",
+                "every registered action or production behavior; the engine rows cover the listed synthetic operations only",
+                "control-plane governance of separate direct-entrypoint tests in the wave2 section",
                 "Firefox or WebKit; only the browser builds listed under host.browsers are present",
             ],
         }
@@ -841,6 +927,8 @@ def summarize(receipt):
     engines = [row for row in receipt["engines"] if row.get("action")]
     return {"tools": count(receipt["tools"]), "headroom": receipt["headroom"]["status"],
             "engine_calls": count(receipt["engines"]), "engines_covered": len({row["engine"] for row in engines}),
+            "engines_smoke_passed": len({row["engine"] for row in engines
+                                         if row["status"] == "ran-here" and row.get("result_verified") is True}),
             "refusals": count(receipt["refusals"]), "wave2": count(receipt["wave2"]), "skills": count(receipt["skills"])}
 
 
@@ -857,7 +945,7 @@ def validate(receipt):
     problems = []
     if not isinstance(receipt, dict):
         return ["the receipt is not a JSON object"]
-    if receipt.get("schema") != SCHEMA:
+    if receipt.get("schema") not in (SCHEMA, ARCHIVE_SCHEMA):
         problems.append("schema is not " + SCHEMA)
     if receipt.get("mode") not in ("full", "no-tools"):
         problems.append("mode must be full or no-tools")
@@ -889,6 +977,14 @@ def validate(receipt):
                 problems.append(f"{label} claims ran-here without a command")
             if not isinstance(row.get("duration_s"), (int, float)):
                 problems.append(f"{label} claims ran-here without a duration")
+            if section == "engines" and receipt.get("schema") == SCHEMA:
+                if (row.get("ok") is not True or not SHA.fullmatch(str(row.get("result_sha256")))
+                        or row.get("grant_side_effect") is None
+                        or row.get("receipt_side_effect") != row["grant_side_effect"]):
+                    problems.append(f"{label} claims ran-here without a successful governed result")
+                if ((row.get("engine"), row.get("action")) in ENGINE_RESULT_CHECKS
+                        and row.get("result_verified") is not True):
+                    problems.append(f"{label} claims ran-here without a verified engine result")
         if section in ("tools", "headroom") and status in ("ran-here", "installed-test-blocked") \
                 and receipt.get("mode") == "no-tools":
             problems.append(f"{label} cannot be {status} in --no-tools mode")
