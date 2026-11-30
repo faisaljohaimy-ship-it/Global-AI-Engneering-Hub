@@ -1,5 +1,36 @@
 # GAIE OS — resume page for the final integration
 
+## Gap closure follow-up, 2026-11-30
+
+[PR #50](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/50)
+integrated the V21 and architecture candidates at `cf623504`, based on
+`main` at `9cf40556`. GitHub posted 11 successful checks on the PR head.
+At this checkpoint the draft had no submitted review. The seven push workflows
+on `9cf40556` covered the discovery commit. Release evidence must come from the
+actual integration merge.
+
+- CI receipt validation compares declared repository identities and retains the
+  exact attempt when supplied. Published Release Provenance reads the jobs of
+  the selected GitHub Actions attempt and verifies the associated merge PR.
+- Four Upgrade test fixtures now use the runner's configured temporary
+  directory. Factory still applies its existing trust rules to suite roots.
+- [Public project source verification](../../evidence/gaie-20-layers/v23-project-skill-adoption.json)
+  records three exact public default-branch trees. Each contains two
+  source-matching files for the pinned `skill:hub-capabilities`. Engineering SDK
+  adoption, native host execution, and production deployment still require
+  project-specific evidence.
+- The #50 evidence validated 17 layer receipts. L01 needs a receipt produced
+  under component ownership. L09 needs its complete suite on a full-tier
+  runner. L16's formal receipt failed; the hosted Scenario A and the isolated
+  B and I results cover their recorded scopes. Scenario H still needs a fresh
+  measured cohort. Scenario I requires a fresh authenticated Claude Code
+  stream with positive reported output-token usage.
+- SEC-17 still needs filesystem and network isolation measured on an actual
+  production media worker. Context7 remains with Claude Code in PR #32. The
+  administrative rule edit returned HTTP 403; ruleset 28337547 still has all
+  branches in scope, 13 bypass entries, and no effective required check contexts.
+  PR #7 still fails Component Ownership on its remote head.
+
 ## Architecture hardening follow-up
 
 The follow-up branch starts from the reviewed CI baseline `d926039` of PR #48.
