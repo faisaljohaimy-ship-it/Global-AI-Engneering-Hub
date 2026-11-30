@@ -42,7 +42,7 @@ def digest(root):
 
 class _Base(unittest.TestCase):
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory(prefix="gaie-w2up03-", dir="/tmp")
+        self.tmp = tempfile.TemporaryDirectory(prefix="gaie-w2up03-")
         self.base = pathlib.Path(self.tmp.name)
         (self.base / "home").mkdir(mode=0o700)
         self.environ = {"GAIE_HOME": str(self.base / "home")}

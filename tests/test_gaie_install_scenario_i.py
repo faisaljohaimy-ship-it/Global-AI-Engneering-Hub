@@ -487,6 +487,10 @@ def record_session(root, out=EVIDENCE, stream=None):
     turns = result.get("num_turns")
     if result.get("subtype") != "success" or result.get("is_error") is not False or type(turns) is not int or turns < 1:
         raise SystemExit("the recorded session did not complete successfully")
+    usage = result.get("usage")
+    output_tokens = usage.get("output_tokens") if isinstance(usage, dict) else None
+    if type(output_tokens) is not int or output_tokens < 1:
+        raise SystemExit("the terminal result did not report positive model output tokens")
     for key in ("skills", "slash_commands", "agents"):
         values = init.get(key)
         if values is not None and (not isinstance(values, list) or not all(isinstance(value, str) for value in values)):
@@ -504,7 +508,8 @@ def record_session(root, out=EVIDENCE, stream=None):
         "sources_digest": current, "command": session_command(lab.root), "claude_code_version": init.get("claude_code_version"),
         "cwd": init.get("cwd"), **seen, "plugins": init.get("plugins"), "plugin_errors": init.get("plugin_errors"),
         "checks": checks, "passed": True, "stream_sha256": hashlib.sha256(raw).hexdigest(),
-        "result": {key: result.get(key) for key in ("subtype", "is_error", "num_turns", "total_cost_usd", "duration_ms")},
+        "result": {**{key: result.get(key) for key in ("subtype", "is_error", "num_turns", "total_cost_usd", "duration_ms")},
+                   "output_tokens": output_tokens},
         "reply": str(result.get("result") or "")[:2000]})
     pathlib.Path(out).write_text(json.dumps(doc, indent=1, ensure_ascii=False, sort_keys=False) + "\n", encoding="utf-8")
     print(json.dumps(doc["fresh_session"]["checks"]))
@@ -662,6 +667,8 @@ class ScenarioIEvidence(unittest.TestCase):
             self.assertRegex(session["stream_sha256"], r"\A[0-9a-f]{64}\Z")
             self.assertEqual(session["result"]["subtype"], "success")
             self.assertIs(session["result"]["is_error"], False)
+            self.assertIs(type(session["result"]["output_tokens"]), int)
+            self.assertGreater(session["result"]["output_tokens"], 0)
 
     def test_evidence_is_public_safe_and_states_its_limits(self):
         for private in ("/home/", "/root", "/tmp/"):
@@ -682,11 +689,15 @@ class ScenarioIEvidence(unittest.TestCase):
             init = {"type": "system", "subtype": "init", "cwd": str(root / "project"), "session_id": "fixture",
                     "skills": required + [f"gaie:{name}" for name in required],
                     "agents": ["gaie-verifier", "gaie:gaie-verifier"]}
-            result = {"type": "result", "subtype": "success", "session_id": "fixture", "is_error": False, "num_turns": 1}
+            no_usage = {"type": "result", "subtype": "success", "session_id": "fixture", "is_error": False, "num_turns": 1}
+            result = dict(no_usage, usage={"output_tokens": 24})
             for rows, message in (
                 ([init], "terminal result"),
                 ([init, dict(result, is_error=True)], "complete successfully"),
                 ([init, dict(result, num_turns=0)], "complete successfully"),
+                ([init, no_usage], "positive model output tokens"),
+                ([init, dict(result, usage={"output_tokens": 0})], "positive model output tokens"),
+                ([init, dict(result, usage={"output_tokens": True})], "positive model output tokens"),
                 ([dict(init, cwd=str(root / "other")), result], "prepared project"),
                 ([init, dict(result, session_id="other")], "prepared project"),
                 ([dict(init, skills=[]), result], "required skills and agents"),
@@ -704,6 +715,7 @@ class ScenarioIEvidence(unittest.TestCase):
             session = json.loads(out.read_text(encoding="utf-8"))["fresh_session"]
             self.assertTrue(session["passed"])
             self.assertEqual(session["stream_sha256"], hashlib.sha256(capture).hexdigest())
+            self.assertEqual(session["result"]["output_tokens"], 24)
 
 
 if __name__ == "__main__":

@@ -195,7 +195,7 @@ class CoordinatedRemovals(unittest.TestCase):
 
 class _Run(unittest.TestCase):
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory(prefix="gaie-cl-", dir="/tmp")
+        self.tmp = tempfile.TemporaryDirectory(prefix="gaie-cl-")
         self.base = pathlib.Path(self.tmp.name)
         (self.base / "home").mkdir(mode=0o700)
         self.environ = {"GAIE_HOME": str(self.base / "home")}

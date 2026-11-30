@@ -110,6 +110,47 @@ class ScenarioG(Synthetic):
     def test_g3_refused_for_another_sha_a_missing_failed_or_ambiguous_job(self):
         self.criterion("G3")
 
+    def test_g3_receipts_bind_a_declared_repository_and_attempt(self):
+        f = self.copy()
+        tested = self.template["tested"]
+        receipts = F.receipts(tested)
+        receipts["repository"] = "Owner/Project"
+        receipts["jobs"][0]["run_attempt"] = 2
+        payload = self.payload(f, repository="owner/project", receipts=receipts)
+        planned = engine.engine("plan", payload, {})
+        self.assertEqual(planned["decision"], "ELIGIBLE", planned["refusals"])
+        self.assertEqual([row["run_attempt"] for row in planned["record"]["required_jobs"] if "run_attempt" in row], [2])
+
+        mismatched = engine.engine("eligibility", dict(payload, repository="owner/fork"), {})
+        self.assertEqual([item["code"] for item in mismatched["refusals"]], ["receipts-repository"])
+
+        receipts["repository"] = "invalid name"
+        bad = engine.engine("eligibility", payload, {})
+        self.assertEqual([item["code"] for item in bad["refusals"]], ["receipts-invalid"])
+
+        receipts["repository"] = "owner/project"
+        for value in (0, -1, True, "2", None):
+            with self.subTest(value=value):
+                receipts["jobs"][0]["run_attempt"] = value
+                bad = engine.engine("eligibility", payload, {})
+                self.assertEqual([item["code"] for item in bad["refusals"]], ["receipts-invalid"])
+
+    def test_g3_annotated_jobs_require_one_workflow_attempt(self):
+        f = self.copy()
+        receipts = F.receipts(self.template["tested"])
+        first, second = [row for row in receipts["jobs"] if row["workflow"] == ".github/workflows/ci.yml"]
+        first["run_attempt"] = 1
+        second.update(run_id=first["run_id"], run_attempt=1)
+        payload = self.payload(f, receipts=receipts)
+        self.assertEqual(engine.engine("eligibility", payload, {})["decision"], "ELIGIBLE")
+
+        for changed in ({"run_attempt": 2}, {"run_id": first["run_id"] + 1}):
+            with self.subTest(changed=changed):
+                second.update(run_id=first["run_id"], run_attempt=1)
+                second.update(changed)
+                result = engine.engine("eligibility", payload, {})
+                self.assertEqual([item["code"] for item in result["refusals"]], ["job-attempt-mismatch"])
+
     def test_g4_refused_without_owner_authorization_for_this_sha_and_version(self):
         self.criterion("G4")
 

@@ -198,7 +198,8 @@ project-scope bootstrap install and a project-scope plugin install (no model). T
 uses the host's login; if the host needs a proxy or CA bundle, pass those variables through
 `env -i` too, never a token on the command line. `record-session` checks the harness's
 `system/init` event and successful terminal `result` for the same session in the prepared
-project. It requires the exact recorded sources, stores the stream's SHA-256, and writes
+project. The terminal result must report positive model output in `usage.output_tokens`.
+The recorder stores that count and the stream's SHA-256, requires the exact sources, and writes
 `fresh_session` with `passed: true` only when the six un-namespaced `gaie-*` skills,
 the six `gaie:gaie-*` skills, `gaie-verifier` and `gaie:gaie-verifier` are all listed. It
 proves discovery by a new process in an independent project; it does not prove that the

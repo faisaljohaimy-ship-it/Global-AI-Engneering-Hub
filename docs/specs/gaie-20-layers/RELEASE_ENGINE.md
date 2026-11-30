@@ -53,7 +53,8 @@ Command line (from the repository root; exit 0 ELIGIBLE/VERIFIED, 1 REFUSED/UNVE
 ```
 python3 -m engineering_os.release_engine version
 python3 -m engineering_os.release_engine eligibility|plan --version V --commit SHA \
-    --receipts ci.json --authorization auth.json --review-gate gate.json [--profile hub|profile.json] [--root DIR]
+    --receipts ci.json --authorization auth.json --review-gate gate.json [--repository OWNER/REPO] \
+    [--profile hub|profile.json] [--root DIR]
 python3 -m engineering_os.release_engine record ... --out FILE [--now YYYY-MM-DDTHH:MM:SSZ]
 python3 -m engineering_os.release_engine hub-record --version V --commit MERGE_SHA --receipts ci.json \
     --authorization auth.json --review-gate gate.json --out FILE
@@ -73,10 +74,13 @@ JSON input files are read without following a link, at most 1 MiB, duplicate key
 ```
 
 `commit` and `repository` at the top are optional; `url` and `run_attempt` per job are optional.
+When both the release request and the receipts name a repository, the names must match.
+A supplied `run_attempt` must be a positive integer and is retained with the job in the release record.
+Required jobs of the same workflow that supply an attempt must agree on the run and attempt.
 The values come from `gh api repos/<repo>/actions/runs?head_sha=<sha>&branch=main` and
-`.../runs/<id>/jobs`. They are caller data: the engine checks completeness and consistency,
-not that GitHub produced them. `scripts/verify_release.py` re-checks the real runs after the
-owner publishes.
+`.../runs/<id>/attempts/<attempt>/jobs`. The engine checks caller-supplied values for
+completeness and consistency. `scripts/verify_release.py` checks the GitHub runs and exact
+attempts after the owner publishes.
 
 ### 3.2 Owner authorization (`gaie.release-authorization/1`)
 

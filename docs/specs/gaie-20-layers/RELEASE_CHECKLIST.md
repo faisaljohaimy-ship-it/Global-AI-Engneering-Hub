@@ -1,7 +1,8 @@
 # GAIE OS — post-merge release checklist
 
-Follow these steps after the current integration PR is approved. For V21 this is
-[PR #48](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/48).
+Follow these steps after the current integration PR is approved. The unified
+integration candidate starts at
+[PR #50](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/50).
 A hub release consists of the integration merge into `main` and the published
 GitHub Release whose new tag sits on that exact merge commit.
 `.github/workflows/release.yml` verifies the published release.
@@ -93,12 +94,16 @@ gh workflow run release.yml --repo "$REPO" -f tag="$TAG"
 ## What release.yml then verifies
 
 One job, "Verify published engineering release provenance", 5-minute limit,
-permissions `contents: read` and `actions: read`. `scripts/verify_release.py`:
+permissions `contents: read`, `actions: read`, and `pull-requests: read`.
+`scripts/verify_release.py` verifies these requirements.
 
 - The tag matches the shape above and resolves to a two-parent merge commit that is an ancestor of `origin/main`.
+- GitHub identifies a merged PR into this repository's `main` with the exact
+  merge commit. The PR head matches the merge's second parent.
 - The latest `push` run of each required workflow succeeded at that exact commit on `main` in this repository.
 - The latest dependency audit at that same commit succeeded within 24 hours. A `push`, `schedule` or `workflow_dispatch` can supply this freshness evidence.
-- Every required job is present exactly once and succeeded in each of those runs. The table lists the required jobs.
+- Every required job is present exactly once and succeeded in the selected
+  attempt of each run. The table lists the required jobs.
 
    | Workflow | Required jobs |
    |---|---|
