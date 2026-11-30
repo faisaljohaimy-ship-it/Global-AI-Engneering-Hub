@@ -23,6 +23,8 @@ jobs:
       - uses: actions/setup-python@42375524e23c412d93fb67b49958b491fce71c38 # v5.4.0
         with:
           python-version: "3.12"
+      - name: Check architecture coverage and source-bound evidence before the full suite
+        run: python3 -m unittest tests.test_layer_scenarios.TestFileCoverageTests tests.test_gaie_install_scenario_i.ScenarioIEvidence -v
       - run: python3 -m unittest discover -s tests -v
       - name: Install the reviewed optional Headroom closure
         run: |

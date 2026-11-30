@@ -92,3 +92,48 @@ Close each work item only after its accepted scope is evidenced. Preserve unknow
 or blocked live criteria explicitly. Freeze completed evidence at its revision;
 reopen for a specific defect or authorized enhancement, not unbounded rewrites.
 Production release and protected ownership transitions retain their existing gates.
+
+## Architecture and speed audit — 2026-12-01 (Asia/Riyadh)
+
+The audit inspected PR 57 at `35f9199f1c0e2eb18ff6500bc73551a5a62c41c1`.
+Its two complete Python CI runs each reported the same two integration failures:
+an installation receipt still bound to the earlier `hub.py`, and three new test
+files missing from the layer registry. The suites ran 2,679 tests in 694.417 and
+878.338 seconds respectively. Those durations measure CI, not model inference.
+
+The repair binds the synthetic gateway and n8n contract tests to L05, and tool
+readiness to L12. L02 remains the existing offline selector. Node is declared as
+an L05 test dependency; no execution permission is expanded. The existing
+installation recorder was executed again: 34 bootstrap steps, no model calls,
+Claude CLI unavailable and a fresh model-backed session still pending.
+
+Independent review also reproduced a false-positive n8n metadata receipt when
+`data.error` existed. The saved expression now rejects that property even when its
+value is false, null, zero or empty. The regression evaluates the actual saved
+expression with twelve synthetic inputs; it does not contact n8n or OpenRouter.
+
+Both existing CI workflows now run the seven architecture/source-receipt checks
+before their complete Python suites. The checks reproduced the two failures in
+0.025 seconds and passed after repair in 0.039 seconds on the audit host. This
+reduces time to detect this failure class; it does not shorten a successful full
+suite or establish faster AI responses. All existing jobs, test suites, action
+pins, permissions and required check names are preserved.
+
+Local focused validation passed 76 tests with no skips. The L12 layer verifier
+passed all five files (51 test cases). L05's strict sandbox could not find the
+host's Node binary for the existing engine-motion test; four saved-expression
+checks also skipped there because Node was unavailable. All eight workflow tests
+and all seven engine-motion tests passed outside that sandbox. A broader local
+architecture test run likewise exposed the Node runtime visibility limit; the
+same Node contract passes when invoked alone. These observations do not certify
+all layers or justify relaxing the sandbox. Exact-head CI remains a separate gate.
+
+Layer receipts fingerprint Python interfaces, tests and imported sources, not
+every JSON file those tests read. The integration checkpoint separately binds
+the workflow JSON, acceleration manifest, every repaired file and its final Git
+revision. Historical layer snapshots are not evidence for this revision.
+
+Live OpenRouter inference, accepted-task quality and p50/p95 latency remain
+unmeasured. Reuse the existing credential in its owning host before authenticated
+metadata verification; apply model, endpoint and budget admission before any
+generation benchmark. Publishing code does not activate that account binding.

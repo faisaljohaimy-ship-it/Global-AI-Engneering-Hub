@@ -323,19 +323,21 @@ Responsibilities:
 - Serve the read-only MCP and JSON-RPC surface of the engineering SDK.
 - Report each integration program from its own probe evidence, never from a catalog name.
 - Resolve a capability to exactly the pinned files it imports.
+- Validate gateway and saved workflow contracts offline; live provider execution requires separate host admission.
 
 - **Contracts (interfaces):** `sdk.engineering_sdk:rpc`, `sdk.engineering_sdk:mcp`, `engineering_os.control:integrations`, `hublink:resolve`
 - **Inputs:** MCP/JSON-RPC requests; integration probe evidence; capability ids
 - **Outputs:** read-only RPC responses; integration availability report; resolved file lists
 - **Depends on:** L04
 - **Permissions:** `read:repo`, `read:registry`, `secrets:none`
-- **Tools:** `python3`
+- **Tools:** `python3`, `node`
 - **Skills:** `skills/engineering-sdk/SKILL.md`
 - **Agents:** `control-plane-integration-engineer`, `claude-code-integration-engineer`
-- **Tests:** `tests/test_sdk.py`, `tests/test_os_control.py`, `tests/test_engine_motion_link.py`
+- **Tests:** `tests/test_sdk.py`, `tests/test_os_control.py`, `tests/test_engine_motion_link.py`, `tests/test_openrouter.py`, `tests/test_openrouter_workflow.py`
 - **Scenarios:** none bound
-- **Evidence boundary:** Local MCP/CLI implemented; other protocols remain per-adapter candidates
-- **Evidence status:** VERIFIED — 3/3 test files, 35 test cases passed; 7 sources bound (`source_sha256` 96d58b1bed188d94…).
+- **Evidence boundary:** Local MCP/CLI implemented. OpenRouter and n8n tests use synthetic inputs; they do not authorize or prove live provider execution, credentials, model quality, or latency. No layer permission is expanded by this binding.
+- **Artifact boundary:** The layer receipt fingerprints Python interfaces, tests and imported sources; it does not automatically fingerprint the workflow JSON read by those tests. An integration receipt must bind `integrations/n8n/openrouter-verify.workflow.json` and the tested Git revision separately. Keep any skipped Node checks explicit.
+- **Evidence status:** Earlier 3-file receipt withdrawn by the added gateway/workflow test bindings. Run `python3 hub.py layers --verify --layer L05` for a receipt against the current sources; the historical snapshot below does not certify this revision.
 
 ### L06 Software Engineering — هندسة البرمجيات
 
@@ -465,8 +467,9 @@ Responsibilities:
 - Discover technology candidates in bounded batches; never install or approve them.
 - Withdraw a recorded runtime claim when its source or time-bound evidence changes.
 - Report lifecycle states from reviewed records only.
+- Inspect local tool presence and compatible alternatives without executing or installing candidates.
 
-- **Contracts (interfaces):** `scripts.discover_technology:discover`, `scripts.discover_technology:probe`, `engineering_os.control:runtime_review`, `engineering_os.control:capabilities`
+- **Contracts (interfaces):** `scripts.discover_technology:discover`, `scripts.discover_technology:probe`, `engineering_os.control:runtime_review`, `engineering_os.control:capabilities`, `engineering_os.toolchain:readiness`
 - **Inputs:** catalog entries; upstream metadata responses; runtime receipts
 - **Outputs:** discovery candidates; lifecycle states; withdrawn claims
 - **Depends on:** L04, L09
@@ -474,10 +477,11 @@ Responsibilities:
 - **Tools:** `python3`
 - **Skills:** `skills/priority-capability-selection/SKILL.md`
 - **Agents:** `knowledge-intelligence-integration-engineer`
-- **Tests:** `tests/test_technology_discovery.py`, `tests/test_os_control.py`, `tests/test_capability_activation.py`, `tests/test_activation_receipt.py`
+- **Tests:** `tests/test_technology_discovery.py`, `tests/test_os_control.py`, `tests/test_capability_activation.py`, `tests/test_activation_receipt.py`, `tests/test_toolchain.py`
 - **Scenarios:** none bound
-- **Evidence boundary:** Read-only discovery and reviewed update proposals; no automatic execution
-- **Evidence status:** VERIFIED — 4/4 test files, 43 test cases passed; 9 sources bound (`source_sha256` 5ab729adcee692ca…).
+- **Evidence boundary:** Read-only discovery and reviewed update proposals; tool presence is not authentication or project verification, and no automatic execution occurs.
+- **Artifact boundary:** The layer receipt fingerprints Python interfaces, tests and imported sources. Bind the inspected `integrations/ACCELERATION.json` bytes and tested Git revision in the integration receipt as well; the layer receipt alone does not cover changes to that JSON manifest.
+- **Evidence status:** Earlier 4-file receipt withdrawn by the readiness interface and test binding. Run `python3 hub.py layers --verify --layer L12` for a receipt against the current sources; the historical snapshot below does not certify this revision.
 
 ### L13 Advanced Engineering Reasoning — الاستدلال الهندسي المتقدم
 

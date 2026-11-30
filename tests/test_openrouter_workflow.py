@@ -150,6 +150,24 @@ process.stdout.write(JSON.stringify(results));
         self.assertTrue(all(result["inference_verified"] is False for result in results))
         self.assertNotIn("PRIVATE_", json.dumps(results))
 
+    def test_nested_error_presence_never_verifies_even_when_falsy(self):
+        fixtures = [
+            {"statusCode": 200, "body": {"data": {
+                "is_free_tier": free,
+                "error": error,
+            }}}
+            for free in [True, False]
+            for error in [None, False, 0, "", {},
+                          {"code": 401, "message": "PRIVATE_NESTED_ERROR"}]
+        ]
+        expected = {
+            "provider": "openrouter",
+            "check": "authenticated-key-metadata",
+            "status": "failed",
+            "inference_verified": False,
+        }
+        self.assertEqual(self.sanitize(fixtures), [expected] * len(fixtures))
+
     def test_duplicate_read_results_do_not_claim_exactly_once_inference(self):
         fixture = {"statusCode": 200, "body": {"data": {"is_free_tier": True}}}
         results = self.sanitize([fixture, fixture])

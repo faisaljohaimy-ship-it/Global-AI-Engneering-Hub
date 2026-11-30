@@ -70,7 +70,7 @@
             {
               "id": "3703ce8f-c787-440a-a786-2523cfe2d29d",
               "name": "status",
-              "value": "={{ $json.statusCode === 200 && $json.body !== null && typeof $json.body === 'object' && !Array.isArray($json.body) && !Object.prototype.hasOwnProperty.call($json.body, 'error') && $json.body.data !== null && typeof $json.body.data === 'object' && !Array.isArray($json.body.data) && typeof $json.body.data.is_free_tier === 'boolean' ? 'verified' : 'failed' }}",
+              "value": "={{ $json.statusCode === 200 && $json.body !== null && typeof $json.body === 'object' && !Array.isArray($json.body) && !Object.prototype.hasOwnProperty.call($json.body, 'error') && $json.body.data !== null && typeof $json.body.data === 'object' && !Array.isArray($json.body.data) && !Object.prototype.hasOwnProperty.call($json.body.data, 'error') && typeof $json.body.data.is_free_tier === 'boolean' ? 'verified' : 'failed' }}",
               "type": "string"
             },
             {
