@@ -73,6 +73,8 @@ JSON input files are read without following a link, at most 1 MiB, duplicate key
 ```
 
 `commit` and `repository` at the top are optional; `url` and `run_attempt` per job are optional.
+When both the release request and the receipts name a repository, the names must match.
+A supplied `run_attempt` must be a positive integer and is retained with the job in the release record.
 The values come from `gh api repos/<repo>/actions/runs?head_sha=<sha>&branch=main` and
 `.../runs/<id>/jobs`. They are caller data: the engine checks completeness and consistency,
 not that GitHub produced them. `scripts/verify_release.py` re-checks the real runs after the

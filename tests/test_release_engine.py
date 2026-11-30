@@ -110,6 +110,31 @@ class ScenarioG(Synthetic):
     def test_g3_refused_for_another_sha_a_missing_failed_or_ambiguous_job(self):
         self.criterion("G3")
 
+    def test_g3_receipts_bind_a_declared_repository_and_attempt(self):
+        f = self.copy()
+        tested = self.template["tested"]
+        receipts = F.receipts(tested)
+        receipts["repository"] = "Owner/Project"
+        receipts["jobs"][0]["run_attempt"] = 2
+        payload = self.payload(f, repository="owner/project", receipts=receipts)
+        planned = engine.engine("plan", payload, {})
+        self.assertEqual(planned["decision"], "ELIGIBLE", planned["refusals"])
+        self.assertEqual([row["run_attempt"] for row in planned["record"]["required_jobs"] if "run_attempt" in row], [2])
+
+        mismatched = engine.engine("eligibility", dict(payload, repository="owner/fork"), {})
+        self.assertEqual([item["code"] for item in mismatched["refusals"]], ["receipts-repository"])
+
+        receipts["repository"] = "invalid name"
+        bad = engine.engine("eligibility", payload, {})
+        self.assertEqual([item["code"] for item in bad["refusals"]], ["receipts-invalid"])
+
+        receipts["repository"] = "owner/project"
+        for value in (0, -1, True, "2", None):
+            with self.subTest(value=value):
+                receipts["jobs"][0]["run_attempt"] = value
+                bad = engine.engine("eligibility", payload, {})
+                self.assertEqual([item["code"] for item in bad["refusals"]], ["receipts-invalid"])
+
     def test_g4_refused_without_owner_authorization_for_this_sha_and_version(self):
         self.criterion("G4")
 

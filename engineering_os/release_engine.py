@@ -343,7 +343,7 @@ def _checkout(root, refusals):
 
 # ---------------------------------------------------------------- caller evidence
 
-def check_receipts(document, required, commit):
+def check_receipts(document, required, commit, *, repository=None):
     """One completed, successful receipt per required (workflow, job) for exactly `commit`."""
     refusals, rows = [], []
     if document is None:
@@ -353,6 +353,9 @@ def check_receipts(document, required, commit):
         _need(isinstance(document, dict) and {"schema", "jobs"} <= set(document) <= {"schema", "commit", "repository", "jobs"},
               "receipts: schema, jobs and optionally commit, repository")
         _need(document["schema"] == RECEIPTS_SCHEMA, f"receipts: schema must be {RECEIPTS_SCHEMA}")
+        if "repository" in document:
+            name = document["repository"]
+            _need(isinstance(name, str) and REPOSITORY.fullmatch(name), "receipts.repository: <owner>/<name>")
         _need(isinstance(document["jobs"], list) and len(document["jobs"]) <= MAX_JOBS, f"receipts.jobs: up to {MAX_JOBS}")
         base = {"workflow", "job", "commit", "status", "conclusion", "run_id", "job_id"}
         for job in document["jobs"]:
@@ -363,6 +366,9 @@ def check_receipts(document, required, commit):
             _need(job["conclusion"] is None or isinstance(job["conclusion"], str), "receipt.conclusion: text or null")
             for field in ("run_id", "job_id"):
                 _need(type(job[field]) is int and job[field] > 0, f"receipt.{field}: positive integer")
+            if "run_attempt" in job:
+                _need(type(job["run_attempt"]) is int and job["run_attempt"] > 0,
+                      "receipt.run_attempt: positive integer")
             if "url" in job:
                 _need(isinstance(job["url"], str) and job["url"].startswith("https://") and len(job["url"]) <= MAX_TEXT,
                       "receipt.url: https URL")
@@ -371,6 +377,8 @@ def check_receipts(document, required, commit):
         return refusals, rows
     if document.get("commit") not in (None, commit):
         _refuse(refusals, "receipts-commit", "the receipts document names another commit")
+    if repository is not None and "repository" in document and document["repository"].casefold() != repository.casefold():
+        _refuse(refusals, "receipts-repository", "the CI receipts name another repository")
     for workflow, names in required.items():
         for name in names:
             pair = f"{workflow} / {name}"
@@ -386,8 +394,11 @@ def check_receipts(document, required, commit):
                 _refuse(refusals, "job-failed", f"{pair}: {exact[0]['status']} / {exact[0]['conclusion']}")
             else:
                 job = exact[0]
-                rows.append({"workflow": workflow, "job": name, "commit": commit, "conclusion": "success",
-                             "run_id": job["run_id"], "job_id": job["job_id"], "url": job.get("url")})
+                row = {"workflow": workflow, "job": name, "commit": commit, "conclusion": "success",
+                       "run_id": job["run_id"], "job_id": job["job_id"], "url": job.get("url")}
+                if "run_attempt" in job:
+                    row["run_attempt"] = job["run_attempt"]
+                rows.append(row)
     return refusals, rows
 
 
@@ -572,7 +583,7 @@ def evaluate(root, profile, version, commit, *, receipts=None, authorization=Non
                                      "sources": sorted({source for value, source in recorded if value == latest})}
         if valid_version and _key(version) <= _key(latest):
             _refuse(refusals, "version-not-increasing", f"{version} is not greater than the recorded {latest}")
-    problems, facts["required_jobs"] = check_receipts(receipts, profile["required_jobs"], commit)
+    problems, facts["required_jobs"] = check_receipts(receipts, profile["required_jobs"], commit, repository=repository)
     refusals += problems
     facts["receipts_sha256"] = digest(receipts) if receipts is not None else None
     problems, facts["authorization"] = check_authorization(authorization, commit, version, tag)
