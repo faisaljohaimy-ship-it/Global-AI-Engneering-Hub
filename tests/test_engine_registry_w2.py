@@ -79,7 +79,7 @@ def adapter_name(engine):
 @unittest.skipUnless(GOVERNOR, "engineering_os/governor.py is not installed; every invoke is refused")
 class _Governed(unittest.TestCase):
     def setUp(self):
-        temporary = tempfile.TemporaryDirectory(prefix="gaie-w2-", dir="/tmp")
+        temporary = tempfile.TemporaryDirectory(prefix="gaie-w2-")
         self.addCleanup(temporary.cleanup)
         self.base = pathlib.Path(temporary.name)
         os.chmod(self.base, 0o700)
@@ -162,7 +162,7 @@ class RegistryTests(unittest.TestCase):
                 self.assertEqual(cp.describe(engine)["path_fields"][action], list(fields))
 
     def test_unknown_actions_are_adapter_errors_and_bad_payloads_never_say_no_action(self):
-        with tempfile.TemporaryDirectory(prefix="gaie-w2-", dir="/tmp") as state:
+        with tempfile.TemporaryDirectory(prefix="gaie-w2-") as state:
             os.chmod(state, 0o700)
             ctx = {"state_dir": pathlib.Path(state), "environ": {}, "root": ROOT}
             for engine, action in sorted(wave2_actions()):
@@ -176,7 +176,7 @@ class RegistryTests(unittest.TestCase):
                     contracts.resolve(registered()[engine]["entrypoint"])("not-an-action", {}, ctx)
 
     def test_new_engines_report_healthy_without_side_effects(self):
-        with tempfile.TemporaryDirectory(prefix="gaie-w2-", dir="/tmp") as home, mock.patch.dict(os.environ, {"GAIE_HOME": home}):
+        with tempfile.TemporaryDirectory(prefix="gaie-w2-") as home, mock.patch.dict(os.environ, {"GAIE_HOME": home}):
             rows = {engine: cp.health(engine) for engine in NEW_ENGINES}
             self.assertEqual(os.listdir(home), [])
         for engine, row in rows.items():
@@ -564,7 +564,7 @@ class RoleGrantTests(unittest.TestCase):
                 governor.check(grant_, engine, action, records[engine]["actions"][action])
 
     def test_hub_invoke_with_a_role_grant_runs_the_granted_action_and_exits_3_otherwise(self):
-        with tempfile.TemporaryDirectory(prefix="gaie-w2-", dir="/tmp") as base:
+        with tempfile.TemporaryDirectory(prefix="gaie-w2-") as base:
             os.chmod(base, 0o700)
             path = pathlib.Path(base) / "grant.json"
             role = self.roles["adaptive-agent-orchestration-engineer"]
