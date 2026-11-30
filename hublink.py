@@ -381,7 +381,7 @@ def _file_stamp(path):
     return info.st_dev, info.st_ino, info.st_mode, info.st_size, info.st_mtime_ns
 
 
-def _apply_registration(target, manifest_path, old_manifest, new_manifest, changes):
+def _apply_registration(target, manifest_path, old_manifest, new_manifest, changes, unchanged):
     """Stage all writes, serialize Hub writers, and roll back ordinary apply failures."""
     created = []
     completed = []
@@ -441,6 +441,10 @@ def _apply_registration(target, manifest_path, old_manifest, new_manifest, chang
                         stamp = _file_stamp(replacement)
                         replacement.replace(destination)
                     completed.append((relative, backup, stamp, data))
+                for relative, expected in unchanged:
+                    destination = _destination(target, relative)
+                    if _regular_bytes(destination, relative) != expected:
+                        raise ValueError(f"Changed during registration: {relative}; retry")
                 if _regular_bytes(manifest_path, MANIFEST) != old_manifest:
                     raise ValueError("Manifest changed during registration; retry")
                 if old_manifest != new_manifest:
@@ -505,8 +509,9 @@ def register(
         raise ValueError("Existing directory required")
     manifest_path = _destination(target, MANIFEST)
     current = _regular_bytes(manifest_path, MANIFEST)
-    old = (load_json_bytes(current) if current is not None else None) or {}
-    if old:
+    old = {}
+    if current is not None:
+        old = load_json_bytes(current)
         problems = validate_manifest(old)
         if problems:
             raise ValueError("Existing manifest is invalid: " + "; ".join(problems))
@@ -572,15 +577,16 @@ def register(
     text = json.dumps(manifest, indent=2, ensure_ascii=False) + "\n"
     stale = sorted(managed - set(plan))
     encoded_manifest = text.encode("utf-8")
-    plan[MANIFEST] = "unchanged" if current == encoded_manifest else ("update" if current else "create")
+    plan[MANIFEST] = "unchanged" if current == encoded_manifest else ("update" if current is not None else "create")
     if apply:
         changes = [
             (path, originals[path], contents.get(path))
             for path, state in plan.items()
             if path != MANIFEST and state in {"create", "update", "delete"}
         ]
-        if changes or current != encoded_manifest:
-            _apply_registration(target, manifest_path, current, encoded_manifest, changes)
+        unchanged = [(path, data) for path, data in contents.items() if plan[path] == "unchanged"]
+        if changes or unchanged or current != encoded_manifest:
+            _apply_registration(target, manifest_path, current, encoded_manifest, changes, unchanged)
     return {
         "applied": bool(apply),
         "hub_revision": revision,

@@ -172,6 +172,30 @@ class LinkTests(unittest.TestCase):
         self.assertFalse((target / hublink.MOTION_DIR / "ui-fade-in.json").exists())
         self.assertTrue(hublink.verify(target, strict=True)["ok"])
 
+    def test_apply_rechecks_capability_file_that_was_unchanged_in_plan(self):
+        apply = hublink._apply_registration
+        relative = ".agents/skills/hub-capabilities/SKILL.md"
+        edit = b"independent project edit\n"
+        for additions in ((), ("motion:ui-fade-in",)):
+            with self.subTest(additions=additions):
+                target = self.project()
+                self.register(target, "skill:hub-capabilities", apply=True)
+                path = target / relative
+                manifest = target / hublink.MANIFEST
+                prior_manifest = manifest.read_bytes()
+
+                def apply_after_edit(*args):
+                    path.write_bytes(edit)
+                    return apply(*args)
+
+                with mock.patch.object(hublink, "_apply_registration", side_effect=apply_after_edit):
+                    with self.assertRaisesRegex(ValueError, "Changed during registration:.*hub-capabilities"):
+                        self.register(target, *additions, apply=True)
+                self.assertEqual(path.read_bytes(), edit)
+                self.assertEqual(manifest.read_bytes(), prior_manifest)
+                self.assertFalse((target / hublink.MOTION_DIR).exists())
+                self.assertFalse(manifest.with_suffix(".json.tmp").exists())
+
     def test_registered_project_verifies(self):
         target = self.project()
         self.register(target, "skill:digital-motion", "motion:ui-fade-in", "pack:motion-runtime", project_id="sample",
@@ -319,6 +343,19 @@ class LinkTests(unittest.TestCase):
         for payload in payloads:
             with self.assertRaises(ValueError):
                 hublink.load_json_bytes(payload)
+
+    def test_apply_preserves_falsey_invalid_manifest(self):
+        for payload in (b"{}\n", b"[]\n", b"null\n", b"false\n", b"0\n", b'""\n'):
+            with self.subTest(payload=payload):
+                target = self.project()
+                manifest = target / hublink.MANIFEST
+                manifest.parent.mkdir()
+                manifest.write_bytes(payload)
+                with self.assertRaisesRegex(ValueError, "Existing manifest is invalid"):
+                    self.register(target, "skill:hub-capabilities", apply=True)
+                self.assertEqual(manifest.read_bytes(), payload)
+                self.assertEqual(list(target.iterdir()), [manifest.parent])
+                self.assertEqual(list(manifest.parent.iterdir()), [manifest])
 
     def test_unknown_pin_and_missing_manifest_fail(self):
         target = self.project()
