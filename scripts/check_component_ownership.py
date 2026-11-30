@@ -22,6 +22,9 @@ NONDELEGABLE_ADMISSION_PATHS = frozenset({
     "engineering_os/agent_team.py",
     "governance/agent-roles.json",
     "tests/test_agent_team.py",
+    # Adjacent files take precedence in agent_team._first() in vendored mode.
+    "engineering_os/agent-team.json",
+    "engineering_os/agent-roles.json",
 })
 
 
@@ -36,7 +39,8 @@ def violations(policy, base, head):
     paths = git_diff(base, head, "--name-only", "-z").split("\0")
     protected = {
         path for path in paths
-        if path in policy["protected_governance_paths"]
+        if path in NONDELEGABLE_ADMISSION_PATHS
+        or path in policy["protected_governance_paths"]
         or any(marker in path.casefold() for marker in policy["protected_path_markers"])
     }
     shared = [

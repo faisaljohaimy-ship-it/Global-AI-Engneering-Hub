@@ -155,12 +155,30 @@ class ComponentOwnershipTests(unittest.TestCase):
             "engineering_os/agent_team.py",
             "governance/agent-roles.json",
             "tests/test_agent_team.py",
+            "engineering_os/agent-team.json",
+            "engineering_os/agent-roles.json",
         ):
             with self.subTest(path=path):
                 checker.git(self.root, "reset", "--hard", recovery_head)
                 self.write(path)
                 head = self.commit("mixed recovery and admission-control change")
                 self.policy["reviewed_assignments"] = [self.reviewed_grant(head, [recovery, path])]
+                self.assertEqual(self.run_gate(head, head_ref="recovery/fixture"), 1)
+
+    def test_admission_paths_remain_protected_when_policy_omits_them(self):
+        for path in (
+            "governance/policies/agent-team.json",
+            "engineering_os/agent_team.py",
+            "governance/agent-roles.json",
+            "tests/test_agent_team.py",
+            "engineering_os/agent-team.json",
+            "engineering_os/agent-roles.json",
+        ):
+            with self.subTest(path=path):
+                checker.git(self.root, "reset", "--hard", self.base)
+                self.write(path)
+                head = self.commit("admission-control-only change")
+                self.policy.pop("reviewed_assignments", None)
                 self.assertEqual(self.run_gate(head, head_ref="recovery/fixture"), 1)
 
 

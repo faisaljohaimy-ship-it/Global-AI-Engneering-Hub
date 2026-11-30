@@ -34,7 +34,9 @@
         "governance/policies/agent-team.json",
         "engineering_os/agent_team.py",
         "governance/agent-roles.json",
-        "tests/test_agent_team.py"
+        "tests/test_agent_team.py",
+        "engineering_os/agent-team.json",
+        "engineering_os/agent-roles.json"
       ],
       "shared_path_prefixes": [
         ".agents/",
