@@ -1,0 +1,94 @@
+{
+  "schema_version": 1,
+  "policy_version": "1.0.0",
+  "authority": "Owner-requested cross-engine policy amendment, 2026-11-30. Effective only after reviewed integration on the trusted receiving branch. Existing component restrictions and organizational approvals remain authoritative until their reviewed migration is effective.",
+  "engines": {
+    "chatgpt": {
+      "preferred": [
+        "owner-request analysis",
+        "research",
+        "architecture review",
+        "independent evidence analysis",
+        "cross-service coordination"
+      ],
+      "execution": "Only through the host's actually connected, authorized tools. No implied access to a Codex or Claude session."
+    },
+    "codex": {
+      "preferred": [
+        "implementation",
+        "repository changes",
+        "test execution",
+        "debugging",
+        "release preparation"
+      ],
+      "execution": "Use native execution and supported agents within available host grants and resource limits."
+    },
+    "claude_code": {
+      "preferred": [
+        "implementation",
+        "architecture",
+        "deep code review",
+        "creative and cinematic engineering"
+      ],
+      "execution": "Use native execution and supported tools within verified provider access and resource limits."
+    }
+  },
+  "selection": {
+    "principle": "Preferred roles are not permanent exclusive ownership. Any qualified available engine may be assigned ordinary work; protected components require explicit reviewed assignment under component-ownership.json.",
+    "order": [
+      "authorization and privacy",
+      "project isolation and component ownership",
+      "verified capability and quality",
+      "availability and quota",
+      "estimated cost and latency"
+    ],
+    "on_unavailable": "Checkpoint completed work. Reassign only uncompleted authorized work to an eligible engine. If no eligible engine exists, report the blocker and preserve evidence; never substitute unauthorized provider access."
+  },
+  "routing": {
+    "default": "For supported engineering requests, discover the target project, use the existing Master Router, load only relevant pinned skills and capabilities, and use native host automation where verified.",
+    "activation_boundary": "Configuration or installation is not proof of automatic activation. Verify actual invocation in each host; do not promise interception of every ChatGPT, Codex or Claude message.",
+    "parallelism": "Use governance/policies/agent-team.json as the concurrency and staffing authority. Prefer the smallest sufficient team; use parallel work only for independent scopes. Twenty defined roles are not twenty live processes.",
+    "handoff": [
+      "exact repository and base SHA",
+      "branch and path lease",
+      "task owner and permitted scope",
+      "completed work and remaining tasks",
+      "test evidence and limitations",
+      "private checkpoint reference"
+    ],
+    "review": "A producer never certifies its own work. Do not merge protected governance, security or provider changes without authenticated independent review and applicable approvals."
+  },
+  "context_economy": {
+    "documentation": "Use an approved and available Context7 connection for narrowly scoped public library documentation. Never send confidential code, company data, credentials, private paths or personal information. The separate Hub integration remains governed by its component policy.",
+    "compression": "Use selective reads, bounded search, stable hashes, checkpoints and script aggregation by default. Use the approved optional local Headroom capability for suitable tool JSON/logs only when its reviewed environment is available.",
+    "preserve": [
+      "owner requirements",
+      "acceptance criteria",
+      "security and authorization rules",
+      "source code under edit",
+      "errors and failing tests",
+      "exact revisions and original evidence"
+    ],
+    "measurement": "Measure context or token reduction on actual inputs, and billing only from provider usage records. No guaranteed quota extension, automatic host-wide interception or unapproved paid usage."
+  },
+  "release": {
+    "evidence_states": [
+      "DISCOVERED",
+      "REVIEWED",
+      "APPROVED",
+      "INSTALLED",
+      "OPERATIONAL",
+      "TESTED",
+      "PROJECT_VERIFIED"
+    ],
+    "distinguish": [
+      "registered",
+      "local synthetic execution",
+      "native host invocation",
+      "live model-provider invocation",
+      "production deployment"
+    ],
+    "protected_components": "Keep existing locks until an approved scope, independent review and exact revision evidence exist. No grant is created by this policy.",
+    "external_access": "No new provider spend, corporate data export, access elevation, secret disclosure or production activation without separate required authorization."
+  }
+}
