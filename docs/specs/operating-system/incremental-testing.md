@@ -4,6 +4,8 @@ Run `python3 scripts/plan_changed_tests.py --base HEAD` to preview the affected
 Python modules before a local test iteration. Use the merge-base SHA to include
 branch changes, or `--run` to execute the displayed command and return its exit
 status. The comparison includes staged, unstaged and untracked non-ignored files.
+Tests execute the working-tree contents. To test the staged version of a file
+that differs from the working tree, use a separate checkout of that version.
 
 The planner reads Python imports through the AST and follows transitive
 dependencies. It adds test bindings from `governance/layers.json`. Changes outside
