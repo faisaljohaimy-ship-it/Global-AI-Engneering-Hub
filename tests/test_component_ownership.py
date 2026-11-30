@@ -140,5 +140,29 @@ class ComponentOwnershipTests(unittest.TestCase):
         self.assertEqual(self.run_gate(head, head_ref="recovery/fixture"), 1)
 
 
+    def test_reviewed_assignment_cannot_change_agent_admission_controls(self):
+        recovery = "addons/Reviewed-Adapter.txt"
+        self.write(recovery)
+        recovery_head = self.commit("authorized recovery fixture")
+        self.policy["reviewed_assignments"] = [self.reviewed_grant(recovery_head, [recovery])]
+        self.addCleanup(self.policy.pop, "reviewed_assignments", None)
+        self.assertEqual(self.run_gate(recovery_head, head_ref="recovery/fixture"), 0)
+
+        # A fixture policy deliberately omits these paths. Even an otherwise
+        # exact valid grant cannot delegate changes to its own admission controls.
+        for path in (
+            "governance/policies/agent-team.json",
+            "engineering_os/agent_team.py",
+            "governance/agent-roles.json",
+            "tests/test_agent_team.py",
+        ):
+            with self.subTest(path=path):
+                checker.git(self.root, "reset", "--hard", recovery_head)
+                self.write(path)
+                head = self.commit("mixed recovery and admission-control change")
+                self.policy["reviewed_assignments"] = [self.reviewed_grant(head, [recovery, path])]
+                self.assertEqual(self.run_gate(head, head_ref="recovery/fixture"), 1)
+
+
 if __name__ == "__main__":
     unittest.main()

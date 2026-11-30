@@ -15,6 +15,15 @@ from engineering_sdk import git
 
 POLICY = ROOT / "governance/policies/component-ownership.json"
 
+# A delegated recovery cannot change the controls that admit or constrain agents,
+# even if an exact-head grant or a stale policy lists those paths as approved.
+NONDELEGABLE_ADMISSION_PATHS = frozenset({
+    "governance/policies/agent-team.json",
+    "engineering_os/agent_team.py",
+    "governance/agent-roles.json",
+    "tests/test_agent_team.py",
+})
+
 
 def git_diff(base, head, *options, paths=()):
     return git(
@@ -63,7 +72,8 @@ def reviewed_assignment_allows(policy, args, *, now=None):
     if not isinstance(grants, list) or not grants:
         return False
     changed = {p for p in git_diff(args.base, args.head, "--name-only", "-z").split("\0") if p}
-    if not changed or changed.intersection(policy["protected_governance_paths"]):
+    excluded = NONDELEGABLE_ADMISSION_PATHS.union(policy["protected_governance_paths"])
+    if not changed or changed.intersection(excluded):
         return False
     merge_base = git(ROOT, "merge-base", args.base, args.head).strip()
     current = now if now is not None else datetime.now(timezone.utc)

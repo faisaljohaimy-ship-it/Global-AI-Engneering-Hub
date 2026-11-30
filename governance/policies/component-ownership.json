@@ -30,7 +30,11 @@
         "governance/policies/engine-collaboration.json",
         "sdk/engineering_sdk.py",
         "tests/test_component_ownership.py",
-        "CLAUDE.md"
+        "CLAUDE.md",
+        "governance/policies/agent-team.json",
+        "engineering_os/agent_team.py",
+        "governance/agent-roles.json",
+        "tests/test_agent_team.py"
       ],
       "shared_path_prefixes": [
         ".agents/",
