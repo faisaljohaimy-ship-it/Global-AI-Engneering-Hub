@@ -22,13 +22,16 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
+      # verify.yml runs the complete Python suite on pull requests and main pushes.
       - uses: actions/setup-python@42375524e23c412d93fb67b49958b491fce71c38 # v5.4.0
+        if: github.event_name == 'workflow_dispatch'
         with:
           python-version: "3.12"
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "24"
       - name: Run the complete Python suite
+        if: github.event_name == 'workflow_dispatch'
         run: python3 -m unittest discover -s tests -v
       - name: Verify the 400 recipes, universal SDK and Chromium input boundaries
         run: |
@@ -54,6 +57,10 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "24"
+          cache: npm
+          cache-dependency-path: |
+            motion-library/chromium-stack/package-lock.json
+            motion-library/quality/package-lock.json
       - name: Allocate fresh private evidence outside the checkout
         run: |
           set -euo pipefail
