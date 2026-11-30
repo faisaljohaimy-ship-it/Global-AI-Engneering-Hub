@@ -379,6 +379,7 @@ def check_receipts(document, required, commit, *, repository=None):
         _refuse(refusals, "receipts-commit", "the receipts document names another commit")
     if repository is not None and "repository" in document and document["repository"].casefold() != repository.casefold():
         _refuse(refusals, "receipts-repository", "the CI receipts name another repository")
+    workflow_attempts = {}
     for workflow, names in required.items():
         for name in names:
             pair = f"{workflow} / {name}"
@@ -397,6 +398,9 @@ def check_receipts(document, required, commit, *, repository=None):
                 row = {"workflow": workflow, "job": name, "commit": commit, "conclusion": "success",
                        "run_id": job["run_id"], "job_id": job["job_id"], "url": job.get("url")}
                 if "run_attempt" in job:
+                    execution = (job["run_id"], job["run_attempt"])
+                    if workflow_attempts.setdefault(workflow, execution) != execution:
+                        _refuse(refusals, "job-attempt-mismatch", f"{pair}: required jobs disagree on workflow execution")
                     row["run_attempt"] = job["run_attempt"]
                 rows.append(row)
     return refusals, rows

@@ -135,6 +135,22 @@ class ScenarioG(Synthetic):
                 bad = engine.engine("eligibility", payload, {})
                 self.assertEqual([item["code"] for item in bad["refusals"]], ["receipts-invalid"])
 
+    def test_g3_annotated_jobs_require_one_workflow_attempt(self):
+        f = self.copy()
+        receipts = F.receipts(self.template["tested"])
+        first, second = [row for row in receipts["jobs"] if row["workflow"] == ".github/workflows/ci.yml"]
+        first["run_attempt"] = 1
+        second.update(run_id=first["run_id"], run_attempt=1)
+        payload = self.payload(f, receipts=receipts)
+        self.assertEqual(engine.engine("eligibility", payload, {})["decision"], "ELIGIBLE")
+
+        for changed in ({"run_attempt": 2}, {"run_id": first["run_id"] + 1}):
+            with self.subTest(changed=changed):
+                second.update(run_id=first["run_id"], run_attempt=1)
+                second.update(changed)
+                result = engine.engine("eligibility", payload, {})
+                self.assertEqual([item["code"] for item in result["refusals"]], ["job-attempt-mismatch"])
+
     def test_g4_refused_without_owner_authorization_for_this_sha_and_version(self):
         self.criterion("G4")
 
