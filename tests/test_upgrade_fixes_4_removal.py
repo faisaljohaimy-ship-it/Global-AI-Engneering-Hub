@@ -106,7 +106,7 @@ class Removals(unittest.TestCase):
 
 class UpgradeStops(unittest.TestCase):
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory(prefix="gaie-f4r-", dir="/tmp")
+        self.tmp = tempfile.TemporaryDirectory(prefix="gaie-f4r-")
         self.base = pathlib.Path(self.tmp.name)
         (self.base / "home").mkdir(mode=0o700)
 
