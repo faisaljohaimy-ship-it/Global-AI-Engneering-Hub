@@ -9,7 +9,7 @@
  "produced_by": "python3 tests/test_gaie_install_scenario_i.py record",
  "checked_by": "python3 -m unittest tests.test_gaie_install_scenario_i",
  "recorded_on": "2026-11-30",
- "hub_revision": "e633adb18f16aabf0c5bf5f4eac6b90b280142db",
+ "hub_revision": "7369a15287d835208ea46812279e248d78febcb1",
  "hub_worktree_clean": true,
  "sources": {
   "digest": "a7355bfb8ee6b3a91c930b9a9cda908fcd12a2c87b2fb463a4b92c185713eb52",
@@ -52,7 +52,7 @@
   "python": "3.12.14",
   "system": "linux",
   "git": "git version 2.56.1",
-  "claude_cli": null
+  "claude_cli": "2.1.332 (Claude Code)"
  },
  "isolation": {
   "lab": "one new short temporary directory, removed afterwards",
@@ -1056,8 +1056,282 @@
   }
  },
  "cli": {
-  "status": "not-run",
-  "reason": "the claude binary is not on PATH (CI runners have no Claude Code CLI); plugin steps not run"
+  "status": "run",
+  "cli.version": {
+   "argv": [
+    "claude",
+    "--version"
+   ],
+   "rc": 0,
+   "version": "2.1.332 (Claude Code)"
+  },
+  "cli.validate": {
+   "argv": [
+    "claude",
+    "plugin",
+    "validate",
+    "--json",
+    "<hub>"
+   ],
+   "rc": 0,
+   "success": true,
+   "skills": [
+    "gaie:ai-integration",
+    "gaie:chromium-engineering",
+    "gaie:cinematic-production",
+    "gaie:digital-motion",
+    "gaie:engineering-sdk",
+    "gaie:gaie-audit",
+    "gaie:gaie-build",
+    "gaie:gaie-cinematic",
+    "gaie:gaie-master-router",
+    "gaie:gaie-release",
+    "gaie:gaie-upgrade",
+    "gaie:headroom-context-engineering",
+    "gaie:hub-capabilities",
+    "gaie:nextgen-intelligence",
+    "gaie:priority-capability-selection",
+    "gaie:project-onboarding",
+    "gaie:release-engineering",
+    "gaie:saas-platform",
+    "gaie:security-review",
+    "gaie:system-builder",
+    "gaie:ultra-context-optimization",
+    "gaie:universal-motion"
+   ],
+   "agents": [
+    "gaie:gaie-specialist",
+    "gaie:gaie-verifier",
+    "gaie:orchestrator:README"
+   ],
+   "findings": [
+    {
+     "kind": "warnings",
+     "file": "<hub>/CLAUDE.md",
+     "message": "CLAUDE.md at the plugin root is not loaded as project context. To ship context with your plugin, use a skill (skills/<name>/SKILL.md) instead."
+    },
+    {
+     "kind": "warnings",
+     "file": "<hub>/agents/orchestrator/README.md",
+     "message": "No frontmatter block found. Add YAML frontmatter between --- delimiters at the top of the file to set description and other metadata."
+    }
+   ],
+   "directory_checks": [
+    "ICON_MISSING"
+   ]
+  },
+  "cli.validate.strict": {
+   "argv": [
+    "claude",
+    "plugin",
+    "validate",
+    "--strict",
+    "--json",
+    "<hub>"
+   ],
+   "rc": 1,
+   "success": false,
+   "skills": [
+    "gaie:ai-integration",
+    "gaie:chromium-engineering",
+    "gaie:cinematic-production",
+    "gaie:digital-motion",
+    "gaie:engineering-sdk",
+    "gaie:gaie-audit",
+    "gaie:gaie-build",
+    "gaie:gaie-cinematic",
+    "gaie:gaie-master-router",
+    "gaie:gaie-release",
+    "gaie:gaie-upgrade",
+    "gaie:headroom-context-engineering",
+    "gaie:hub-capabilities",
+    "gaie:nextgen-intelligence",
+    "gaie:priority-capability-selection",
+    "gaie:project-onboarding",
+    "gaie:release-engineering",
+    "gaie:saas-platform",
+    "gaie:security-review",
+    "gaie:system-builder",
+    "gaie:ultra-context-optimization",
+    "gaie:universal-motion"
+   ],
+   "agents": [
+    "gaie:gaie-specialist",
+    "gaie:gaie-verifier",
+    "gaie:orchestrator:README"
+   ],
+   "findings": [
+    {
+     "kind": "warnings",
+     "file": "<hub>/CLAUDE.md",
+     "message": "CLAUDE.md at the plugin root is not loaded as project context. To ship context with your plugin, use a skill (skills/<name>/SKILL.md) instead."
+    },
+    {
+     "kind": "warnings",
+     "file": "<hub>/agents/orchestrator/README.md",
+     "message": "No frontmatter block found. Add YAML frontmatter between --- delimiters at the top of the file to set description and other metadata."
+    }
+   ],
+   "directory_checks": [
+    "ICON_MISSING"
+   ]
+  },
+  "cli.marketplace.add": {
+   "argv": [
+    "claude",
+    "plugin",
+    "marketplace",
+    "add",
+    "--scope",
+    "project",
+    "--json",
+    "<hub>"
+   ],
+   "rc": 0,
+   "result": {
+    "command": "marketplace-add",
+    "outcome": "ok",
+    "marketplace": "gaie-hub",
+    "message": "Successfully added marketplace: gaie-hub (declared in project settings)"
+   }
+  },
+  "cli.install": {
+   "argv": [
+    "claude",
+    "plugin",
+    "install",
+    "gaie@gaie-hub",
+    "--scope",
+    "project",
+    "--json"
+   ],
+   "rc": 0,
+   "result": {
+    "command": "install",
+    "outcome": "ok",
+    "plugin": "gaie@gaie-hub",
+    "pluginId": "gaie@gaie-hub",
+    "scope": "project",
+    "message": "Successfully installed plugin: gaie@gaie-hub (scope: project)"
+   }
+  },
+  "cli.list": {
+   "argv": [
+    "claude",
+    "plugin",
+    "list",
+    "--json"
+   ],
+   "rc": 0,
+   "gaie": {
+    "version": "1.1.0",
+    "scope": "project",
+    "enabled": true,
+    "projectPath": "<lab>/plugin-project",
+    "installPath": "<lab>/home-plugin/.claude/plugins/cache/gaie-hub/gaie/1.1.0"
+   }
+  },
+  "cli.details": {
+   "argv": [
+    "claude",
+    "plugin",
+    "details",
+    "gaie@gaie-hub"
+   ],
+   "rc": 0,
+   "skills": [
+    "ai-integration",
+    "chromium-engineering",
+    "cinematic-production",
+    "digital-motion",
+    "engineering-sdk",
+    "gaie-audit",
+    "gaie-build",
+    "gaie-cinematic",
+    "gaie-master-router",
+    "gaie-release",
+    "gaie-upgrade",
+    "headroom-context-engineering",
+    "hub-capabilities",
+    "nextgen-intelligence",
+    "priority-capability-selection",
+    "project-onboarding",
+    "release-engineering",
+    "saas-platform",
+    "security-review",
+    "system-builder",
+    "ultra-context-optimization",
+    "universal-motion"
+   ],
+   "agents": [
+    "gaie-specialist",
+    "gaie-verifier"
+   ]
+  },
+  "cli.project-settings": {
+   "extraKnownMarketplaces": {
+    "gaie-hub": {
+     "source": {
+      "source": "directory",
+      "path": "<hub>"
+     }
+    }
+   },
+   "enabledPlugins": {
+    "gaie@gaie-hub": true
+   }
+  },
+  "cli.plugin-root.locations": {
+   "router": {
+    "named_as": "${CLAUDE_SKILL_DIR}/../../hub.py",
+    "path": "<lab>/home-plugin/.claude/plugins/cache/gaie-hub/gaie/1.1.0/hub.py",
+    "exists": true
+   },
+   "build": {
+    "named_as": "${CLAUDE_SKILL_DIR}/../../prompts/MASTER_BUILD.md",
+    "path": "<lab>/home-plugin/.claude/plugins/cache/gaie-hub/gaie/1.1.0/prompts/MASTER_BUILD.md",
+    "exists": true
+   },
+   "upgrade": {
+    "named_as": "${CLAUDE_SKILL_DIR}/../../prompts/MASTER_UPGRADE.md",
+    "path": "<lab>/home-plugin/.claude/plugins/cache/gaie-hub/gaie/1.1.0/prompts/MASTER_UPGRADE.md",
+    "exists": true
+   },
+   "inventory": {
+    "named_as": "${CLAUDE_SKILL_DIR}/../../hub.py",
+    "path": "<lab>/home-plugin/.claude/plugins/cache/gaie-hub/gaie/1.1.0/hub.py",
+    "exists": true
+   }
+  },
+  "cli.plugin-root.router": {
+   "argv": [
+    "python3",
+    "-s",
+    "<lab>/home-plugin/.claude/plugins/cache/gaie-hub/gaie/1.1.0/skills/gaie-master-router/../../hub.py",
+    "route",
+    "upgrade Sadeed"
+   ],
+   "cwd": "<lab>/plugin-project",
+   "rc": 0,
+   "status": "routed",
+   "engine": "MASTER_UPGRADE",
+   "targets": [
+    "biz-pulse-ar"
+   ],
+   "write_allowed": false,
+   "read_only": false,
+   "gaie_skills_available": true,
+   "stderr": null
+  },
+  "cli.cache": {
+   "files": 929,
+   "bytes": 15784803,
+   "has_pycache": true
+  },
+  "cli.home": [
+   "backups",
+   "plugins"
+  ]
  },
  "fresh_session": {
   "status": "pending",
