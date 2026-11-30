@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "kind": "motion-discovery-candidates",
+  "observed_date_utc": "2026-11-30",
+  "catalog_blob_sha": "ab1604ce484295c6febb81b5326ed495014767de",
+  "notes": "Discovery-only metadata; governance/policies/motion-purpose.json pins the catalog at 156 rows and forbids growth. No runtime claims; no change to the pinned catalog.",
+  "candidates": [
+    {
+      "id": "research-direction-typed-view-transition",
+      "category": "UI",
+      "name": "Direction-typed navigation transition",
+      "origin": "official documentation discovery 2026-11-30",
+      "reference": "https://developer.mozilla.org/en-US/docs/Web/API/ViewTransition/types",
+      "hint": "Use transition types to distinguish forward drill-down from returning to a parent dashboard; mirror logical direction in RTL, use reduced-motion fallback.",
+      "status": "specification",
+      "runtime_verified": false
+    },
+    {
+      "id": "research-linked-subject-named-timeline",
+      "category": "Data",
+      "name": "External subject named-timeline synchronization",
+      "origin": "official documentation discovery 2026-11-30",
+      "reference": "https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/animation-timeline",
+      "hint": "Animate a separate data annotation or chart highlight from a named subject's visibility timeline, so the indicator remains connected to its corresponding evidence; support older browsers with static state.",
+      "status": "specification",
+      "runtime_verified": false
+    },
+    {
+      "id": "research-remotion-push-cut",
+      "category": "Cinema",
+      "name": "Punch-in hard cut with brief flash",
+      "origin": "official documentation discovery 2026-11-30",
+      "reference": "https://www.remotion.dev/docs/transitions",
+      "hint": "Use pushCut to mark a verified change from incident detection to response evidence; require a non-flashing alternative, frame-count and renderer checks.",
+      "status": "specification",
+      "runtime_verified": false
+    }
+  ]
+}
