@@ -50,7 +50,7 @@ def plain_status(repo, home):
 class PlantedProgramsNeverRun(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.scratch = pathlib.Path(tempfile.mkdtemp(prefix="rf1-", dir="/tmp" if os.path.isdir("/tmp") else None))
+        cls.scratch = pathlib.Path(tempfile.mkdtemp(prefix="rf1-"))
         cls.addClassCleanup(shutil.rmtree, cls.scratch, ignore_errors=True)
         cls.template = F.build(cls.scratch / "t")
         cls.count = 0

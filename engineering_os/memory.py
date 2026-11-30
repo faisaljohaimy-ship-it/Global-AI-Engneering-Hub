@@ -26,6 +26,7 @@ import contextlib
 import copy
 import datetime
 import fcntl
+import functools
 import hashlib
 import os
 import pathlib
@@ -748,6 +749,8 @@ class MemoryStore:
         directory = pathlib.Path(state_dir).absolute()
         self.path = directory / STATE_FILE
         self._cache = None
+        # Cache only normalization of stored text, never retrieval or source evidence.
+        self._concept_terms = functools.lru_cache(maxsize=1024)(_folded)
         if read_only:
             if ".." in directory.parts:
                 raise IsolationError("Memory directory must be normalized")
@@ -822,11 +825,13 @@ class MemoryStore:
             raise IsolationError("This memory belongs to another project")
         _atomic_write_bytes(self.path, _serialize(state))
         self._cache = None
+        self._concept_terms.cache_clear()
 
     def _load(self):
         try:
             data = _read_bytes(self.path)
         except FileNotFoundError:
+            self._concept_terms.cache_clear()
             if not self._read_only:
                 raise
             try:
@@ -836,6 +841,7 @@ class MemoryStore:
             return _bind(_from_v1(load_json(legacy)), self.project)
         digest = hashlib.sha256(data).hexdigest()
         if self._cache is None or self._cache[0] != digest:
+            self._concept_terms.cache_clear()
             state = _parse(data)
             if self.project is not None and state["project"] != self.project:
                 raise IsolationError("This state directory belongs to another project")
@@ -1042,6 +1048,7 @@ class MemoryStore:
         tags = None if tags is None else {tag.casefold() for tag in tags}
         wanted, exact = (_folded(query), query.casefold()) if query else (set(), None)
         wanted = (wanted - STOPWORDS) or wanted
+        terms = self._concept_terms
 
         def use(state, rows):
             superseded = {item["target"] for _, row in rows if row["record"]["kind"] in STRUCTURED
@@ -1053,10 +1060,10 @@ class MemoryStore:
                     continue
                 score = 0
                 if wanted:
-                    title = _folded(record["title"]) | {term for item in row["merged"] for term in _folded(item["title"])}
-                    body = _folded(" ".join([record["summary"], *_attribute_text(record)]))
-                    labels = {term for tag in record["tags"] for term in _folded(tag)}
-                    symbols = {term for symbol in record["symbols"] for term in _folded(symbol)}
+                    title = terms(record["title"]) | {term for item in row["merged"] for term in terms(item["title"])}
+                    body = terms(" ".join([record["summary"], *_attribute_text(record)]))
+                    labels = {term for tag in record["tags"] for term in terms(tag)}
+                    symbols = {term for symbol in record["symbols"] for term in terms(symbol)}
                     words = title | body | labels | symbols
                     score = (3 * len(wanted & title) + 2 * len(wanted & labels) + 3 * len(wanted & symbols) + len(wanted & body)
                              + sum(bool(wanted & group) and bool(words & group) for group in _FOLDED_CONCEPTS)
@@ -1074,8 +1081,8 @@ class MemoryStore:
             if wanted and include_symbols and (kinds is None or "symbol" in kinds) and tags is None:
                 for relative, entry in sorted(state["symbols"].get(project, {}).items()):
                     for item in entry["definitions"]:
-                        own = _folded(item["qualname"])
-                        score = (4 * len(wanted & own) + len(wanted & _folded(entry["module"])) + len(wanted & _folded(item["signature"]))
+                        own = terms(item["qualname"])
+                        score = (4 * len(wanted & own) + len(wanted & terms(entry["module"])) + len(wanted & terms(item["signature"]))
                                  + 12 * (exact in {item["qualname"].casefold(), f"{entry['module']}.{item['qualname']}".casefold()}))
                         if score:
                             found.append({"type": "symbol", "id": f"symbol:{relative}#{item['qualname']}", "seq": 0, "score": score,
@@ -1678,6 +1685,7 @@ class _NeverWritten(MemoryStore):
     def __init__(self, project):  # super().__init__ would open a directory
         _slug(project)
         self.project, self._read_only, self._cache, self.directory, self.path = project, True, None, None, None
+        self._concept_terms = _folded
 
     def _load(self):
         return _empty(self.project)

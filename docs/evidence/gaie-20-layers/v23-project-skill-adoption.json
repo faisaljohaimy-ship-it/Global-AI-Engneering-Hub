@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "evidence_date_utc": "2026-11-30",
+  "scope": "Read-only strict integrity verification of exact GitHub source snapshots from three public repositories.",
+  "hub_reviewed_main": "9cf40556e92457c3801641abf2e5d72b3c7b6f07",
+  "verifier": {
+    "revision": "54c354865632451aa8f54d96e5427d642d824050",
+    "entrypoint": "hub.py",
+    "command": "python3 hub.py verify <exact-public-snapshot> --strict",
+    "source_sha256": {
+      "hub.py": "2b9ab74b6550a66c76954a521b3a437ad6f6388be9b94271657522be7d6970c3",
+      "hublink.py": "f7122839778e80aaaa4a9b4baed09c14fce3fc3fd8f29fc1b223ad3c8051285c"
+    }
+  },
+  "counts": {
+    "verified_project_source_adoptions": 3,
+    "verified_capability_files": 6,
+    "vendored_engineering_sdk_adoptions": 0,
+    "verified_project_host_executions": 0,
+    "verified_project_deployments": 0
+  },
+  "projects": [
+    {
+      "repository": "https://github.com/faisaljohaimy-ship-it/Wow-bus",
+      "ref": "refs/heads/main",
+      "project_revision": "c608dcbd41e116dcd7678309e71396630a7859ac",
+      "hub_pin": "4f39e1d115e220629d73e56864813545022acc99",
+      "capability": "skill:hub-capabilities",
+      "strict_source_match": true,
+      "verified_capability_files": 2,
+      "project_file_sha256": {
+        ".engineering/capabilities.json": "d32e8cc2765e7ccd78ec53870ee6759e61f4c9a6de7947e5835f052c43eb4561",
+        ".claude/skills/hub-capabilities/SKILL.md": "ac232c5534860609f70a3a8817f1f09b9ff840d93eeb94cd3e1ea714d9c63573",
+        ".agents/skills/hub-capabilities/SKILL.md": "ac232c5534860609f70a3a8817f1f09b9ff840d93eeb94cd3e1ea714d9c63573"
+      }
+    },
+    {
+      "repository": "https://github.com/faisaljohaimy-ship-it/biz-pulse-ar",
+      "ref": "refs/heads/main",
+      "project_revision": "f3f847ad11147a15823da8ab59f19a149e470081",
+      "hub_pin": "4f39e1d115e220629d73e56864813545022acc99",
+      "capability": "skill:hub-capabilities",
+      "strict_source_match": true,
+      "verified_capability_files": 2,
+      "project_file_sha256": {
+        ".engineering/capabilities.json": "8ada0feb9ac3e8c2bec939f1f60a164c586f0aa8be216913b20f0bfbc28018bf",
+        ".claude/skills/hub-capabilities/SKILL.md": "ac232c5534860609f70a3a8817f1f09b9ff840d93eeb94cd3e1ea714d9c63573",
+        ".agents/skills/hub-capabilities/SKILL.md": "ac232c5534860609f70a3a8817f1f09b9ff840d93eeb94cd3e1ea714d9c63573"
+      }
+    },
+    {
+      "repository": "https://github.com/faisaljohaimy-ship-it/n8n-docs",
+      "ref": "refs/heads/main",
+      "project_revision": "75f586c9fc604de2c133e042c53d16d9fe7ac02e",
+      "hub_pin": "4f39e1d115e220629d73e56864813545022acc99",
+      "capability": "skill:hub-capabilities",
+      "strict_source_match": true,
+      "verified_capability_files": 2,
+      "project_file_sha256": {
+        ".engineering/capabilities.json": "15fff71f429c1c4554a060109d5b1ad00c8e55fb76a6441936baeeabc56a0b67",
+        ".claude/skills/hub-capabilities/SKILL.md": "ac232c5534860609f70a3a8817f1f09b9ff840d93eeb94cd3e1ea714d9c63573",
+        ".agents/skills/hub-capabilities/SKILL.md": "ac232c5534860609f70a3a8817f1f09b9ff840d93eeb94cd3e1ea714d9c63573"
+      }
+    }
+  ],
+  "limits": [
+    "Strict verification covers Git blob identity, regular Git tree mode and bytes at the reviewed Hub pin.",
+    "The three verified project revisions contain the discovery skill only. The vendored Engineering SDK is absent.",
+    "No project host execution, production runtime, provider access or deployment was verified."
+  ]
+}

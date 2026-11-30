@@ -1,0 +1,457 @@
+{
+  "main": {
+    "baseline_is_current": true,
+    "branch_protected": true,
+    "observed_job_count": 10,
+    "observed_sha": "58c543d1eca7833cdd74e16af3d787c410812808",
+    "required_job_context_count": 10,
+    "required_workflow_count": 7,
+    "successful_required_job_context_count": 10,
+    "successful_workflow_count": 7,
+    "verified_baseline_sha": "58c543d1eca7833cdd74e16af3d787c410812808",
+    "workflows": [
+      {
+        "branch": "main",
+        "conclusion": "success",
+        "event": "push",
+        "head_sha": "58c543d1eca7833cdd74e16af3d787c410812808",
+        "html_url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46319566684",
+        "observed_job_count": 1,
+        "path": ".github/workflows/dependency-audit.yml",
+        "required_jobs": [
+          {
+            "conclusion": "success",
+            "job_id": 141524284219,
+            "name": "Audit exact tracked npm locks"
+          }
+        ],
+        "run_attempt": 1,
+        "run_id": 46319566684,
+        "status": "completed",
+        "updated_at": "2026-11-29T22:46:07Z"
+      },
+      {
+        "branch": "main",
+        "conclusion": "success",
+        "event": "push",
+        "head_sha": "58c543d1eca7833cdd74e16af3d787c410812808",
+        "html_url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46319566786",
+        "observed_job_count": 1,
+        "path": ".github/workflows/isolation.yml",
+        "required_jobs": [
+          {
+            "conclusion": "success",
+            "job_id": 141524284513,
+            "name": "Full sandbox tier with no skipped isolation test"
+          }
+        ],
+        "run_attempt": 1,
+        "run_id": 46319566786,
+        "status": "completed",
+        "updated_at": "2026-11-29T22:48:18Z"
+      },
+      {
+        "branch": "main",
+        "conclusion": "success",
+        "event": "push",
+        "head_sha": "58c543d1eca7833cdd74e16af3d787c410812808",
+        "html_url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46319566723",
+        "observed_job_count": 2,
+        "path": ".github/workflows/motion-cross-browser.yml",
+        "required_jobs": [
+          {
+            "conclusion": "success",
+            "job_id": 141524284393,
+            "name": "Motion Studio in firefox"
+          },
+          {
+            "conclusion": "success",
+            "job_id": 141524284840,
+            "name": "Motion Studio in webkit"
+          }
+        ],
+        "run_attempt": 1,
+        "run_id": 46319566723,
+        "status": "completed",
+        "updated_at": "2026-11-29T22:47:28Z"
+      },
+      {
+        "branch": "main",
+        "conclusion": "success",
+        "event": "push",
+        "head_sha": "58c543d1eca7833cdd74e16af3d787c410812808",
+        "html_url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46319566654",
+        "observed_job_count": 1,
+        "path": ".github/workflows/nextgen-intelligence.yml",
+        "required_jobs": [
+          {
+            "conclusion": "success",
+            "job_id": 141524284096,
+            "name": "Original camera motions in Chromium"
+          }
+        ],
+        "run_attempt": 1,
+        "run_id": 46319566654,
+        "status": "completed",
+        "updated_at": "2026-11-29T22:46:10Z"
+      },
+      {
+        "branch": "main",
+        "conclusion": "success",
+        "event": "push",
+        "head_sha": "58c543d1eca7833cdd74e16af3d787c410812808",
+        "html_url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46319566744",
+        "observed_job_count": 2,
+        "path": ".github/workflows/operating-system.yml",
+        "required_jobs": [
+          {
+            "conclusion": "success",
+            "job_id": 141527702054,
+            "name": "fresh Chromium and Motion Studio runtime evidence"
+          },
+          {
+            "conclusion": "success",
+            "job_id": 141524284387,
+            "name": "operating system and motion unit tests"
+          }
+        ],
+        "run_attempt": 1,
+        "run_id": 46319566744,
+        "status": "completed",
+        "updated_at": "2026-11-29T22:59:05Z"
+      },
+      {
+        "branch": "main",
+        "conclusion": "success",
+        "event": "push",
+        "head_sha": "58c543d1eca7833cdd74e16af3d787c410812808",
+        "html_url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46319566769",
+        "observed_job_count": 1,
+        "path": ".github/workflows/security.yml",
+        "required_jobs": [
+          {
+            "conclusion": "success",
+            "job_id": 141524284190,
+            "name": "Tracked secrets and Python execution hazards"
+          }
+        ],
+        "run_attempt": 1,
+        "run_id": 46319566769,
+        "status": "completed",
+        "updated_at": "2026-11-29T22:46:04Z"
+      },
+      {
+        "branch": "main",
+        "conclusion": "success",
+        "event": "push",
+        "head_sha": "58c543d1eca7833cdd74e16af3d787c410812808",
+        "html_url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46319566764",
+        "observed_job_count": 2,
+        "path": ".github/workflows/verify.yml",
+        "required_jobs": [
+          {
+            "conclusion": "success",
+            "job_id": 141524284277,
+            "name": "motion in Chromium"
+          },
+          {
+            "conclusion": "success",
+            "job_id": 141524284598,
+            "name": "test"
+          }
+        ],
+        "run_attempt": 1,
+        "run_id": 46319566764,
+        "status": "completed",
+        "updated_at": "2026-11-29T22:57:29Z"
+      }
+    ]
+  },
+  "observed_at_utc": "2026-11-30T00:22:59+00:00",
+  "pr_7": {
+    "base_sha": "58c543d1eca7833cdd74e16af3d787c410812808",
+    "head_branch": "dependabot/github_actions/actions/checkout-7.0.1",
+    "head_sha": "e946a7d5555501f8da2f090ddb85b849e6158342",
+    "intended_context_count": 11,
+    "latest_intended_checks": [
+      {
+        "app_id": 15368,
+        "conclusion": "success",
+        "details_url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46319756330/job/141524884805",
+        "head_sha": "e946a7d5555501f8da2f090ddb85b849e6158342",
+        "html_url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46319756330/job/141524884805",
+        "id": 141524884805,
+        "name": "Audit exact tracked npm locks",
+        "status": "completed"
+      },
+      {
+        "app_id": 15368,
+        "conclusion": "failure",
+        "details_url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46319756345/job/141524884698",
+        "head_sha": "e946a7d5555501f8da2f090ddb85b849e6158342",
+        "html_url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46319756345/job/141524884698",
+        "id": 141524884698,
+        "name": "Check exclusive component ownership",
+        "status": "completed"
+      },
+      {
+        "app_id": 15368,
+        "conclusion": "success",
+        "details_url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46319756381/job/141524885135",
+        "head_sha": "e946a7d5555501f8da2f090ddb85b849e6158342",
+        "html_url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46319756381/job/141524885135",
+        "id": 141524885135,
+        "name": "Full sandbox tier with no skipped isolation test",
+        "status": "completed"
+      },
+      {
+        "app_id": 15368,
+        "conclusion": "success",
+        "details_url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46319756336/job/141524885101",
+        "head_sha": "e946a7d5555501f8da2f090ddb85b849e6158342",
+        "html_url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46319756336/job/141524885101",
+        "id": 141524885101,
+        "name": "Motion Studio in firefox",
+        "status": "completed"
+      },
+      {
+        "app_id": 15368,
+        "conclusion": "success",
+        "details_url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46319756336/job/141524885393",
+        "head_sha": "e946a7d5555501f8da2f090ddb85b849e6158342",
+        "html_url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46319756336/job/141524885393",
+        "id": 141524885393,
+        "name": "Motion Studio in webkit",
+        "status": "completed"
+      },
+      {
+        "app_id": 15368,
+        "conclusion": "success",
+        "details_url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46319756429/job/141524885284",
+        "head_sha": "e946a7d5555501f8da2f090ddb85b849e6158342",
+        "html_url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46319756429/job/141524885284",
+        "id": 141524885284,
+        "name": "Original camera motions in Chromium",
+        "status": "completed"
+      },
+      {
+        "app_id": 15368,
+        "conclusion": "success",
+        "details_url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46319756394/job/141524885916",
+        "head_sha": "e946a7d5555501f8da2f090ddb85b849e6158342",
+        "html_url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46319756394/job/141524885916",
+        "id": 141524885916,
+        "name": "Tracked secrets and Python execution hazards",
+        "status": "completed"
+      },
+      {
+        "app_id": 15368,
+        "conclusion": "success",
+        "details_url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46319756379/job/141528236776",
+        "head_sha": "e946a7d5555501f8da2f090ddb85b849e6158342",
+        "html_url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46319756379/job/141528236776",
+        "id": 141528236776,
+        "name": "fresh Chromium and Motion Studio runtime evidence",
+        "status": "completed"
+      },
+      {
+        "app_id": 15368,
+        "conclusion": "success",
+        "details_url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46319756391/job/141524885273",
+        "head_sha": "e946a7d5555501f8da2f090ddb85b849e6158342",
+        "html_url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46319756391/job/141524885273",
+        "id": 141524885273,
+        "name": "motion in Chromium",
+        "status": "completed"
+      },
+      {
+        "app_id": 15368,
+        "conclusion": "success",
+        "details_url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46319756379/job/141524885207",
+        "head_sha": "e946a7d5555501f8da2f090ddb85b849e6158342",
+        "html_url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46319756379/job/141524885207",
+        "id": 141524885207,
+        "name": "operating system and motion unit tests",
+        "status": "completed"
+      },
+      {
+        "app_id": 15368,
+        "conclusion": "success",
+        "details_url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46319756391/job/141524885615",
+        "head_sha": "e946a7d5555501f8da2f090ddb85b849e6158342",
+        "html_url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46319756391/job/141524885615",
+        "id": 141524885615,
+        "name": "test",
+        "status": "completed"
+      }
+    ],
+    "local_followup": {
+      "independently_reviewed": true,
+      "patch_sha256": "e565db0155903c4a86d015170e8ee99dd413fa83759af81f0465fb81de2df258",
+      "sha": "dea627cd7ffd9e156f7e847206838face3729215",
+      "source_head_sha": "e946a7d5555501f8da2f090ddb85b849e6158342",
+      "standalone_patch": "pr-7-dea627c-ownership-fix.patch",
+      "trusted_base_check_passed_local": true
+    },
+    "maintainer_can_modify": false,
+    "mergeable_state": "blocked",
+    "merged": false,
+    "non_successful_intended_contexts": [
+      "Check exclusive component ownership"
+    ],
+    "observed_intended_context_count": 11,
+    "state": "open",
+    "successful_intended_context_count": 10,
+    "url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/7"
+  },
+  "release": {
+    "release_and_tag_absent": true,
+    "release_http_status": 404,
+    "release_message": "Not Found",
+    "tag": "engineering-os-v0.2.0",
+    "tag_ref_http_status": 404,
+    "tag_ref_message": "Not Found"
+  },
+  "repository": "faisaljohaimy-ship-it/Global-AI-Engneering-Hub",
+  "ruleset": {
+    "draft": {
+      "applied": false,
+      "artifact": "v21-draft-ruleset-28337547.json",
+      "bypass_actor_count": 0,
+      "pull_request_parameters": {
+        "allowed_merge_methods": [
+          "merge"
+        ],
+        "dismiss_stale_reviews_on_push": true,
+        "require_code_owner_review": true,
+        "require_last_push_approval": false,
+        "required_approving_review_count": 0,
+        "required_review_thread_resolution": true
+      },
+      "ref_conditions": {
+        "exclude": [],
+        "include": [
+          "refs/heads/main"
+        ]
+      },
+      "rule_types": [
+        "deletion",
+        "non_fast_forward",
+        "pull_request",
+        "required_status_checks"
+      ],
+      "source": "archived V15 proposal with CODEOWNERS review and exact GitHub API check names",
+      "status_check_parameters": {
+        "do_not_enforce_on_create": false,
+        "required_status_checks": [
+          {
+            "context": "Audit exact tracked npm locks",
+            "integration_id": 15368
+          },
+          {
+            "context": "Check exclusive component ownership",
+            "integration_id": 15368
+          },
+          {
+            "context": "Full sandbox tier with no skipped isolation test",
+            "integration_id": 15368
+          },
+          {
+            "context": "Motion Studio in firefox",
+            "integration_id": 15368
+          },
+          {
+            "context": "Motion Studio in webkit",
+            "integration_id": 15368
+          },
+          {
+            "context": "Original camera motions in Chromium",
+            "integration_id": 15368
+          },
+          {
+            "context": "Tracked secrets and Python execution hazards",
+            "integration_id": 15368
+          },
+          {
+            "context": "fresh Chromium and Motion Studio runtime evidence",
+            "integration_id": 15368
+          },
+          {
+            "context": "motion in Chromium",
+            "integration_id": 15368
+          },
+          {
+            "context": "operating system and motion unit tests",
+            "integration_id": 15368
+          },
+          {
+            "context": "test",
+            "integration_id": 15368
+          }
+        ],
+        "strict_required_status_checks_policy": true
+      },
+      "v19_script_available": false
+    },
+    "effective_main_required_context_count": 0,
+    "effective_main_required_contexts": [],
+    "effective_main_status_check_rules": [
+      {
+        "parameters": {
+          "do_not_enforce_on_create": false,
+          "required_status_checks": [],
+          "strict_required_status_checks_policy": false
+        },
+        "ruleset_id": 28337547
+      }
+    ],
+    "id": 28337547,
+    "observed_bypass_actor_count": 13,
+    "observed_effective_main_rule_sources": [
+      28337547
+    ],
+    "observed_enforcement": "active",
+    "observed_name": "Faisal Gha",
+    "observed_pull_request_parameters": {
+      "allowed_merge_methods": [
+        "merge",
+        "squash",
+        "rebase"
+      ],
+      "dismiss_stale_reviews_on_push": false,
+      "require_code_owner_review": false,
+      "require_extra_approval_for_unattributed_changes": false,
+      "require_last_push_approval": false,
+      "required_approving_review_count": 0,
+      "required_review_thread_resolution": false,
+      "required_reviewers": []
+    },
+    "observed_ref_conditions": {
+      "exclude": [],
+      "include": [
+        "~DEFAULT_BRANCH",
+        "~ALL",
+        "refs/heads/Main"
+      ]
+    },
+    "observed_rule_types": [
+      "code_coverage",
+      "code_quality",
+      "code_scanning",
+      "copilot_code_review",
+      "creation",
+      "deletion",
+      "non_fast_forward",
+      "pull_request",
+      "required_deployments",
+      "required_linear_history",
+      "required_signatures",
+      "required_status_checks",
+      "update"
+    ],
+    "observed_target": "branch",
+    "observed_updated_at": "2026-11-29T18:47:12.620+03:00",
+    "ruleset_required_contexts": []
+  },
+  "schema_version": 1
+}

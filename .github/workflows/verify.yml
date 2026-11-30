@@ -38,8 +38,11 @@ jobs:
           set -euo pipefail
           "$RUNNER_TEMP/headroom-venv/bin/python" -m unittest discover -s tests -p 'test_headroom*.py' -v
       - run: python3 hub.py audit
-      - name: Activation receipt schema (no tools on CI)
-        run: python3 scripts/activation_receipt.py --validate docs/evidence/gaie-20-layers/activation.json
+      - name: Validate archived and current activation receipt schemas
+        run: |
+          set -euo pipefail
+          python3 scripts/activation_receipt.py --validate docs/evidence/gaie-20-layers/activation.json
+          python3 scripts/activation_receipt.py --validate docs/evidence/gaie-20-layers/activation-v21.json
       - name: Re-run the governed engine calls without tools and validate that receipt
         run: |
           set -euo pipefail
@@ -70,6 +73,8 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "22"
+          cache: npm
+          cache-dependency-path: motion-library/verify/package-lock.json
       - name: Install the locked browser verifier
         env:
           PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/pw-browsers
