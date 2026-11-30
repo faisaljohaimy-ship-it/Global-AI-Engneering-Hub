@@ -13,6 +13,10 @@ the synthetic Scenario G repository and performs zero network requests.
 Optional tool probes were skipped in this run. Read the individual action
 results for host restrictions and the extent of coverage.
 
+`gaie-20-layers/local-tool-verification-v21.json` records separate live tests
+of the approved Headroom SDK and Chromium via Playwright. It binds the
+versions, source digests and scoped measurements for the developer host.
+
 `scripts/activation_receipt.py` documents the regeneration commands.
 `tests/test_activation_receipt.py` checks the current receipt, generator
 and fixture digests, and validates the historical v1 schema.
