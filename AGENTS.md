@@ -29,13 +29,31 @@ Before a large task, and whenever a command prints a lot or code must be explore
 symbol queries, and a command wrapper that keeps originals retrievable. That wrapper is a
 front end to the Headroom capability above: one store, one pinned version, one boundary.
 
-## Exclusive component ownership
+## Cross-engine collaboration
 
-Read `governance/policies/component-ownership.json` before assigning work,
-generating evidence, testing, or integrating a component. Context7, including
-PR #32, is locked to Claude Code. Codex may read status only. Preserve historical
-work and hand off existing evidence. Keep Context7 source, configuration,
-credentials, guard, tests, and evidence generation out of Codex tasks and CI.
-Exclude historical Context7 changes when delivering independent Codex work.
-After all policy evidence is recorded, Codex may consume the approved capability
-and verify native compatibility. Claude Code retains development ownership.
+Read `governance/policies/engine-collaboration.json` and use the existing router.
+Choose the best authorized available engine (ChatGPT, Codex or Claude Code) for
+each engineering task. Preferred responsibilities are not permanent exclusivity.
+Use private leases, small relevant context, exact revision evidence and independent
+review. Checkpoint and hand over unfinished authorized work when a host or quota
+is unavailable; do not assume a model, tool, subscription or cross-host session exists.
+Use the approved local Headroom path only for eligible tool outputs. An independently
+available documentation connector may be used for narrowly scoped public library
+questions, with no secrets, private code, personal information or company data.
+
+## Protected component ownership
+
+Read `governance/policies/component-ownership.json` before modifying protected work.
+The existing Context7 lock and Claude Code lane, including PR #32, remain in force
+unless an independently reviewed governance migration and explicit scoped assignment
+are effective on the trusted receiving branch. Codex may read status under the
+default lock. Preserve historical work, receipts and security reviews. A reviewed
+exact-head offline acceptance grant does not authorize development by itself;
+the owner must separately approve the named task and reviewer. No delegated
+assignment may alter its own governance or security gate. All live access,
+billing and deployment remain separately authorized. Do not use branch names,
+self-certification or a proposal as proof of authority.
+
+After the approved completion evidence is recorded, qualified engines may consume
+the approved capability and perform authorized compatibility checks. Do not treat
+installation or local tests as proof of native activation.
