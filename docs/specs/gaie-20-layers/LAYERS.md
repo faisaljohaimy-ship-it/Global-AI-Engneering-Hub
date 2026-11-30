@@ -27,7 +27,8 @@ comes only from a receipt:
    of its test files and interface modules (with their packages), of every in-tree `.py`
    file the interface probe and the tests loaded (the modules left in `sys.modules` plus every
    location given to `importlib.util.spec_from_file_location`; the environment and the test
-   process are otherwise untouched), and of the relative import closure of each `.mjs` test.
+   process are otherwise untouched), the relative import closure of each `.mjs` test, and
+   the files listed in the record's `evidence.files`.
    It carries a `contract_receipt` valid under `contracts.validate_receipt`
    and a `receipt_sha256` over its own body.
 4. `status` / `receipt_status` report the receipt's status (`VERIFIED`, `FAILED`,
@@ -37,10 +38,10 @@ comes only from a receipt:
    digest mismatch, …). Editing a source withdraws `VERIFIED`; restoring the bytes restores it.
 
 What a receipt does not prove: who ran it (digests detect corruption and staleness, they do
-not authenticate), behaviour outside the listed tests, files read by grandchild processes
-(for example `python3 hub.py …` started by a test), or data files the tests read (only code
-is bound). Tests run as ordinary subprocesses, not in the `swarm/phase3/cage.py` sandbox.
-No model is called; nothing is simulated; nothing remote is touched.
+not authenticate), behaviour outside the listed tests, files read by grandchild processes,
+or data files outside the declared evidence. The receipt records its isolation profile. The
+verifier uses the governor sandbox on hosts that provide it and records the ordinary
+subprocess profile where isolation is unavailable or a reviewed exception applies.
 
 Commands:
 
@@ -109,25 +110,24 @@ unknown letters, foreign or `.mjs` tests, malformed case names and duplicates;
 A bare letter is still valid under the contract (participation, never proof); this registry
 uses bindings only.
 
-`contracts.scenario_report(records, layer_status)` reports each scenario: `UNBOUND` when no
-layer binds it, whatever the layers' status; otherwise the weakest status of the layers that
-bind it (`FAILED` < `UNVERIFIED` < `INCOMPLETE` < `VERIFIED`). From the receipts on disk:
+`layers.scenarios()` reads the current receipts and reports acceptance for A–I. A bound scenario
+takes the weakest status of its layers and the exact test classes or methods it binds. All
+executions of a bound test must pass for its binding to be `VERIFIED`. A skipped case, skipped
+class setup, expected failure or missing test is `INCOMPLETE` when its test file has no failures.
+A failed file fails its bindings. Missing or stale receipt evidence leaves acceptance `UNVERIFIED`.
+Old receipts can still support layer status and lack exact case evidence. `UNBOUND` indicates
+that the registry provides no acceptance test for that scenario.
 
 ```
-python3 -c "import json; from engineering_os import contracts as c, layers as l; s = {r['id']: r['status'] for r in l.status()}; print(json.dumps({k: v['status'] for k, v in c.scenario_report(l.load_layers(), s).items()}))"
+python3 -c "import json; from engineering_os import layers; print(json.dumps(layers.scenarios(), indent=2))"
 ```
 
-What a bound scenario on a `VERIFIED` layer does not prove: a receipt counts test cases per
-file, not per class, so a bound case that is skipped on a host leaves the layer `VERIFIED`
-while the scenario's own case did not run. A is skipped without Playwright and Chromium, C
-without node, ffmpeg and Playwright, and E's `SandboxTests` depend on the sandbox tier the
-host provides (they were skipped in GitHub CI, where the tier was plain). G runs on a synthetic
-Git repository and needs only `git`. I installs into fresh HOMEs and a new Git project without
-any model; the Claude Code plugin checks of the same file (`ScenarioIClaudeCode`) skip without the
-`claude` binary and are not part of the binding, and its evidence case (`ScenarioIEvidence`)
-fails until `docs/evidence/gaie-20-layers/scenario-i.json` is re-recorded after a bound source
-changes. The last column
-records the per-case run on this host.
+Scenario A requires Playwright and Chromium. C requires node, ffmpeg and Playwright. E's
+sandbox cases require the full sandbox tier. G uses a disposable synthetic Git repository.
+Scenario H includes the live metrics comparison when the original metrics file is available.
+Scenario I uses fresh HOMEs and an independent Git project. Its native plugin checks require
+`claude`, and the checked-in install evidence must match every bound source. The table records
+the historical per-case run. Use the current receipts for present acceptance status.
 
 ### Scenario bindings
 
@@ -146,6 +146,8 @@ records the per-case run on this host.
 | G | release engine | L11 | `tests/test_release_engine.py` | `ScenarioG` | 13 ran, 0 skipped (wave-2 registry run) |
 | H | adaptive orchestration | L03 | `tests/test_orchestrator.py` | `ScenarioHTests` | 5 ran, 1 skipped (`test_live_metrics_file_when_present`: the metrics file outside the repository is absent) |
 | I | permanent Claude Code install | L16 | `tests/test_gaie_install_scenario_i.py` | `ScenarioI` | 9 ran, 0 skipped (wave-2 registry run) |
+| I | permanent Claude Code install | L16 | `tests/test_gaie_install_scenario_i.py` | `ScenarioIClaudeCode` | Added to case evidence in V21 |
+| I | permanent Claude Code install | L16 | `tests/test_gaie_install_scenario_i.py` | `ScenarioIEvidence` | Added to case evidence in V21 |
 
 Last column: `python3 -m unittest -v tests.<module>.<Case>` for each row, one at a time, on
 base `e3f4c8d` with this registry change (rows G and I: on branch `gaie/r-wave2-registry`, cut
@@ -553,7 +555,7 @@ Responsibilities:
 - **Skills:** `skills/gaie-master-router/SKILL.md`, `skills/gaie-build/SKILL.md`, `skills/gaie-upgrade/SKILL.md`, `skills/gaie-audit/SKILL.md`
 - **Agents:** `master-build-engine-engineer`, `master-upgrade-engine-engineer`, `nl-router-project-registry-engineer`
 - **Tests:** `tests/test_factory.py`, `tests/test_gaie_router.py`, `tests/test_gaie_factory.py`, `tests/test_build_engine.py`, `tests/test_build_engine_e2e.py`, `tests/test_upgrade_engine.py`, `tests/test_review_fixes_upgrade_scope.py`, `tests/test_build_fixes_app.py`, `tests/test_upgrade_fixes_clauses.py`, `tests/test_upgrade_fixes_journal.py`, `tests/test_upgrade_fixes_linked_db.py`, `tests/test_upgrade_fixes_origin.py`, `tests/test_upgrade_fixes_original.py`, `tests/test_upgrade_fixes_requests.py`, `tests/test_upgrade_fixes_schema_memory.py`, `tests/test_upgrade_fixes_schema_modules.py`, `tests/test_upgrade_fixes_sql.py`, `tests/test_upgrade_fixes_wal.py`, `tests/test_sec_fixes_2_build.py`, `tests/test_build_fixes_recheck_app.py`, `tests/test_remote_fixes_remote_slug.py`, `tests/test_sec_cleanup_build_modes.py`, `tests/test_sec_cleanup_build_suites.py`, `tests/test_f5_build_sandbox.py`, `tests/test_master_docs.py`, `tests/test_gaie_install_scenario_i.py`, `tests/test_f5_fixes_2_copy_links.py`, `tests/test_f5_fixes_2_cross_suite.py`, `tests/test_f5_fixes_2_docs.py`, `tests/test_f5_fixes_2_executed.py`, `tests/test_f5_fixes_2_run_base.py`, `tests/test_upgrade_fixes_4_git.py`, `tests/test_upgrade_fixes_4_loader.py`, `tests/test_upgrade_fixes_4_removal.py`
-- **Scenarios:** A — `tests/test_build_engine_e2e.py` `ScenarioATests`; B — `tests/test_upgrade_engine.py` `ScenarioB`; I — `tests/test_gaie_install_scenario_i.py` `ScenarioI`
+- **Scenarios:** A — `tests/test_build_engine_e2e.py` `ScenarioATests`; B — `tests/test_upgrade_engine.py` `ScenarioB`; I — `tests/test_gaie_install_scenario_i.py` `ScenarioI`, `ScenarioIClaudeCode`, `ScenarioIEvidence`
 - **Evidence boundary:** Generates, tests and evidences independent applications in a private workspace; publishing is approval-gated and nothing is deployed
 - **Evidence status:** FAILED — 18/22 test files passed, 326 test cases passed, 6 skipped; 50 sources bound (`source_sha256` 48ad4a85b0f52cc3…); see 'Evidence status' below for the cause.
 
@@ -664,11 +666,11 @@ their reasons, in "Test files outside the registry".
   as a breaking change where those tests expect "not settled". `tests/test_build_engine_e2e.py` is wholly
   skipped in the strict profile ("Playwright for Node is not resolvable"), on `7db2a2f` too.
 
-From these receipts `contracts.scenario_report` gives C, D, F, G and H `VERIFIED`, E `FAILED` (L09) and A, B
-and I `FAILED` (L16). Each bound case was also run alone the way `layers.verify` runs its file (same profile,
+The historical file-level projection reported C, D, F, G and H as `VERIFIED`, E as `FAILED` (L09)
+and A, B and I as `FAILED` (L16). Each bound case was also run alone (same profile,
 scrubbed environment): A `ScenarioATests` 4 ran, 4 skipped (Playwright for Node not visible in the strict
 sandbox); B 17 ran; C `ScenarioCTests` 3 ran, 3 skipped ("Playwright/Chromium not available" in the strict
-sandbox), so C's `VERIFIED` rests on the other cases of its file, not on its own; D 1; E 18, 4, 8, 6 and 14;
+sandbox); D 1; E 18, 4, 8, 6 and 14;
 F 10; G 13; H 5 with 1 skipped (the live metrics file is outside the repository); I 9 — no failure.
 
 The receipts are private state, not part of the repository; this table is a copy for
