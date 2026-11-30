@@ -1,0 +1,13 @@
+# Incremental Python testing
+
+Run `python3 scripts/plan_changed_tests.py --base HEAD` to preview the affected
+Python modules before a local test iteration. Use the merge-base SHA to include
+branch changes, or `--run` to execute the displayed command and return its exit
+status. The comparison includes staged, unstaged and untracked non-ignored files.
+
+The planner reads Python imports through the AST and follows transitive
+dependencies. It adds test bindings from `governance/layers.json`. Changes outside
+the indexed packages, unreadable source, deleted files and changes with no known
+test mapping select full Python discovery. The selection is scoped to declared
+imports and layer bindings. Dynamic loading and subprocess, JavaScript, browser,
+provider and release checks still require their designated suites and CI gates.
