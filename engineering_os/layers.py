@@ -169,12 +169,13 @@ sys.argv = ["unittest"]
 try:
     suite = _suite()
     result = unittest.TextTestRunner(stream=sys.stderr, verbosity=1, resultclass=CaseResult).run(suite)
-    doc = {"ran": result.testsRun, "failures": len(result.failures), "errors": len(result.errors),
+    doc = {"ran": result.testsRun, "passed": sum(result.passed.values()),
+           "failures": len(result.failures), "errors": len(result.errors),
            "skipped": len(result.skipped), "expected_failures": len(result.expectedFailures),
            "unexpected_successes": len(result.unexpectedSuccesses), "successful": result.wasSuccessful(),
            "case_runs": {case: result.passed[case] == count for case, count in result.started.items()}, "error": None}
 except BaseException as exc:
-    doc = {"ran": 0, "failures": 0, "errors": 1, "skipped": 0, "expected_failures": 0,
+    doc = {"ran": 0, "passed": 0, "failures": 0, "errors": 1, "skipped": 0, "expected_failures": 0,
            "unexpected_successes": 0, "successful": False, "case_runs": {},
            "error": (type(exc).__name__ + ": " + str(exc))[:500]}
 _write(doc)
@@ -898,14 +899,14 @@ def _run_python_test(root, test, scratch, timeout):
     doc = json.loads(out.read_text(encoding="utf-8"))
     files = sorted({rel for rel in (_relative(root, name) for name in doc["files"]) if rel})
     bad = doc["failures"] + doc["errors"] + doc["unexpected_successes"]
-    counted = dict(ran=doc["ran"], passed=doc["ran"] - bad - doc["skipped"], failed=doc["failures"] + doc["unexpected_successes"],
+    counted = dict(ran=doc["ran"], passed=doc["passed"], failed=doc["failures"] + doc["unexpected_successes"],
                    errors=doc["errors"], skipped=doc["skipped"], expected_failures=doc["expected_failures"],
                    duration_ms=elapsed, returncode=code, output=output, isolation=isolation)
     if doc["error"]:
         return _result(test, "python-unittest", "error", reason=doc["error"], **counted), files
     if not doc["successful"] or bad:
         return _result(test, "python-unittest", "failed", reason=f"{bad} failing test(s)", **counted), files
-    if doc["ran"] - doc["skipped"] <= 0:
+    if doc["passed"] + doc["expected_failures"] == 0:
         return _result(test, "python-unittest", "skipped", reason="no test ran (all skipped or none collected)", **counted), files
     row = _result(test, "python-unittest", "passed", **counted)
     prefix = name + "."

@@ -266,6 +266,10 @@ class VerificationTests(TempCase):
     def test_optional(self):
         pass
 
+    @unittest.expectedFailure
+    def test_expected_failure(self):
+        self.fail("tracked limitation")
+
 
 class SkippedClass(unittest.TestCase):
     @classmethod
@@ -281,9 +285,10 @@ class SkippedClass(unittest.TestCase):
         records[0]["evidence"]["files"] = [evidence]
         tree.write_layers(records)
         self.assertTrue(tree.verify(["L01"])["ok"])
-        self.assertEqual(tree.receipt("L01")["tests"][0]["cases"],
-                         {"Demo": "INCOMPLETE", "Demo.test_answer": "VERIFIED", "SkippedClass": "INCOMPLETE",
-                          "Demo.test_missing": "INCOMPLETE"})
+        test_row = tree.receipt("L01")["tests"][0]
+        self.assertEqual((test_row["passed"], test_row["skipped"], test_row["expected_failures"]), (2, 2, 1))
+        self.assertEqual(test_row["cases"], {"Demo": "INCOMPLETE", "Demo.test_answer": "VERIFIED",
+                                            "SkippedClass": "INCOMPLETE", "Demo.test_missing": "INCOMPLETE"})
         report = layers.scenarios(state_dir=tree.state, root=tree.root)
         self.assertEqual([report[letter]["status"] for letter in "ABCDE"],
                          ["INCOMPLETE", "VERIFIED", "INCOMPLETE", "INCOMPLETE", "UNBOUND"])
