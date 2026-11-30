@@ -1,6 +1,7 @@
 """Check a PR diff against the component ownership policy in its trusted base."""
 
 import argparse
+from datetime import datetime, timedelta, timezone
 import json
 from pathlib import Path
 import re
@@ -48,6 +49,69 @@ def violations(policy, base, head):
     return sorted(protected)
 
 
+
+def reviewed_assignment_allows(policy, args, *, now=None):
+    """Validate an exact-head acceptance grant from the trusted base.
+
+    Approval identity and provenance must be checked by the independent
+    receiving reviewer. This offline gate does not authenticate actors or
+    authorize runtime/network access.
+    """
+    if args.head_repository != args.base_repository:
+        return False
+    grants = policy.get("reviewed_assignments", [])
+    if not isinstance(grants, list) or not grants:
+        return False
+    changed = {p for p in git_diff(args.base, args.head, "--name-only", "-z").split("\\0") if p}
+    if not changed or changed.intersection(policy["protected_governance_paths"]):
+        return False
+    merge_base = git(ROOT, "merge-base", args.base, args.head).strip()
+    current = now if now is not None else datetime.now(timezone.utc)
+    fields = {
+        "status", "scope", "repository", "head_ref", "head_sha",
+        "merge_base_sha", "assignee_engine", "approved_paths",
+        "owner_approval_ref", "independent_review_ref", "issued_at",
+        "expires_at", "revoked",
+    }
+    for grant in grants:
+        if not isinstance(grant, dict) or set(grant) != fields:
+            continue
+        if (
+            grant["status"] != "APPROVED"
+            or grant["scope"] != "OFFLINE_RECOVERY"
+            or grant["repository"] != args.base_repository
+            or grant["head_ref"] != args.head_ref
+            or grant["head_sha"] != args.head
+            or grant["merge_base_sha"] != merge_base
+            or grant["assignee_engine"] not in ("ChatGPT", "Codex", "Claude Code")
+            or grant["revoked"] is not False
+        ):
+            continue
+        paths = grant["approved_paths"]
+        if (
+            not isinstance(paths, list)
+            or not all(isinstance(p, str) and p for p in paths)
+            or len(paths) != len(set(paths))
+            or set(paths) != changed
+        ):
+            continue
+        owner, reviewer = grant["owner_approval_ref"], grant["independent_review_ref"]
+        if not all(isinstance(x, str) and x.strip() for x in (owner, reviewer)) or owner == reviewer:
+            continue
+        try:
+            issued, expires = (
+                datetime.fromisoformat(grant[key]) for key in ("issued_at", "expires_at")
+            )
+            if any(t.tzinfo is None or t.utcoffset() != timedelta(0) for t in (issued, expires)):
+                continue
+            if not issued <= current < expires or expires - issued > timedelta(days=7):
+                continue
+        except (TypeError, ValueError, OverflowError):
+            continue
+        return True
+    return False
+
+
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--base", required=True)
@@ -72,6 +136,9 @@ def main():
 
     blocked = violations(policy, args.base, args.head)
     if blocked:
+        if reviewed_assignment_allows(policy, args):
+            print("Exact-head offline recovery assignment matches trusted policy. Independent review still required.")
+            return 0
         for path in blocked:
             print(f"Exclusive component ownership blocks {path!r}")
         return 1
