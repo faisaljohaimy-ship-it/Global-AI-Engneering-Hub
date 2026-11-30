@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "finding": "SEC-17",
+  "status": "open",
+  "source": {
+    "commit": "58c543d1eca7833cdd74e16af3d787c410812808",
+    "tree": "74db9e98dec77eb1d851ecdc135053b98a789887",
+    "sha256": {
+      "engineering_os/governor.py": "338420c31a4f31f68c1b8efd22917b1b29dd4652ba0effae3eb7df42d066aa15",
+      "engineering_os/security_audit.py": "faf8a204879b9329bb114959bd336849919d5794bbdb57fd6032559d36f50540",
+      "engineering_os/video_pipeline.py": "aae4913b2c7d1f4cd530fcfe496ff1c94aab0ab0bcfc7d616981018912a38151"
+    }
+  },
+  "local": {
+    "date_utc": "2026-11-30",
+    "governor_tier": "plain",
+    "checks": [
+      {
+        "command": "python3 -m unittest -v tests.test_video_pipeline.ChildEnvironmentTests tests.test_security.SecurityTests.test_video_environment_scrubbing_does_not_close_os_isolation_finding",
+        "passed": 3,
+        "failed": 0,
+        "skipped": 0,
+        "caller_environment_visible": false,
+        "scope": "four media children exercised with synthetic stand-ins"
+      },
+      {
+        "command": "python3 -m unittest -v tests.test_video_pipeline.MediaQATests tests.test_video_pipeline.EncodeMetadataTests",
+        "passed": 7,
+        "failed": 0,
+        "skipped": 0,
+        "scope": "FFmpeg and FFprobe QA and encoding on synthetic media"
+      }
+    ]
+  },
+  "historical_ci": {
+    "workflow_commit": "ea3dd309352045d9f7bfdc92ef496558cbd2be3c",
+    "checkout_commit": "8f67de2639113f2f7f56d9f6976aaf48590743f9",
+    "checkout_tree": "f26159ac224ef77257e5d51b43230d4d08d96127",
+    "job_url": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/actions/runs/46269183601/job/141365978753",
+    "conclusion": "success",
+    "scope": "one synthetic Python child through the real media helper inside the strict Governor on an ephemeral runner",
+    "filesystem_isolation": "verified for the synthetic child",
+    "network_isolation": "verified for the synthetic child",
+    "real_media_tools_exercised": false
+  },
+  "production": {
+    "github_deployment_id": 8152654976,
+    "github_deployment_status_id": 23456015110,
+    "publication_status": "success",
+    "github_environment": "Production",
+    "media_runtime_identity": "unverified",
+    "filesystem_isolation": "unverified",
+    "network_isolation": "unverified",
+    "approved_full_tier_browser_profile": "unverified"
+  },
+  "unmerged_draft": {
+    "commit": "2ab44d8a52bdce2e6a18e3b11e24799082f56034",
+    "scope": "strict governed QA and refusal of governed browser probe and render",
+    "production_qualification": "unverified"
+  }
+}
