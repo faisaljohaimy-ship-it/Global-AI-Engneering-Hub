@@ -103,9 +103,10 @@ def plan(root, base):
     untracked = paths(subprocess.run(
         ["git", *GIT_HARDENING, "ls-files", "--others", "--exclude-standard", "-z"], **options
     ).stdout)
-    changed = paths(subprocess.run(
-        ["git", *GIT_HARDENING, "diff", "--name-only", "--no-renames", "--no-ext-diff", "-z", revision, "--"], **options
-    ).stdout) | untracked
+    diff = ["git", *GIT_HARDENING, "diff", "--name-only", "--no-renames", "--no-ext-diff", "-z"]
+    staged = paths(subprocess.run([*diff, "--cached", revision, "--"], **options).stdout)
+    unstaged = paths(subprocess.run([*diff, "--"], **options).stdout)
+    changed = staged | unstaged | untracked
     files = paths(subprocess.run(["git", *GIT_HARDENING, "ls-files", "--cached", "-z"], **options).stdout) | untracked
     mode, reason, tests, total = affected(root, files, changed)
     command = {"none": [], "selected": ["-m", "unittest", "-v", *tests], "full": FULL_COMMAND}[mode]
@@ -115,7 +116,7 @@ def plan(root, base):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--base", default="HEAD", help="revision to compare with the current working tree")
+    parser.add_argument("--base", default="HEAD", help="revision for planning staged and working-tree changes")
     parser.add_argument("--run", action="store_true", help="run the planned Python test command")
     args = parser.parse_args(argv)
     try:

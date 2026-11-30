@@ -42,6 +42,18 @@ class ChangedTestPlanTests(unittest.TestCase):
         self.assertEqual(result["python_test_modules"], 3)
         self.assertEqual(result["selected_test_modules"], ["tests.test_registered", "tests.test_service"])
 
+    def test_selects_staged_changes_when_the_working_copy_matches_base(self):
+        path = "engineering_os/core.py"
+        self.write(path, "VALUE = 2\n")
+        subprocess.run(["git", *planner.GIT_HARDENING, "add", "--", path], cwd=self.root, check=True)
+        self.write(path, "VALUE = 1\n")
+
+        result = planner.plan(self.root, "HEAD")
+
+        self.assertEqual(result["mode"], "selected")
+        self.assertEqual(result["changed"], [path])
+        self.assertEqual(result["selected_test_modules"], ["tests.test_registered", "tests.test_service"])
+
     def test_selects_a_new_untracked_test(self):
         self.write("tests/test_new.py", "")
         result = planner.plan(self.root, "HEAD")
