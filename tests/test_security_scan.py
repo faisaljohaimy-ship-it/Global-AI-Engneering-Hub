@@ -375,6 +375,19 @@ class DependencyTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             scan.lock_scopes(files)
 
+    def test_reviewed_codex_lock_is_audited_in_addition_to_the_ordinary_bound(self):
+        files = lock_files(extra=6)
+        sdk = "integrations/codex_automatic/"
+        for name in ("package.json", "package-lock.json"):
+            files[sdk + name] = files["motion-library/verify/" + name]
+        self.assertEqual(len(scan.lock_scopes(files)), 9)
+        self.assertIn(sdk + "package-lock.json", scan.lock_scopes(files))
+        broken = json.loads(files[sdk + "package-lock.json"])
+        del broken["packages"]["node_modules/example"]["integrity"]
+        files[sdk + "package-lock.json"] = json.dumps(broken).encode()
+        with self.assertRaisesRegex(ValueError, "unreviewed or unpinned"):
+            scan.lock_scopes(files)
+
     def test_unpinned_ranges_foreign_tarballs_and_missing_integrity_fail(self):
         for field, value in [("resolved", "https://registry.npmjs.org.evil.test/a.tgz"), ("integrity", ""), ("version", "latest")]:
             files = lock_files()
