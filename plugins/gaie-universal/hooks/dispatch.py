@@ -26,8 +26,11 @@ def _git(root, *args, stdin=None):
     env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
     env["GIT_CONFIG_NOSYSTEM"] = "1"
     env["GIT_CONFIG_GLOBAL"] = os.devnull
+    env["GIT_ALLOW_PROTOCOL"] = ""
+    env["GIT_TERMINAL_PROMPT"] = "0"
     return subprocess.run(
-        ["git", "--no-optional-locks", "--no-replace-objects", "--no-lazy-fetch", "-C", root, *args],
+        ["git", "--no-optional-locks", "--no-replace-objects", "--no-lazy-fetch",
+         "-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null", "-C", root, *args],
         env=env,
         input=stdin,
         stdout=subprocess.PIPE,
