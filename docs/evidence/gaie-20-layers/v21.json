@@ -17,7 +17,52 @@
   "inventory": {
     "layers": {
       "registered": 20,
-      "scope": "The registry lists contracts. Case-level verification is reported in its own receipts."
+      "scope": "The registry lists contracts. Case-level verification is reported in its own receipts.",
+      "current_selected_verification": {
+        "source_revision": "1c85f6a340951d264d8a965c254031b7c0ec39a0",
+        "rows": [
+          {
+            "id": "L02",
+            "status": "VERIFIED",
+            "tests_passed": 1,
+            "tests_total": 1,
+            "test_cases": 15,
+            "reasons": []
+          },
+          {
+            "id": "L05",
+            "status": "VERIFIED",
+            "tests_passed": 3,
+            "tests_total": 3,
+            "test_cases": 36,
+            "reasons": []
+          },
+          {
+            "id": "L14",
+            "status": "FAILED",
+            "tests_passed": 8,
+            "tests_total": 9,
+            "test_cases": 121,
+            "reasons": [
+              "tests/test_recheck_fixes_memory_arabic.py: failed (1 failing test(s))"
+            ]
+          }
+        ],
+        "l14_blocker": "An Arabic secret-refusal CLI fixture hardcodes /tmp, where the managed host mounts an empty .git marker"
+      },
+      "architecture_lane_snapshot": {
+        "source_revision": "e8c9893420a0e41627ad20354395b2f21bd53237",
+        "sandbox_tier": "plain",
+        "totals": {
+          "FAILED": 9,
+          "VERIFIED": 5
+        },
+        "successfully_revalidated_against_integration": [
+          "L02",
+          "L13"
+        ],
+        "integration_revision": "3ce0f9437cd60822df44a09285d24360830c5d21"
+      }
     },
     "engines": {
       "registered": 24,
@@ -36,7 +81,12 @@
         "microsoft/playwright"
       ],
       "discovered_pending_review": 131,
-      "scope": "Catalog approval and independent local activation have separate receipts."
+      "scope": "Catalog approval and independent local activation have separate receipts.",
+      "locally_installed_and_tested": [
+        "headroomlabs-ai/headroom",
+        "microsoft/playwright"
+      ],
+      "production_projects_verified": 0
     },
     "skills": {
       "registered": 22,
@@ -81,8 +131,53 @@
     "sdk_suite_passed": 14
   },
   "acceptance_scope": {
-    "H": "Historical cohort reproduced. A new live cohort with exact latency, token-use and merge inputs remains unmeasured.",
-    "I": "Independent fixture install and receipt checks passed. The fresh authenticated Claude Code session remains pending."
+    "A": {
+      "scope": "Local independent app including Chromium",
+      "passed": 2,
+      "total": 4,
+      "blocker": "Managed host root UID is 65534; the Factory refused the runtime path ancestry"
+    },
+    "B": {
+      "passed": 17,
+      "total": 17,
+      "scope": "Upgrade acceptance"
+    },
+    "C": {
+      "passed": 3,
+      "total": 3,
+      "scope": "Synthetic bilingual media acceptance with actual rendering and encoding",
+      "wall_seconds": 29.848,
+      "source_revision": "c02230c397563688270e4163ca25c80a16009943",
+      "playwright_version": "1.65.1",
+      "chromium_version": "159.0.8154.6",
+      "inter_font_sha256": "40d692fce188e4471e2b3cba937be967878f631ad3ebbbdcd587687c7ebe0c82"
+    },
+    "D": {
+      "passed": 1,
+      "total": 1,
+      "scope": "Memory resume scenario"
+    },
+    "F": {
+      "passed": 10,
+      "total": 10,
+      "scope": "Local synthetic healing scenarios"
+    },
+    "G": {
+      "passed": 13,
+      "total": 13,
+      "scope": "Synthetic release eligibility; does not publish the hub"
+    },
+    "H": {
+      "passed": 7,
+      "skipped": 1,
+      "scope": "Historical cohort arithmetic validated; a new cohort needs authenticated inputs"
+    },
+    "I": {
+      "local_provisioning_passed": 9,
+      "evidence_integrity_passed": 4,
+      "native_cli_class_skipped": true,
+      "scope": "Fixture install and preserved receipt validated. Fresh authenticated Claude Code session pending"
+    }
   },
   "pending_release_requirements": [
     "Final integration head needs all intended PR checks and exact-head independent approval",
@@ -93,9 +188,41 @@
     "Release merge, exact merge-commit workflows, and published provenance"
   ],
   "evidence_sha256": {
-    "docs/evidence/gaie-20-layers/activation-v21.json": "0b7fae0801f8b6f1a3db9e6bab5b1ace4deac450d12c4440340032eb897cdd3f",
+    "docs/evidence/gaie-20-layers/activation-v21.json": "d296f7ed9a0d2754e0a0b0b4a6d686a4f5268ff3b47ce5546295bd71cb70a9ad",
     "docs/evidence/gaie-20-layers/v21-github.json": "cb57832658b7c85f5ae6647aee14b45dffa5bac153805899ae4d2425b42fe82f",
     "docs/evidence/gaie-20-layers/v21-sec17.json": "78d5213b789d1a11a1923beb2b019db0f16c9c12abff02dc0f4ec6fb3906338e",
-    "docs/evidence/2026-11-30-integration-recheck.json": "aa6dc80d86f26b954d52b39f05f61b450f00b89f1f90726ddaf0bd4443e02c6b"
-  }
+    "docs/evidence/2026-11-30-integration-recheck.json": "aa6dc80d86f26b954d52b39f05f61b450f00b89f1f90726ddaf0bd4443e02c6b",
+    "docs/evidence/gaie-20-layers/local-tool-verification-v21.json": "3ce6c0b9026100961e50b5d72a696e46fbeb4accd67bcd322c31dfeae43c3af5"
+  },
+  "efficiency": {
+    "parallel_lanes_staffed": 7,
+    "focused_integrated_python_tests": {
+      "passed": 165,
+      "skipped": 1
+    },
+    "memory_term_cache_fixture": {
+      "records": 80,
+      "trial_pairs": 15,
+      "cold_median_ms": 3.58,
+      "warm_median_ms": 2.23,
+      "equal_results": true,
+      "source_revision": "640c1b67458ec3e7ecc70eecddba327e6643a699"
+    },
+    "headroom_fixture": {
+      "bytes_before": 64867,
+      "bytes_after": 17359,
+      "byte_reduction_percent": 73.24,
+      "original_sha256_verified": true,
+      "tokens_and_billing": null
+    },
+    "incremental_planner_scope": "Development-only AST dependency selection with full CI unchanged",
+    "model_router_scope": "Local refusal evaluated without a verified model, price or quota",
+    "incremental_planner_fixture": {
+      "test_modules_selected": 84,
+      "test_modules_indexed": 182,
+      "planning_wall_seconds": 2.97,
+      "scope": "An orchestrator source and test edit in the A06 lane"
+    }
+  },
+  "activation_source_revision": "3ce0f9437cd60822df44a09285d24360830c5d21"
 }
