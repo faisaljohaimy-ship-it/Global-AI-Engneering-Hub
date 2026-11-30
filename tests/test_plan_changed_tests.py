@@ -2,6 +2,7 @@
 
 import json
 from pathlib import Path
+import subprocess
 import tempfile
 import unittest
 
@@ -13,7 +14,7 @@ class ChangedTestPlanTests(unittest.TestCase):
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
         self.root = Path(directory.name).resolve()
-        planner.git(self.root, "init", "-q", "--template=")
+        subprocess.run(["git", "init", "-q", "--template="], cwd=self.root, check=True)
         self.write("engineering_os/core.py", "VALUE = 1\n")
         self.write("engineering_os/service.py", "from .core import VALUE\n")
         self.write("tests/test_service.py", "from engineering_os import service\n")
@@ -22,9 +23,11 @@ class ChangedTestPlanTests(unittest.TestCase):
         self.write("governance/layers.json", json.dumps([{
             "interfaces": ["engineering_os.core:VALUE"], "tests": ["tests/test_registered.py"],
         }]))
-        planner.git(self.root, "add", "--all")
-        planner.git(self.root, "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
-                    "-c", "commit.gpgsign=false", "commit", "-q", "-m", "Fixture")
+        subprocess.run(["git", *planner.GIT_HARDENING, "add", "--all"], cwd=self.root, check=True)
+        subprocess.run(
+            ["git", *planner.GIT_HARDENING, "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
+             "-c", "commit.gpgsign=false", "commit", "-q", "-m", "Fixture"], cwd=self.root, check=True
+        )
 
     def write(self, path, text):
         target = self.root / path

@@ -13,10 +13,8 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 FULL_COMMAND = ["-m", "unittest", "discover", "-s", "tests", "-v"]
-
-
-def git(root, *args):
-    return subprocess.run(["git", *args], cwd=root, check=True, stdout=subprocess.PIPE).stdout
+GIT_HARDENING = ("--no-pager", "--no-optional-locks", "-c", "core.fsmonitor=false",
+                 "-c", "core.hooksPath=/dev/null", "-c", "core.untrackedCache=false")
 
 
 def paths(output):
@@ -98,10 +96,17 @@ def affected(root, files, changed):
 
 
 def plan(root, base):
-    revision = git(root, "rev-parse", "--verify", "--end-of-options", f"{base}^{{commit}}").decode().strip()
-    untracked = paths(git(root, "ls-files", "--others", "--exclude-standard", "-z"))
-    changed = paths(git(root, "diff", "--name-only", "--no-renames", "--no-ext-diff", "-z", revision, "--")) | untracked
-    files = paths(git(root, "ls-files", "--cached", "-z")) | untracked
+    options = {"cwd": root, "check": True, "stdout": subprocess.PIPE}
+    revision = subprocess.run(
+        ["git", *GIT_HARDENING, "rev-parse", "--verify", "--end-of-options", f"{base}^{{commit}}"], **options
+    ).stdout.decode().strip()
+    untracked = paths(subprocess.run(
+        ["git", *GIT_HARDENING, "ls-files", "--others", "--exclude-standard", "-z"], **options
+    ).stdout)
+    changed = paths(subprocess.run(
+        ["git", *GIT_HARDENING, "diff", "--name-only", "--no-renames", "--no-ext-diff", "-z", revision, "--"], **options
+    ).stdout) | untracked
+    files = paths(subprocess.run(["git", *GIT_HARDENING, "ls-files", "--cached", "-z"], **options).stdout) | untracked
     mode, reason, tests, total = affected(root, files, changed)
     command = {"none": [], "selected": ["-m", "unittest", "-v", *tests], "full": FULL_COMMAND}[mode]
     return {"base": revision, "mode": mode, "reason": reason, "changed": sorted(changed),
