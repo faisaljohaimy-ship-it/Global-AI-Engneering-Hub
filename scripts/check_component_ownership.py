@@ -62,7 +62,7 @@ def reviewed_assignment_allows(policy, args, *, now=None):
     grants = policy.get("reviewed_assignments", [])
     if not isinstance(grants, list) or not grants:
         return False
-    changed = {p for p in git_diff(args.base, args.head, "--name-only", "-z").split("\\0") if p}
+    changed = {p for p in git_diff(args.base, args.head, "--name-only", "-z").split("\0") if p}
     if not changed or changed.intersection(policy["protected_governance_paths"]):
         return False
     merge_base = git(ROOT, "merge-base", args.base, args.head).strip()
