@@ -28,6 +28,20 @@ NONDELEGABLE_ADMISSION_PATHS = frozenset({
 })
 
 
+# The offline exception is not a general governance, CI, or security migration.
+# Keep entire gate-bearing trees out of a grant, including future gate files.
+NONDELEGABLE_GATE_PREFIXES = (
+    ".github/", "governance/", "scripts/", "sdk/", "tests/",
+    "engineering_os/", "hooks/", ".agents/", ".claude/", ".codex/",
+    ".claude-plugin/", "plugins/", "activation/", "catalog/", "prompts/",
+)
+NONDELEGABLE_GATE_PATHS = frozenset({
+    "AGENTS.md", "CLAUDE.md", "SECURITY.md", ".mcp.json",
+    "integrations/context7/guard.py", "integrations/context7/probe.py",
+    "integrations/context7/mcp.json", "integrations/context7/reviewed-surface.json",
+})
+
+
 def git_diff(base, head, *options, paths=()):
     return git(
         ROOT, "--literal-pathspecs", "diff", "--no-ext-diff", "--no-textconv",
@@ -76,8 +90,19 @@ def reviewed_assignment_allows(policy, args, *, now=None):
     if not isinstance(grants, list) or not grants:
         return False
     changed = {p for p in git_diff(args.base, args.head, "--name-only", "-z").split("\0") if p}
-    excluded = NONDELEGABLE_ADMISSION_PATHS.union(policy["protected_governance_paths"])
-    if not changed or changed.intersection(excluded):
+    excluded = (NONDELEGABLE_ADMISSION_PATHS | NONDELEGABLE_GATE_PATHS
+                | set(policy["protected_governance_paths"]))
+    if not changed or changed.intersection(excluded) or any(
+        path.startswith(NONDELEGABLE_GATE_PREFIXES) for path in changed
+    ):
+        return False
+    # Exact-head approval is not sufficient by itself. The trusted base must
+    # separately enumerate the eligible leaf paths; absent/empty means deny.
+    eligible = policy.get("eligible_offline_recovery_paths", [])
+    if (not isinstance(eligible, list)
+            or not all(isinstance(p, str) and p for p in eligible)
+            or len(set(eligible)) != len(eligible)
+            or not changed.issubset(set(eligible))):
         return False
     merge_base = git(ROOT, "merge-base", args.base, args.head).strip()
     current = now if now is not None else datetime.now(timezone.utc)

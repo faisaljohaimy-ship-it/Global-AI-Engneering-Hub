@@ -22,6 +22,7 @@ class ComponentOwnershipTests(unittest.TestCase):
         "shared_paths": ["settings.json"],
         "shared_path_prefixes": ["shared/"],
         "shared_change_markers": ["strict-doc-lookup"],
+        "eligible_offline_recovery_paths": ["addons/Reviewed-Adapter.txt"],
     }
 
     def setUp(self):
@@ -180,6 +181,42 @@ class ComponentOwnershipTests(unittest.TestCase):
                 head = self.commit("admission-control-only change")
                 self.policy.pop("reviewed_assignments", None)
                 self.assertEqual(self.run_gate(head, head_ref="recovery/fixture"), 1)
+
+
+    def test_reviewed_assignment_cannot_change_security_or_verification_controls(self):
+        recovery = "addons/Reviewed-Adapter.txt"
+        self.write(recovery)
+        recovery_head = self.commit("eligible recovery fixture")
+        self.policy["reviewed_assignments"] = [self.reviewed_grant(recovery_head, [recovery])]
+        self.addCleanup(self.policy.pop, "reviewed_assignments", None)
+        self.assertEqual(self.run_gate(recovery_head, head_ref="recovery/fixture"), 0)
+        for path in (
+            ".github/workflows/security.yml", "scripts/security_scan.py",
+            "tests/test_security_scan.py", ".github/workflows/future-gate.yml",
+            "engineering_os/governor.py", "sdk/engineering_sdk.py",
+            "hooks/hooks.json", "integrations/context7/guard.py",
+            "integrations/context7/probe.py", "integrations/context7/mcp.json",
+            "integrations/context7/reviewed-surface.json", "SECURITY.md",
+        ):
+            with self.subTest(path=path):
+                checker.git(self.root, "reset", "--hard", recovery_head)
+                self.write(path)
+                head = self.commit("mixed recovery and gate-control change")
+                self.policy["reviewed_assignments"] = [self.reviewed_grant(head, [recovery, path])]
+                with patch.dict(self.policy, {"eligible_offline_recovery_paths": [recovery, path]}):
+                    self.assertEqual(self.run_gate(head, head_ref="recovery/fixture"), 1)
+
+    def test_reviewed_assignment_requires_separate_trusted_eligible_paths(self):
+        recovery = "addons/Reviewed-Adapter.txt"
+        self.write(recovery)
+        head = self.commit("eligible recovery fixture")
+        self.policy["reviewed_assignments"] = [self.reviewed_grant(head, [recovery])]
+        self.addCleanup(self.policy.pop, "reviewed_assignments", None)
+        self.assertEqual(self.run_gate(head, head_ref="recovery/fixture"), 0)
+        for eligible in ([], None, [recovery, recovery], ["notes/other.txt"], recovery):
+            with self.subTest(eligible=eligible):
+                with patch.dict(self.policy, {"eligible_offline_recovery_paths": eligible}):
+                    self.assertEqual(self.run_gate(head, head_ref="recovery/fixture"), 1)
 
 
 if __name__ == "__main__":

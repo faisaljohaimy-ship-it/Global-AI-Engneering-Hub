@@ -23,3 +23,7 @@ Use the existing ultra-context-optimization skill first. An independently connec
 7. ChatGPT/Codex/Claude integration is tested on each actual host before claiming automatic activation.
 
 This change is staged for review. It must not be used to bypass the existing trusted-base ownership checker or to authorize corporate or paid resources.
+
+### Narrow offline recovery boundary
+
+The trusted receiving policy must enumerate eligible leaf paths separately from each exact-head grant. Both lists start empty in this migration; no recovery is authorized merely by proposing it. The offline acceptance exception rejects gate-bearing directories (CI, governance, scripts, SDK, tests, engineering runtime, hooks, host plugins, activation/catalog and master prompts) as well as explicit security and Context7 guard/probe/configuration/surface files, even if a grant and eligibility list name them. These broad exclusions apply to delegated recovery, not to ordinary independently reviewed engineering changes. Any required change to those controls goes through a separate protected migration. The validator is an offline acceptance check, not host authorization or proof of independent approval.

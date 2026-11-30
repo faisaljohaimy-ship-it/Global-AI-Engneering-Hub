@@ -65,7 +65,7 @@
       ],
       "reviewed_assignments": [],
       "assignment_protocol": {
-        "purpose": "Exact-head acceptance of individually approved offline recovery assignments. Empty grants preserve the current denial. A grant cannot authorize work, network access, provider spending, security changes or deployment by itself.",
+        "purpose": "Exact-head acceptance of individually approved offline recovery assignments. Both an eligible leaf-path list and an exact grant must exist in the trusted base. Empty lists preserve denial. Gate-bearing trees, admission controls, Context7 security controls and verification are nondelegable; changes to them require a separate independently reviewed migration. No grant authorizes work, network access, spending or deployment by itself.",
         "allowed_engines": [
           "ChatGPT",
           "Codex",
@@ -73,7 +73,8 @@
         ],
         "approval_source": "Trusted receiving base after authenticated owner and independent reviewer approval. Verify approval records and protected branch provenance outside this offline checker.",
         "max_duration_days": 7
-      }
+      },
+      "eligible_offline_recovery_paths": []
     }
   }
 }
