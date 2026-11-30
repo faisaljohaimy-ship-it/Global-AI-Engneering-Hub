@@ -78,8 +78,7 @@ class Lab:
 
     def __init__(self, root=None):
         if root is None:
-            base = "/tmp" if os.path.isdir("/tmp") and os.access("/tmp", os.W_OK) else None
-            root = tempfile.mkdtemp(prefix="gi-", dir=base)
+            root = tempfile.mkdtemp(prefix="gi-")
         self.root = pathlib.Path(root).resolve()
         self.root.mkdir(parents=True, exist_ok=True)
         (self.root / "tmp").mkdir(exist_ok=True)
