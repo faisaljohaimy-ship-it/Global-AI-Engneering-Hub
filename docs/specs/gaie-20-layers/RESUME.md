@@ -1,5 +1,99 @@
 # GAIE OS — resume page for the final integration
 
+## Gap closure follow-up, 2026-11-30
+
+[PR #50](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/50)
+integrated the V21 and architecture candidates at `cf623504`, based on
+`main` at `9cf40556`. GitHub posted 11 successful checks on the PR head.
+At this checkpoint the draft had no submitted review. The seven push workflows
+on `9cf40556` covered the discovery commit. Release evidence must come from the
+actual integration merge.
+
+- CI receipt validation compares declared repository identities and retains the
+  exact attempt when supplied. Published Release Provenance reads the jobs of
+  the selected GitHub Actions attempt and verifies the associated merge PR.
+- Four Upgrade test fixtures now use the runner's configured temporary
+  directory. Factory still applies its existing trust rules to suite roots.
+- [Public project source verification](../../evidence/gaie-20-layers/v23-project-skill-adoption.json)
+  records three exact public default-branch trees. Each contains two
+  source-matching files for the pinned `skill:hub-capabilities`. Engineering SDK
+  adoption, native host execution, and production deployment still require
+  project-specific evidence.
+- The #50 evidence validated 17 layer receipts. L01 needs a receipt produced
+  under component ownership. L09 needs its complete suite on a full-tier
+  runner. L16's formal receipt failed; the hosted Scenario A and the isolated
+  B and I results cover their recorded scopes. Scenario H still needs a fresh
+  measured cohort. Scenario I requires a fresh authenticated Claude Code
+  stream with positive reported output-token usage.
+- SEC-17 still needs filesystem and network isolation measured on an actual
+  production media worker. Context7 remains with Claude Code in PR #32. The
+  administrative rule edit returned HTTP 403; ruleset 28337547 still has all
+  branches in scope, 13 bypass entries, and no effective required check contexts.
+  PR #7 still fails Component Ownership on its remote head.
+
+## Architecture hardening follow-up
+
+The follow-up branch starts from the reviewed CI baseline `d926039` of PR #48.
+The branch keeps deployment and hosted test results distinct from local test receipts.
+
+- Factory stages generated projects inside the granted workspace and publishes
+  only a completed build. Failed source or evidence work leaves the destination
+  eligible for retry. Selective project registration stages its file changes,
+  restores them after ordinary apply errors, and reports competing edits.
+- FFmpeg and FFprobe local inputs use a file and pipe protocol allowlist. SEC-17
+  still requires filesystem and network isolation measured on a production media worker.
+- Scenario H uses actual first-parent merge topology for new Git evidence. The
+  historical cohort remains unchanged. Scenario I rejects an incomplete or
+  unrelated session stream and records fresh offline install evidence. The
+  live cohort and model-backed discovery session still need their own evidence.
+- Release eligibility requires distinct review identities. The L20 aggregate
+  binds each approved item to the release commit. Release provenance requires
+  the exact two-parent main merge, successful original push runs, and a
+  separately fresh advisory audit.
+
+The owner-authorized ruleset update remains blocked by the administrative API.
+Keep the reviewed candidate available until the branch has exact-head CI and
+independent review. Production release requires the active governance, runtime
+evidence and post-merge gates listed in the release checklist.
+
+## V21 integration, 2026-11-30
+
+[PR #48](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/48)
+integrates seven isolated execution lanes from verified main
+`58c543d1eca7833cdd74e16af3d787c410812808`. The [V21 evidence](../../evidence/gaie-20-layers/v21.json)
+records source revisions, scope, and pending gates. The
+[GitHub readback](../../evidence/gaie-20-layers/v21-github.json) records the
+observed checks and rules at that checkpoint.
+
+- Main passed all seven push workflows, covering ten jobs. The eleventh intended
+  context, exclusive component ownership, applies to pull requests. Require all
+  eleven on the integration head before merge and repeat the seven main
+  workflows on the exact merge commit.
+- The independent SDK is at 1.1.0. Projects can inspect locally verified
+  installations through the SDK CLI and MCP. The three registered public
+  projects passed strict verification at their existing pins.
+- The activation sweep exercised all 24 registered engines through scoped
+  grants. Layer verification and acceptance receipts record skips and missing
+  case results explicitly. See [layer verification](LAYERS.md).
+- The Scenario H historical snapshot remains valid for its recorded cohort.
+  A live wave still needs measured inputs. Scenario I local provisioning and
+  receipt checks passed. Fresh native Claude Code invocation is pending.
+- SEC-17 stays open. The [isolation receipt](../../evidence/gaie-20-layers/v21-sec17.json)
+  distinguishes the local scrub, synthetic CI isolation, and production
+  deployment identity. Production worker filesystem and network isolation
+  still needs measured evidence.
+- [PR #32](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/32)
+  remains an open draft under the current component ownership policy. See the
+  [ownership handoff](COMPONENT_OWNERSHIP_HANDOFF.md) for exact-revision gates.
+- PR #7's exact trusted-base repair is `dea627cd7ffd9e156f7e847206838face3729215`
+  and passed an independent check locally. The rule still covers its Dependabot
+  branch. Ruleset `28337547` currently requires zero check contexts and has
+  thirteen bypass actors. The requested V19 script and local commit `e242dcf`
+  were unavailable in the accessible sources. The V21 policy draft awaits
+  authorization as the replacement for V19.
+- `engineering-os-v0.2.0` remains unpublished. Advance through the
+  [release checklist](RELEASE_CHECKLIST.md) after the release gates pass.
+
 ## V12 active integration
 
 PR #31 merged into `main` at `a738357`. Two CI workflows on that SHA reported

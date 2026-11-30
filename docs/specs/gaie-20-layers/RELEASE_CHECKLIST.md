@@ -1,7 +1,8 @@
 # GAIE OS — post-merge release checklist
 
-Follow these steps after the current integration PR is approved. For V12 this is
-the PR from `codex/v12-final-integration`, after the earlier #31 merge.
+Follow these steps after the current integration PR is approved. The unified
+integration candidate starts at
+[PR #50](https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/50).
 A hub release consists of the integration merge into `main` and the published
 GitHub Release whose new tag sits on that exact merge commit.
 `.github/workflows/release.yml` verifies the published release.
@@ -22,7 +23,7 @@ Exactly `engineering-os-v` followed by three dot-separated numbers
 (`scripts/verify_release.py` checks `engineering-os-v[0-9]+\.[0-9]+\.[0-9]+`).
 Rejected, and leaving a failed "Release provenance" run behind if published:
 `engineering-os-v1.0.0-rc.1`, `v1.0.0`, `engineering-sdk-v1.0.1`. The Engineering SDK
-(label 1.0.1) ships inside the OS release and gets no tag of its own.
+(label 1.1.0) ships inside the OS release and gets no tag of its own.
 
 ```sh
 python3 -c "import re,sys;sys.exit(not re.fullmatch(r'engineering-os-v[0-9]+\.[0-9]+\.[0-9]+',sys.argv[1]))" "$TAG" && echo ok
@@ -93,15 +94,16 @@ gh workflow run release.yml --repo "$REPO" -f tag="$TAG"
 ## What release.yml then verifies
 
 One job, "Verify published engineering release provenance", 5-minute limit,
-permissions `contents: read` and `actions: read`. `scripts/verify_release.py`:
+permissions `contents: read`, `actions: read`, and `pull-requests: read`.
+`scripts/verify_release.py` verifies these requirements.
 
-- the tag matches the shape above;
-- the tag resolves to a commit, and that commit is an ancestor of `origin/main`;
-- for each required workflow, the latest run at that commit on `main` in this
-   repository (event `push`; for `dependency-audit.yml` also `schedule` or
-   `workflow_dispatch`) is `completed` with `success`, and the dependency audit is at
-   most 24 hours old;
-- in each of those runs, every required job is present exactly once and succeeded:
+- The tag matches the shape above and resolves to a two-parent merge commit that is an ancestor of `origin/main`.
+- GitHub identifies a merged PR into this repository's `main` with the exact
+  merge commit. The PR head matches the merge's second parent.
+- The latest `push` run of each required workflow succeeded at that exact commit on `main` in this repository.
+- The latest dependency audit at that same commit succeeded within 24 hours. A `push`, `schedule` or `workflow_dispatch` can supply this freshness evidence.
+- Every required job is present exactly once and succeeded in the selected
+  attempt of each run. The table lists the required jobs.
 
    | Workflow | Required jobs |
    |---|---|
@@ -113,9 +115,10 @@ permissions `contents: read` and `actions: read`. `scripts/verify_release.py`:
    | `.github/workflows/nextgen-intelligence.yml` | `Original camera motions in Chromium` |
    | `.github/workflows/isolation.yml` | `Full sandbox tier with no skipped isolation test` |
 
-It uploads the Actions artifact `engineering-release-provenance-<run_id>` (30-day
-retention) holding `schema_version`, `tag`, `commit`, `main_ancestor`,
-`verified_at_utc`, `workflows` (workflow, run_id, url, jobs) and
+It uploads the Actions artifact `engineering-release-provenance-<run_id>` with
+30-day retention. The artifact includes `schema_version`, `tag`, `commit`,
+`main_ancestor`, `verified_at_utc`, `workflows` (the seven push runs with their
+jobs), `fresh_dependency_audit` (the latest audit run with its jobs) and
 `product_deployment_performed: false`.
 
 8. **Check the result:**

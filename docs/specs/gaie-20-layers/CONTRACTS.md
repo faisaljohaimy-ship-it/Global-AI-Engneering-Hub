@@ -21,11 +21,12 @@ One record per layer, `L01`…`L20`, in order.
 | `agents` | `[role id]` | roles from `governance/agent-roles.json` |
 | `tests` | `["tests/…"]` | existing test files that exercise the interfaces (positive **and** negative cases) |
 | `scenarios` | `["A"…"I"]` or `[{"id", "test", "case"}]` | a binding names the test class or `Class.test_method` in one of the layer's own Python tests that proves scenario `id`; a bare letter is participation only and is reported UNBOUND (`contracts.scenario_report`) |
-| `evidence` | `{"rule": "tests-pass"}` | a layer is VERIFIED only when every listed test passes in the receipt of the current source |
+| `evidence` | `{"rule": "tests-pass", "files"?: [path]}` | a layer is VERIFIED only while its current receipt shows every listed test file passed. Optional JSON fixtures under `docs/evidence/` are bound into the receipt. |
 
 Scenarios: A master build, B master upgrade, C video pipeline, D memory resume, E security governor,
 F self-healing, G release engine, H adaptive orchestration, I permanent Claude Code install
-(`contracts.SCENARIO_TITLES`).
+(`contracts.SCENARIO_TITLES`). Acceptance also requires receipt evidence for the exact bound
+test classes or methods. Use `engineering_os.layers.scenarios()` to read their current status.
 
 A layer is never complete because a name, a file or a document exists:
 `python3 hub.py layers --verify` runs the listed tests and writes a receipt bound to

@@ -64,7 +64,7 @@ def record(text):
 
 class ArabicProseLabels(unittest.TestCase):
     def setUp(self):
-        temporary = tempfile.TemporaryDirectory(prefix="rf4-", dir="/tmp" if os.path.isdir("/tmp") else None)
+        temporary = tempfile.TemporaryDirectory(prefix="rf4-")
         self.addCleanup(temporary.cleanup)
         self.tmp = pathlib.Path(temporary.name)
         os.chmod(self.tmp, 0o700)
