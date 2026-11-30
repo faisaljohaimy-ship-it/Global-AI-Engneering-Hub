@@ -11,3 +11,7 @@ the indexed packages, unreadable source, deleted files and changes with no known
 test mapping select full Python discovery. The selection is scoped to declared
 imports and layer bindings. Dynamic loading and subprocess, JavaScript, browser,
 provider and release checks still require their designated suites and CI gates.
+
+Engineering Memory reuses normalized terms within an open private store. It
+refreshes source evidence on each retrieval and clears cached terms when the
+stored state changes.
