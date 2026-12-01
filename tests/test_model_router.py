@@ -48,7 +48,8 @@ class ModelRouterTests(unittest.TestCase):
         self.assertTrue(validate_registry(registry))
         result = select_model(registry,self.request,now=NOW,environ={})
         self.assertIsNone(result["selected"])
-        self.assertEqual(len(result["rejected"]),5)
+        self.assertEqual(len(result["rejected"]),6)
+        self.assertIn("openrouter-provider", result["rejected"])
         self.assertTrue(all(row==["not_project_verified"] for row in result["rejected"].values()))
 
     def test_synthetic_local_fixture_is_deterministic_and_offline(self):

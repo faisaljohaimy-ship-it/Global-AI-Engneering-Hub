@@ -11,6 +11,7 @@
     {"id": "anthropic-provider", "provider": "anthropic", "status": "DISCOVERED", "model_id": null, "revision": null, "credential_env": "ANTHROPIC_API_KEY", "notes": "Claude Code session limits and Anthropic API credentials are separate evidence."},
     {"id": "google-provider", "provider": "google", "status": "DISCOVERED", "model_id": null, "revision": null, "credential_env": "GOOGLE_API_KEY", "notes": "Gemini model and quota must be reviewed per project."},
     {"id": "open-source-provider", "provider": "open-source", "status": "DISCOVERED", "model_id": null, "revision": null, "notes": "License, hardware, artifact digest, hosting cost and evaluation are unresolved."},
-    {"id": "local-provider", "provider": "local", "status": "DISCOVERED", "model_id": null, "revision": null, "runtime_sha256": null, "notes": "No local model server or weights are installed by this registry."}
+    {"id": "local-provider", "provider": "local", "status": "DISCOVERED", "model_id": null, "revision": null, "runtime_sha256": null, "notes": "No local model server or weights are installed by this registry."},
+    {"id": "openrouter-provider", "provider": "gateway", "status": "DISCOVERED", "model_id": null, "revision": null, "credential_env": "OPENROUTER_API_KEY", "notes": "Reuse an existing authorized binding in its owning environment. engineering_os.openrouter verifies key metadata separately. An activated account does not establish this host's credentials, authorized cost, model quality or project verification."}
   ]
 }

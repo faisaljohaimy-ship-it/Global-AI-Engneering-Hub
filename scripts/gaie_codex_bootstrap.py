@@ -113,12 +113,10 @@ def verify(root, names):
     directory = checked_path(root, CODEX_SKILLS, directory=True)
     sources = checked_path(root, pathlib.Path("skills"), directory=True)
     canonical = {path.name for path in sources.iterdir() if not path.is_symlink() and path.is_dir()}
-    # User-owned instructions may live alongside these projections. Determine
-    # which names belong to the hub before inspecting anything under them.
+    # A reserved or canonical name outside the pack is unexpected regardless
+    # of file type. Read directory entry names only, leaving other entries untouched.
     unexpected = sorted(path.name for path in directory.iterdir()
-                        if path.name not in names and SKILL_NAME.fullmatch(path.name)
-                        and (path.name.startswith("gaie-") or path.name in canonical)
-                        and not path.is_symlink() and path.is_dir())
+                        if path.name not in names and (path.name.startswith("gaie-") or path.name in canonical))
     skills = {}
     for name in names:
         target = checked_path(root, CODEX_SKILLS / name / "SKILL.md")

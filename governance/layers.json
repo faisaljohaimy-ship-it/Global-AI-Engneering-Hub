@@ -291,7 +291,8 @@
     "responsibilities": [
       "Serve the read-only MCP and JSON-RPC surface of the engineering SDK.",
       "Report each integration program from its own probe evidence, never from a catalog name.",
-      "Resolve a capability to exactly the pinned files it imports."
+      "Resolve a capability to exactly the pinned files it imports.",
+      "Validate gateway and saved workflow contracts offline; live provider execution requires separate host admission."
     ],
     "interfaces": [
       "sdk.engineering_sdk:rpc",
@@ -321,7 +322,8 @@
       "skills/engineering-sdk/SKILL.md"
     ],
     "tools": [
-      "python3"
+      "python3",
+      "node"
     ],
     "agents": [
       "control-plane-integration-engineer",
@@ -330,7 +332,9 @@
     "tests": [
       "tests/test_sdk.py",
       "tests/test_os_control.py",
-      "tests/test_engine_motion_link.py"
+      "tests/test_engine_motion_link.py",
+      "tests/test_openrouter.py",
+      "tests/test_openrouter_workflow.py"
     ],
     "scenarios": [],
     "evidence": {
@@ -788,13 +792,15 @@
     "responsibilities": [
       "Discover technology candidates in bounded batches; never install or approve them.",
       "Withdraw a recorded runtime claim when its source or time-bound evidence changes.",
-      "Report lifecycle states from reviewed records only."
+      "Report lifecycle states from reviewed records only.",
+      "Inspect local tool presence and compatible alternatives without executing or installing candidates."
     ],
     "interfaces": [
       "scripts.discover_technology:discover",
       "scripts.discover_technology:probe",
       "engineering_os.control:runtime_review",
-      "engineering_os.control:capabilities"
+      "engineering_os.control:capabilities",
+      "engineering_os.toolchain:readiness"
     ],
     "inputs": [
       "catalog entries",
@@ -828,7 +834,8 @@
       "tests/test_technology_discovery.py",
       "tests/test_os_control.py",
       "tests/test_capability_activation.py",
-      "tests/test_activation_receipt.py"
+      "tests/test_activation_receipt.py",
+      "tests/test_toolchain.py"
     ],
     "scenarios": [],
     "evidence": {

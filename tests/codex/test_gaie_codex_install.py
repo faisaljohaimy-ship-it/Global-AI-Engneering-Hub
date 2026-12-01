@@ -131,6 +131,25 @@ class BootstrapSafetyTests(unittest.TestCase):
         pack_file.write_text(json.dumps(packs))
         self.assertEqual(self.check_fails()["unexpected"], ["cinematic-production"])
 
+    def test_unexpected_reserved_and_canonical_entries_are_rejected_by_name(self):
+        directory = self.root / bootstrap.CODEX_SKILLS
+        pack_file = self.root / bootstrap.PACK
+        packs = json.loads(pack_file.read_bytes())
+        omitted = "cinematic-production"
+        packs["packs"]["gaie-factory"]["skills"].remove(omitted)
+        pack_file.write_text(json.dumps(packs))
+        dangling = self.root / "absent"
+        shutil.rmtree(directory / omitted)
+        (directory / omitted).symlink_to(dangling)
+        (directory / "gaie-link").symlink_to(self.source.parent, target_is_directory=True)
+        (directory / "gaie-dangling").symlink_to(dangling)
+        (directory / "gaie-file").touch()
+        (directory / "gaie-Invalid_Slug").mkdir()
+        (directory / "gaie-").touch()
+        self.assertEqual(self.check_fails()["unexpected"], sorted([
+            omitted, "gaie-link", "gaie-dangling", "gaie-file", "gaie-Invalid_Slug", "gaie-",
+        ]))
+
     def test_symlink_is_rejected(self):
         self.target.unlink()
         self.target.symlink_to(self.source)

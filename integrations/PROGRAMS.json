@@ -112,7 +112,11 @@
       "status": "candidate",
       "codex_connection": "unverified",
       "claude_code_connection": "unverified",
-      "cost_review": "required"
+      "cost_review": "required",
+      "adapter": "engineering_os.openrouter",
+      "connection_check": "python3 hub.py openrouter verify",
+      "workflow": "integrations/n8n/openrouter-verify.workflow.json",
+      "binding_policy": "Reuse existing authorized credential in its owning environment. Account activation, host access, inference and project verification are separate states."
     },
     {
       "name": "Remotion",
