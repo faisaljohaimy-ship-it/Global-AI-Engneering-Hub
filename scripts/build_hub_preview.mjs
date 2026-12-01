@@ -92,37 +92,6 @@ const receipt = {
   outputs,
 };
 
-function validateExistingOutput() {
-  if (!fs.existsSync(output)) {
-    // existsSync is false for a dangling symlink as well.
-    try { fs.lstatSync(output); fail('Dangling output symlink refused'); }
-    catch (error) { if (error.code !== 'ENOENT') throw error; }
-    return;
-  }
-  const stat = fs.lstatSync(output);
-  if (stat.isSymbolicLink() || !stat.isDirectory()) fail('Unsafe existing output path');
-  const marker = path.join(output, receiptName);
-  if (fs.lstatSync(marker).isSymbolicLink()) fail('Symlink output manifest refused');
-  const previous = JSON.parse(fs.readFileSync(marker, 'utf8'));
-  if (previous.kind !== kind || previous.schema_version !== 1 || !previous.outputs) {
-    fail('Existing output does not belong to this builder');
-  }
-  const known = new Set([...Object.keys(previous.outputs), receiptName]);
-  function inspect(directory) {
-    for (const entry of fs.readdirSync(directory, {withFileTypes: true})) {
-      const target = path.join(directory, entry.name);
-      const relative = path.relative(output, target).split(path.sep).join('/');
-      if (entry.isSymbolicLink()) fail('Symlink in existing output refused');
-      if (entry.isDirectory()) {
-        if (![...known].some(file => file.startsWith(relative + '/'))) fail('Unknown output directory refused');
-        inspect(target);
-      } else if (!entry.isFile() || !known.has(relative)) fail('Unknown existing output file refused');
-    }
-  }
-  inspect(output);
-}
-
-validateExistingOutput();
 const stage = fs.mkdtempSync(path.join(root, 'hub-preview-static-stage-'));
 try {
   for (const [relative, bytes] of captured) {
@@ -132,9 +101,14 @@ try {
   }
   fs.writeFileSync(path.join(stage, 'index.html'), landing, {flag: 'wx'});
   fs.writeFileSync(path.join(stage, receiptName), JSON.stringify(receipt, null, 2) + '\n', {flag: 'wx'});
-  validateExistingOutput();
-  if (fs.existsSync(output)) fs.rmSync(output, {recursive: true});
-  fs.renameSync(stage, output);
+  // Reserve the path exclusively, including when it points to a dangling symlink.
+  fs.mkdirSync(output);
+  try {
+    fs.renameSync(stage, output);
+  } catch (error) {
+    fs.rmdirSync(output);
+    throw error;
+  }
 } finally {
   if (fs.existsSync(stage)) fs.rmSync(stage, {recursive: true});
 }

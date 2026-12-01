@@ -43,7 +43,8 @@ The generated `/index.html` is the real Studio document with one
 `<base href="/motion-studio/">`, so its styles, modules and Lab links resolve at
 the root URL. `_hub-preview-manifest.json` records output SHA-256 values and the
 optional provider-supplied commit metadata; that metadata is not independent Git
-provenance. Rebuilds replace only output recognized as belonging to this builder.
+provenance. Build in a fresh checkout or move earlier `hub-preview-static` output
+before rebuilding. The builder reserves its output path exclusively.
 
 ## Exact-commit Preview gate
 
