@@ -32,6 +32,7 @@ _ROLE_ID = _ENGINE_ID
 _REF = re.compile(r"^[A-Za-z_][\w.]*:[A-Za-z_]\w*$")
 _TEST = re.compile(r"^tests/[\w.-]+\.(?:py|mjs)$")
 _CASE = re.compile(r"^[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)?$")
+_EVIDENCE_FILE = re.compile(r"docs/evidence/(?:[a-z0-9][a-z0-9_-]*/)*[a-z0-9][a-z0-9_.-]*\.json")
 
 
 class ContractError(ValueError):
@@ -117,7 +118,13 @@ def validate_layer(record, *, check_imports=False):
     for test in record["tests"]:
         _need(_TEST.match(test), f"{record['id']}: test path {test!r}")
     _scenarios(record)
-    _need(record["evidence"] == {"rule": "tests-pass"}, f"{record['id']}: evidence rule must be tests-pass")
+    evidence = record["evidence"]
+    _need(isinstance(evidence, dict) and set(evidence) <= {"rule", "files"}
+          and evidence.get("rule") == "tests-pass", f"{record['id']}: evidence rule must be tests-pass")
+    if "files" in evidence:
+        _texts(evidence["files"], f"{record['id']}.evidence.files", minimum=1)
+        for path in evidence["files"]:
+            _need(_EVIDENCE_FILE.fullmatch(path), f"{record['id']}: bad evidence file {path!r}")
     return record
 
 
@@ -154,20 +161,24 @@ def _scenarios(record):
     return value
 
 
-def scenario_report(records, layer_status=None):
+def scenario_report(records, layer_status=None, *, case_status=None):
     """Acceptance scenarios A-I as the layer records support them.
 
     Without layer_status a scenario is BOUND when some layer binds a test case to it, else
     UNBOUND (bare letters count as participation, never as proof). With layer_status
-    ({layer id: VERIFIED|FAILED|INCOMPLETE|UNVERIFIED}, e.g. from layers.status) a bound
-    scenario takes the weakest status of the layers that bind it; a layer missing from
-    layer_status counts as UNVERIFIED. An UNBOUND scenario stays UNBOUND whatever the layer
-    statuses are: it is never reported as VERIFIED."""
+    ({layer id: VERIFIED|FAILED|INCOMPLETE|UNVERIFIED}) a bound scenario takes the weakest
+    status among its binding layers and cases. Case statuses are keyed by (layer id, test
+    path, case name). A VERIFIED layer with missing case evidence contributes UNVERIFIED.
+    An UNBOUND scenario stays UNBOUND whatever the statuses are."""
     for record in records:
         validate_layer(record)
     if layer_status is not None:
         _need(isinstance(layer_status, dict) and all(v in _SCENARIO_ORDER for v in layer_status.values()),
               f"layer_status: values must be one of {list(_SCENARIO_ORDER)}")
+    if case_status is not None:
+        _need(layer_status is not None and isinstance(case_status, dict)
+              and all(v in _SCENARIO_ORDER for v in case_status.values()),
+              f"case_status: requires layer_status and values in {list(_SCENARIO_ORDER)}")
     rows = {}
     for letter in sorted(SCENARIOS):
         rows[letter] = {"id": letter, "title": SCENARIO_TITLES[letter], "status": "UNBOUND",
@@ -184,7 +195,12 @@ def scenario_report(records, layer_status=None):
         if layer_status is None:
             row["status"] = "BOUND"
         else:
-            found = [layer_status.get(b["layer"], "UNVERIFIED") for b in row["bindings"]]
+            found = []
+            for binding in row["bindings"]:
+                layer = layer_status.get(binding["layer"], "UNVERIFIED")
+                key = (binding["layer"], binding["test"], binding["case"])
+                default = "UNVERIFIED" if layer == "VERIFIED" else layer
+                found.extend((layer, (case_status or {}).get(key, default)))
             row["status"] = min(found, key=_SCENARIO_ORDER.index)
     return rows
 

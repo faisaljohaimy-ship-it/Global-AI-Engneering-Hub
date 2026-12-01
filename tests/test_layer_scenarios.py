@@ -166,17 +166,16 @@ class ScenarioBindingTests(unittest.TestCase):
         unbound = {letter for letter, row in self.report.items() if row["status"] == "UNBOUND"}
         self.assertEqual(unbound, letters)
         self.assertEqual({row["status"] for letter, row in self.report.items() if letter not in letters}, {"BOUND"})
-        # even with every layer VERIFIED, an unbound scenario is never VERIFIED
-        verified = contracts.scenario_report(self.records, {lid: "VERIFIED" for lid in contracts.LAYER_IDS})
+        # Aggregate layer status cannot establish acceptance of a bound or unbound scenario.
+        report = contracts.scenario_report(self.records, {lid: "VERIFIED" for lid in contracts.LAYER_IDS})
         for letter in contracts.SCENARIOS:
-            self.assertEqual(verified[letter]["status"], "UNBOUND" if letter in letters else "VERIFIED", letter)
+            self.assertEqual(report[letter]["status"], "UNBOUND" if letter in letters else "UNVERIFIED", letter)
 
     def test_without_receipts_bound_scenarios_are_unverified(self):
         with tempfile.TemporaryDirectory(prefix="gaie-scn-") as temp:
             state = pathlib.Path(temp) / "none"
-            statuses = {row["id"]: row["status"] for row in layers.status(state_dir=state)}
+            report = layers.scenarios(state_dir=state)
             self.assertFalse(state.exists())
-        report = contracts.scenario_report(self.records, statuses)
         bound = {letter for letter, row in contracts.scenario_report(self.records).items() if row["status"] == "BOUND"}
         self.assertTrue(bound)
         self.assertEqual({report[letter]["status"] for letter in bound}, {"UNVERIFIED"})

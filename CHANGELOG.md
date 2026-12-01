@@ -11,6 +11,16 @@ skill projections remain eligible for later installer updates. Source-bound
 Scenario I records retain native fresh-session verification as pending. The
 browser workflow also requires its Firefox suite to succeed.
 
+Recovers the essential fixes from PR55 on the current source: managed capability
+registration stages writes and checks concurrent edits before publishing its
+manifest; build publication protects existing outputs; layer acceptance binds
+individual scenario results while retaining method and subtest-event accounting.
+Release verification binds repository, workflow attempt, independent review and
+the actual merged pull request. Local media inputs use an explicit file/pipe
+protocol allowlist. SDK1.1.0 adds integrity-checked installed-capability discovery.
+See the [reconciliation scope](docs/specs/operating-system/pr55-reconciliation.md)
+for the preserved boundaries and deferred work.
+
 Hardens OpenRouter completion validation: partial or failed completions are rejected
 without replaying the request or selecting another provider. Replaces the generated
 application's case-sensitive HTML checks with parsed tag and attribute validation,
@@ -20,7 +30,7 @@ environment while retaining the existing required checks and protections.
 
 Preserves the Hub preview builder's refusal to overwrite an existing output path
 and its explicit, source-bound public asset manifest. Corrects the README's stale
-statements about factory files and scenario bindings. SDK1.0.1 and the product repositories keep
+statements about factory files and scenario bindings. The SDK and product repositories keep
 their independent versions and deployment identities. Product source cutover and
 native agent-host execution require their own evidence; this version entry does
 not attest to either. Release eligibility remains tied to the exact reviewed

@@ -110,6 +110,62 @@ class ScenarioG(Synthetic):
     def test_g3_refused_for_another_sha_a_missing_failed_or_ambiguous_job(self):
         self.criterion("G3")
 
+    def test_g3_receipts_bind_a_declared_repository_and_attempt(self):
+        f = self.copy()
+        tested = self.template["tested"]
+        receipts = F.receipts(tested)
+        receipts["repository"] = "Owner/Project"
+        receipts["jobs"][0]["run_attempt"] = 2
+        receipts["jobs"][1]["run_id"] = receipts["jobs"][0]["run_id"]
+        payload = self.payload(f, repository="owner/project", receipts=receipts)
+        planned = engine.engine("plan", payload, {})
+        self.assertEqual(planned["decision"], "ELIGIBLE", planned["refusals"])
+        self.assertEqual([row["run_attempt"] for row in planned["record"]["required_jobs"] if "run_attempt" in row], [2])
+
+        mismatched = engine.engine("eligibility", dict(payload, repository="owner/fork"), {})
+        self.assertEqual([item["code"] for item in mismatched["refusals"]], ["receipts-repository"])
+
+        receipts["repository"] = "invalid name"
+        bad = engine.engine("eligibility", payload, {})
+        self.assertEqual([item["code"] for item in bad["refusals"]], ["receipts-invalid"])
+
+        receipts["repository"] = "owner/project"
+        for value in (0, -1, True, "2", None):
+            with self.subTest(value=value):
+                receipts["jobs"][0]["run_attempt"] = value
+                bad = engine.engine("eligibility", payload, {})
+                self.assertEqual([item["code"] for item in bad["refusals"]], ["receipts-invalid"])
+
+    def test_g3_annotated_jobs_require_one_workflow_attempt(self):
+        f = self.copy()
+        receipts = F.receipts(self.template["tested"])
+        first, second = [row for row in receipts["jobs"] if row["workflow"] == ".github/workflows/ci.yml"]
+        first["run_attempt"] = 1
+        second.update(run_id=first["run_id"], run_attempt=1)
+        payload = self.payload(f, receipts=receipts)
+        self.assertEqual(engine.engine("eligibility", payload, {})["decision"], "ELIGIBLE")
+
+        for changed in ({"run_attempt": 2}, {"run_id": first["run_id"] + 1}):
+            with self.subTest(changed=changed):
+                second.update(run_id=first["run_id"], run_attempt=1)
+                second.update(changed)
+                result = engine.engine("eligibility", payload, {})
+                self.assertEqual([item["code"] for item in result["refusals"]], ["job-attempt-mismatch"])
+
+    def test_g3_annotated_run_binds_required_jobs_without_attempts(self):
+        commit = self.template["tested"]
+        for annotated_job in (0, 1):
+            with self.subTest(annotated_job=annotated_job):
+                receipts = F.receipts(commit)
+                jobs = receipts["jobs"]
+                self.assertNotEqual(jobs[0]["run_id"], jobs[1]["run_id"])
+                self.assertEqual(engine.check_receipts(receipts, F.REQUIRED, commit)[0], [])
+                jobs[annotated_job]["run_attempt"] = 1
+                refusals, _ = engine.check_receipts(receipts, F.REQUIRED, commit)
+                self.assertEqual([item["code"] for item in refusals], ["job-attempt-mismatch"])
+                jobs[1 - annotated_job]["run_id"] = jobs[annotated_job]["run_id"]
+                self.assertEqual(engine.check_receipts(receipts, F.REQUIRED, commit)[0], [])
+
     def test_g4_refused_without_owner_authorization_for_this_sha_and_version(self):
         self.criterion("G4")
 
@@ -118,6 +174,34 @@ class ScenarioG(Synthetic):
 
     def test_g6_refused_unless_an_independent_review_gate_passed_for_this_commit(self):
         self.criterion("G6")
+
+    def test_g6_requires_independent_identities_and_exact_aggregate_items(self):
+        commit = self.template["tested"]
+        detached = {"passed": True, "commit": commit, "reviewer": "reviewer"}
+        problems, _ = engine.check_review_gate(detached, commit)
+        self.assertEqual([item["code"] for item in problems], ["review-gate-identities"])
+        problems, _ = engine.check_review_gate({**detached, "producer": " Reviewer "}, commit)
+        self.assertEqual([item["code"] for item in problems], ["review-gate-self-review"])
+        review = {"key": "lane-a", "status": "VERIFIED", "approved": True, "commit": commit,
+                  "verdict": "approve", "receipt_sha256": "a" * 64,
+                  "reviewer": "reviewer", "producer": "producer", "reasons": [],
+                  "open_findings": {"critical": 0, "high": 0, "medium": 1, "low": 0}}
+        aggregate = {"schema": engine.ASSURANCE_GATE_SCHEMA, "passed": True, "approved": ["lane-a"],
+                     "not_approved": [], "items": [review], "authenticated": False}
+        self.assertEqual(engine.check_review_gate(aggregate, commit)[0], [])
+        self.assertEqual([item["code"] for item in engine.check_review_gate(
+            {**aggregate, "authenticated": True}, commit)[0]], ["review-gate-invalid"])
+        for overrides, code in (({"commit": self.template["base"]}, "review-gate-commit"),
+                                ({"approved": False}, "review-gate-failed"),
+                                ({"verdict": "block"}, "review-gate-failed"),
+                                ({"reasons": ["unresolved issue"]}, "review-gate-failed"),
+                                ({"open_findings": {"critical": 0, "high": 1}}, "review-gate-failed"),
+                                ({"receipt_sha256": None}, "review-gate-invalid"),
+                                ({"reviewer": ""}, "review-gate-identities")):
+            with self.subTest(overrides=overrides):
+                changed = {**aggregate, "items": [{**review, **overrides}]}
+                problems, _ = engine.check_review_gate(changed, commit)
+                self.assertEqual([item["code"] for item in problems], [code])
 
     def test_g7_record_never_written_through_a_link_inside_git_or_over_a_file(self):
         results, _ = F.record_cases(self.template, self.fresh(), {"git": [], "events": []})
@@ -278,7 +362,8 @@ class HubRelease(Synthetic):
                     "authorization": {"schema": engine.AUTHORIZATION_SCHEMA, "commit": commit, "version": version,
                                       "tag": f"engineering-os-v{version}", "authorized_by": "owner",
                                       "reference": "SYNTHETIC test authorization", "at": "2026-11-28T00:00:00Z"},
-                    "review_gate": {"passed": True, "commit": commit, "reviewer": "independent-assurance-engineer"}}
+                    "review_gate": {"passed": True, "commit": commit, "reviewer": "independent-assurance-engineer",
+                                    "producer": "github-integration-release-engineer"}}
         return directory, repo, commit, version, evidence
 
     def test_hub_record_is_recorded_with_the_tag_pending(self):

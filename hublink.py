@@ -14,6 +14,7 @@ import stat
 import subprocess
 import tempfile
 import types
+from contextlib import ExitStack
 
 ROOT = pathlib.Path(__file__).resolve().parent
 HUB_URL = "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub"
@@ -351,6 +352,140 @@ def validate_existing_claims(manifest):
             )
 
 
+def _make_parents(directory, created):
+    missing = []
+    while not directory.exists():
+        missing.append(directory)
+        directory = directory.parent
+    for path in reversed(missing):
+        try:
+            path.mkdir()
+        except FileExistsError:
+            if path.is_symlink() or not path.is_dir():
+                raise
+        else:
+            created.append(path)
+
+
+def _prune_empty(paths):
+    for path in paths:
+        try:
+            path.rmdir()
+        except OSError:
+            # Nonempty or concurrently removed directories need no cleanup.
+            pass
+
+
+def _file_stamp(path):
+    info = path.stat(follow_symlinks=False)
+    return info.st_dev, info.st_ino, info.st_mode, info.st_size, info.st_mtime_ns
+
+
+def _apply_registration(target, manifest_path, old_manifest, new_manifest, changes, unchanged):
+    """Stage all writes, serialize Hub writers, and roll back ordinary apply failures."""
+    created = []
+    completed = []
+    deleted_parents = []
+    sentinel = manifest_path.with_suffix(".json.tmp")
+    sentinel_identity = None
+    committed = False
+    try:
+        _make_parents(manifest_path.parent, created)
+        try:
+            stream = sentinel.open("xb")
+        except FileExistsError:
+            raise ValueError("Temporary manifest path already exists") from None
+        with stream:
+            identity = os.fstat(stream.fileno())
+            sentinel_identity = identity.st_dev, identity.st_ino
+            stream.write(new_manifest)
+        if _regular_bytes(manifest_path, MANIFEST) != old_manifest:
+            raise ValueError("Manifest changed during registration; retry")
+
+        with ExitStack() as scratch:
+            staged = []
+            for relative, previous, data in changes:
+                destination = _destination(target, relative)
+                if _regular_bytes(destination, relative) != previous:
+                    raise ValueError(f"Changed during registration: {relative}; retry")
+                mode = stat.S_IMODE(destination.stat().st_mode) if previous is not None else None
+                _make_parents(destination.parent, created)
+                directory = pathlib.Path(scratch.enter_context(
+                    tempfile.TemporaryDirectory(prefix=".gaie-register-", dir=destination.parent)
+                ))
+                backup = None
+                replacement = None
+                if previous is not None:
+                    backup = directory / "before"
+                    _write_regular(backup, previous, relative)
+                    backup.chmod(mode)
+                if data is not None:
+                    replacement = directory / "after"
+                    _write_regular(replacement, data, relative)
+                    if mode is not None:
+                        replacement.chmod(mode)
+                staged.append((relative, previous, data, backup, replacement))
+
+            try:
+                for relative, previous, data, backup, replacement in staged:
+                    destination = _destination(target, relative)
+                    if _regular_bytes(destination, relative) != previous:
+                        raise ValueError(f"Changed during registration: {relative}; retry")
+                    if replacement is None:
+                        destination.unlink()
+                        stamp = None
+                        deleted_parents.extend(
+                            parent for parent in list(destination.parents)[:2] if parent != target
+                        )
+                    else:
+                        stamp = _file_stamp(replacement)
+                        replacement.replace(destination)
+                    completed.append((relative, backup, stamp, data))
+                expected_files = unchanged + [(relative, data) for relative, _, _, data in completed]
+                for relative, expected in expected_files:
+                    destination = _destination(target, relative)
+                    if _regular_bytes(destination, relative) != expected:
+                        raise ValueError(f"Changed during registration: {relative}; retry")
+                if _regular_bytes(manifest_path, MANIFEST) != old_manifest:
+                    raise ValueError("Manifest changed during registration; retry")
+                if old_manifest != new_manifest:
+                    if (_file_stamp(sentinel)[:2] != sentinel_identity
+                            or _regular_bytes(sentinel, MANIFEST) != new_manifest):
+                        raise ValueError("Temporary manifest changed during registration; retry")
+                    sentinel.replace(manifest_path)
+                    sentinel_identity = None
+                committed = True
+            except (Exception, KeyboardInterrupt) as failure:
+                conflicts = []
+                for relative, backup, stamp, data in reversed(completed):
+                    try:
+                        destination = _destination(target, relative)
+                        if _regular_bytes(destination, relative) != data:
+                            raise ValueError("file changed")
+                        if stamp is not None and _file_stamp(destination) != stamp:
+                            raise ValueError("file changed")
+                        if backup is None:
+                            destination.unlink()
+                        else:
+                            backup.replace(destination)
+                    except (OSError, ValueError):
+                        conflicts.append(relative)
+                if conflicts:
+                    raise ValueError("Registration rollback could not restore: " + ", ".join(conflicts)) from failure
+                raise
+    finally:
+        if sentinel_identity is not None:
+            try:
+                if _file_stamp(sentinel)[:2] == sentinel_identity:
+                    sentinel.unlink()
+            except FileNotFoundError:
+                pass
+        if committed:
+            _prune_empty(dict.fromkeys(deleted_parents))
+        else:
+            _prune_empty(reversed(created))
+
+
 def register(
     target,
     revision,
@@ -366,14 +501,18 @@ def register(
     new revision, so the same command re-pins a project. A project file the hub does not
     manage is never overwritten: identical content is adopted, different content stops.
     Removing a capability deletes only files that still match their recorded checksum.
+    Applying a plan stages files and rolls them back on ordinary write failures.
     """
     if not reviewed_commit(revision):
         raise ValueError("A reviewed commit on the hub main branch is required")
     target = pathlib.Path(target).resolve()
     if not target.is_dir():
         raise ValueError("Existing directory required")
-    old = load_manifest(target) or {}
-    if old:
+    manifest_path = _destination(target, MANIFEST)
+    current = _regular_bytes(manifest_path, MANIFEST)
+    old = {}
+    if current is not None:
+        old = load_json_bytes(current)
         problems = validate_manifest(old)
         if problems:
             raise ValueError("Existing manifest is invalid: " + "; ".join(problems))
@@ -384,7 +523,7 @@ def register(
     if removing - set(wanted):
         raise ValueError("Cannot remove what is not registered: " + ", ".join(sorted(removing - set(wanted))))
     wanted = [capability_id for capability_id in wanted if capability_id not in removing]
-    plan, contents, entries = {}, {}, []
+    plan, contents, originals, entries = {}, {}, {}, []
     for capability_id in wanted:
         rows = []
         for row in resolve(revision, capability_id):
@@ -393,6 +532,7 @@ def register(
             if contents.setdefault(row["path"], row["data"]) != row["data"]:
                 raise ValueError(f"Two capabilities provide different content for {row['path']}")
             existing = _regular_bytes(destination, row["path"])
+            originals[row["path"]] = existing
             if existing is None:
                 plan[row["path"]] = "create"
             elif sha256(existing) == digest:
@@ -418,6 +558,7 @@ def register(
                 plan[row["path"]] = "already absent"
             elif sha256(existing) == row["sha256"]:
                 plan[row["path"]] = "delete"
+                originals[row["path"]] = existing
             else:
                 plan[row["path"]] = "kept: edited in the project"
     project = dict(old.get("project") or {})
@@ -435,42 +576,18 @@ def register(
     if problems:
         raise ValueError("; ".join(problems))
     text = json.dumps(manifest, indent=2, ensure_ascii=False) + "\n"
-    manifest_path = _destination(target, MANIFEST)
-    current = _regular_bytes(manifest_path, MANIFEST)
-    current = None if current is None else current.decode("utf-8")
     stale = sorted(managed - set(plan))
-    plan[MANIFEST] = "unchanged" if current == text else ("update" if current else "create")
+    encoded_manifest = text.encode("utf-8")
+    plan[MANIFEST] = "unchanged" if current == encoded_manifest else ("update" if current is not None else "create")
     if apply:
-        temporary = None
-        try:
-            # Prepare the new manifest before touching managed files. A stale or
-            # attacker-created temporary path therefore fails without a partial update.
-            if plan[MANIFEST] != "unchanged":
-                manifest_path.parent.mkdir(parents=True, exist_ok=True)
-                candidate = manifest_path.with_suffix(".json.tmp")
-                if candidate.exists() or candidate.is_symlink():
-                    raise ValueError("Temporary manifest path already exists")
-                temporary = candidate
-                with temporary.open("x", encoding="utf-8") as stream:
-                    stream.write(text)
-            for path, data in contents.items():
-                if plan[path] in ("create", "update"):
-                    destination = _destination(target, path)
-                    destination.parent.mkdir(parents=True, exist_ok=True)
-                    _write_regular(destination, data, path)
-            for path, state in plan.items():
-                if state == "delete":
-                    destination = _destination(target, path)
-                    destination.unlink()
-                    for parent in list(destination.parents)[:2]:
-                        if parent != target and not any(parent.iterdir()):
-                            parent.rmdir()
-            if temporary is not None:
-                temporary.replace(manifest_path)
-                temporary = None
-        finally:
-            if temporary is not None and temporary.is_file() and not temporary.is_symlink():
-                temporary.unlink()
+        changes = [
+            (path, originals[path], contents.get(path))
+            for path, state in plan.items()
+            if path != MANIFEST and state in {"create", "update", "delete"}
+        ]
+        unchanged = [(path, data) for path, data in contents.items() if plan[path] == "unchanged"]
+        if changes or unchanged or current != encoded_manifest:
+            _apply_registration(target, manifest_path, current, encoded_manifest, changes, unchanged)
     return {
         "applied": bool(apply),
         "hub_revision": revision,

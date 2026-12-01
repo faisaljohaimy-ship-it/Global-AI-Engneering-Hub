@@ -14,7 +14,7 @@ import stat
 import subprocess
 import sys
 
-VERSION = "1.0.1"
+VERSION = "1.1.0"
 HERE = pathlib.Path(__file__).resolve().parent
 SHA = re.compile(r"[a-f0-9]{40}")
 REPOSITORY = re.compile(r"https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+")
@@ -250,8 +250,7 @@ def checkout_guard(root):
         raise ValueError("release checkout defines Git filter programs; inspect its .git/config")
 
 
-def verify(root):
-    """Verify the committed local file checksums; upstream authenticity is hub.py's job."""
+def _verified_capabilities(root):
     manifest = decode_json(read_audit_file(root, ".engineering/capabilities.json").decode("utf-8"))
     if manifest.get("schema_version") != 1 or not SHA.fullmatch(str(manifest.get("hub_revision", ""))):
         raise ValueError("invalid capability manifest or pin")
@@ -261,23 +260,42 @@ def verify(root):
     if not isinstance(capabilities, list) or not capabilities:
         raise ValueError("no installed capability")
     seen, count = {}, 0
+    installed = []
     for capability in capabilities:
-        if not isinstance(capability, dict) or not capability.get("id") or not capability.get("files"):
+        if not isinstance(capability, dict):
             raise ValueError("invalid capability")
-        for row in capability["files"]:
+        capability_id, files = capability.get("id"), capability.get("files")
+        if not isinstance(capability_id, str) or not capability_id or not isinstance(files, list) or not files:
+            raise ValueError("invalid capability")
+        for row in files:
             name, expected = row["path"], row["sha256"]
             if not re.fullmatch(r"[a-f0-9]{64}", str(expected)):
                 raise ValueError("invalid checksum")
-            if name in seen and seen[name] != expected:
-                raise ValueError("conflicting capability files")
-            seen[name] = expected
-            data = read_audit_file(root, name)
-            if hashlib.sha256(data).hexdigest() != expected:
+            if name in seen:
+                if seen[name] != expected:
+                    raise ValueError("conflicting capability files")
+                continue
+            if hashlib.sha256(read_audit_file(root, name)).hexdigest() != expected:
                 raise ValueError(f"capability checksum mismatch: {name}")
-            count += 1
+            seen[name] = expected
+        count += len(files)
+        installed.append({"id": capability_id, "file_references": len(files)})
+    return manifest["hub_revision"], installed, count
+
+
+def verify(root):
+    """Verify the committed local file checksums; upstream authenticity is hub.py's job."""
+    _, _, count = _verified_capabilities(root)
     return {"status": "local-integrity-verified", "files": count,
             "upstream_authenticity": "verify separately with hub.py verify --strict",
             "sdk_version": VERSION, "network_requests": 0}
+
+
+def installed_capabilities(root, query=""):
+    """Discover selected capabilities after verifying the entire local manifest."""
+    revision, installed, _ = _verified_capabilities(root)
+    return {"status": "local-integrity-verified", "hub_revision": revision, "sdk_version": VERSION,
+            "capabilities": [row for row in installed if query.casefold() in row["id"].casefold()]}
 
 
 def target(root, repository, team, project, commit):
@@ -365,8 +383,9 @@ def catalog(query=""):
 
 
 TOOLS = [
-    {"name": "engineering_discover", "description": "Search local reviewed and candidate capabilities. Does not install or execute tools.",
-     "inputSchema": {"type": "object", "properties": {"query": {"type": "string"}}, "additionalProperties": False},
+    {"name": "engineering_discover", "description": "Search the local catalog or verify and list installed project capabilities.",
+     "inputSchema": {"type": "object", "properties": {"query": {"type": "string"},
+                     "scope": {"type": "string", "enum": ["catalog", "installed"]}}, "additionalProperties": False},
      "annotations": {"readOnlyHint": True, "destructiveHint": False, "openWorldHint": False}},
     {"name": "engineering_verify", "description": "Verify local vendored capability checksums, without network access.",
      "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
@@ -395,8 +414,15 @@ def rpc(message, root):
         try:
             if not isinstance(args, dict):
                 raise ValueError("arguments must be an object")
-            if name == "engineering_discover" and set(args) <= {"query"} and isinstance(args.get("query", ""), str):
-                value = catalog(args.get("query", ""))
+            if name == "engineering_discover" and set(args) <= {"query", "scope"} and isinstance(args.get("query", ""), str):
+                query = args.get("query", "")
+                scope = args.get("scope", "catalog")
+                if scope == "installed":
+                    value = installed_capabilities(root, query)
+                elif scope == "catalog":
+                    value = catalog(query)
+                else:
+                    raise ValueError("unknown discovery scope")
             elif name == "engineering_verify" and not args:
                 value = verify(root)
             else:
@@ -426,7 +452,7 @@ def mcp(root):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=["discover", "verify", "target", "release", "registry", "mcp"])
+    parser.add_argument("command", choices=["discover", "installed", "verify", "target", "release", "registry", "mcp"])
     parser.add_argument("--project", type=pathlib.Path, default=pathlib.Path.cwd())
     parser.add_argument("--query", default="")
     parser.add_argument("--evidence", type=pathlib.Path)
@@ -443,6 +469,8 @@ def main():
             return 0
         if args.command == "discover":
             result = catalog(args.query)
+        elif args.command == "installed":
+            result = installed_capabilities(root, args.query)
         elif args.command == "verify":
             result = verify(root)
         elif args.command == "registry":

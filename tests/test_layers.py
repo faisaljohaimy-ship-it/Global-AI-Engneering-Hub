@@ -108,7 +108,7 @@ class LayerRegistryTests(TempCase):
         for record in records:
             self.assertTrue(any("؀" <= ch <= "ۿ" for ch in record["name"]["ar"]), record["id"])
             self.assertTrue(all(dep < record["id"] for dep in record["depends_on"]), record["id"])
-            self.assertEqual(record["evidence"], {"rule": "tests-pass"})
+            self.assertEqual(record["evidence"]["rule"], "tests-pass")
 
     def test_repository_checks_and_fresh_interpreter_imports(self):
         self.assertEqual(layers.validate(), {"layers": 20, "roles": 20, "ok": True})
@@ -317,6 +317,90 @@ class VerificationTests(TempCase):
         tree = Synthetic(self.base)
         tree.verify(["L04", "L05"])
         self.assertEqual(tree.receipt("L04")["tests"], tree.receipt("L05")["tests"])
+
+    def test_acceptance_requires_the_bound_case_to_run_and_its_evidence_to_match(self):
+        tree = Synthetic(self.base)
+        test = "tests/test_pkgdemo.py"
+        evidence = "docs/evidence/example.json"
+        fixture = tree.root / evidence
+        fixture.parent.mkdir(parents=True)
+        fixture.write_text("{}", encoding="utf-8")
+        (tree.root / test).write_text(DEMO_TEST + '''
+    @unittest.skip("missing fixture")
+    def test_optional(self):
+        pass
+
+    @unittest.expectedFailure
+    def test_expected_failure(self):
+        self.fail("tracked limitation")
+
+    def test_subtest_skip(self):
+        for value in range(2):
+            with self.subTest(value=value):
+                self.skipTest("optional subtest")
+
+
+class SkippedClass(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        raise unittest.SkipTest("missing tool")
+
+    def test_works(self):
+        pass
+''', encoding="utf-8")
+        records = tree.records()
+        records[0]["scenarios"] = [{"id": letter, "test": test, "case": case} for letter, case in
+                                  zip("ABCDEF", ("Demo", "Demo.test_answer", "SkippedClass", "Demo.test_missing",
+                                                 "Demo.test_expected_failure", "Demo.test_subtest_skip"))]
+        records[0]["evidence"]["files"] = [evidence]
+        tree.write_layers(records)
+        self.assertTrue(tree.verify(["L01"])["ok"])
+        test_row = tree.receipt("L01")["tests"][0]
+        self.assertEqual((test_row["passed"], test_row["skipped"], test_row["expected_failures"]), (3, 4, 1))
+        self.assertEqual(test_row["method_counts"], {"passed": 3, "failed": 0, "skipped": 2})
+        self.assertEqual(test_row["cases"], {"Demo": "INCOMPLETE", "Demo.test_answer": "VERIFIED",
+                                            "SkippedClass": "INCOMPLETE", "Demo.test_missing": "INCOMPLETE",
+                                            "Demo.test_expected_failure": "INCOMPLETE", "Demo.test_subtest_skip": "INCOMPLETE"})
+        report = layers.scenarios(state_dir=tree.state, root=tree.root)
+        self.assertEqual([report[letter]["status"] for letter in "ABCDEFG"],
+                         ["INCOMPLETE", "VERIFIED", "INCOMPLETE", "INCOMPLETE", "INCOMPLETE", "INCOMPLETE", "UNBOUND"])
+
+        tampered = tree.receipt("L01")
+        tampered["tests"][0]["cases"]["Demo"] = "VERIFIED"
+        tampered["receipt_sha256"] = contracts.sha256({k: v for k, v in tampered.items() if k != "receipt_sha256"})
+        self.assertEqual(layers.receipt_status(records[0], tampered, root=tree.root)["reason"],
+                         "contract result digest mismatch")
+
+        fixture.unlink()
+        self.assertEqual(tree.status("L01")["changed"], [evidence])
+        self.assertEqual(layers.scenarios(state_dir=tree.state, root=tree.root)["B"]["status"], "UNVERIFIED")
+        self.assertEqual(tree.verify(["L01"])["layers"][0]["status"], "FAILED")
+        self.assertIn(evidence, " ".join(tree.receipt("L01")["reasons"]))
+
+    def test_every_execution_of_a_repeated_bound_case_must_pass(self):
+        tree = Synthetic(self.base)
+        test = "tests/test_pkgdemo.py"
+        (tree.root / test).write_text(DEMO_TEST + '''
+
+class Repeat(unittest.TestCase):
+    calls = 0
+    def test_same(self):
+        type(self).calls += 1
+        if type(self).calls == 2:
+            self.skipTest("second execution lacks a fixture")
+
+def load_tests(loader, tests, pattern):
+    return unittest.TestSuite([Repeat("test_same"), Repeat("test_same"), Demo("test_answer")])
+''', encoding="utf-8")
+        records = tree.records()
+        records[0]["scenarios"] = [{"id": letter, "test": test, "case": case} for letter, case in
+                                  zip("ABC", ("Repeat", "Repeat.test_same", "Demo.test_answer"))]
+        tree.write_layers(records)
+        self.assertTrue(tree.verify(["L01"])["ok"])
+        row = tree.receipt("L01")["tests"][0]
+        self.assertEqual((row["ran"], row["passed"], row["skipped"]), (3, 2, 1))
+        self.assertEqual(row["cases"], {"Repeat": "INCOMPLETE", "Repeat.test_same": "INCOMPLETE",
+                                       "Demo.test_answer": "VERIFIED"})
 
     def test_forged_corrupt_or_foreign_receipts_are_unverified(self):
         tree = Synthetic(self.base)

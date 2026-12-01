@@ -41,7 +41,7 @@ def run_git(root, *args):
 
 class NestedSubmoduleGuard(unittest.TestCase):
     def setUp(self):
-        temporary = tempfile.TemporaryDirectory(prefix="rf2-", dir="/tmp" if os.path.isdir("/tmp") else None)
+        temporary = tempfile.TemporaryDirectory(prefix="rf2-")
         self.addCleanup(temporary.cleanup)
         self.base = pathlib.Path(temporary.name)
         os.chmod(self.base, 0o700)

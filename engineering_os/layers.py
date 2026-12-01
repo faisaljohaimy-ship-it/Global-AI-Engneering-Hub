@@ -35,7 +35,7 @@ import tempfile
 import time
 
 from .contracts import (GATED, LAYER_IDS, SIDE_EFFECTS, ContractError, sha256, side_effect_rank,
-                        validate_engines, validate_grant, validate_layers, validate_receipt)
+                        scenario_report, validate_engines, validate_grant, validate_layers, validate_receipt)
 from .orchestration import CoordinationError, _atomic_write, _read_private, _safe_directory, load_json
 from . import governor
 
@@ -149,10 +149,14 @@ for ref in json.loads(sys.argv[3]):
 _write({"interfaces": rows})
 '''
 _RUN_SUITE = r'''
+from collections import Counter
+
 class _MethodResult(unittest.TextTestResult):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.method_counts = {"passed": 0, "failed": 0, "skipped": 0}
+        self.started = Counter()
+        self.case_successes = Counter()
 
     def _events(self):
         return len(self.failures) + len(self.errors) + len(self.unexpectedSuccesses), len(self.skipped)
@@ -160,6 +164,12 @@ class _MethodResult(unittest.TextTestResult):
     def startTest(self, test):
         super().startTest(test)
         self._before = self._events()
+        self._succeeded = False
+        self.started[test.id()] += 1
+
+    def addSuccess(self, test):
+        super().addSuccess(test)
+        self._succeeded = True
 
     def stopTest(self, test):
         # One method can emit many subtest events, including both failures and skips.
@@ -167,6 +177,10 @@ class _MethodResult(unittest.TextTestResult):
         bad, skipped = self._events()
         outcome = "failed" if bad > self._before[0] else "skipped" if skipped > self._before[1] else "passed"
         self.method_counts[outcome] += 1  # expected failures remain accepted, as before
+        # Acceptance needs actual success, including every subtest and repeated run.
+        # An expected failure is accepted in method totals but does not prove a scenario.
+        if outcome == "passed" and self._succeeded:
+            self.case_successes[test.id()] += 1
         super().stopTest(test)
 
 sys.argv = ["unittest"]
@@ -176,11 +190,14 @@ try:
     doc = {"ran": result.testsRun, "failures": len(result.failures), "errors": len(result.errors),
            "skipped": len(result.skipped), "expected_failures": len(result.expectedFailures),
            "unexpected_successes": len(result.unexpectedSuccesses), "successful": result.wasSuccessful(),
-           "method_counts": result.method_counts, "error": None}
+           "method_counts": result.method_counts,
+           "case_runs": {case: result.case_successes[case] == count for case, count in result.started.items()},
+           "error": None}
 except BaseException as exc:
     doc = {"ran": 0, "failures": 0, "errors": 1, "skipped": 0, "expected_failures": 0,
            "unexpected_successes": 0, "successful": False,
            "method_counts": {"passed": 0, "failed": 0, "skipped": 0},
+           "case_runs": {},
            "error": (type(exc).__name__ + ": " + str(exc))[:500]}
 _write(doc)
 '''
@@ -916,7 +933,10 @@ def _run_python_test(root, test, scratch, timeout):
                        reason=f"{bad} failing event(s); {doc['method_counts']['failed']} failed method(s)", **counted), files
     if doc["method_counts"]["passed"] <= 0:
         return _result(test, "python-unittest", "skipped", reason="no test ran (all skipped or none collected)", **counted), files
-    return _result(test, "python-unittest", "passed", **counted), files
+    row = _result(test, "python-unittest", "passed", **counted)
+    prefix = name + "."
+    row["case_runs"] = {case[len(prefix):]: passed for case, passed in doc["case_runs"].items() if case.startswith(prefix)}
+    return row, files
 
 
 def _tap(output, key):
@@ -949,13 +969,28 @@ def _run_node_test(root, test, scratch, timeout, node):
 
 
 def _declared(root, record):
-    """Sources a receipt must always bind: interface modules (with their packages) and test files."""
-    declared = set(record["tests"])
+    """Sources a receipt must bind: interface modules, tests and declared fixture files."""
+    declared = set(record["tests"]) | set(record["evidence"].get("files", ()))
     for ref in record["interfaces"]:
         module_name = ref.split(":")[0]
         declared.add(_module_file(root, module_name))
         declared.update(_package_inits(root, module_name))
     return sorted(p for p in declared if p)
+
+
+def _cases_by_test(record):
+    cases = {}
+    for entry in record["scenarios"]:
+        if isinstance(entry, dict):
+            cases.setdefault(entry["test"], set()).add(entry["case"])
+    return cases
+
+
+def _case_status(case, case_runs, test_status):
+    if test_status in {"failed", "error"}:
+        return "FAILED"
+    matching = [passed for name, passed in case_runs.items() if name == case or name.startswith(case + ".")]
+    return "VERIFIED" if matching and all(matching) else "INCOMPLETE"
 
 
 def verify(layer_ids=None, *, state_dir=None, root=ROOT, timeout=TEST_TIMEOUT, node="auto"):
@@ -1000,15 +1035,27 @@ def verify(layer_ids=None, *, state_dir=None, root=ROOT, timeout=TEST_TIMEOUT, n
             if moved:
                 reasons.append("sources changed during verification: " + ", ".join(moved))
             missing = sorted(path for path, digest in sources.items() if digest is None)
+            missing_declared = [path for path in missing if path in declared]
+            if missing_declared:
+                reasons.append("declared sources missing or unreadable: " + ", ".join(missing_declared))
             sources = {path: digest for path, digest in sources.items() if digest is not None}
-            if any(not row["ok"] for row in probe["interfaces"]) or moved or any(p in declared for p in missing) \
+            if any(not row["ok"] for row in probe["interfaces"]) or moved or missing_declared \
                     or any(row["status"] in {"failed", "error"} for row, _ in runs):
                 status = "FAILED"
             elif any(row["status"] == "skipped" for row, _ in runs):
                 status = "INCOMPLETE"
             else:
                 status = "VERIFIED"
-            receipt = _receipt(record, status, reasons, probe["interfaces"], [row for row, _ in runs], sources,
+            cases = _cases_by_test(record)
+            tests = []
+            for cached, _ in runs:
+                row = cached.copy()
+                case_runs = row.pop("case_runs", {})
+                if row["path"] in cases:
+                    row["cases"] = {case: _case_status(case, case_runs, row["status"])
+                                    for case in sorted(cases[row["path"]])}
+                tests.append(row)
+            receipt = _receipt(record, status, reasons, probe["interfaces"], tests, sources,
                                environment, int((time.monotonic() - started) * 1000),
                                execution=_execution([probe.get("isolation")] + [row.get("isolation") for row, _ in runs]))
             try:
@@ -1046,13 +1093,17 @@ def _receipt(record, status, reasons, interfaces, tests, sources, environment, d
         "at": at, "duration_ms": duration_ms,
         "contract_receipt": {
             "request_sha256": sha256({"layer": record["id"], "record_sha256": sha256(record), "tests": record["tests"]}),
-            "result_sha256": sha256({"status": status, "interfaces": interfaces,
-                                     "tests": [{k: row[k] for k in ("path", "status", "ran", "passed", "failed", "errors", "skipped")}
-                                               for row in tests]}),
+            "result_sha256": _result_digest(status, interfaces, tests),
             "grant_id": "local-cli", "side_effect": "workspace-write", "duration_ms": duration_ms,
             "at": at, "source_sha256": source_digest},
     }
     return {**body, "receipt_sha256": sha256(body)}
+
+
+def _result_digest(status, interfaces, tests):
+    fields = ("path", "status", "ran", "passed", "failed", "errors", "skipped", "cases")
+    results = [{key: row[key] for key in fields if key in row} for row in tests]
+    return sha256({"status": status, "interfaces": interfaces, "tests": results})
 
 
 def _summary(record, receipt, status, reasons):
@@ -1094,14 +1145,23 @@ def receipt_status(record, receipt, *, root=ROOT):
     if receipt["record_sha256"] != sha256(record):
         return unverified("layer record changed since the receipt")
     tests, interfaces = receipt["tests"], receipt["interfaces"]
-    if not isinstance(tests, list) or [row.get("path") for row in tests if isinstance(row, dict)] != record["tests"] \
-            or not isinstance(interfaces, list) or [row.get("ref") for row in interfaces if isinstance(row, dict)] != record["interfaces"]:
+    if not isinstance(tests, list) or not all(isinstance(row, dict) for row in tests) \
+            or [row.get("path") for row in tests] != record["tests"] \
+            or not isinstance(interfaces, list) or not all(isinstance(row, dict) for row in interfaces) \
+            or [row.get("ref") for row in interfaces] != record["interfaces"]:
         return unverified("receipt does not cover exactly the layer's tests and interfaces")
     if not set(_declared(root, record)) <= set(sources):
-        return unverified("receipt does not bind every interface module and test file")
+        return unverified("receipt does not bind every declared interface, test and evidence file")
     if receipt["status"] == "VERIFIED" and not (all(row.get("status") == "passed" for row in tests)
                                                 and all(row.get("ok") is True for row in interfaces)):
         return unverified("receipt claims VERIFIED without every test passing")
+    cases = _cases_by_test(record)
+    for row in tests:
+        if "cases" in row and (not isinstance(row["cases"], dict) or set(row["cases"]) != cases.get(row["path"], set())
+                               or any(value not in ("VERIFIED", "INCOMPLETE", "FAILED") for value in row["cases"].values())):
+            return unverified("receipt scenario cases do not match the layer's bindings")
+    if receipt["contract_receipt"]["result_sha256"] != _result_digest(receipt["status"], interfaces, tests):
+        return unverified("contract result digest mismatch")
     changed = []
     for relative, digest in sorted(sources.items()):
         if not _rel_ok(relative) or _hash_file(root, relative) != digest:
@@ -1112,23 +1172,43 @@ def receipt_status(record, receipt, *, root=ROOT):
             "at": receipt["at"]}
 
 
+def _current_receipt(record, state, root):
+    path = state / f"{record['id']}.json" if state else None
+    if path is None or not (path.exists() or path.is_symlink()):
+        return {"status": "UNVERIFIED", "reason": "no receipt", "changed": [], "at": None}, None
+    try:
+        receipt = _read_private(path)
+        current = receipt_status(record, receipt, root=root)
+    except (CoordinationError, OSError, ValueError) as exc:
+        return {"status": "UNVERIFIED", "reason": f"unreadable receipt ({exc})", "changed": [], "at": None}, None
+    return current, receipt if current["status"] != "UNVERIFIED" else None
+
+
 def status(layer_ids=None, *, state_dir=None, root=ROOT):
     """Read-only status of each layer from its latest receipt; never runs tests or creates state."""
     root = pathlib.Path(root).resolve()
     records = select(load_layers(root), layer_ids)
     state = _state(state_dir, create=False)
-    rows = []
+    return [{"id": record["id"], "name": record["name"], **_current_receipt(record, state, root)[0]}
+            for record in records]
+
+
+def scenarios(*, state_dir=None, root=ROOT):
+    """Read-only acceptance status backed by each bound case's current receipt."""
+    root = pathlib.Path(root).resolve()
+    records = load_layers(root)
+    state = _state(state_dir, create=False)
+    layer_status, case_status = {}, {}
     for record in records:
-        path = state / f"{record['id']}.json" if state else None
-        if path is None or not (path.exists() or path.is_symlink()):
-            current = {"status": "UNVERIFIED", "reason": "no receipt", "changed": [], "at": None}
-        else:
-            try:
-                current = receipt_status(record, _read_private(path), root=root)
-            except (CoordinationError, OSError, ValueError) as exc:
-                current = {"status": "UNVERIFIED", "reason": f"unreadable receipt ({exc})", "changed": [], "at": None}
-        rows.append({"id": record["id"], "name": record["name"], **current})
-    return rows
+        if not _cases_by_test(record):
+            continue
+        current, receipt = _current_receipt(record, state, root)
+        layer_status[record["id"]] = current["status"]
+        if receipt is not None:
+            for row in receipt["tests"]:
+                for case, outcome in row.get("cases", {}).items():
+                    case_status[record["id"], row["path"], case] = outcome
+    return scenario_report(records, layer_status, case_status=case_status)
 
 
 def architecture(*, state_dir=None, root=ROOT):

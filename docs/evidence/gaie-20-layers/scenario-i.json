@@ -9,16 +9,16 @@
  "produced_by": "python3 tests/test_gaie_install_scenario_i.py record",
  "checked_by": "python3 -m unittest tests.test_gaie_install_scenario_i",
  "recorded_on": "2026-12-01",
- "hub_revision": "4e3273e0fe1bbac4beac9f869328d23b0b81ba6d",
+ "hub_revision": "20d1eba168a31d50ede75d36a13b15b4111aa627",
  "hub_worktree_clean": true,
  "sources": {
-  "digest": "80a9320eac65a960141f1e50fcf0129f145f8f7c15f948bf4d31afb63e13e2db",
+  "digest": "fd4fcd2ac36e02f424642c41327e997cc68a088a58883a9d04c49a2cc3514cbb",
   "files": {
    ".claude-plugin/marketplace.json": "81f55caa3712bacbd824a557f1d357cbb23ce3bb853c358705194d6e8d3a6c73",
    ".claude-plugin/plugin.json": "542273ea9a0d0695c6fe685d5c47ea9919ec930e7aa30953af118ae1adf41afa",
    "agents/gaie-specialist.md": "5a3f2ae844abae91f7af463cbd9f5d8bca5de5fbbddd88910029210085781729",
    "agents/gaie-verifier.md": "fb0eb10632d5e671c03bf2f3b1205309f2101d8d173f8790408d8357ee089c93",
-   "catalog/packs.json": "6c2b109d3cfe789cbfda46459961c785f0596d0033099a7944d36c21230838a3",
+   "catalog/packs.json": "030af761902c7b2283d8feeb8100aab5656754f8166c0348a8fafac32aa78146",
    "catalog/priority-capability-packs.json": "bbf21da633efb2e4eb2c866afcefc60509bdc469f9fbe69ee3de589893f9195e",
    "catalog/registry.json": "95a3d6665755586ca9e2246b30b12eef95b8ab8aa0578dc44c6042d9006236e6",
    "engineering_os/agent_team.py": "94b5031dbc81b9a7de950023717b58af1fcb4a431066f8853272d42cd7b10ffb",
@@ -66,7 +66,7 @@
    "skills/system-builder/SKILL.md": "6612bf9164ed86d8192b5c16c58c68f602fd78b0d9b0dc28271b2e5357820db7",
    "skills/ultra-context-optimization/SKILL.md": "330b1e0a2871709e9eb9386e0e7b2c244658b869cb6851510805dadc52958b2a",
    "skills/universal-motion/SKILL.md": "4916516bab159ac7aa94cf89431129bb8bf0bd1e0abdf179a814fd02a88421cf",
-   "tests/test_gaie_install_scenario_i.py": "d1d5f54bb3fda37a5ec113e5afd758f51224b252c08191f650288563f96bec69"
+   "tests/test_gaie_install_scenario_i.py": "7ac76b84ed95c3658b74dc171a068ecaaa945169bf63c574fabcd66879e4f584"
   }
  },
  "host": {
@@ -1406,14 +1406,14 @@
  },
  "observations": [
   {
-   "label": "observation, not a new-session proof",
-   "text": "In the cloud Claude Code session that ran this recovery (cwd = the hub checkout), the six gaie-* skills and the gaie-verifier agent were discovered from the committed .claude/ directory after the checkout put them on disk, as reported by the session that orchestrated the recovery; the six skills also appear un-namespaced in the skill list of the lane session that recorded this file. That session began on main, which has no GAIE files, so this shows discovery from a committed .claude/ directory, not discovery by a new process in an independent project."
+   "label": "observation, not a new-session proof (historical)",
+   "text": "Historical report from an earlier Claude Code recovery session in the hub checkout: that session reported discovery of the six gaie-* skills and the gaie-verifier agent from the committed .claude/ directory, including un-namespaced skills in its lane session. These observations were inherited from that earlier producer and were not observed by the current producer. They do not prove discovery by a fresh process in an independent project or use of the current source revision."
   }
  ],
  "not_proven": [
   "User-scope persistence across cloud sessions: a cloud container starts with a fresh ~/.claude, so only a workstation or a second session on the same machine can show it.",
   "Interactive /plugin install, marketplace trust prompts and plugin enablement on a claude.ai account: interactive or account-level, not reachable from a no-model test.",
-  "Anything installed from the GitHub default branch: main does not contain these files before the integration branch is merged; see the post-merge checklist in docs/specs/gaie-20-layers/INSTALL.md.",
+  "The presence of GAIE files on main does not verify installation from that branch or native discovery in a fresh independent session. Both require separate, exact-revision evidence beyond this local no-model run; see the post-merge checklist in docs/specs/gaie-20-layers/INSTALL.md.",
   "That a model follows the skills: the fresh_session section covers discovery only.",
   "A local-folder marketplace reads the plugin from the hub checkout; it says nothing about the GitHub source or network allowlists."
  ]

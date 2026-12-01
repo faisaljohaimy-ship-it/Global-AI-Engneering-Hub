@@ -205,7 +205,8 @@
       }
     ],
     "evidence": {
-      "rule": "tests-pass"
+      "rule": "tests-pass",
+      "files": ["docs/evidence/gaie-20-layers/scenario-h.json"]
     }
   },
   {
@@ -1159,10 +1160,21 @@
         "id": "I",
         "test": "tests/test_gaie_install_scenario_i.py",
         "case": "ScenarioI"
+      },
+      {
+        "id": "I",
+        "test": "tests/test_gaie_install_scenario_i.py",
+        "case": "ScenarioIClaudeCode"
+      },
+      {
+        "id": "I",
+        "test": "tests/test_gaie_install_scenario_i.py",
+        "case": "ScenarioIEvidence"
       }
     ],
     "evidence": {
-      "rule": "tests-pass"
+      "rule": "tests-pass",
+      "files": ["docs/evidence/gaie-20-layers/scenario-i.json"]
     }
   },
   {
@@ -1305,7 +1317,8 @@
       }
     ],
     "evidence": {
-      "rule": "tests-pass"
+      "rule": "tests-pass",
+      "files": ["docs/evidence/gaie-20-layers/video-sample.json"]
     }
   },
   {

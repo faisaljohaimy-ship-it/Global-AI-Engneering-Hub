@@ -89,8 +89,9 @@ Record canonical ID, license, commercial use, security review, and immutable rev
 
 ## Registering and verifying projects
 
-The [Engineering SDK 1.0.1](docs/SDK.md) adds offline verification, a private
-project registry validator, exact-target release guards and read-only MCP discovery.
+The [Engineering SDK 1.1.0](docs/SDK.md) provides offline verification, a private
+project registry validator, exact-target release guards, integrity-checked installed
+capability discovery and read-only MCP discovery.
 Select `pack:engineering-sdk` during registration. Product CI runs the vendored
 verifier without contacting this public repository. Dependency updates remain PRs
 requiring review and tests; catalog candidates never execute automatically.
