@@ -128,6 +128,15 @@ class CodexPortableTests(unittest.TestCase):
             self.assertEqual(projected[reference], (ROOT / relative).read_bytes())
         self.assertIn(b"engine/gaie_codex_route.py", wrappers["skills/gaie-master-router/SKILL.md"])
         self.assertIn(b"independently enforced read-only", wrappers["skills/gaie-audit/SKILL.md"])
+        for name in sorted(SKILLS):
+            with self.subTest(reference=name):
+                expected = (ROOT / "skills" / name / "SKILL.md").read_bytes()
+                check = subprocess.run(
+                    [sys.executable, "-B", str(engine / "gaie_codex_reference.py"), name, gaie_bootstrap.sha(expected)],
+                    cwd=self.project, env=self.env, capture_output=True, timeout=10,
+                )
+                self.assertEqual(check.returncode, 0, check.stderr)
+                self.assertEqual(check.stdout, expected)
 
     def test_portable_reference_reader_rejects_drift_missing_files_and_symlinks(self):
         self.cli("install", write=True)

@@ -1,0 +1,207 @@
+{
+  "schema_version": 1,
+  "policy_version": "1.0.0",
+  "authority": "Deterministic accounting and selection of reviewed local skills. Selection is a plan, never evidence of host invocation or execution.",
+  "intents": [
+    "build",
+    "upgrade",
+    "accelerate",
+    "repair",
+    "cinematic",
+    "audit",
+    "release"
+  ],
+  "focus": [
+    "ai",
+    "database",
+    "defects",
+    "interface",
+    "media",
+    "motion",
+    "performance",
+    "security"
+  ],
+  "skills": [
+    {
+      "id": "gaie-master-router",
+      "layers": ["L03", "L04"],
+      "baseline": true,
+      "role": "classify and govern the request",
+      "reason": "Every request must be classified and bounded before any skill is applied."
+    },
+    {
+      "id": "hub-capabilities",
+      "layers": ["L04"],
+      "baseline": true,
+      "role": "discover reviewed capabilities",
+      "reason": "Every request resolves capabilities from the reviewed hub rather than guessing tools."
+    },
+    {
+      "id": "priority-capability-selection",
+      "layers": ["L02", "L04"],
+      "baseline": true,
+      "role": "select the smallest effective capability set",
+      "reason": "Every request needs an explicit reviewed capability selection."
+    },
+    {
+      "id": "security-review",
+      "layers": ["L01", "L09"],
+      "intents": ["build", "upgrade", "accelerate", "repair", "cinematic", "audit", "release"],
+      "role": "enforce defensive security and supply-chain boundaries",
+      "reason": "Every recognized engineering operation requires its security boundary to be considered."
+    },
+    {
+      "id": "ultra-context-optimization",
+      "layers": ["L03", "L12"],
+      "intents": ["build", "upgrade"],
+      "scopes": ["comprehensive"],
+      "role": "keep large execution context bounded",
+      "reason": "Comprehensive build and upgrade work requires bounded, retrievable context."
+    },
+    {
+      "id": "gaie-build",
+      "layers": ["L03", "L06"],
+      "intents": ["build"],
+      "role": "lead a governed new-system build",
+      "reason": "This is the primary build engine skill."
+    },
+    {
+      "id": "system-builder",
+      "layers": ["L06"],
+      "intents": ["build", "upgrade"],
+      "focus_any": ["database", "interface", "ai"],
+      "comprehensive": true,
+      "role": "shape maintainable system architecture",
+      "reason": "System construction or broad modernization needs maintainable architecture."
+    },
+    {
+      "id": "saas-platform",
+      "layers": ["L06", "L07", "L09"],
+      "intents": ["build", "upgrade"],
+      "focus_any": ["database", "interface", "security"],
+      "comprehensive": true,
+      "role": "apply tenant, entitlement and webhook boundaries",
+      "reason": "Platform builds and comprehensive upgrades must consider SaaS isolation patterns."
+    },
+    {
+      "id": "ai-integration",
+      "layers": ["L02", "L05"],
+      "intents": ["build", "upgrade"],
+      "focus_any": ["ai"],
+      "comprehensive": true,
+      "role": "integrate models and agents safely",
+      "reason": "AI-focused or comprehensive system work needs bounded provider and agent integration."
+    },
+    {
+      "id": "project-onboarding",
+      "layers": ["L04", "L10", "L11"],
+      "intents": ["build", "upgrade"],
+      "scopes": ["comprehensive"],
+      "role": "connect a project to the shared foundation",
+      "reason": "Comprehensive build and upgrade work verifies project linkage without replacing local configuration."
+    },
+    {
+      "id": "engineering-sdk",
+      "layers": ["L04", "L05", "L11"],
+      "intents": ["build", "upgrade", "audit", "release"],
+      "role": "verify pinned capabilities and deployment identity",
+      "reason": "Build, upgrade, audit and release work need deterministic capability and identity checks."
+    },
+    {
+      "id": "nextgen-intelligence",
+      "layers": ["L02", "L03", "L12"],
+      "intents": ["build", "upgrade", "accelerate", "repair", "cinematic", "audit"],
+      "role": "use local reasoning, memory and evidence engines",
+      "reason": "Non-release engineering work can use the hub's reviewed local intelligence engines."
+    },
+    {
+      "id": "engineering-mock-bridge",
+      "layers": ["L03", "L05", "L09"],
+      "intents": ["build", "upgrade", "audit"],
+      "focus_any": ["ai"],
+      "comprehensive": true,
+      "role": "verify agent integration against a synthetic fixture",
+      "reason": "AI-focused or comprehensive work uses the safe synthetic bridge for integration evidence."
+    },
+    {
+      "id": "gaie-upgrade",
+      "layers": ["L03", "L06", "L12"],
+      "intents": ["upgrade", "accelerate", "repair"],
+      "role": "lead modernization, performance or repair",
+      "reason": "This is the primary upgrade, acceleration and repair engine skill."
+    },
+    {
+      "id": "chromium-engineering",
+      "layers": ["L08", "L09"],
+      "intents": ["upgrade", "accelerate", "repair", "cinematic", "audit"],
+      "focus_any": ["interface", "media", "motion", "performance", "defects"],
+      "comprehensive": true,
+      "role": "verify browser rendering and performance",
+      "reason": "Browser, motion, performance and comprehensive work needs bounded Chromium evidence."
+    },
+    {
+      "id": "headroom-context-engineering",
+      "layers": ["L03", "L12"],
+      "intents": ["upgrade", "accelerate", "repair", "audit"],
+      "focus_any": ["performance", "defects"],
+      "comprehensive": true,
+      "role": "prepare large tool output without losing originals",
+      "reason": "Performance, repair, audit and comprehensive modernization can produce large diagnostic output."
+    },
+    {
+      "id": "gaie-cinematic",
+      "layers": ["L03", "L08"],
+      "intents": ["cinematic"],
+      "role": "lead governed cinematic production",
+      "reason": "This is the primary cinematic engine skill."
+    },
+    {
+      "id": "cinematic-production",
+      "layers": ["L08"],
+      "intents": ["upgrade", "cinematic"],
+      "focus_any": ["media", "motion"],
+      "role": "plan and produce bilingual product media",
+      "reason": "Media and cinematic work needs a storyboard, timing and licensed asset workflow."
+    },
+    {
+      "id": "digital-motion",
+      "layers": ["L08"],
+      "intents": ["upgrade", "cinematic"],
+      "focus_any": ["interface", "media", "motion"],
+      "comprehensive": true,
+      "role": "select accessible motion specifications",
+      "reason": "Interface, motion, cinematic and comprehensive upgrades need accessible motion selection."
+    },
+    {
+      "id": "universal-motion",
+      "layers": ["L08", "L09"],
+      "intents": ["upgrade", "cinematic"],
+      "focus_any": ["interface", "media", "motion"],
+      "comprehensive": true,
+      "role": "use deterministic reviewed motion scenes",
+      "reason": "Motion-capable work uses the reviewed local runtime with RTL and reduced-motion handling."
+    },
+    {
+      "id": "gaie-audit",
+      "layers": ["L03", "L09"],
+      "intents": ["audit"],
+      "role": "lead a read-only engineering audit",
+      "reason": "This is the primary read-only audit engine skill."
+    },
+    {
+      "id": "gaie-release",
+      "layers": ["L03", "L11"],
+      "intents": ["release"],
+      "role": "lead a gated release",
+      "reason": "This is the primary release engine skill."
+    },
+    {
+      "id": "release-engineering",
+      "layers": ["L09", "L11"],
+      "intents": ["release"],
+      "role": "verify checks, identity and rollback before release",
+      "reason": "A release requires explicit quality, deployment identity and rollback evidence."
+    }
+  ]
+}
+

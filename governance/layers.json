@@ -1024,6 +1024,7 @@
     ],
     "tests": [
       "tests/test_gaie_router.py",
+      "tests/test_skill_fabric.py",
       "tests/test_intelligence.py",
       "tests/test_factory.py",
       "tests/test_requirements.py",

@@ -17,9 +17,9 @@ import hublink
 from engineering_os import gaie_inventory, gaie_memory, gaie_router
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-SKILLS = ("gaie-master-router", "gaie-build", "gaie-upgrade", "gaie-audit", "gaie-cinematic", "gaie-release")
 sys.path.insert(0, str(ROOT / "scripts"))
 import gaie_bootstrap  # noqa: E402
+SKILLS = tuple(gaie_bootstrap.pack()["skills"])
 
 
 class Base(unittest.TestCase):
@@ -368,7 +368,8 @@ class IntegrityTests(Base):
             front = dict(line.split(": ", 1) for line in text.split("---\n")[1].strip().splitlines())
             self.assertEqual(front["name"], name)
             self.assertLessEqual(len(front["description"]), 1536)
-            self.assertRegex(front["description"], "[ء-ي]", f"{name} needs Arabic trigger phrases")
+            if name.startswith("gaie-"):
+                self.assertRegex(front["description"], "[ء-ي]", f"{name} needs Arabic trigger phrases")
 
     def test_audit_host_artifacts_bind_the_read_only_verifier(self):
         skill = (ROOT / "skills/gaie-audit/SKILL.md").read_text(encoding="utf-8")
@@ -534,7 +535,9 @@ class VendoredSetTests(Base):
         self.assertEqual(engine, vendored, "engine/ mirrors .engineering/gaie/ without the MASTER prompts")
         for name, source in prompts.items():
             self.assertEqual(files[f"skills/{gaie_bootstrap.PROMPTS[name]}/{name}"], source)
-        self.assertEqual(set(gaie_bootstrap.plan(True)), {path for path in files if path.endswith("SKILL.md") or path.startswith("agents/")})
+        expected = {path for path in files if path.endswith("SKILL.md") or path.startswith("agents/")}
+        expected -= {f"skills/{name}/SKILL.md" for name in gaie_bootstrap.HUB_OWNERSHIP_EXCLUSIONS}
+        self.assertEqual(set(gaie_bootstrap.plan(True)), expected)
 
     def test_one_pack_line_ships_a_file_to_both_installs(self):
         data = gaie_bootstrap.pack()
