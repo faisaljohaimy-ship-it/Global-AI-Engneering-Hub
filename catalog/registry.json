@@ -1360,5 +1360,35 @@
     "license_review": "pending",
     "security_review": "pending",
     "commercial_review": "pending"
+  },
+  {
+    "id": "stacklok/toolhive",
+    "source": "https://github.com/stacklok/toolhive",
+    "category": "infrastructure",
+    "status": "discovered",
+    "revision": null,
+    "license_review": "pending",
+    "security_review": "pending",
+    "commercial_review": "pending"
+  },
+  {
+    "id": "microsoft/markitdown",
+    "source": "https://github.com/microsoft/markitdown",
+    "category": "ai",
+    "status": "discovered",
+    "revision": null,
+    "license_review": "pending",
+    "security_review": "pending",
+    "commercial_review": "pending"
+  },
+  {
+    "id": "zeux/meshoptimizer",
+    "source": "https://github.com/zeux/meshoptimizer",
+    "category": "cinema",
+    "status": "discovered",
+    "revision": null,
+    "license_review": "pending",
+    "security_review": "pending",
+    "commercial_review": "pending"
   }
 ]
