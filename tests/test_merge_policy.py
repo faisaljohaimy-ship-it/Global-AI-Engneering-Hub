@@ -7,7 +7,7 @@ class MergePolicyTests(unittest.TestCase):
     def setUp(self):
         self.checks = [{"context": name, "integration_id": GITHUB_ACTIONS_APP}
                        for name in sorted(REQUIRED_JOBS)]
-        self.environments = ["Preview"]
+        self.environments = ["Preview – gaie-hub-preview"]
         self.rules = [
             {"type": "deletion"}, {"type": "non_fast_forward"}, {"type": "pull_request"},
             {"type": "required_signatures"},
@@ -20,7 +20,20 @@ class MergePolicyTests(unittest.TestCase):
         ]
 
     def test_matches_main_policy(self):
+        self.assertEqual(len(REQUIRED_JOBS), 11)
         self.assertEqual(policy_problems(self.rules), [])
+
+    def test_requires_the_actual_hub_preview_environment(self):
+        for environments in ([], ["Preview"], ["Preview – unrelated-project"],
+                             ["Preview - gaie-hub-preview"], ["preview – gaie-hub-preview"]):
+            with self.subTest(environments=environments):
+                self.environments[:] = environments
+                self.assertIn("Require a successful Preview – gaie-hub-preview deployment before merge",
+                              policy_problems(self.rules))
+
+    def test_obsolete_generic_preview_is_not_retained_alongside_the_actual_environment(self):
+        self.environments.append("Preview")
+        self.assertEqual(policy_problems(self.rules), ["Remove the stale deployment requirement: Preview"])
 
     def test_detects_stale_firefox_and_premerge_production(self):
         firefox = next(check for check in self.checks if check["context"] == "Motion Studio in firefox")
