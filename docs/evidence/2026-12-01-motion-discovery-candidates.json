@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "kind": "motion-discovery-candidates",
+  "observed_date_utc": "2026-12-01",
+  "catalog_blob_sha": "ab1604ce484295c6febb81b5326ed495014767de",
+  "notes": "Discovery-only metadata with bilingual digital purpose; governed catalog pinned at 156. Not implemented or runtime-verified. No changes to pinned catalogs or native registries.",
+  "candidates": [
+    {
+      "id": "research-top-layer-popover-exit",
+      "category": "UI",
+      "name": "Top-layer evidence popover exit synchronization",
+      "reference": "https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/overlay",
+      "hint": "Use discrete overlay/display transitions and starting-style to synchronize the exit of an evidence popover with its backdrop; preserve focus and immediate dismissal in reduced-motion mode; test browser support and stacking order.",
+      "meaning": {
+        "ar": "توضح الحركة إغلاق نافذة الأدلة والعودة إلى سياق القرار دون فقدان موضع التركيز.",
+        "en": "The motion represents closing evidence inspection and returning to the decision context without losing focus."
+      },
+      "origin": "official documentation discovery 2026-12-01",
+      "status": "specification",
+      "runtime_verified": false
+    },
+    {
+      "id": "research-waapi-commit-terminal-state",
+      "category": "Interactive",
+      "name": "Commit terminal state after verified workflow animation",
+      "reference": "https://developer.mozilla.org/en-US/docs/Web/API/Animation/commitStyles",
+      "hint": "Commit terminal visual styles and cancel the animation only after a verified state transition; avoid indefinite fill, reconcile application state and inline styles on reset, and test interrupted or reversed playback.",
+      "meaning": {
+        "ar": "توضح الحركة تثبيت حالة المعاملة بعد تأكيد اكتمالها من النظام.",
+        "en": "The motion represents a workflow state being settled only after the system confirms completion."
+      },
+      "origin": "official documentation discovery 2026-12-01",
+      "status": "specification",
+      "runtime_verified": false
+    }
+  ]
+}
