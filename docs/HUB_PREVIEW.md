@@ -57,7 +57,7 @@ domains, promote a product deployment, upgrade the plan, or enable paid add-ons.
 Require provider build logs proving the intended repository/ref/commit and a
 READY preview, then smoke the root Studio, its module/CSS/catalog dependencies,
 the linked Lab, and representative controls. Confirm a real successful GitHub
-deployment in the required `Preview` environment on the same SHA. The native
+deployment in the required `Preview – gaie-hub-preview` environment on the same SHA. The native
 Vercel GitHub integration can publish deployment records; a generic Vercel check,
 canceled build, local receipt or manually asserted success is insufficient.
 Missing environment evidence keeps the gate pending. Code analysis and all other
