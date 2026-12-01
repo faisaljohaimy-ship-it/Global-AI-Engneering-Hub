@@ -9,10 +9,10 @@
  "produced_by": "python3 tests/test_gaie_install_scenario_i.py record",
  "checked_by": "python3 -m unittest tests.test_gaie_install_scenario_i",
  "recorded_on": "2026-12-01",
- "hub_revision": "1ef14e89dbe4c28703a442691246f02f4b5d4742",
+ "hub_revision": "b0a5604e4684bb009ff426f2a40561430ee00c89",
  "hub_worktree_clean": false,
  "sources": {
-  "digest": "eca0e151e865550bb5f08fd0b12fcb0a3498234b631389f6b9cfc86ca3f12f19",
+  "digest": "918d9d959e62c8455ab0414ad1d7470ed42344a9252f2aa28a90f47c1abb77bc",
   "files": {
    ".claude-plugin/marketplace.json": "81f55caa3712bacbd824a557f1d357cbb23ce3bb853c358705194d6e8d3a6c73",
    ".claude-plugin/plugin.json": "542273ea9a0d0695c6fe685d5c47ea9919ec930e7aa30953af118ae1adf41afa",
@@ -39,7 +39,7 @@
    "projects/registry.json": "48164120535956b8f90956be62256f4b53cceb6d57a0e7ea4264644cab5eb901",
    "prompts/MASTER_BUILD.md": "d45579e201c497fe113959338bb0b2725cd57300b2215dbffa764b22d7eed159",
    "prompts/MASTER_UPGRADE.md": "4f8f29f6f169c7cc2605cf50562a696890bb61c4f3c103c7f495817c414a2e34",
-   "scripts/gaie_bootstrap.py": "23e8594922478e28ff66a9bb8528eb0eb352089abc4ccc95a159a7b74e423bdc",
+   "scripts/gaie_bootstrap.py": "2425ebf4598ca6568ad75db8d445ebe6166fbdd5d1128e973772f89a4e7d230e",
    "scripts/security_scan.py": "99087ce5a52e4ae74111fd69684bed9cfb5a3c84e1465b6d0b6cb0dfedbcbbbc",
    "skills/ai-integration/SKILL.md": "74ae36ff72af9e694fac1b92ede436034517215ce9ddb6d1e6c9622bbd657ede",
    "skills/chromium-engineering/SKILL.md": "453c0c50c84a097f8b8cf6f71fede65de3241b92f9e3ba15b8fc5685c2a4e916",
