@@ -47,6 +47,19 @@ verify exact PR head before merge. Save checkpoints at each phase. Promote only 
 verified intended project, preserve domains/data/configuration and known-good
 rollback artifacts. No product release is implied by a hub release.
 
+The required GitHub Actions checks on `main` use the job names in the release
+verifier and the component ownership check. Require signed commits, a pull request
+up to date with `main`, CodeQL, Code Quality, and a successful `Preview` before
+merge. Keep deletion and force pushes restricted. Use a merge ruleset that allows
+compliant pull requests to merge without administrative bypass. Verify `Production`
+for deployable projects on the resulting `main` commit after merge.
+
+After changing branch rules or CI job names, run `Merge policy audit` from the
+Actions tab. It also runs daily, so a settings change can be detected between
+pull requests. Repository administrators apply corrections in GitHub and rerun
+the read-only audit. Review bypass actors and rule scope in GitHub settings, and
+confirm actual analysis and deployment results for each release.
+
 ## Initial evidence
 
 Existing SDK release:engineering-sdk-v1.0.0 at12f067d. The initial executable hub
