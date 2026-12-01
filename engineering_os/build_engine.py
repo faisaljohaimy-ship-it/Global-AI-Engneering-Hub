@@ -42,6 +42,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+from html.parser import HTMLParser
 
 from . import contracts, factory
 from .orchestration import SECRET, sha
@@ -1625,6 +1626,44 @@ PY_FORBIDDEN_IMPORTS = frozenset({"subprocess", "pickle", "marshal", "shelve", "
                                   "http.client", "ftplib", "smtplib", "telnetlib"})
 
 
+class _HTMLSecurityParser(HTMLParser):
+    """Inspect actual HTML names and decoded values, including self-closing tags."""
+
+    def __init__(self):
+        # Keep escaped text distinct from raw markup the parser could not consume.
+        super().__init__(convert_charrefs=False)
+        self.inline = False
+        self.external = False
+        self.malformed = False
+
+    def handle_starttag(self, tag, attrs):
+        source = next((value for name, value in attrs if name == "src"), None)
+        if tag == "script" and not (source or "").strip():
+            self.inline = True
+        for name, value in attrs:
+            # srcdoc is an embedded document, not inert attribute text.
+            if name.startswith("on") or name in {"style", "srcdoc"}:
+                self.inline = True
+            if name in {"src", "href", "xlink:href"} and value:
+                # Browsers remove ASCII tabs/newlines before interpreting a URL.
+                url = value.translate({ord(char): None for char in "\t\n\r"}).strip().lower()
+                if url.startswith(("http://", "https://")):
+                    self.external = True
+
+    def handle_data(self, data):
+        if "<" in data:
+            self.malformed = True
+
+    def handle_comment(self, data):
+        # HTMLParser's recovery for malformed comments can differ from a browser's.
+        if data.startswith((">", "->")) or data.endswith("<!-") \
+                or any(marker in data for marker in ("<!--", "-->", "--!>")):
+            self.malformed = True
+
+    def unknown_decl(self, data):
+        self.malformed = True
+
+
 def _python_imports(source):
     tree = ast.parse(source)
     found = set()
@@ -1720,10 +1759,17 @@ def static_checks(target, files, model, spec, hub):
         if path.startswith("static/") and path.endswith(".js") and JS_FORBIDDEN.search(text):
             code_problems.append(f"{path}: forbidden dynamic code, cookie access or HTML injection sink")
         if path.endswith(".html"):
-            if re.search(r"<script(?![^>]*\bsrc=)[^>]*>", text) or re.search(r"\son[a-z]+\s*=", text) \
-                    or re.search(r"\sstyle\s*=", text):
+            parser = _HTMLSecurityParser()
+            try:
+                parser.feed(text)
+                parser.close()
+            except (AssertionError, ValueError):
+                parser.malformed = True
+            if parser.malformed:
+                code_problems.append(f"{path}: malformed HTML")
+            if parser.inline:
                 code_problems.append(f"{path}: inline script, handler or style")
-            if re.search(r"""(?:src|href)\s*=\s*["']https?://""", text):
+            if parser.external:
                 code_problems.append(f"{path}: external resource")
     server = files.get("app/server.py", b"").decode("utf-8")
     auth = files.get("app/auth.py", b"").decode("utf-8")
