@@ -26,6 +26,10 @@ class SDKTests(unittest.TestCase):
                              (root / ".claude/skills/engineering-sdk/SKILL.md").read_bytes())
             result = subprocess.run(["python3", str(root / ".engineering/sdk/engineering_sdk.py"), "verify", "--project", str(root)], capture_output=True, text=True, check=True)
             self.assertEqual(json.loads(result.stdout)["status"], "local-integrity-verified")
+            result = subprocess.run(["python3", str(root / ".engineering/sdk/engineering_sdk.py"), "installed", "--project", str(root)], cwd=root, capture_output=True, text=True, check=True)
+            discovery = json.loads(result.stdout)
+            self.assertEqual(discovery["hub_revision"], hublink.head())
+            self.assertEqual([row["id"] for row in discovery["capabilities"]], ["pack:engineering-sdk"])
 
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
@@ -71,6 +75,20 @@ class SDKTests(unittest.TestCase):
         (self.root / "vendored.txt").write_text("edited")
         with self.assertRaises(ValueError):
             sdk.verify(self.root)
+
+    def test_installed_discovery_checks_shared_files_once_and_rejects_tampering(self):
+        shared = copy.deepcopy(self.manifest["capabilities"][0])
+        shared["id"] = "pack:other"
+        self.manifest["capabilities"].append(shared)
+        self.save("capabilities.json", self.manifest)
+        with mock.patch.object(sdk, "read_audit_file", wraps=sdk.read_audit_file) as read:
+            result = sdk.installed_capabilities(self.root, "SAMPLE")
+        self.assertEqual(result["capabilities"], [{"id": "pack:sample", "file_references": 1}])
+        self.assertEqual(read.call_args_list.count(mock.call(self.root, "vendored.txt")), 1)
+        self.assertEqual(sdk.verify(self.root)["files"], 2)
+        (self.root / "vendored.txt").write_text("altered")
+        with self.assertRaises(ValueError):
+            sdk.installed_capabilities(self.root, "no-match")
 
     def test_traversal_and_symlinks_are_rejected(self):
         for name in ["../private.txt", "/etc/passwd", ".git/config", ""]:
@@ -160,6 +178,9 @@ class SDKTests(unittest.TestCase):
         self.assertTrue(all(t["annotations"]["readOnlyHint"] for t in listed))
         found = sdk.rpc(request("tools/call", {"name": "engineering_discover", "arguments": {"query": "webgpu"}}), self.root)
         self.assertIn('"candidate"', found["result"]["content"][0]["text"])
+        installed = sdk.rpc(request("tools/call", {"name": "engineering_discover",
+                            "arguments": {"scope": "installed"}}), self.root)
+        self.assertEqual(json.loads(installed["result"]["content"][0]["text"])["capabilities"][0]["id"], "pack:sample")
         self.assertTrue(any(row["id"] == "github/spec-kit" for row in sdk.catalog("spec-kit")))
         self.assertTrue(any(row["id"] == "provider:GitHub" and row["status"] == "environment-specific" for row in sdk.catalog("provider:GitHub")))
         denied = sdk.rpc(request("tools/call", {"name": "deploy", "arguments": {}}), self.root)

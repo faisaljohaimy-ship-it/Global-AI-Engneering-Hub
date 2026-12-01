@@ -6,6 +6,7 @@ Playwright suites. Everything is real: files, SQLite, Git and receipts. No netwo
 and no GitHub call is made; the push mechanics are proven against a local bare repository.
 """
 import copy
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import importlib
 import inspect
@@ -17,6 +18,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
 import urllib.request
 from unittest import mock
@@ -399,6 +401,67 @@ class WorkspaceSafetyTests(Workspace):
                 with self.assertRaises(engine.BuildError):
                     self.build(hub_revision=revision)
         self.assertEqual(list(self.workspace.iterdir()), [])
+
+    def test_evidence_write_failure_leaves_the_output_untouched_and_retryable(self):
+        empty = self.workspace / "existing-output"
+        empty.mkdir(mode=0o750)
+        empty.chmod(0o750)
+        identity = empty.stat().st_ino
+        with mock.patch.object(engine, "write_factory_evidence", side_effect=OSError("receipt write failed")):
+            for name in ("new-output", "existing-output"):
+                with self.subTest(name=name), self.assertRaisesRegex(OSError, "receipt write failed"):
+                    self.build(name=name)
+        self.assertEqual(list(self.workspace.iterdir()), [empty])
+        self.assertEqual(list(empty.iterdir()), [])
+        self.assertEqual(empty.stat().st_ino, identity)
+        self.assertEqual(stat.S_IMODE(empty.stat().st_mode), 0o750)
+
+        report = self.build(name="existing-output")
+        self.assertEqual(report["out_dir"], str(empty))
+        self.assertEqual(stat.S_IMODE(empty.stat().st_mode), 0o700)
+        self.assertEqual(report["factory"], engine.evaluate(empty))
+
+    def test_destination_created_during_build_stays_untouched(self):
+        target = self.workspace / "project-management"
+        outside = self.tmp / "unrelated"
+        outside.mkdir()
+        marker = outside / "owner-file.txt"
+        marker.write_text("keep")
+        write_evidence = engine.write_factory_evidence
+
+        def add_link(staging, data):
+            self.assertFalse(target.exists())
+            target.symlink_to(outside, target_is_directory=True)
+            return write_evidence(staging, data)
+
+        with mock.patch.object(engine, "write_factory_evidence", side_effect=add_link):
+            with self.assertRaises(engine.WorkspaceError):
+                self.build()
+        self.assertTrue(target.is_symlink())
+        self.assertEqual(list(outside.iterdir()), [marker])
+        self.assertEqual(marker.read_text(), "keep")
+        self.assertEqual(list(self.workspace.iterdir()), [target])
+
+    def test_concurrent_builds_publish_one_copy_of_the_same_project(self):
+        write_evidence = engine.write_factory_evidence
+        prepared = threading.Barrier(2, timeout=20)
+
+        def wait_for_both(staging, data):
+            result = write_evidence(staging, data)
+            prepared.wait()
+            return result
+
+        def attempt(name):
+            try:
+                return self.build(name=name)
+            except engine.DuplicateProject:
+                return None
+
+        with mock.patch.object(engine, "write_factory_evidence", side_effect=wait_for_both):
+            with ThreadPoolExecutor(max_workers=2) as workers:
+                outcomes = list(workers.map(attempt, ("output-one", "output-two")))
+        report, = [value for value in outcomes if value is not None]
+        self.assertEqual(list(self.workspace.iterdir()), [pathlib.Path(report["out_dir"])])
 
 
 class HTMLSecurityTests(Workspace):

@@ -45,6 +45,7 @@ SCHEMA = "gaie.release-record/1"
 PROFILE_SCHEMA = "gaie.release-profile/1"
 RECEIPTS_SCHEMA = "gaie.ci-receipts/1"
 AUTHORIZATION_SCHEMA = "gaie.release-authorization/1"
+ASSURANCE_GATE_SCHEMA = "gaie.assurance-gate/1"
 STATUS = "recorded, tag pending"
 VERSION_FILE = "engineering_os/VERSION"
 HUB_TAG = re.compile(r"engineering-os-v[0-9]+\.[0-9]+\.[0-9]+")  # the shape scripts/verify_release.py accepts
@@ -342,7 +343,7 @@ def _checkout(root, refusals):
 
 # ---------------------------------------------------------------- caller evidence
 
-def check_receipts(document, required, commit):
+def check_receipts(document, required, commit, *, repository=None):
     """One completed, successful receipt per required (workflow, job) for exactly `commit`."""
     refusals, rows = [], []
     if document is None:
@@ -352,6 +353,9 @@ def check_receipts(document, required, commit):
         _need(isinstance(document, dict) and {"schema", "jobs"} <= set(document) <= {"schema", "commit", "repository", "jobs"},
               "receipts: schema, jobs and optionally commit, repository")
         _need(document["schema"] == RECEIPTS_SCHEMA, f"receipts: schema must be {RECEIPTS_SCHEMA}")
+        if "repository" in document:
+            name = document["repository"]
+            _need(isinstance(name, str) and REPOSITORY.fullmatch(name), "receipts.repository: <owner>/<name>")
         _need(isinstance(document["jobs"], list) and len(document["jobs"]) <= MAX_JOBS, f"receipts.jobs: up to {MAX_JOBS}")
         base = {"workflow", "job", "commit", "status", "conclusion", "run_id", "job_id"}
         for job in document["jobs"]:
@@ -362,6 +366,9 @@ def check_receipts(document, required, commit):
             _need(job["conclusion"] is None or isinstance(job["conclusion"], str), "receipt.conclusion: text or null")
             for field in ("run_id", "job_id"):
                 _need(type(job[field]) is int and job[field] > 0, f"receipt.{field}: positive integer")
+            if "run_attempt" in job:
+                _need(type(job["run_attempt"]) is int and job["run_attempt"] > 0,
+                      "receipt.run_attempt: positive integer")
             if "url" in job:
                 _need(isinstance(job["url"], str) and job["url"].startswith("https://") and len(job["url"]) <= MAX_TEXT,
                       "receipt.url: https URL")
@@ -370,7 +377,10 @@ def check_receipts(document, required, commit):
         return refusals, rows
     if document.get("commit") not in (None, commit):
         _refuse(refusals, "receipts-commit", "the receipts document names another commit")
+    if repository is not None and "repository" in document and document["repository"].casefold() != repository.casefold():
+        _refuse(refusals, "receipts-repository", "the CI receipts name another repository")
     for workflow, names in required.items():
+        workflow_rows = []
         for name in names:
             pair = f"{workflow} / {name}"
             found = [job for job in document["jobs"] if job["workflow"] == workflow and job["job"] == name]
@@ -385,8 +395,19 @@ def check_receipts(document, required, commit):
                 _refuse(refusals, "job-failed", f"{pair}: {exact[0]['status']} / {exact[0]['conclusion']}")
             else:
                 job = exact[0]
-                rows.append({"workflow": workflow, "job": name, "commit": commit, "conclusion": "success",
-                             "run_id": job["run_id"], "job_id": job["job_id"], "url": job.get("url")})
+                row = {"workflow": workflow, "job": name, "commit": commit, "conclusion": "success",
+                       "run_id": job["run_id"], "job_id": job["job_id"], "url": job.get("url")}
+                if "run_attempt" in job:
+                    row["run_attempt"] = job["run_attempt"]
+                workflow_rows.append(row)
+        annotated = next((row for row in workflow_rows if "run_attempt" in row), None)
+        if annotated is not None:
+            run_id, attempt = annotated["run_id"], annotated["run_attempt"]
+            for row in workflow_rows:
+                if row["run_id"] != run_id or row.get("run_attempt", attempt) != attempt:
+                    _refuse(refusals, "job-attempt-mismatch",
+                            f"{workflow} / {row['job']}: required jobs disagree on workflow execution")
+        rows.extend(workflow_rows)
     return refusals, rows
 
 
@@ -417,13 +438,23 @@ def check_authorization(document, commit, version, tag):
                       "sha256": digest(document)}
 
 
+def _check_independence(reviewer, producer, refusals):
+    identities = (reviewer, producer)
+    if any(not isinstance(value, str) or not value.strip() or len(value) > MAX_TEXT
+           or not value.isprintable() for value in identities):
+        _refuse(refusals, "review-gate-identities", "the gate must name both the reviewer and the producer")
+    elif reviewer.strip().casefold() == producer.strip().casefold():
+        _refuse(refusals, "review-gate-self-review", "the reviewer is the producer")
+
+
 def check_review_gate(result, commit, tree=None):
     """Read an independent review gate result (for example the L20 assurance gate) as data.
 
     It must name the tested commit (`commit`, `subject_commit`, `subject` or `head`) or its
     Git tree (`tree`, `subject_tree`), and every pass/fail signal it carries must pass:
     `passed` / `ok` booleans, `gate` / `status` / `verdict` words, and empty `failed` /
-    `blocked` / `unverified` lists. A result whose reviewer equals its producer fails."""
+    `blocked` / `unverified` lists. A passing result must identify distinct reviewers and producers.
+    An L20 gate can bind the commit and identify the parties in each approved item."""
     refusals = []
     if result is None:
         _refuse(refusals, "review-gate-missing", "no independent review gate result was supplied")
@@ -433,7 +464,8 @@ def check_review_gate(result, commit, tree=None):
         return refusals, None
     subjects = [result[key] for key in ("commit", "subject_commit", "subject", "head") if key in result]
     trees = [result[key] for key in ("tree", "subject_tree") if key in result]
-    if not subjects and not trees:
+    aggregate = result.get("schema") == ASSURANCE_GATE_SCHEMA
+    if not subjects and not trees and not aggregate:
         _refuse(refusals, "review-gate-unbound", "the review gate result names no commit or tree")
     elif any(value != commit for value in subjects) or any(value != tree for value in trees):
         _refuse(refusals, "review-gate-commit", "the review gate result is for another commit or tree")
@@ -453,8 +485,46 @@ def check_review_gate(result, commit, tree=None):
     elif not all(signals):
         _refuse(refusals, "review-gate-failed", "the independent review gate did not pass")
     reviewer, producer = result.get("reviewer"), result.get("producer")
-    if reviewer is not None and reviewer == producer:
-        _refuse(refusals, "review-gate-self-review", "the reviewer is the producer")
+    if signals and all(signal is True for signal in signals):
+        if aggregate:
+            items = result.get("items")
+            if (not isinstance(items, list) or not items or result.get("not_approved") != []
+                    or result.get("authenticated") is not False):
+                _refuse(refusals, "review-gate-invalid", "the L20 gate must contain approved items")
+            else:
+                keys = set()
+                for item in items:
+                    if not isinstance(item, dict) or item.get("status") != "VERIFIED" or item.get("approved") is not True:
+                        _refuse(refusals, "review-gate-failed", "an L20 gate item did not pass")
+                        break
+                    if item.get("verdict") not in ("approve", "approve-with-fixes"):
+                        _refuse(refusals, "review-gate-failed", "an L20 gate item has no approving verdict")
+                        break
+                    counts = item.get("open_findings")
+                    if (item.get("reasons") != [] or not isinstance(counts, dict)
+                            or any(type(counts.get(severity)) is not int or counts[severity] != 0
+                                   for severity in ("critical", "high"))):
+                        _refuse(refusals, "review-gate-failed", "an L20 gate item reports blocking findings or reasons")
+                        break
+                    receipt_digest = item.get("receipt_sha256")
+                    if not isinstance(receipt_digest, str) or not re.fullmatch(r"[0-9a-f]{64}", receipt_digest):
+                        _refuse(refusals, "review-gate-invalid", "an L20 gate item has no receipt digest")
+                        break
+                    key = item.get("key")
+                    if not isinstance(key, str) or not SLUG.fullmatch(key) or key in keys:
+                        _refuse(refusals, "review-gate-invalid", "L20 gate items must have distinct keys")
+                        break
+                    keys.add(key)
+                    if item.get("commit") != commit:
+                        _refuse(refusals, "review-gate-commit", "an L20 gate item is for another commit")
+                        break
+                    _check_independence(item.get("reviewer"), item.get("producer"), refusals)
+                    if refusals:
+                        break
+                if not refusals and result.get("approved") != [item["key"] for item in items]:
+                    _refuse(refusals, "review-gate-invalid", "L20 approval summary does not match its items")
+        else:
+            _check_independence(reviewer, producer, refusals)
     return refusals, {"sha256": digest(result), "reviewer": reviewer if isinstance(reviewer, str) else None}
 
 
@@ -522,7 +592,7 @@ def evaluate(root, profile, version, commit, *, receipts=None, authorization=Non
                                      "sources": sorted({source for value, source in recorded if value == latest})}
         if valid_version and _key(version) <= _key(latest):
             _refuse(refusals, "version-not-increasing", f"{version} is not greater than the recorded {latest}")
-    problems, facts["required_jobs"] = check_receipts(receipts, profile["required_jobs"], commit)
+    problems, facts["required_jobs"] = check_receipts(receipts, profile["required_jobs"], commit, repository=repository)
     refusals += problems
     facts["receipts_sha256"] = digest(receipts) if receipts is not None else None
     problems, facts["authorization"] = check_authorization(authorization, commit, version, tag)

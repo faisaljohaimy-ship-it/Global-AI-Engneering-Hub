@@ -47,6 +47,20 @@ class ContractTests(unittest.TestCase):
         with self.assertRaises(c.ContractError):
             c.validate_layers(bad)                            # bilingual names
 
+    def test_declared_evidence_is_a_unique_list_of_in_tree_json_fixtures(self):
+        record = layer("L01")
+        record["evidence"]["files"] = ["docs/evidence/gaie-20-layers/scenario-i.json"]
+        self.assertEqual(c.validate_layer(record), record)
+        invalid = [[], "docs/evidence/example.json", ["/tmp/example.json"],
+                   ["docs/evidence/../example.json"], ["docs/evidence/example.txt"],
+                   ["docs/evidence/example.json", "docs/evidence/example.json"],
+                   ["tests/example.json"]]
+        for files in invalid:
+            with self.subTest(files=files), self.assertRaises(c.ContractError):
+                bad = copy.deepcopy(record)
+                bad["evidence"]["files"] = files
+                c.validate_layer(bad)
+
     def test_engine_and_grant(self):
         self.assertTrue(c.validate_engines([engine()], check_imports=True))
         bad = engine(); bad["actions"]["plan"]["side_effect"] = "anything-goes"
@@ -126,7 +140,9 @@ class ScenarioContractTests(unittest.TestCase):
                                                     "case": "ScenarioContractTests"}])
         self.assertEqual((report["G"]["status"], report["G"]["participating"]), ("UNBOUND", ["L02"]))
         everything_verified = {lid: "VERIFIED" for lid in c.LAYER_IDS}
-        verified = c.scenario_report(rows, everything_verified)
+        self.assertEqual(c.scenario_report(rows, everything_verified)["A"]["status"], "UNVERIFIED")
+        case = ("L16", "tests/test_contracts.py", "ScenarioContractTests")
+        verified = c.scenario_report(rows, everything_verified, case_status={case: "VERIFIED"})
         self.assertEqual(verified["A"]["status"], "VERIFIED")
         for letter in sorted(c.SCENARIOS - {"A"}):
             self.assertEqual(verified[letter]["status"], "UNBOUND", letter)
@@ -138,9 +154,13 @@ class ScenarioContractTests(unittest.TestCase):
         rows[0]["scenarios"] = [binding("E")]
         rows[8]["scenarios"] = [binding("E")]
         statuses = {lid: "VERIFIED" for lid in c.LAYER_IDS}
+        cases = {(lid, "tests/test_contracts.py", "ScenarioContractTests"): "VERIFIED" for lid in ("L01", "L09")}
         for weaker in ("INCOMPLETE", "UNVERIFIED", "FAILED"):
             with self.subTest(weaker=weaker):
-                self.assertEqual(c.scenario_report(rows, dict(statuses, L09=weaker))["E"]["status"], weaker)
+                report = c.scenario_report(rows, dict(statuses, L09=weaker), case_status=cases)
+                self.assertEqual(report["E"]["status"], weaker)
+        cases["L09", "tests/test_contracts.py", "ScenarioContractTests"] = "INCOMPLETE"
+        self.assertEqual(c.scenario_report(rows, statuses, case_status=cases)["E"]["status"], "INCOMPLETE")
         self.assertEqual(c.scenario_report(rows, dict(statuses, L09="FAILED", L01="UNVERIFIED"))["E"]["status"], "FAILED")
         missing = {lid: status for lid, status in statuses.items() if lid != "L09"}
         self.assertEqual(c.scenario_report(rows, missing)["E"]["status"], "UNVERIFIED")

@@ -86,6 +86,141 @@ class LinkTests(unittest.TestCase):
         self.assertFalse((target / ".agents").exists())
         self.assertFalse((engineering / "capabilities.json").exists())
 
+    def test_failed_stage_leaves_an_empty_project_untouched(self):
+        target = self.project()
+        write = hublink._write_regular
+
+        def fail_second_file(path, data, label):
+            if label == ".agents/skills/hub-capabilities/SKILL.md":
+                raise OSError("test write failure")
+            return write(path, data, label)
+
+        with mock.patch.object(hublink, "_write_regular", side_effect=fail_second_file):
+            with self.assertRaisesRegex(OSError, "test write failure"):
+                self.register(target, "skill:hub-capabilities", apply=True)
+        self.assertEqual(list(target.iterdir()), [])
+        self.register(target, "skill:hub-capabilities", apply=True)
+        self.assertTrue(hublink.verify(target, strict=True)["ok"])
+
+    def test_failed_manifest_commit_restores_updated_created_and_deleted_files(self):
+        target = self.project()
+        self.register(target, "skill:hub-capabilities", "skill:digital-motion", apply=True)
+        edited = target / ".claude/skills/hub-capabilities/SKILL.md"
+        edited.write_bytes(b"local edit before repair\n")
+        edited.chmod(0o640)
+
+        def files():
+            return {
+                path.relative_to(target): (path.read_bytes(), path.stat().st_mode)
+                for path in target.rglob("*") if path.is_file()
+            }
+
+        before = files()
+        replace = pathlib.Path.replace
+
+        def fail_manifest(path, destination):
+            if destination == target / hublink.MANIFEST:
+                self.assertNotEqual(edited.read_bytes(), b"local edit before repair\n")
+                self.assertTrue((target / hublink.MOTION_DIR / "ui-fade-in.css").is_file())
+                self.assertFalse((target / ".claude/skills/digital-motion/SKILL.md").exists())
+                raise OSError("test manifest failure")
+            return replace(path, destination)
+
+        with mock.patch.object(pathlib.Path, "replace", fail_manifest):
+            with self.assertRaisesRegex(OSError, "test manifest failure"):
+                self.register(target, "motion:ui-fade-in", remove=["skill:digital-motion"], apply=True)
+        self.assertEqual(files(), before)
+        self.register(target, "motion:ui-fade-in", remove=["skill:digital-motion"], apply=True)
+        self.assertTrue(hublink.verify(target, strict=True)["ok"])
+
+    def test_rollback_does_not_overwrite_an_intervening_edit(self):
+        target = self.project()
+        self.register(target, "skill:hub-capabilities", apply=True)
+        new_file = target / hublink.MOTION_DIR / "ui-fade-in.css"
+        prior_manifest = (target / hublink.MANIFEST).read_bytes()
+        replace = pathlib.Path.replace
+
+        def fail_manifest(path, destination):
+            if destination == target / hublink.MANIFEST:
+                new_file.write_bytes(b"independently edited\n")
+                raise OSError("test manifest failure")
+            return replace(path, destination)
+
+        with mock.patch.object(pathlib.Path, "replace", fail_manifest):
+            with self.assertRaisesRegex(ValueError, "rollback could not restore:.*ui-fade-in.css"):
+                self.register(target, "motion:ui-fade-in", apply=True)
+        self.assertEqual(new_file.read_bytes(), b"independently edited\n")
+        self.assertEqual((target / hublink.MANIFEST).read_bytes(), prior_manifest)
+        self.assertFalse((target / hublink.MOTION_DIR / "ui-fade-in.json").exists())
+
+    def test_apply_rechecks_written_capability_before_manifest_commit(self):
+        target = self.project()
+        self.register(target, "skill:hub-capabilities", apply=True)
+        managed = target / ".claude/skills/hub-capabilities/SKILL.md"
+        managed.write_bytes(b"project edit before repair\n")
+        manifest = target / hublink.MANIFEST
+        prior_manifest = manifest.read_bytes()
+        intervening = b"independent edit after replacement\n"
+        replace = pathlib.Path.replace
+
+        def edit_after_replace(path, destination):
+            replaced = replace(path, destination)
+            if destination == managed:
+                managed.write_bytes(intervening)
+            return replaced
+
+        with mock.patch.object(pathlib.Path, "replace", edit_after_replace):
+            with self.assertRaisesRegex(ValueError, "rollback could not restore:.*hub-capabilities") as caught:
+                self.register(target, "motion:ui-fade-in", apply=True)
+        self.assertIn("Changed during registration:", str(caught.exception.__cause__))
+        self.assertEqual(managed.read_bytes(), intervening)
+        self.assertEqual(manifest.read_bytes(), prior_manifest)
+        self.assertFalse((target / hublink.MOTION_DIR).exists())
+        self.assertFalse(manifest.with_suffix(".json.tmp").exists())
+
+    def test_stale_plan_does_not_replace_another_registration(self):
+        target = self.project()
+        self.register(target, "skill:hub-capabilities", apply=True)
+        apply = hublink._apply_registration
+
+        def apply_after_another_writer(*args):
+            with mock.patch.object(hublink, "_apply_registration", apply):
+                self.register(target, "skill:digital-motion", apply=True)
+            return apply(*args)
+
+        with mock.patch.object(hublink, "_apply_registration", side_effect=apply_after_another_writer):
+            with self.assertRaisesRegex(ValueError, "Manifest changed during registration"):
+                self.register(target, "motion:ui-fade-in", apply=True)
+        manifest = hublink.load_manifest(target)
+        self.assertEqual([item["id"] for item in manifest["capabilities"]],
+                         ["skill:hub-capabilities", "skill:digital-motion"])
+        self.assertFalse((target / hublink.MOTION_DIR / "ui-fade-in.json").exists())
+        self.assertTrue(hublink.verify(target, strict=True)["ok"])
+
+    def test_apply_rechecks_capability_file_that_was_unchanged_in_plan(self):
+        apply = hublink._apply_registration
+        relative = ".agents/skills/hub-capabilities/SKILL.md"
+        edit = b"independent project edit\n"
+        for additions in ((), ("motion:ui-fade-in",)):
+            with self.subTest(additions=additions):
+                target = self.project()
+                self.register(target, "skill:hub-capabilities", apply=True)
+                path = target / relative
+                manifest = target / hublink.MANIFEST
+                prior_manifest = manifest.read_bytes()
+
+                def apply_after_edit(*args):
+                    path.write_bytes(edit)
+                    return apply(*args)
+
+                with mock.patch.object(hublink, "_apply_registration", side_effect=apply_after_edit):
+                    with self.assertRaisesRegex(ValueError, "Changed during registration:.*hub-capabilities"):
+                        self.register(target, *additions, apply=True)
+                self.assertEqual(path.read_bytes(), edit)
+                self.assertEqual(manifest.read_bytes(), prior_manifest)
+                self.assertFalse((target / hublink.MOTION_DIR).exists())
+                self.assertFalse(manifest.with_suffix(".json.tmp").exists())
+
     def test_registered_project_verifies(self):
         target = self.project()
         self.register(target, "skill:digital-motion", "motion:ui-fade-in", "pack:motion-runtime", project_id="sample",
@@ -233,6 +368,19 @@ class LinkTests(unittest.TestCase):
         for payload in payloads:
             with self.assertRaises(ValueError):
                 hublink.load_json_bytes(payload)
+
+    def test_apply_preserves_falsey_invalid_manifest(self):
+        for payload in (b"{}\n", b"[]\n", b"null\n", b"false\n", b"0\n", b'""\n'):
+            with self.subTest(payload=payload):
+                target = self.project()
+                manifest = target / hublink.MANIFEST
+                manifest.parent.mkdir()
+                manifest.write_bytes(payload)
+                with self.assertRaisesRegex(ValueError, "Existing manifest is invalid"):
+                    self.register(target, "skill:hub-capabilities", apply=True)
+                self.assertEqual(manifest.read_bytes(), payload)
+                self.assertEqual(list(target.iterdir()), [manifest.parent])
+                self.assertEqual(list(manifest.parent.iterdir()), [manifest])
 
     def test_unknown_pin_and_missing_manifest_fail(self):
         target = self.project()
