@@ -337,9 +337,13 @@ class NotRegular(_Base):
         elif kind == "fifo":
             os.mkfifo(path)
         elif kind == "socket":
-            server = socket.socket(socket.AF_UNIX)
-            server.bind(str(path))
-            self.addCleanup(server.close)
+            try:
+                os.mknod(path, stat.S_IFSOCK | 0o600)  # only the non-regular inode is needed, not a live socket
+            except (AttributeError, NotImplementedError, OSError):
+                server = socket.socket(socket.AF_UNIX)
+                server.bind(str(path))
+                self.addCleanup(server.close)
+            self.assertTrue(stat.S_ISSOCK(path.lstat().st_mode))
         else:
             try:
                 os.mknod(path, stat.S_IFCHR | 0o600, os.makedev(1, 3))  # the null device's numbers

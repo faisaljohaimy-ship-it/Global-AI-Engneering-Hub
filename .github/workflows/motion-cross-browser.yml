@@ -157,3 +157,18 @@ jobs:
           path: ${{ env.MOTION_STUDIO_EVIDENCE }}/
           if-no-files-found: warn
           retention-days: 7
+
+  firefox-required:
+    # Keep the release provenance job names and report the branch ruleset's required context.
+    name: motion in firefox
+    needs: studio
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions:
+      contents: none
+    env:
+      BROWSER_MATRIX_RESULT: ${{ needs.studio.result }}
+    steps:
+      - name: Require successful cross-browser runtime checks
+        run: test "$BROWSER_MATRIX_RESULT" = success

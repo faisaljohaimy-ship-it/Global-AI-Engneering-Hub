@@ -170,11 +170,14 @@ def _locations(mode, skill_root, project_root):
 def _route(lab, script, words, cwd, home, *prefix):
     rc, out, err = lab.run([sys.executable, "-s", script, *prefix, "route", words], cwd, home)
     plan = _json(out) or {}
+    fabric = plan.get("skill_plan") or {}
+    primary = [row for row in fabric.get("selected", []) if str(row.get("skill")).startswith("gaie-")]
     return {"argv": ["python3", "-s", str(script), *prefix, "route", words], "cwd": str(cwd), "rc": rc, "status": plan.get("status"),
             "engine": plan.get("engine"), "targets": [row.get("id") for row in plan.get("targets", [])],
             "write_allowed": plan.get("write_allowed"), "read_only": plan.get("read_only"),
-            "gaie_skills_available": all(row.get("available") for row in plan.get("skills", []) if str(row.get("skill")).startswith("gaie-"))
-            if plan.get("skills") else None, "stderr": err.strip()[-400:] or None}
+            "gaie_instructions_available": bool(primary) and all(row.get("instructions_available") for row in primary),
+            "skill_plan_ready": fabric.get("ready"), "skill_plan_blockers": fabric.get("blockers"),
+            "stderr": err.strip()[-400:] or None}
 
 
 def _memory(lab, engine, project, cwd, home):
@@ -347,8 +350,11 @@ def failures(steps, cli):
         for index, (words, (engine, target)) in enumerate(ROUTES.items()):
             row = steps.get(f"{prefix}.router.{index}") or {}
             need(row.get("rc") == 0 and row.get("status") == "routed" and row.get("engine") == engine
-                 and row.get("targets") == [target] and row.get("write_allowed") is False and row.get("gaie_skills_available") is True,
+                 and row.get("targets") == [target] and row.get("write_allowed") is False and row.get("gaie_instructions_available") is True,
                  f"{prefix}.router.{index}", f"installed router routes {words!r} to {engine}/{target}, no write grant")
+            need(row.get("skill_plan_ready") is (engine != "CINEMATIC")
+                 and (engine != "CINEMATIC" or any("gaie-cinematic" in reason for reason in row.get("skill_plan_blockers") or [])),
+                 f"{prefix}.router.{index}", "routes keep primary instructions visible and report missing cinematic execution support")
         memory = steps.get(f"{prefix}.memory") or {}
         need(memory.get("backend") == "engine" and memory.get("add_status") == "stored" and memory.get("brief_rc") == 0
              and memory.get("brief_entries") == 1 and "memory.jsonl" in memory.get("store_files", [])

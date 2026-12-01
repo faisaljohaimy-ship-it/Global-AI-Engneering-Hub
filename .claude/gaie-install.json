@@ -1,12 +1,28 @@
 {
   "files": {
     "agents/gaie-verifier.md": "fb0eb10632d5e671c03bf2f3b1205309f2101d8d173f8790408d8357ee089c93",
+    "skills/ai-integration/SKILL.md": "74ae36ff72af9e694fac1b92ede436034517215ce9ddb6d1e6c9622bbd657ede",
+    "skills/chromium-engineering/SKILL.md": "453c0c50c84a097f8b8cf6f71fede65de3241b92f9e3ba15b8fc5685c2a4e916",
+    "skills/cinematic-production/SKILL.md": "04fd7c906754b332589def6846b5d9224988637735dff32d48e1cd5c971899ec",
+    "skills/digital-motion/SKILL.md": "898c3840a913da5aaf1005182f8fd4314d9c5411f45b1ede28461f87026050f0",
+    "skills/engineering-mock-bridge/SKILL.md": "f9badcc005afea75beb608f5934b9ac3aad99fa06cc7b6fb08fae4322ea8bcc3",
+    "skills/engineering-sdk/SKILL.md": "9a9c461292f295464aebae9dd0e84838913ad16a5cc86c871ee765811bfc7661",
     "skills/gaie-audit/SKILL.md": "456c76fe24992fab3b205f05b6ffbe02f94cb42043e9a96dc26e96d5c9e8fe51",
     "skills/gaie-build/SKILL.md": "67fd30fd64effbb1ac3da5bc6ea26c836ae8f6e204eafd765991de879ca8d584",
     "skills/gaie-cinematic/SKILL.md": "8fe77b982e4c49bf5904d900c5ecbd01f89dc515cacb520af0c0ab745dcff2fb",
-    "skills/gaie-master-router/SKILL.md": "e748a808ab5ad9f9946d71e146238fc358a7704a0e003616d4ca3efb02f1d5d4",
+    "skills/gaie-master-router/SKILL.md": "aaa198e3d4f25bb40a5ae7e54b095f5bfde358c968c57ed311256637b32f503a",
     "skills/gaie-release/SKILL.md": "fe71d86f7eed35538535dd4d07a4139cf1303da724fcbffca76441629d285ec8",
-    "skills/gaie-upgrade/SKILL.md": "d0e77f6bad393c0943c11674d8bf5364e977fca2f637dd1dd9b8ce0038e7aae3"
+    "skills/gaie-upgrade/SKILL.md": "d0e77f6bad393c0943c11674d8bf5364e977fca2f637dd1dd9b8ce0038e7aae3",
+    "skills/headroom-context-engineering/SKILL.md": "ac1f124fa1c12c260ea6d5a3e737a0e7823846548978946f4c00d1f00199ae49",
+    "skills/hub-capabilities/SKILL.md": "7b721acf5ec02891824b18df229e866f9640c641a8ef68d53ad7ad8926366cff",
+    "skills/nextgen-intelligence/SKILL.md": "75b9e020d77e8c9fac26f32b1b3c80c81c91638835a2f402f0f0be68c350a08b",
+    "skills/priority-capability-selection/SKILL.md": "ff13347b095c48a6829c06a7ede5377ce8bc9bb622dde57349fd81bdb5e5faa7",
+    "skills/project-onboarding/SKILL.md": "8a84eb06f25c4fbb867976d7e86f9f02dbbaf9651e022a93b3ba58edc5cb0ab6",
+    "skills/release-engineering/SKILL.md": "6c2c40c2ccb5b62dddf655be5d9f09fafd637eaac7b1d5a8e5b073c92851bf58",
+    "skills/saas-platform/SKILL.md": "099e9cfbe14e6b9a6c5a4d32ba9c4db42e5d1bab59bad260292d1f59c94c5b2d",
+    "skills/security-review/SKILL.md": "b98f89f077913929125e160563a75023e1250757891e05d862eed9c290b03a22",
+    "skills/system-builder/SKILL.md": "6612bf9164ed86d8192b5c16c58c68f602fd78b0d9b0dc28271b2e5357820db7",
+    "skills/universal-motion/SKILL.md": "4916516bab159ac7aa94cf89431129bb8bf0bd1e0abdf179a814fd02a88421cf"
   },
   "hub_revision": null,
   "schema_version": 1

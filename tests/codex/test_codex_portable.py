@@ -128,6 +128,29 @@ class CodexPortableTests(unittest.TestCase):
             self.assertEqual(projected[reference], (ROOT / relative).read_bytes())
         self.assertIn(b"engine/gaie_codex_route.py", wrappers["skills/gaie-master-router/SKILL.md"])
         self.assertIn(b"independently enforced read-only", wrappers["skills/gaie-audit/SKILL.md"])
+        for name in sorted(SKILLS):
+            with self.subTest(reference=name):
+                expected = (ROOT / "skills" / name / "SKILL.md").read_bytes()
+                check = subprocess.run(
+                    [sys.executable, "-B", str(engine / "gaie_codex_reference.py"), name, gaie_bootstrap.sha(expected)],
+                    cwd=self.project, env=self.env, capture_output=True, timeout=10,
+                )
+                self.assertEqual(check.returncode, 0, check.stderr)
+                self.assertEqual(check.stdout, expected)
+
+    def test_portable_codex_routes_with_catalogs_without_claiming_hub_engines(self):
+        self.cli("install", write=True)
+        engine = self.project / ".agents" / gaie_codex_portable.ENGINE
+        for name in ("registry.json", "priority-capability-packs.json"):
+            self.assertEqual((engine / name).read_bytes(), (ROOT / "catalog" / name).read_bytes())
+        routed = subprocess.run([sys.executable, "-B", str(engine / "gaie_codex_route.py"), "upgrade Sadeed"],
+                                cwd=self.project, env=self.env, text=True, capture_output=True, timeout=10)
+        self.assertEqual(routed.returncode, 0, routed.stderr or routed.stdout)
+        plan = json.loads(routed.stdout)["skill_plan"]
+        self.assertTrue(plan["ready"], plan["blockers"])
+        deferred = {row["skill"]: row for row in plan["not_applicable"]}
+        self.assertFalse(deferred["nextgen-intelligence"]["available"])
+        self.assertIn("pinned Hub", deferred["nextgen-intelligence"]["availability_detail"])
 
     def test_portable_reference_reader_rejects_drift_missing_files_and_symlinks(self):
         self.cli("install", write=True)

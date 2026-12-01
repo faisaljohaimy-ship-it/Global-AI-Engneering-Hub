@@ -230,6 +230,70 @@ class VerificationTests(TempCase):
         self.assertTrue(row["output_tail"])
         self.assertEqual(tree.status("L02")["status"], "FAILED")
 
+    def counted_receipt(self, source, name="counts"):
+        tree = Synthetic(self.base / name)
+        (tree.root / "tests/test_pkgdemo.py").write_text(
+            "import unittest\nfrom pkgdemo import core\nVALUE = core.answer(1)\n" + source, encoding="utf-8")
+        report = tree.verify(["L01"])
+        receipt = tree.receipt("L01")
+        self.assertEqual(tree.status("L01")["status"], report["layers"][0]["status"])
+        return receipt["tests"][0], report["layers"][0]
+
+    def test_repeated_subtest_failures_count_one_failed_method(self):
+        source = ("class Counted(unittest.TestCase):\n"
+                  "    def test_many_failures(self):\n"
+                  "        for i in range(9):\n"
+                  "            with self.subTest(i=i): self.fail('subtest failure')\n"
+                  "    @unittest.skip('optional fixture')\n"
+                  "    def test_skip(self): pass\n"
+                  + "".join(f"    def test_pass_{i}(self): pass\n" for i in range(5)))
+        row, layer = self.counted_receipt(source)
+        self.assertEqual((row["ran"], row["passed"], row["failed"], row["errors"], row["skipped"]), (7, 5, 9, 0, 1))
+        self.assertEqual(row["method_counts"], {"passed": 5, "failed": 1, "skipped": 1})
+        self.assertEqual((row["status"], layer["status"], layer["test_cases"]), ("failed", "FAILED", 5))
+
+    def test_mixed_subtest_events_keep_raw_counts_and_method_outcomes(self):
+        row, layer = self.counted_receipt("""class Counted(unittest.TestCase):
+    def test_mixed(self):
+        for i in range(2):
+            with self.subTest(failure=i): self.fail('failure')
+            with self.subTest(error=i): raise ValueError('error')
+            with self.subTest(skip=i): self.skipTest('optional')
+    def test_pass(self): pass
+    @unittest.skip('optional method')
+    def test_skip(self): pass
+    @unittest.expectedFailure
+    def test_expected_failure(self): self.fail('known failure')
+    @unittest.expectedFailure
+    def test_unexpected_success(self): pass
+""")
+        self.assertEqual((row["ran"], row["passed"], row["failed"], row["errors"], row["skipped"]), (5, 2, 3, 2, 3))
+        self.assertEqual(row["expected_failures"], 1)
+        self.assertEqual(row["method_counts"], {"passed": 2, "failed": 2, "skipped": 1})
+        self.assertEqual((row["status"], layer["status"]), ("failed", "FAILED"))
+
+    def test_repeated_subtest_skips_do_not_become_negative_passes(self):
+        row, layer = self.counted_receipt("""class Counted(unittest.TestCase):
+    def test_skipped_subtests(self):
+        for i in range(3):
+            with self.subTest(i=i): self.skipTest('optional')
+""")
+        self.assertEqual((row["ran"], row["passed"], row["failed"], row["errors"], row["skipped"]), (1, 0, 0, 0, 3))
+        self.assertEqual(row["method_counts"], {"passed": 0, "failed": 0, "skipped": 1})
+        self.assertEqual((row["status"], layer["status"]), ("skipped", "INCOMPLETE"))
+
+    def test_setup_errors_are_events_without_inventing_executed_methods(self):
+        sources = {
+            "module": "def setUpModule(): raise ValueError('module fixture')\nclass Counted(unittest.TestCase):\n    def test_never_started(self): pass\n",
+            "class": "class Counted(unittest.TestCase):\n    @classmethod\n    def setUpClass(cls): raise ValueError('class fixture')\n    def test_never_started(self): pass\n",
+        }
+        for name, source in sources.items():
+            with self.subTest(fixture=name):
+                row, layer = self.counted_receipt(source, name)
+                self.assertEqual((row["ran"], row["passed"], row["failed"], row["errors"], row["skipped"]), (0, 0, 0, 1, 0))
+                self.assertEqual(row["method_counts"], {"passed": 0, "failed": 0, "skipped": 0})
+                self.assertEqual((row["status"], layer["status"]), ("failed", "FAILED"))
+
     def test_node_tests_are_skipped_honestly_without_node(self):
         tree = Synthetic(self.base)
         report = tree.verify(["L03"], node=None)

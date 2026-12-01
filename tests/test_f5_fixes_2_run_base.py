@@ -58,6 +58,21 @@ def plant_playwright(directory, marker):
     (package / "index.js").write_text(PLANTED % {"marker": json.dumps(str(marker))}, encoding="utf-8")
 
 
+def chown_foreign(case, path):
+    """A root user inside a namespace may have no mapping for this optional fixture's IDs."""
+    for kind in ("uid", "gid"):
+        try:
+            text = pathlib.Path(f"/proc/self/{kind}_map").read_text(encoding="ascii")
+        except FileNotFoundError:  # hosts without these maps retain the real chown precondition
+            continue
+        rows = [tuple(map(int, line.split())) for line in text.splitlines()]
+        if not rows or any(len(row) != 3 or min(row) < 0 or row[2] == 0 for row in rows):
+            raise ValueError(f"invalid {kind} map for the foreign-owner fixture")
+        if not any(start <= 65534 < start + count for start, outside, count in rows):
+            case.skipTest(f"foreign {kind} 65534 is not mapped in this user namespace; optional ownership fixture unavailable")
+    os.chown(path, 65534, 65534)
+
+
 class Fixture(unittest.TestCase):
     def setUp(self):
         self.root = trusted_root(self)
@@ -144,7 +159,7 @@ class UntrustedParentTests(Fixture):
     def test_a_parent_owned_by_another_user_is_refused(self):
         foreign = self.root / "foreign"
         foreign.mkdir(mode=0o700)
-        os.chown(foreign, 65534, 65534)
+        chown_foreign(self, foreign)
         self.assert_all_refused(self.run_with_parent(foreign), "belongs to another user")
 
     def test_without_any_candidate_every_suite_is_refused(self):
@@ -200,7 +215,7 @@ class RunBaseCheckTests(Fixture):
     @unittest.skipUnless(ROOT_USER, "chown to another uid needs root")
     def test_another_owner_is_refused(self):
         path = tempfile.mkdtemp(dir=self.root)
-        os.chown(path, 65534, 65534)
+        chown_foreign(self, path)
         self.assertIn("another user", build_engine._run_base_problem(path))
 
 

@@ -1,5 +1,31 @@
 # Changelog
 
+## Engineering OS0.2.1 — 2026-12-01
+
+Adds deterministic accounting for all 23 reviewed engineering skills on every
+route, with selection by intent, focus and scope, and explicit blockers for
+missing selected instructions. Portable Claude/Codex installations carry the
+discovery catalog and policy, preserve unrelated user skills, and report deferred
+Hub, SDK and media dependencies. Corrects three managed-install hashes so repaired
+skill projections remain eligible for later installer updates. Source-bound
+Scenario I records retain native fresh-session verification as pending. The
+browser workflow also requires its Firefox suite to succeed.
+
+Hardens OpenRouter completion validation: partial or failed completions are rejected
+without replaying the request or selecting another provider. Replaces the generated
+application's case-sensitive HTML checks with parsed tag and attribute validation,
+including active attributes, embedded documents and remote resource references.
+Aligns the merge-policy checker with the actual `Preview – gaie-hub-preview`
+environment while retaining the existing required checks and protections.
+
+Preserves the Hub preview builder's refusal to overwrite an existing output path
+and its explicit, source-bound public asset manifest. Corrects the README's stale
+statements about factory files and scenario bindings. SDK1.0.1 and the product repositories keep
+their independent versions and deployment identities. Product source cutover and
+native agent-host execution require their own evidence; this version entry does
+not attest to either. Release eligibility remains tied to the exact reviewed
+commit and successful required CI jobs.
+
 ## Engineering OS0.2.0 — 2026-11-28
 
 Adds the GAIE software factory: a deterministic Arabic/English master router

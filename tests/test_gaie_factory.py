@@ -17,9 +17,9 @@ import hublink
 from engineering_os import gaie_inventory, gaie_memory, gaie_router
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-SKILLS = ("gaie-master-router", "gaie-build", "gaie-upgrade", "gaie-audit", "gaie-cinematic", "gaie-release")
 sys.path.insert(0, str(ROOT / "scripts"))
 import gaie_bootstrap  # noqa: E402
+SKILLS = tuple(gaie_bootstrap.pack()["skills"])
 
 
 class Base(unittest.TestCase):
@@ -191,10 +191,56 @@ class BootstrapTests(Base):
                              capture_output=True, text=True, cwd=self.tmp, env={**os.environ, **self.env})
         plan = json.loads(run.stdout)
         self.assertEqual((run.returncode, plan["engine"], plan["targets"][0]["id"]), (0, "CINEMATIC", "biz-pulse-ar"))
-        self.assertTrue(all(row["available"] for row in plan["skills"] if row["skill"].startswith("gaie-")))
+        self.assertEqual(plan["decision"], "blocked")
+        media = next(row for row in plan["skill_plan"]["selected"] if row["skill"] == "gaie-cinematic")
+        self.assertTrue(media["instructions_available"])
+        self.assertFalse(media["available"])
+        self.assertIn("renderer", " ".join(plan["blockers"]))
         run = subprocess.run([sys.executable, str(engine / "gaie_memory.py"), "--project", "demo", "add", "--kind", "lesson",
                               "--title", "t", "--body", "b"], capture_output=True, text=True, cwd=self.tmp, env={**os.environ, **self.env})
         self.assertEqual(json.loads(run.stdout)["status"], "stored")
+
+    def test_bootstrap_routes_with_local_discovery_and_defers_hub_only_support(self):
+        claude = self.tmp / "home/.claude"
+        gaie_bootstrap.install(claude, False, apply=True)
+        engine = claude / "skills/gaie-master-router/engine"
+        for name in ("registry.json", "priority-capability-packs.json"):
+            self.assertEqual((engine / name).read_bytes(), (ROOT / "catalog" / name).read_bytes())
+
+        def plan():
+            run = subprocess.run([sys.executable, str(engine / "gaie_router.py"), "route", "upgrade Sadeed"],
+                                 capture_output=True, text=True, cwd=self.tmp, env={**os.environ, **self.env})
+            self.assertEqual(run.returncode, 0, run.stderr)
+            return json.loads(run.stdout)["skill_plan"]
+
+        installed = plan()
+        self.assertTrue(installed["ready"], installed["blockers"])
+        self.assertIn("priority-capability-selection", {row["skill"] for row in installed["selected"]})
+        deferred = {row["skill"]: row for row in installed["not_applicable"]}
+        for name in ("engineering-sdk", "nextgen-intelligence", "project-onboarding", "universal-motion"):
+            self.assertFalse(deferred[name]["available"])
+            self.assertIn("pinned Hub", deferred[name]["availability_detail"])
+
+        data = engine / "priority-capability-packs.json"
+        data.unlink()
+        data.symlink_to(ROOT / "catalog" / data.name)
+        incomplete = plan()
+        self.assertFalse(incomplete["ready"])
+        self.assertIn("priority-capability-packs.json", " ".join(incomplete["blockers"]))
+
+    def test_portable_release_reports_missing_sdk_without_hiding_instructions(self):
+        claude = self.tmp / "home/.claude"
+        gaie_bootstrap.install(claude, False, apply=True)
+        engine = claude / "skills/gaie-master-router/engine"
+        run = subprocess.run([sys.executable, str(engine / "gaie_router.py"), "route", "release Sadeed"],
+                             capture_output=True, text=True, cwd=self.tmp, env={**os.environ, **self.env})
+        self.assertEqual(run.returncode, 0, run.stderr)
+        plan = json.loads(run.stdout)
+        self.assertEqual((plan["engine"], plan["decision"]), ("RELEASE", "blocked"))
+        release = next(row for row in plan["skill_plan"]["selected"] if row["skill"] == "gaie-release")
+        self.assertTrue(release["instructions_available"])
+        self.assertFalse(release["available"])
+        self.assertIn("pack:engineering-sdk", " ".join(plan["blockers"]))
 
     def test_update_and_uninstall_touch_only_unmodified_installed_files(self):
         claude = self.tmp / "p/.claude"
@@ -368,7 +414,8 @@ class IntegrityTests(Base):
             front = dict(line.split(": ", 1) for line in text.split("---\n")[1].strip().splitlines())
             self.assertEqual(front["name"], name)
             self.assertLessEqual(len(front["description"]), 1536)
-            self.assertRegex(front["description"], "[ء-ي]", f"{name} needs Arabic trigger phrases")
+            if name.startswith("gaie-"):
+                self.assertRegex(front["description"], "[ء-ي]", f"{name} needs Arabic trigger phrases")
 
     def test_audit_host_artifacts_bind_the_read_only_verifier(self):
         skill = (ROOT / "skills/gaie-audit/SKILL.md").read_text(encoding="utf-8")
@@ -534,7 +581,9 @@ class VendoredSetTests(Base):
         self.assertEqual(engine, vendored, "engine/ mirrors .engineering/gaie/ without the MASTER prompts")
         for name, source in prompts.items():
             self.assertEqual(files[f"skills/{gaie_bootstrap.PROMPTS[name]}/{name}"], source)
-        self.assertEqual(set(gaie_bootstrap.plan(True)), {path for path in files if path.endswith("SKILL.md") or path.startswith("agents/")})
+        expected = {path for path in files if path.endswith("SKILL.md") or path.startswith("agents/")}
+        expected -= {f"skills/{name}/SKILL.md" for name in gaie_bootstrap.HUB_OWNERSHIP_EXCLUSIONS}
+        self.assertEqual(set(gaie_bootstrap.plan(True)), expected)
 
     def test_one_pack_line_ships_a_file_to_both_installs(self):
         data = gaie_bootstrap.pack()
