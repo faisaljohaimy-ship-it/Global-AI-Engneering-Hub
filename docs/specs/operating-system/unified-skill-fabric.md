@@ -36,8 +36,8 @@ the unsafe interpretation that listing a skill meant that a host had executed it
   coverage with deterministic ordering.
 - A focused request does not select unrelated domain skills.
 - Missing selected skills are reported as blockers and make the plan not ready.
-- All 23 reviewed skill instructions are checksum-verified in the project-level Codex
-  and Claude discovery directories and in the portable factory pack.
+- The portable factory pack and the hub's Codex projection cover 23 reviewed skills.
+  The hub's Claude projection covers 22; its context-optimization path has a separate owner.
 - `selection_is_execution` and every selected row's `executed` field are false.
 - Router regression and standalone skill-fabric tests pass offline.
 

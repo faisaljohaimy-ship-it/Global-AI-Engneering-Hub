@@ -522,6 +522,8 @@ Responsibilities:
 
 ### L15 Requirements & Specification Intelligence — ذكاء المتطلبات والمواصفات
 
+`tests/test_skill_fabric.py` verifies how the router selects skills for the request.
+
 Responsibilities:
 - Turn an owner's Arabic or English command into clauses, a task class and a target.
 - Stop with needs-clarification instead of guessing a project or repository.

@@ -55,7 +55,8 @@ def _available(skill_root, name):
     """A reviewed skill is a real directory containing one real instruction file."""
     parent = skill_root / name
     skill = parent / "SKILL.md"
-    return parent.is_dir() and not parent.is_symlink() and skill.is_file() and not skill.is_symlink()
+    return (not skill_root.is_symlink() and not skill_root.parent.is_symlink()
+            and parent.is_dir() and not parent.is_symlink() and skill.is_file() and not skill.is_symlink())
 
 
 def load():
@@ -99,12 +100,11 @@ def load():
             raise SkillFabricError(f"invalid comprehensive flag for {name}")
         names.append(name)
         rows.append(row)
-    actual = _skill_ids(skill_root)
     # A host skill directory is shared with the user and other plugins. Foreign
     # skills coexist there and are outside this policy. The canonical hub catalog,
     # however, is closed: a newly added local skill must be classified explicitly.
     if HERE.name not in {"engine", "gaie"}:
-        unclassified = sorted(set(actual) - set(names))
+        unclassified = sorted(set(_skill_ids(skill_root)) - set(names))
         if unclassified:
             raise SkillFabricError(f"unclassified canonical skills: {unclassified}")
     return data, skill_root

@@ -9,10 +9,10 @@
  "produced_by": "python3 tests/test_gaie_install_scenario_i.py record",
  "checked_by": "python3 -m unittest tests.test_gaie_install_scenario_i",
  "recorded_on": "2026-12-01",
- "hub_revision": "b0a5604e4684bb009ff426f2a40561430ee00c89",
+ "hub_revision": "db5912d4cd3dffbf54d76ddb95717e080d776c0e",
  "hub_worktree_clean": false,
  "sources": {
-  "digest": "918d9d959e62c8455ab0414ad1d7470ed42344a9252f2aa28a90f47c1abb77bc",
+  "digest": "703b028c673258ac2789d93bd2f2d9cdff0661aad0e30964a771d3acc4e108be",
   "files": {
    ".claude-plugin/marketplace.json": "81f55caa3712bacbd824a557f1d357cbb23ce3bb853c358705194d6e8d3a6c73",
    ".claude-plugin/plugin.json": "542273ea9a0d0695c6fe685d5c47ea9919ec930e7aa30953af118ae1adf41afa",
@@ -27,7 +27,7 @@
    "engineering_os/memory.py": "045ce4ab026b316f8b8808394d3c4425e517a6296126a6238cd36aafc6809826",
    "engineering_os/orchestration.py": "93f1dc59e0187dcfab0ffe61ea4ed518cb806ca8ebcc2f8b1ea00fa993b243de",
    "engineering_os/project_registry.py": "d902e32ed41dfefdc228ef7ef8a532cbce26b7a991ab4f6c58354fa7bdff9118",
-   "engineering_os/skill_fabric.py": "616f4d4b196cfcb7b1ebcd3f2800643e601c44cb6514dc6e465ebda9706fd2c5",
+   "engineering_os/skill_fabric.py": "b5daa30a0edab1d33df6911e1de4c5d3f801949f106b18a35abe929243af2dc7",
    "engineering_os/workspace_policy.py": "56f281ecf369c14021814c2f9372f32460cf547cea9af4986568353949251ef1",
    "governance/agent-roles.json": "02808a9b1237e57a2399dbe362e1a4f23ef5ec6774030d7089c78576026ce8b7",
    "governance/policies/agent-team.json": "e99185999f9b9b3a3895cc99b1d388e7c5aa55749e1aa06f68c3ec1930b2362e",
