@@ -35,6 +35,26 @@ class CheckoutSkillsTests(unittest.TestCase):
                 self.assertEqual(skill, {"status": "current", "source_sha256":
                                          hashlib.sha256(source.read_bytes()).hexdigest()})
 
+    def test_unrelated_user_skill_coexists_with_factory_verification(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as temporary:
+            root = pathlib.Path(temporary)
+            shutil.copytree(ROOT / ".agents", root / ".agents")
+            shutil.copytree(ROOT / "skills", root / "skills")
+            (root / "catalog").mkdir()
+            shutil.copyfile(ROOT / "catalog/packs.json", root / "catalog/packs.json")
+            foreign = root / ".agents/skills/my-private-skill/SKILL.md"
+            foreign.parent.mkdir()
+            foreign.write_text("---\nname: my-private-skill\ndescription: private\n---\n", encoding="utf-8")
+            (root / ".agents/skills/my-linked-skill").symlink_to(foreign.parent, target_is_directory=True)
+            linked_leaf = root / ".agents/skills/my-linked-leaf"
+            linked_leaf.mkdir()
+            (linked_leaf / "SKILL.md").symlink_to(foreign)
+            report = bootstrap.verify(root, bootstrap.skill_names(root))
+        self.assertTrue(report["ok"])
+        self.assertEqual(report["unexpected"], [])
+
     def test_audit_projection_has_codex_metadata_and_loads_central_policy(self):
         rendered = run(ROOT, "render", "gaie-audit")
         self.assertEqual(rendered.returncode, 0, rendered.stderr.decode("utf-8"))

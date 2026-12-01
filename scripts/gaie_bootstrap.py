@@ -36,8 +36,8 @@ VENDOR, AGENTS, ENGINE_DIR = ".engineering/gaie/", ".claude/agents/", "skills/ga
 PROMPTS = {"MASTER_BUILD.md": "gaie-build", "MASTER_UPGRADE.md": "gaie-upgrade"}  # prompt -> the skill it sits beside
 MANIFEST = "gaie-install.json"
 _NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,99}")
-_SKILL = re.compile(r"gaie-[a-z0-9]+(?:-[a-z0-9]+)*")
-# Where each install mode puts what the gaie-* skills name; the skills name these exact strings.
+_SKILL = re.compile(r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*")
+# Where each install mode puts what the routed skills name; the skills name these exact strings.
 # ${CLAUDE_SKILL_DIR} is the directory of the SKILL.md naming the path (Claude Code fills it in);
 # other paths are relative to the session's project directory (the hub, or the registered project).
 LOCATIONS = {
