@@ -401,6 +401,99 @@ class WorkspaceSafetyTests(Workspace):
         self.assertEqual(list(self.workspace.iterdir()), [])
 
 
+class HTMLSecurityTests(Workspace):
+    def setUp(self):
+        super().setUp()
+        self.spec = scenario_a_spec()
+        self.model = engine.derive_model(self.spec)
+        self.hub = engine._hub_revision(self.revision)
+        checks, _ = engine.compile_acceptance(self.spec, self.model)
+        self.files, _ = engine.render(self.spec, self.model, checks, hub=self.hub, moment=engine._now(NOW))
+
+    def code_check(self, markup):
+        files = dict(self.files)
+        files["static/index.en.html"] += markup.encode()
+        return engine.static_checks(self.workspace / "app", files, self.model, self.spec, self.hub)["static:security:code"]
+
+    def test_inline_scripts_and_attributes_cannot_hide_behind_html_spelling(self):
+        cases = (
+            '<script>alert(1)</script>',
+            '<SCRIPT>alert(1)</SCRIPT>',
+            '<sCrIpT>alert(1)</sCrIpT>',
+            '<script data-src="/static/app.js">alert(1)</script>',
+            '<script data-note="src=/static/app.js">alert(1)</script>',
+            '<script src="">alert(1)</script>',
+            '<script src>ignored</script>',
+            '<script src=" \t ">ignored</script>',
+            '<script/>',
+            '<SCRIPT />',
+            '<img src="/static/icon.png" ONERROR="alert(1)"/>',
+            '<input OnFocus=alert(1)>',
+            '<div STYLE="display:none"></div>',
+            '<div style=display:none></div>',
+            '<script src="/static/app.js"></script x><SCRIPT>alert(1)</SCRIPT>',
+            '<style></style x><SCRIPT>alert(1)</SCRIPT>',
+            '<iframe srcdoc="<script>alert(1)</script>"></iframe>',
+            '<iframe srcdoc="&lt;script&gt;alert(1)&lt;/script&gt;"></iframe>',
+        )
+        for markup in cases:
+            with self.subTest(markup=markup):
+                result = self.code_check(markup)
+                self.assertEqual(result["status"], "failed")
+                self.assertIn("static/index.en.html: inline script, handler or style", result["detail"]["problems"])
+
+    def test_http_resources_are_checked_as_decoded_attribute_values(self):
+        cases = (
+            '<script src="https://example.invalid/app.js"></script>',
+            '<SCRIPT SRC="HTTPS://example.invalid/app.js"></SCRIPT>',
+            '<link href = https://example.invalid/app.css rel="stylesheet">',
+            '<img SRC="http://example.invalid/icon.png"/>',
+            '<a HrEf="&#104;ttps://example.invalid/">link</a>',
+            '<img src=" \tHTTPS://example.invalid/icon.png">',
+            '<img src="h&#10;ttps://example.invalid/icon.png">',
+            '<svg><image xlink:href="https://example.invalid/x.svg"></image></svg>',
+        )
+        for markup in cases:
+            with self.subTest(markup=markup):
+                result = self.code_check(markup)
+                self.assertEqual(result["status"], "failed")
+                self.assertIn("static/index.en.html: external resource", result["detail"]["problems"])
+
+    def test_generated_html_local_scripts_and_inert_text_remain_allowed(self):
+        cases = (
+            '',
+            '<script src = "/static/extra.js"></script>',
+            '<SCRIPT SRC="/static/extra.js"></SCRIPT>',
+            '<script src=/static/extra.js></script>',
+            '<script src="/static/extra.js" />',
+            '<script data-src="/ignored.js" src="/static/extra.js"></script>',
+            '<a href="/docs">documentation</a>',
+            '<!-- <script>alert(1)</script> -->',
+            '<div data-note=\' src="https://example.invalid/x" onclick="x" style="x"\'></div>',
+            '<p>&lt;script&gt;alert(1)&lt;/script&gt;</p>',
+            '<p>&#60;script&#62;alert(1)&#60;/script&#62;</p>',
+        )
+        for markup in cases:
+            with self.subTest(markup=markup):
+                result = self.code_check(markup)
+                self.assertEqual(result["status"], "passed", result["detail"])
+
+    def test_ambiguous_html_cannot_hide_active_markup(self):
+        cases = (
+            '<![unsupported]>',
+            '<![CDATA[x><script>alert(1)</script>]]>',
+            '<!--><script>alert(1)</script><!-- -->',
+            '<!---><img src=x onerror=alert(1)><!-- -->',
+            '<!--><img src="https://example.invalid/x"><!-- -->',
+            '<script src="/static/app.js">unparsed <markup</script>',
+        )
+        for markup in cases:
+            with self.subTest(markup=markup):
+                result = self.code_check(markup)
+                self.assertEqual(result["status"], "failed")
+                self.assertIn("static/index.en.html: malformed HTML", result["detail"]["problems"])
+
+
 class GeneratedApplicationTests(Workspace):
     def setUp(self):
         super().setUp()

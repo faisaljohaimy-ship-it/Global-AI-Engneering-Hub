@@ -284,6 +284,41 @@ class OpenRouterTests(unittest.TestCase):
                 self.assertNotIn("content", result)
                 self.assertEqual(self.transport.call_count, 1)
 
+    def test_malformed_completion_fields_are_terminal_without_alternate(self):
+        self.alternate()
+        cases = []
+        for value in [None, False, 0, 1.5, [], {}]:
+            data = completion()
+            data["choices"][0]["finish_reason"] = value
+            cases.append(("finish_reason", value, data))
+        data = completion()
+        del data["choices"][0]["finish_reason"]
+        cases.append(("finish_reason_missing", None, data))
+        for value in [None, False, 0, "", [], {}, {"code": 503}]:
+            data = completion()
+            data["choices"][0]["message"]["error"] = value
+            cases.append(("message.error", value, data))
+        for field, value, data in cases:
+            with self.subTest(field=field, value=value):
+                self.loader.reset_mock()
+                self.admit.reset_mock()
+                self.transport.reset_mock(side_effect=True)
+                self.sleeps.clear()
+                self.transport.side_effect = [
+                    response(200, data),
+                    response(200, completion("synthetic/alternate-20260101"))]
+                result = self.complete()
+                self.assertEqual(result["status"], "blocked")
+                self.assertEqual(result["reason"], "partial_or_failed_completion")
+                self.assertNotIn("content", result)
+                self.assertEqual(result["provider_calls"], 1)
+                self.assertEqual(result["attempts"], [{"candidate": "primary", "attempt": 1}])
+                self.loader.assert_called_once()
+                self.admit.assert_called_once()
+                self.transport.assert_called_once()
+                self.assertEqual(self.transport.call_args.args[0], "POST")
+                self.assertEqual(self.sleeps, [])
+
     def test_ambiguous_post_timeout_or_bad_json_is_never_replayed(self):
         self.transport.side_effect = TimeoutError(KEY)
         result = self.complete()

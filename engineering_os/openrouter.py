@@ -305,6 +305,8 @@ def _content(data, model_id):
     message = choice.get("message")
     if "error" in choice or not isinstance(message, dict):
         return None, "partial_or_failed_completion"
+    if "error" in message or not isinstance(choice.get("finish_reason"), str):
+        return None, "partial_or_failed_completion"
     if message.get("refusal") or choice.get("finish_reason") in {"content_filter", "error"}:
         return None, "content_refused"
     if (message.get("tool_calls") or message.get("function_call")
