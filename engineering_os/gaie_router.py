@@ -53,6 +53,14 @@ except ImportError:  # vendored: the loader ships beside this file; an older ins
     else:
         _agent_team = None
 
+try:
+    from . import skill_fabric as _skill_fabric
+except ImportError:  # older vendored layouts continue to route without the new accounting layer
+    if not __package__ and pathlib.Path(__file__).resolve().with_name("skill_fabric.py").is_file():
+        import skill_fabric as _skill_fabric
+    else:
+        _skill_fabric = None
+
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent
 MAX_TEXT = 2000
@@ -438,9 +446,22 @@ def _skills(names):
     return [{"skill": name, "available": any((root / name / "SKILL.md").is_file() for root in roots)} for name in names]
 
 
+def _skill_plan(intent=None, focus=None, scope="standard"):
+    if _skill_fabric is None:
+        return {
+            "schema_version": 1, "status": "not-installed", "catalog_count": 0,
+            "selected": [], "not_applicable": [], "coverage_complete": False,
+            "ready": False, "blockers": ["skill fabric is not installed in this legacy layout"],
+            "selection_is_execution": False,
+            "evidence_boundary": "No skill invocation or execution is claimed."
+        }
+    return _skill_fabric.plan(intent, focus, scope)
+
+
 def _clarify(reason, **extra):
     return {"schema_version": 1, "route_version": 2, "status": "needs-clarification", "decision": "needs-clarification",
-            "reason": reason, "write_allowed": False, "executable_by_route": False, "grant_template": None, **extra}
+            "reason": reason, "write_allowed": False, "executable_by_route": False, "grant_template": None,
+            "skill_plan": _skill_plan(), **extra}
 
 
 def _public(row):
@@ -710,8 +731,9 @@ def _enforce(plan):
         _guard(not templates and not set(plan["permissions"]).intersection(PERMISSION_FLOOR),
                "a mutation plan carries neither a grant nor writing permissions")
     if plan["intent"] == "release":
-        _guard(plan["decision"] == "needs-approval" and plan["side_effect"] in GATED,
-               "a release always needs approval")
+        _guard(plan["side_effect"] in GATED and (plan["decision"] == "needs-approval" or
+               plan["decision"] == "blocked" and bool(plan["blockers"])),
+               "a release is either blocked or needs approval")
     return plan
 
 
@@ -811,13 +833,18 @@ def route(text, *, environ=None, workspace_path=None):
         gates += rules["gates"]["upgrade"]
     single = plan_targets[0] if len(plan_targets) == 1 else None
     decision = "ready-for-grant" if intent == "audit" else "blocked" if write_intent and blockers else "needs-approval"
+    route_scope = engine.get("scope") or ("comprehensive" if full else "focused" if focus else "standard")
+    skill_plan = _skill_plan(intent, focus, route_scope)
+    blockers += skill_plan["blockers"]
+    if skill_plan["blockers"]:
+        decision = "blocked"
     plan = {
         "schema_version": 1, "route_version": 2, "status": "routed", "command": text.strip(),
         "language": "ar" if _ARABIC.search(text) else "en",
         "intent": intent, "verb": verb, "engine": engine["engine"], "engine_id": spec["engine_id"],
         "skill": engine["skill"], "prompt": engine["prompt"],
         "prompt_version": prompt_version, "prompt_sha256": prompt_sha256,
-        "scope": engine.get("scope") or ("comprehensive" if full else "focused" if focus else "standard"),
+        "scope": route_scope,
         "focus": focus, "prohibited": prohibited, "target_scope": scope, "targets": plan_targets,
         "project": single["id"] if single else None,
         "repository_check": single["repository_check"] if single else
@@ -842,7 +869,8 @@ def route(text, *, environ=None, workspace_path=None):
                    "recommended_total": implementers + 1, "maximum": rules["max_agents"], "per_target": scope == "all-registered-projects",
                    "rule": "Use fewer when workstreams are not independent or a smaller team is faster; the verifier never reviews its own work.",
                    **_team_block(intent)},
-        "skills": _skills([engine["skill"], *rules["supporting_skills"][intent]]),
+        "skills": [{"skill": row["skill"], "available": row["available"]} for row in skill_plan["selected"]],
+        "skill_plan": skill_plan,
         "hub_commands": rules["hub_commands"][intent],
         "budget": {"additional_cost": 0, "paid_services": "separate owner approval required",
                    "accounting": "measure orchestrator, reviewers and workers together per verified task"},

@@ -55,8 +55,10 @@ calls. [Technology discovery](scripts/discover_technology.py) collects bounded
 public metadata into review artifacts, never installs what it discovers.
 
 See [the delivery status and remaining boundaries](docs/OPERATING_SYSTEM_STATUS.md) for per-layer evidence and open items.
-`hub.py layers --verify` runs the tests each of the twenty layers lists; the registry binds no
-acceptance scenario yet, so a full VERIFIED result is not a statement about scenarios A–I.
+`hub.py layers --verify` runs each selected layer's declared tests and interfaces,
+including the acceptance scenarios bound in the layer registry. Read each receipt's
+source hashes, test results and execution scope; a layer result alone does not
+establish native agent-host access, live provider integration or product deployment.
 
 ## GAIE software factory
 
@@ -69,10 +71,12 @@ python3 scripts/gaie_bootstrap.py install --scope user   # dry-run; add --apply
 ```
 
 In Claude Code, open this repository, where the `gaie-*` skills are committed, or
-copy them into another project with `scripts/gaie_bootstrap.py` (tested). Plugin and
-registered-pack installs need these files on `main`, which does not have them yet;
-no install is host-verified at this revision. See [the factory guide](docs/GAIE_FACTORY.md)
-for commands, installation per environment, rollback and what is and is not verified.
+copy them into another project with `scripts/gaie_bootstrap.py`. The factory entry
+points, plugin manifest and `gaie-factory` registration pack are committed on
+`main`; install from a reviewed, pinned revision. Native access in a particular
+Codex or Claude Code host still requires a successful invocation in that host.
+See [the factory guide](docs/GAIE_FACTORY.md) for commands, recorded installation
+evidence, rollback and the scope of each verification.
 
 ## Architecture
 [F1](ARCHITECTURE.md) is the twenty-layer engineering architecture of GAIE OS and

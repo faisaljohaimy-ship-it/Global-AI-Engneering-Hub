@@ -17,7 +17,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 PACK = pathlib.Path("catalog/packs.json")
 CODEX_SKILLS = pathlib.Path(".agents/skills")
-SKILL_NAME = re.compile(r"gaie-[a-z0-9]+(?:-[a-z0-9]+)*")
+SKILL_NAME = re.compile(r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*")
 
 
 def checked_path(root, relative, directory=False):
@@ -111,8 +111,12 @@ available. Stop if the required boundary cannot be verified.
 
 def verify(root, names):
     directory = checked_path(root, CODEX_SKILLS, directory=True)
-    actual_names = {path.name for path in directory.glob("gaie-*")}
-    unexpected = sorted(actual_names.difference(names))
+    sources = checked_path(root, pathlib.Path("skills"), directory=True)
+    canonical = {path.name for path in sources.iterdir() if not path.is_symlink() and path.is_dir()}
+    # A reserved or canonical name outside the pack is unexpected regardless
+    # of file type. Read directory entry names only, leaving other entries untouched.
+    unexpected = sorted(path.name for path in directory.iterdir()
+                        if path.name not in names and (path.name.startswith("gaie-") or path.name in canonical))
     skills = {}
     for name in names:
         target = checked_path(root, CODEX_SKILLS / name / "SKILL.md")

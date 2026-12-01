@@ -4,6 +4,9 @@ description: Select and validate the priority AI, browser, evaluation, enterpris
 ---
 
 1. Read catalog/priority-capability-packs.json and catalog/registry.json at a reviewed hub SHA. Select only the pack and candidate needed.
+   The portable factory provides verified copies of both files beside its
+   installed router for read-only discovery. Use a reviewed pinned Hub checkout
+   to register and verify any selected capability.
 2. Confirm upstream identity, immutable version, license, commercial terms, security advisories and budget. If any are unknown, mark blocked; do not install.
 3. Use an isolated environment, pinned lockfile and synthetic fixtures. Never send confidential data or credentials to external docs/model services.
 4. Follow the selected pack acceptance criteria. Record host-specific tests for Codex and Claude Code separately, including unavailable metrics. MCP discovery is not proof of host invocation.

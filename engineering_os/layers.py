@@ -149,17 +149,39 @@ for ref in json.loads(sys.argv[3]):
 _write({"interfaces": rows})
 '''
 _RUN_SUITE = r'''
+class _MethodResult(unittest.TextTestResult):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.method_counts = {"passed": 0, "failed": 0, "skipped": 0}
+
+    def _events(self):
+        return len(self.failures) + len(self.errors) + len(self.unexpectedSuccesses), len(self.skipped)
+
+    def startTest(self, test):
+        super().startTest(test)
+        self._before = self._events()
+
+    def stopTest(self, test):
+        # One method can emit many subtest events, including both failures and skips.
+        # Class/module fixture errors outside startTest/stopTest are events, not methods.
+        bad, skipped = self._events()
+        outcome = "failed" if bad > self._before[0] else "skipped" if skipped > self._before[1] else "passed"
+        self.method_counts[outcome] += 1  # expected failures remain accepted, as before
+        super().stopTest(test)
+
 sys.argv = ["unittest"]
 try:
     suite = _suite()
-    result = unittest.TextTestRunner(stream=sys.stderr, verbosity=1).run(suite)
+    result = unittest.TextTestRunner(stream=sys.stderr, verbosity=1, resultclass=_MethodResult).run(suite)
     doc = {"ran": result.testsRun, "failures": len(result.failures), "errors": len(result.errors),
            "skipped": len(result.skipped), "expected_failures": len(result.expectedFailures),
            "unexpected_successes": len(result.unexpectedSuccesses), "successful": result.wasSuccessful(),
-           "error": None}
+           "method_counts": result.method_counts, "error": None}
 except BaseException as exc:
     doc = {"ran": 0, "failures": 0, "errors": 1, "skipped": 0, "expected_failures": 0,
-           "unexpected_successes": 0, "successful": False, "error": (type(exc).__name__ + ": " + str(exc))[:500]}
+           "unexpected_successes": 0, "successful": False,
+           "method_counts": {"passed": 0, "failed": 0, "skipped": 0},
+           "error": (type(exc).__name__ + ": " + str(exc))[:500]}
 _write(doc)
 '''
 _UNITTEST = _COLLECT + r'''
@@ -846,11 +868,13 @@ def _mjs_closure(root, test):
 
 
 def _result(path, runner, status, *, reason=None, ran=0, passed=0, failed=0, errors=0, skipped=0,
-            expected_failures=0, duration_ms=0, returncode=None, output="", isolation=None):
+            expected_failures=0, duration_ms=0, returncode=None, output="", isolation=None, method_counts=None):
     row = {"path": path, "runner": runner, "status": status, "ran": ran, "passed": passed, "failed": failed,
            "errors": errors, "skipped": skipped, "expected_failures": expected_failures,
            "duration_ms": duration_ms, "returncode": returncode, "reason": reason, "isolation": isolation}
     row["output_tail"] = output[-OUTPUT_TAIL:] if status in {"failed", "error"} else ""
+    if method_counts is not None:
+        row["method_counts"] = method_counts
     return row
 
 
@@ -881,14 +905,16 @@ def _run_python_test(root, test, scratch, timeout):
     doc = json.loads(out.read_text(encoding="utf-8"))
     files = sorted({rel for rel in (_relative(root, name) for name in doc["files"]) if rel})
     bad = doc["failures"] + doc["errors"] + doc["unexpected_successes"]
-    counted = dict(ran=doc["ran"], passed=doc["ran"] - bad - doc["skipped"], failed=doc["failures"] + doc["unexpected_successes"],
+    counted = dict(ran=doc["ran"], passed=doc["method_counts"]["passed"], failed=doc["failures"] + doc["unexpected_successes"],
                    errors=doc["errors"], skipped=doc["skipped"], expected_failures=doc["expected_failures"],
-                   duration_ms=elapsed, returncode=code, output=output, isolation=isolation)
+                   duration_ms=elapsed, returncode=code, output=output, isolation=isolation,
+                   method_counts=doc["method_counts"])
     if doc["error"]:
         return _result(test, "python-unittest", "error", reason=doc["error"], **counted), files
     if not doc["successful"] or bad:
-        return _result(test, "python-unittest", "failed", reason=f"{bad} failing test(s)", **counted), files
-    if doc["ran"] - doc["skipped"] <= 0:
+        return _result(test, "python-unittest", "failed",
+                       reason=f"{bad} failing event(s); {doc['method_counts']['failed']} failed method(s)", **counted), files
+    if doc["method_counts"]["passed"] <= 0:
         return _result(test, "python-unittest", "skipped", reason="no test ran (all skipped or none collected)", **counted), files
     return _result(test, "python-unittest", "passed", **counted), files
 

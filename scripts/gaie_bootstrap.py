@@ -36,8 +36,12 @@ VENDOR, AGENTS, ENGINE_DIR = ".engineering/gaie/", ".claude/agents/", "skills/ga
 PROMPTS = {"MASTER_BUILD.md": "gaie-build", "MASTER_UPGRADE.md": "gaie-upgrade"}  # prompt -> the skill it sits beside
 MANIFEST = "gaie-install.json"
 _NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,99}")
-_SKILL = re.compile(r"gaie-[a-z0-9]+(?:-[a-z0-9]+)*")
-# Where each install mode puts what the gaie-* skills name; the skills name these exact strings.
+_SKILL = re.compile(r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*")
+# This hub-checkout projection is exclusively owned by the Context optimization
+# component. The canonical plugin skill remains in skills/, and portable project
+# installs still receive it; this installer must not create or replace the hub copy.
+HUB_OWNERSHIP_EXCLUSIONS = frozenset({"ultra-context-optimization"})
+# Where each install mode puts what the routed skills name; the skills name these exact strings.
 # ${CLAUDE_SKILL_DIR} is the directory of the SKILL.md naming the path (Claude Code fills it in);
 # other paths are relative to the session's project directory (the hub, or the registered project).
 LOCATIONS = {
@@ -102,7 +106,8 @@ def _layout(source, destination):
 def plan(hub_checkout=False):
     """Destination (relative to .claude) -> hub source path. A hub checkout already has the engine and prompts."""
     data = pack()
-    files = {f"skills/{name}/SKILL.md": f"skills/{name}/SKILL.md" for name in data["skills"]}
+    files = {f"skills/{name}/SKILL.md": f"skills/{name}/SKILL.md" for name in data["skills"]
+             if not hub_checkout or name not in HUB_OWNERSHIP_EXCLUSIONS}
     for source, destination in sorted(data["files"].items()):
         relative, everywhere = _layout(source, destination)
         if relative in files:
