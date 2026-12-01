@@ -763,6 +763,7 @@
     ],
     "tests": [
       "tests/test_release_provenance.py",
+      "tests/test_merge_policy.py",
       "tests/test_sdk.py",
       "tests/test_review_fixes_sdk_submodules.py",
       "tests/test_recheck_fixes_release_git.py",
@@ -1434,6 +1435,7 @@
       "tests/test_os_control.py",
       "tests/test_reasoning.py",
       "tests/test_release_provenance.py",
+      "tests/test_merge_policy.py",
       "tests/test_layer_scenarios.py",
       "tests/test_evidence.py",
       "tests/test_assurance.py",

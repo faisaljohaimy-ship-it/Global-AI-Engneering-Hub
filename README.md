@@ -75,7 +75,10 @@ no install is host-verified at this revision. See [the factory guide](docs/GAIE_
 for commands, installation per environment, rollback and what is and is not verified.
 
 ## Architecture
-See the [twenty-layer architecture](ARCHITECTURE.md), [existing reference](docs/ARCHITECTURE.md) and [onboarding](docs/ONBOARDING.md). One independent repository and deployment target per app. Shared capabilities use versioned references; no live production dependency on this hub. Keep client code, secrets, private business assets and sensitive data outside this public repository. Use services only within approved budget and commercial-use terms.
+[F1](ARCHITECTURE.md) is the twenty-layer engineering architecture of GAIE OS and
+the default control plane for authorized engineering work in supported environments.
+See the [architecture reference](docs/ARCHITECTURE.md) and [onboarding guide](docs/ONBOARDING.md).
+One independent repository and deployment target per app. Shared capabilities use versioned references; no live production dependency on this hub. Keep client code, secrets, private business assets and sensitive data outside this public repository. Use services only within approved budget and commercial-use terms.
 
 ## Catalog expansion
 Record canonical ID, license, commercial use, security review, and immutable revision before approval. Record runtime evidence separately. No third-party source copied here; upstream projects retain their own licenses. Public visibility does not grant a blanket license for this repository.

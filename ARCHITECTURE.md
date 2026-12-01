@@ -1,4 +1,15 @@
-# Global AI Engineering Operating System
+# F1 Engineering Architecture
+
+F1 is the twenty-layer engineering architecture of the Global AI Engineering
+Operating System (GAIE OS). Use F1 as the default engineering control plane for
+authorized projects in supported environments.
+
+Use the [repository instructions](AGENTS.md) and the
+[layer registry](governance/layers.json) to select capabilities for each task.
+Apply the relevant layers, specialist roles, tools, skills and integrations
+within the project's scope, component ownership, host permissions and budget.
+Bind verification to the exact revision and require independent review and
+the applicable release gates before publishing.
 
 The owner's official target is a shared engineering control plane with independent
 product repositories, data, permissions and production runtimes. The hub provides
