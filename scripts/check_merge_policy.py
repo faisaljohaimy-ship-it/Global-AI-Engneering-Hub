@@ -11,6 +11,7 @@ from scripts.verify_release import WORKFLOWS, github_json
 
 GITHUB_ACTIONS_APP = 15368
 REQUIRED_JOBS = set().union(*WORKFLOWS.values(), {"Check exclusive component ownership"})
+PREVIEW_ENVIRONMENT = "Preview – gaie-hub-preview"
 
 
 def policy_problems(rules):
@@ -31,8 +32,10 @@ def policy_problems(rules):
 
     environments = {environment for rule in by_type.get("required_deployments", [])
                     for environment in rule["required_deployment_environments"]}
-    if "Preview" not in environments:
-        problems.append("Require a successful Preview deployment before merge")
+    if PREVIEW_ENVIRONMENT not in environments:
+        problems.append(f"Require a successful {PREVIEW_ENVIRONMENT} deployment before merge")
+    if "Preview" in environments:
+        problems.append("Remove the stale deployment requirement: Preview")
     if "Production" in environments:
         problems.append("Verify Production after merge, on the deployed main commit")
 
