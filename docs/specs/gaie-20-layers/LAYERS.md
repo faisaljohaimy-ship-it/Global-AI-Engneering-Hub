@@ -456,10 +456,10 @@ Responsibilities:
 - **Tools:** `python3`, `git`
 - **Skills:** `skills/release-engineering/SKILL.md`, `skills/gaie-release/SKILL.md`
 - **Agents:** `github-integration-release-engineer`
-- **Tests:** `tests/test_release_provenance.py`, `tests/test_sdk.py`, `tests/test_review_fixes_sdk_submodules.py`, `tests/test_recheck_fixes_release_git.py`, `tests/test_recheck_fixes_sdk_nested.py`, `tests/test_recheck_fixes_sdk_promisor.py`, `tests/test_remote_fixes_sdk_promisor.py`, `tests/test_sec_cleanup_release_stamp.py`, `tests/test_release_engine.py`
+- **Tests:** `tests/test_release_provenance.py`, `tests/test_merge_policy.py`, `tests/test_sdk.py`, `tests/test_review_fixes_sdk_submodules.py`, `tests/test_recheck_fixes_release_git.py`, `tests/test_recheck_fixes_sdk_nested.py`, `tests/test_recheck_fixes_sdk_promisor.py`, `tests/test_remote_fixes_sdk_promisor.py`, `tests/test_sec_cleanup_release_stamp.py`, `tests/test_release_engine.py`
 - **Scenarios:** G — `tests/test_release_engine.py` `ScenarioG`
 - **Evidence boundary:** Existing provider projects preserved; incomplete permissions block relinking
-- **Evidence status:** VERIFIED — 7/7 test files, 75 test cases passed; 19 sources bound (`source_sha256` 0c610c86a8ae9e63…).
+- **Evidence status:** UNVERIFIED — the merge-policy test binding changed. Fresh layer receipts must be produced by the layer verifier for the current registry and sources; the dated historical results below do not verify this binding.
 
 ### L12 Continuous Technology Intelligence — الذكاء التقني المستمر
 
@@ -641,10 +641,10 @@ Responsibilities:
 - **Tools:** `python3`, `node`
 - **Skills:** `skills/gaie-audit/SKILL.md`, `skills/security-review/SKILL.md`
 - **Agents:** `independent-assurance-engineer`, `twenty-layer-architecture-engineer`
-- **Tests:** `tests/test_layers.py`, `tests/test_os_control.py`, `tests/test_reasoning.py`, `tests/test_release_provenance.py`, `tests/test_layer_scenarios.py`, `tests/test_evidence.py`, `tests/test_assurance.py`, `tests/test_status_docs.py`
+- **Tests:** `tests/test_layers.py`, `tests/test_os_control.py`, `tests/test_reasoning.py`, `tests/test_release_provenance.py`, `tests/test_merge_policy.py`, `tests/test_layer_scenarios.py`, `tests/test_evidence.py`, `tests/test_assurance.py`, `tests/test_status_docs.py`
 - **Scenarios:** none bound
 - **Evidence boundary:** Source-bound test, scenario and review receipts; a reviewer never reviews its own work or its owned paths; hashes do not authenticate reviewers
-- **Evidence status:** VERIFIED — 8/8 test files, 159 test cases passed; 53 sources bound (`source_sha256` 84f8f188db7bd738…).
+- **Evidence status:** UNVERIFIED — the merge-policy test binding changed. Fresh layer receipts must be produced by the layer verifier for the current registry and sources; the dated historical results below do not verify this binding.
 
 ## Evidence status
 
