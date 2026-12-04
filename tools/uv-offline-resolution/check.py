@@ -86,8 +86,20 @@ def reviewed_binary(path):
     return contents
 
 
+def base_interpreter():
+    base = Path(sys.base_prefix).resolve(strict=True)
+    interpreter = Path(sys._base_executable).resolve(strict=True)
+    if base == Path("/") or not interpreter.is_relative_to(base) or not interpreter.is_file():
+        raise ValueError("the base Python executable must be inside its base installation")
+    launch_prefix = Path(sys.prefix).resolve(strict=True)
+    if launch_prefix != base and launch_prefix.is_relative_to(base):
+        raise ValueError("the base Python installation must not contain the active virtual environment")
+    return base, interpreter
+
+
 def resolve(binary, wheelhouse, pins):
     contents = reviewed_binary(binary)
+    base, interpreter = base_interpreter()
     mounts = []
     for path in approved_wheels(wheelhouse):
         mounts.extend(["--ro-bind", str(path), f"/wheels/{path.name}"])
@@ -100,12 +112,12 @@ def resolve(binary, wheelhouse, pins):
             "bwrap", "--unshare-all", "--die-with-parent", "--new-session", "--clearenv",
             "--dev", "/dev", "--proc", "/proc", "--tmpfs", "/tmp", "--setenv", "HOME", "/tmp",
             "--ro-bind", "/lib", "/lib", "--ro-bind", "/lib64", "/lib64",
-            "--ro-bind", sys.base_prefix, sys.base_prefix,
+            "--ro-bind", str(base), str(base),
             "--perms", "0555", "--ro-bind-data", str(descriptor), "/tool/uv",
             *mounts,
             "/tool/uv", "--offline", "--no-config", "--no-cache", "--no-python-downloads",
             "pip", "compile", "--no-index", "--no-build", "--no-header", "--no-annotate",
-            "--find-links", "/wheels", "--python", sys.executable, "-",
+            "--find-links", "/wheels", "--python", str(interpreter), "-",
         ]
         run = subprocess.run(command, cwd="/", input=pins, capture_output=True, text=True,
                              timeout=20, check=False, pass_fds=(descriptor,))
