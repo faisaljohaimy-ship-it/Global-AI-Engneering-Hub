@@ -54,13 +54,16 @@ def run_sql(connection, sql):
     try:
         pending = ""
         applied = 0
-        for part in sql.split(";")[:-1]:
+        *parts, tail = sql.split(";")
+        for part in parts:
             pending += part + ";"
             if sqlite3.complete_statement(pending):
                 connection.execute(pending)
                 applied += 1
                 pending = ""
-        if (pending + sql.rsplit(";", 1)[-1]).strip() or not applied:
+        # A completed empty statement lets SQLite classify the remaining whitespace
+        # and comments directly. A new incomplete statement still makes it false.
+        if not applied or not sqlite3.complete_statement(";" + pending + tail):
             raise ValueError("Expected SQLite statements terminated by semicolons.")
     finally:
         connection.set_authorizer(None)

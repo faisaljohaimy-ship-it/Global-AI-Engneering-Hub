@@ -5,7 +5,7 @@
     "kind": "Codex Cloud Linux x86_64"
   },
   "base": "5ec46bfb5f9b28fcab7440d9d7e3f4b7f7b7db42",
-  "recorded_at": "2026-12-04T20:17:06+00:00",
+  "recorded_at": "2026-12-04T20:41:05+00:00",
   "scope": "Source-bound local qualification. Private temporary state and synthetic fixtures; no model or external service calls in acceptance.",
   "owner": "Codex",
   "deduplication": {
@@ -57,7 +57,7 @@
     },
     {
       "id": "skill:sqlite-migration-integrity-review",
-      "source_sha256": "1e4fe0120ecf0a9973166ac55818556a7915e04629bd568faa28d00993645487",
+      "source_sha256": "f8e007da7d5b5258c985ad11187125cb77f131a30a6c0ac13f390651f91bb797",
       "installed": null,
       "status": "passed",
       "evidence": "sqlite-migration-integrity",
@@ -65,7 +65,7 @@
     },
     {
       "id": "sqlite/sqlite",
-      "source_sha256": "0c2e0f624dab1dfb84c9191776a4677918ee58b6dd5eadd13a84489951d986e9",
+      "source_sha256": "ae7eb3b07c08eeb08c89b266cfdcc2ad60468b4a31c3d02e0408920c8662b71b",
       "installed": true,
       "status": "passed",
       "evidence": "sqlite-migration-integrity",
@@ -313,7 +313,7 @@
     },
     {
       "id": "skill:python-startup-budget-review",
-      "source_sha256": "4e222f6bf7f23967a7bc7d44ca8be2c92e2bf6f24c4b43b60538e48c79170d9b",
+      "source_sha256": "243d00682c32affb0a57c02b0faf3293e52e19d440631c7db609204d1c7561ad",
       "installed": null,
       "status": "passed",
       "evidence": "python-startup-budget",
@@ -321,7 +321,7 @@
     },
     {
       "id": "psf/pyperf",
-      "source_sha256": "5b8183e1dd6703a3a2d397aef2919b3a50d6e61f6f5bc7412530e75376aaddc3",
+      "source_sha256": "9493ec1edf1b7216106777786ac5fb0a3d49c83efd00a424c08383490a486d0a",
       "installed": true,
       "status": "passed",
       "evidence": "python-startup-budget",
@@ -447,8 +447,8 @@
     "sqlite-migration-integrity": {
       "status": "passed",
       "sources": {
-        "tools/sqlite-migration-integrity/check.py": "24e284f5b350689512078745e745dd879fd8ef843d3ec89ba2f57797333ff10a",
-        "scripts/probe_sqlite_migration_integrity.py": "3ee36c0093e06211a6b8008961ca0f243367ee559a6732de5587b4f680c6fc6e"
+        "tools/sqlite-migration-integrity/check.py": "256cb1410474a170c100304e86990f5cb5a2fe59e005e4f0e6905e70eef2e54b",
+        "scripts/probe_sqlite_migration_integrity.py": "8222bb7d4f3e76ba83f33747784fca9f104e3431e8a4593da295b6dcbec5c3c5"
       },
       "result": {
         "attachment_refused": {
@@ -475,7 +475,42 @@
           "sqlite": "3.53.1",
           "sqlite_source_id": "2026-05-05 10:34:17 c88b22011a54b4f6fbd149e9f8e4de77658ce58143a1af0e3785e4e6475127e9"
         },
+        "incomplete_statement_refused": {
+          "accepted": false,
+          "exit": 1,
+          "reason": "Expected SQLite statements terminated by semicolons.",
+          "rolled_back": true,
+          "sqlite": "3.53.1",
+          "sqlite_source_id": "2026-05-05 10:34:17 c88b22011a54b4f6fbd149e9f8e4de77658ce58143a1af0e3785e4e6475127e9"
+        },
         "status": "passed",
+        "trailing_block_comment": {
+          "accepted": true,
+          "database_changed": true,
+          "exit": 0,
+          "foreign_key_violations": 0,
+          "preserved_row_counts": [
+            2
+          ],
+          "sqlite": "3.53.1",
+          "sqlite_source_id": "2026-05-05 10:34:17 c88b22011a54b4f6fbd149e9f8e4de77658ce58143a1af0e3785e4e6475127e9"
+        },
+        "unterminated_comment_refused": {
+          "accepted": false,
+          "exit": 1,
+          "reason": "Expected SQLite statements terminated by semicolons.",
+          "rolled_back": true,
+          "sqlite": "3.53.1",
+          "sqlite_source_id": "2026-05-05 10:34:17 c88b22011a54b4f6fbd149e9f8e4de77658ce58143a1af0e3785e4e6475127e9"
+        },
+        "unterminated_quote_refused": {
+          "accepted": false,
+          "exit": 1,
+          "reason": "Expected SQLite statements terminated by semicolons.",
+          "rolled_back": true,
+          "sqlite": "3.53.1",
+          "sqlite_source_id": "2026-05-05 10:34:17 c88b22011a54b4f6fbd149e9f8e4de77658ce58143a1af0e3785e4e6475127e9"
+        },
         "valid_migration": {
           "accepted": true,
           "database_changed": true,
@@ -1194,19 +1229,20 @@
     "python-startup-budget": {
       "status": "passed",
       "sources": {
-        "tools/pyperf-startup-budget/check.py": "abf7d6fa7042fd4acc0111551fbcd44eb33f82251eeae6fb1b358547f81fb417",
+        "tools/pyperf-startup-budget/check.py": "a75bfddb44d051711552dc94e370e0b9593ae979ee947586f61dbf12ec396b3e",
         "tools/pyperf-startup-budget/README.md": "0fdc107a8a146a3c38b3d5ca9057d428d2776df9b41b7bb22280a081343fbaa1",
-        "scripts/probe_python_cli_budget.py": "d70585218bf03fa038efe19b3ab6c51d0aae586fc37714c7825c5648e3c72e3f"
+        "scripts/probe_python_cli_budget.py": "5f69653bb186ef50628dd33c3ed00ee94586d1999182a9b155d01e97eb2557de"
       },
       "result": {
         "status": "passed",
+        "fixture": "Nested Python entry imports a sibling and verifies its sandbox has no host workspace or IPv4 routes.",
         "cases": {
           "fast": {
             "exit": 0,
             "status": "passed",
             "version": "2.11.0",
             "samples": 5,
-            "median_ms": 12.553,
+            "median_ms": 24.711,
             "max_ms": 180
           },
           "slow": {
@@ -1214,7 +1250,7 @@
             "status": "over-budget",
             "version": "2.11.0",
             "samples": 5,
-            "median_ms": 362.938,
+            "median_ms": 375.491,
             "max_ms": 180
           }
         }
