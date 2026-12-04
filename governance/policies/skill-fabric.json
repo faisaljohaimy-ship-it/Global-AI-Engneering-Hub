@@ -2222,6 +2222,90 @@
         "tools/markitdown-html-snapshot/wheel-pins.json",
         "tools/markitdown-html-snapshot/worker.py"
       ]
+    },
+    {
+      "id": "cue-replica-capacity-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "cue",
+          "كيو"
+        ],
+        [
+          "replica",
+          "replicas",
+          "نسخ",
+          "النسخ"
+        ],
+        [
+          "capacity",
+          "budget",
+          "سعه",
+          "ميزانيه"
+        ]
+      ],
+      "local_tool": "cue-lang/cue",
+      "role": "verify cross-field replica CPU capacity against a fixed local deployment planning schema",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_cue_capacity.py",
+        "tools/cue-capacity-contract/README.md",
+        "tools/cue-capacity-contract/check.py"
+      ]
+    },
+    {
+      "id": "toml-syntax-validation",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "toml"
+        ],
+        [
+          "syntax",
+          "parse",
+          "parsing",
+          "lint",
+          "duplicate",
+          "تركيب",
+          "صيغه",
+          "تحليل",
+          "تكرار"
+        ],
+        [
+          "audit",
+          "check",
+          "validate",
+          "version",
+          "1",
+          "diagnostics",
+          "افحص",
+          "فحص",
+          "تحقق",
+          "اصدار",
+          "اخطاء"
+        ]
+      ],
+      "local_tool": "tombi-toml/tombi",
+      "role": "report TOML 1.0 or TOML 1.1 syntax diagnostics for one authorized unchanged snapshot",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_tombi_toml_syntax.py",
+        "tools/tombi-toml-syntax/LICENSE.tombi",
+        "tools/tombi-toml-syntax/README.md",
+        "tools/tombi-toml-syntax/check.py"
+      ]
     }
   ]
 }
