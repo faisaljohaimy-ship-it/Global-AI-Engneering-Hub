@@ -103,11 +103,18 @@
     "id": "nodejs/node",
     "source": "https://github.com/nodejs/node",
     "category": "engineering",
-    "status": "discovered",
-    "revision": null,
-    "license_review": "pending",
-    "security_review": "pending",
-    "commercial_review": "pending"
+    "status": "reviewed",
+    "revision": "77ab945455a12bfcef0b1dc6c4a0b1dc6c76cee5",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "version": "24.23.0",
+    "evidence_inputs": [
+      "scripts/probe_javascript_reducer_contract.py",
+      "tools/node-reducer-contract/README.md",
+      "tools/node-reducer-contract/check.py",
+      "tools/node-reducer-contract/contract.test.mjs"
+    ]
   },
   {
     "id": "frappe/erpnext",
@@ -778,13 +785,24 @@
   },
   {
     "id": "ggml-org/llama.cpp",
-    "source": "https://github.com/ggml-org/llama.cpp",
+    "source": "https://github.com/ggml-org/llama.cpp/tree/8b8de44c287ae2390adbb7a6d7e251f514602c43",
     "category": "ai",
-    "status": "discovered",
-    "revision": null,
-    "license_review": "pending",
-    "security_review": "pending",
-    "commercial_review": "pending"
+    "status": "reviewed",
+    "revision": "8b8de44c287ae2390adbb7a6d7e251f514602c43",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "version": "b13000",
+    "evidence_inputs": [
+      "scripts/probe_offline_local_ranker.py",
+      "scripts/probe_qwen_gguf_token_budget.py",
+      "tools/offline-snapshot-research/README-local-ranker.md",
+      "tools/offline-snapshot-research/local-model-lock.json",
+      "tools/offline-snapshot-research/rank_local.py",
+      "tools/offline-snapshot-research/search.py",
+      "tools/qwen-gguf-token-budget/README.md",
+      "tools/qwen-gguf-token-budget/count.py"
+    ]
   },
   {
     "id": "ollama/ollama",
@@ -1289,13 +1307,21 @@
   },
   {
     "id": "duckdb/duckdb",
-    "source": "https://github.com/duckdb/duckdb",
+    "source": "https://github.com/duckdb/duckdb/releases/tag/v2.0.1",
     "category": "enterprise",
-    "status": "discovered",
-    "revision": null,
-    "license_review": "pending",
-    "security_review": "pending",
-    "commercial_review": "pending"
+    "status": "reviewed",
+    "revision": "8d78114e90a53823803660bf821f6073ac87da8c",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "version": "2.0.1",
+    "evidence_inputs": [
+      "scripts/probe_parquet_schema.py",
+      "tools/duckdb-parquet-schema/README.md",
+      "tools/duckdb-parquet-schema/check.py",
+      "tools/duckdb-parquet-schema/inspect_parquet.py",
+      "tools/duckdb-parquet-schema/requirements.lock"
+    ]
   },
   {
     "id": "open-policy-agent/opa",
@@ -1926,6 +1952,122 @@
       "tools/reviewed-public-document-snapshot/acceptance.py",
       "tools/reviewed-public-document-snapshot/capture_public_document.py",
       "tools/reviewed-public-document-snapshot/otel-reviewed-source.json"
+    ]
+  },
+  {
+    "id": "py-pdf/pypdf",
+    "source": "https://github.com/py-pdf/pypdf/tree/1aa10eccead290884dde46849bead23ed0fdee2a",
+    "category": "engineering",
+    "status": "reviewed",
+    "revision": "1aa10eccead290884dde46849bead23ed0fdee2a",
+    "version": "7.2.0",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_pdf_page_budget.py",
+      "tools/pdf-page-budget/check.py"
+    ]
+  },
+  {
+    "id": "executablebooks/markdown-it-py",
+    "source": "https://github.com/executablebooks/markdown-it-py/tree/d504583a458edfa399ee800074244fceec288862",
+    "category": "engineering",
+    "status": "reviewed",
+    "revision": "d504583a458edfa399ee800074244fceec288862",
+    "version": "4.3.0",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_markdown_structure.py",
+      "tools/markdown-structure/check.py"
+    ]
+  },
+  {
+    "id": "postcss/autoprefixer",
+    "source": "https://github.com/postcss/autoprefixer",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "00c2c833e433b245f8d338101bfb52d8cda819d9",
+    "version": "10.7.1",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_css_browser_prefix.py",
+      "tools/autoprefixer-target-review/README.md",
+      "tools/autoprefixer-target-review/check.py",
+      "tools/autoprefixer-target-review/package-lock.json",
+      "tools/autoprefixer-target-review/package.json",
+      "tools/autoprefixer-target-review/worker.cjs"
+    ]
+  },
+  {
+    "id": "meta/zstd",
+    "source": "https://github.com/meta/zstd/tree/916e8e70b33317d469a41ee837e47317807815c8",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "916e8e70b33317d469a41ee837e47317807815c8",
+    "version": "1.6.0",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_zstd_artifact_verification.py",
+      "tools/zstd-frame-artifact/README.md",
+      "tools/zstd-frame-artifact/check.py"
+    ]
+  },
+  {
+    "id": "eliben/pyelftools",
+    "source": "https://github.com/eliben/pyelftools/tree/52ce435186022bd6b32012a998931fe86c985ec8",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "52ce435186022bd6b32012a998931fe86c985ec8",
+    "version": "0.33",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_elf_build_linkage.py",
+      "tools/python-elf-linkage/README.md",
+      "tools/python-elf-linkage/check.py",
+      "tools/python-elf-linkage/requirements.lock"
+    ]
+  },
+  {
+    "id": "tobymao/sqlglot",
+    "source": "https://github.com/tobymao/sqlglot/tree/647920df8d0d0529a05e8b0d308c89bca743a9f7",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "647920df8d0d0529a05e8b0d308c89bca743a9f7",
+    "version": "30.38.0",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_sql_join_predicates.py",
+      "tools/sqlglot-join-review/README.md",
+      "tools/sqlglot-join-review/check.py",
+      "tools/sqlglot-join-review/inspect_joins.py"
+    ]
+  },
+  {
+    "id": "tiran/defusedxml",
+    "source": "https://github.com/tiran/defusedxml/tree/ebff1b493751e2f0775314bdd4188d64f07ea184",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "ebff1b493751e2f0775314bdd4188d64f07ea184",
+    "version": "0.7.1",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_junit_report_budget.py",
+      "tools/junit-report-budget/README.md",
+      "tools/junit-report-budget/check.py",
+      "tools/junit-report-budget/requirements.lock"
     ]
   }
 ]

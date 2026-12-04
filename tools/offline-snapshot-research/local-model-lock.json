@@ -1,0 +1,29 @@
+{
+  "runtime": {
+    "name": "ggml-org/llama.cpp",
+    "release": "b13000",
+    "revision": "8b8de44c287ae2390adbb7a6d7e251f514602c43",
+    "source": "https://github.com/ggml-org/llama.cpp/releases/tag/b13000",
+    "license": "MIT",
+    "archive_bytes": 23787887,
+    "archive_sha256": "a36d4c8c7e7cd80f6bef6d99289a6141d5adc6810c3854eaf3e0fe193179ed7a",
+    "files": {
+      "llama-completion": ["llama-completion", 15968, "7119bef261611b26f326f7c4da4dc3fdeb7bb28e2faf1ec392bda7b21215ef52"],
+      "libllama-completion-impl.so": ["libllama-completion-impl.so", 150832, "dde3abdefaf5a143c8de7c9f041b2cff6990999c4a8b7ab25e3c4a4e4afba9a3"],
+      "libllama-common.so.1": ["libllama-common.so.1.1.1", 7389952, "4870340cd6bacd43444683be0e076850dce7552ccaafc8cd4bd383ca3122f94f"],
+      "libllama.so.1": ["libllama.so.1.1.1", 6050584, "9754054fae5767671f57867f3d0ed4234f0116f0a19b3216f29b3eeddeb2a1ac"],
+      "libggml-base.so.1": ["libggml-base.so.1.2.0", 951992, "eacc443ce3caa87f71dd641149cc97d7f94f84f35f10dc59973c7415f73f0d03"],
+      "libggml.so.1": ["libggml.so.1.2.0", 51040, "cfe565e41d23150d9ca766e40f915d1d6e0d8c45bce154ca53a2028dd39c8583"],
+      "libggml-cpu-haswell.so": ["libggml-cpu-haswell.so", 1481600, "91e6febc4083763bd4b735041f2b44304b18de87a7aabf71ed3312a0b846e20b"]
+    }
+  },
+  "model": {
+    "name": "Qwen/Qwen2.5-0.5B-Instruct-GGUF",
+    "revision": "9217f5db79a29953eb74d5343926648285ec7e67",
+    "source": "https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/tree/9217f5db79a29953eb74d5343926648285ec7e67",
+    "license": "Apache-2.0",
+    "file": "qwen2.5-0.5b-instruct-q4_k_m.gguf",
+    "bytes": 491400032,
+    "sha256": "74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db"
+  }
+}
