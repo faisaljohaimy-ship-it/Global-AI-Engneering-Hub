@@ -5,6 +5,9 @@ permissions or treats selection as execution evidence. Standard library only so 
 can be vendored with the router. SPDX-License-Identifier: MIT.
 """
 
+from contextlib import contextmanager
+from contextvars import ContextVar
+from functools import cache
 import json
 import pathlib
 import re
@@ -14,6 +17,8 @@ HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent
 _ID = re.compile(r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*")
 _LAYER = re.compile(r"L(?:0[1-9]|1[0-2])")
+_PINNED_SKILLS = None
+_POLICY_LOADER = ContextVar("gaie_skill_policy_loader", default=None)
 _DISCOVERY_FILES = {
     "hub-capabilities": ("registry.json",),
     "priority-capability-selection": ("priority-capability-packs.json", "registry.json"),
@@ -62,7 +67,21 @@ def _paths():
     return ROOT / "governance/policies/skill-fabric.json", ROOT / "skills"
 
 
+def bind_pinned_inventory(names):
+    """Use verified Git tree metadata inside the one-shot native hook process."""
+    global _PINNED_SKILLS
+    if _PINNED_SKILLS is not None or any(not _ID.fullmatch(name) for name in names):
+        raise SkillFabricError("invalid pinned skill inventory")
+    _PINNED_SKILLS = frozenset(names)
+
+
+def instructions_available(name):
+    return _available(_paths()[1], name)
+
+
 def _skill_ids(skill_root):
+    if _PINNED_SKILLS is not None:
+        return sorted(_PINNED_SKILLS)
     if not skill_root.is_dir() or skill_root.is_symlink():
         raise SkillFabricError("canonical skill directory is missing or linked")
     result = []
@@ -74,6 +93,8 @@ def _skill_ids(skill_root):
 
 def _available(skill_root, name):
     """A reviewed skill is a real directory containing one real instruction file."""
+    if _PINNED_SKILLS is not None:
+        return name in _PINNED_SKILLS
     parent = skill_root / name
     skill = parent / "SKILL.md"
     return (not skill_root.is_symlink() and not skill_root.parent.is_symlink()
@@ -106,7 +127,22 @@ def _portable_support(name):
     return None, False
 
 
+@contextmanager
+def reuse_policy():
+    """Reuse one lazy, validated policy read only for the current routing request."""
+    token = _POLICY_LOADER.set(cache(_load_policy))
+    try:
+        yield
+    finally:
+        _POLICY_LOADER.reset(token)
+
+
 def load():
+    loader = _POLICY_LOADER.get()
+    return (loader or _load_policy)()
+
+
+def _load_policy():
     """Load and validate the closed policy against the actual skill catalog."""
     policy_path, skill_root = _paths()
     if not policy_path.is_file() or policy_path.is_symlink():
@@ -119,8 +155,9 @@ def load():
         raise SkillFabricError("invalid skill fabric intents")
     if not isinstance(focuses, list) or len(focuses) != len(set(focuses)):
         raise SkillFabricError("invalid skill fabric focus values")
-    rows, names = [], []
-    allowed = {"id", "layers", "baseline", "intents", "focus_any", "scopes", "comprehensive", "role", "reason"}
+    names = set()
+    allowed = {"id", "layers", "baseline", "intents", "focus_any", "scopes", "comprehensive", "role", "reason",
+               "triggers", "local_tool", "evidence_inputs"}
     for row in data["skills"]:
         if not isinstance(row, dict) or not {"id", "layers", "role", "reason"} <= set(row) or not set(row) <= allowed:
             raise SkillFabricError("invalid skill row fields")
@@ -145,19 +182,31 @@ def load():
                 raise SkillFabricError(f"invalid {key} for {name}")
         if not isinstance(row.get("comprehensive", False), bool):
             raise SkillFabricError(f"invalid comprehensive flag for {name}")
-        names.append(name)
-        rows.append(row)
+        if "triggers" in row:
+            groups = row["triggers"]
+            if (baseline or not isinstance(groups, list) or not 1 <= len(groups) <= 4
+                    or any(not isinstance(group, list) or not 1 <= len(group) <= 12
+                           or any(not isinstance(token, str) or not token.isalnum() or len(token) > 40
+                                  for token in group) for group in groups)):
+                raise SkillFabricError(f"invalid on-demand trigger groups for {name}")
+        if "local_tool" in row:
+            tool = row["local_tool"]
+            if "triggers" not in row or not isinstance(tool, str) or not re.fullmatch(r"[a-z0-9-]+/[a-z0-9-]+", tool):
+                raise SkillFabricError(f"invalid local tool for {name}")
+        names.add(name)
     # A host skill directory is shared with the user and other plugins. Foreign
     # skills coexist there and are outside this policy. The canonical hub catalog,
     # however, is closed: a newly added local skill must be classified explicitly.
     if HERE.name not in {"engine", "gaie"}:
-        unclassified = sorted(set(_skill_ids(skill_root)) - set(names))
+        unclassified = sorted(set(_skill_ids(skill_root)) - names)
         if unclassified:
             raise SkillFabricError(f"unclassified canonical skills: {unclassified}")
     return data, skill_root
 
 
 def _selected(row, intent, focus, scope):
+    if "triggers" in row:
+        return False, "requires explicit on-demand match"
     if row.get("baseline"):
         return True, "baseline"
     if intent is None or intent not in row.get("intents", []):
@@ -168,6 +217,18 @@ def _selected(row, intent, focus, scope):
     if wanted and not set(wanted).intersection(focus) and not (row.get("comprehensive") and scope == "comprehensive"):
         return False, "request focus does not require this skill"
     return True, "intent-policy"
+
+
+def on_demand_skill(tokens, intent):
+    """Resolve one explicitly matched skill after the router checks scope."""
+    from .on_demand import Index
+
+    policy, root = load()
+    candidates = (row for row in policy["skills"] if "triggers" in row)
+    selected = Index(candidates).select(tokens, intent, require_unique=True)
+    if selected and _available(root, selected["id"]):
+        return selected
+    return None
 
 
 def plan(intent=None, focus=None, scope="standard"):

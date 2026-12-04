@@ -1,0 +1,2555 @@
+{
+  "schema_version": 1,
+  "environment": {
+    "identity_sha256": "41b84da877e14229ff98c04aaee5bf4277b146db27f83e4eb62c5ae135ef2ff0",
+    "kind": "Codex Cloud Linux x86_64"
+  },
+  "base": "5ec46bfb5f9b28fcab7440d9d7e3f4b7f7b7db42",
+  "recorded_at": "2026-12-04T20:51:49+00:00",
+  "scope": "Source-bound local qualification. Private temporary state and synthetic fixtures; no model or external service calls in acceptance.",
+  "owner": "Codex",
+  "deduplication": {
+    "claude_pr": 70,
+    "claude_head": "be357b04d3465d49bbacc0bcab408636d5a47e8d",
+    "checked_against": [
+      "existing capability IDs",
+      "pinned sources and artifacts",
+      "existing functional coverage",
+      "PR 70 changed paths"
+    ],
+    "reuse": [
+      "grafana/k6",
+      "microsoft/playwright"
+    ]
+  },
+  "observations": [
+    {
+      "id": "skill:spdx-attribution-review",
+      "source_sha256": "e7c3f538319263dfc514825fa2b06dc321926c94cdf7222af5aa3605900c999c",
+      "installed": null,
+      "status": "passed",
+      "evidence": "spdx-attribution",
+      "version": null
+    },
+    {
+      "id": "fsfe/reuse-tool",
+      "source_sha256": "8ec2fd18b91a9ab8d5dd7fe8a3562e76770bef2d90c2fe1ca189f71f49c765d6",
+      "installed": true,
+      "status": "passed",
+      "evidence": "spdx-attribution",
+      "version": "6.2.0"
+    },
+    {
+      "id": "skill:python-wheel-artifact-review",
+      "source_sha256": "ed8ce32ef93591e26d4bfde09f91ea0f25724c2b00516d4dc898d06022208a09",
+      "installed": null,
+      "status": "passed",
+      "evidence": "python-wheel-artifact",
+      "version": null
+    },
+    {
+      "id": "pypa/wheel",
+      "source_sha256": "4329ddbbc2e213b4d60f90cec61f7a41b59d8f5ac84ab5d67af47de8d6b6263e",
+      "installed": true,
+      "status": "passed",
+      "evidence": "python-wheel-artifact",
+      "version": "0.48.0"
+    },
+    {
+      "id": "skill:sqlite-migration-integrity-review",
+      "source_sha256": "b3e66a6ba59ce084be5a6ee731f2c5d46eff2c5df5f8fd7686a26b1ea1c963a6",
+      "installed": null,
+      "status": "passed",
+      "evidence": "sqlite-migration-integrity",
+      "version": null
+    },
+    {
+      "id": "sqlite/sqlite",
+      "source_sha256": "80a6bb3104b2c835ff6b525510f90cd6f16df8dc1a7e3078058497d66ab4f1c2",
+      "installed": true,
+      "status": "passed",
+      "evidence": "sqlite-migration-integrity",
+      "version": "3.53.1"
+    },
+    {
+      "id": "skill:json-payload-contract-review",
+      "source_sha256": "88ffd122f65a15257e844fe69a4aa6ccd1290b75156fa4dba9af9762bea09358",
+      "installed": null,
+      "status": "passed",
+      "evidence": "ajv-contract-review",
+      "version": null
+    },
+    {
+      "id": "ajv-validator/ajv",
+      "source_sha256": "5821154ed162634504434db5ef4fca9368a845790132af1d0924edbece011897",
+      "installed": true,
+      "status": "passed",
+      "evidence": "ajv-contract-review",
+      "version": "8.20.0"
+    },
+    {
+      "id": "skill:openapi-compatibility-review",
+      "source_sha256": "f625e7e5c9623edbf00f6fbab09eeeeef2a0b09890900e159ff615bf64b869b3",
+      "installed": null,
+      "status": "passed",
+      "evidence": "oasdiff-contract-review",
+      "version": null
+    },
+    {
+      "id": "oasdiff/oasdiff",
+      "source_sha256": "de090e77485bf09306ff6b5a9c5ddf96982088f86ff655013e2400aab68f3b12",
+      "installed": true,
+      "status": "passed",
+      "evidence": "oasdiff-contract-review",
+      "version": "1.41.0"
+    },
+    {
+      "id": "skill:openapi-typescript-generation",
+      "source_sha256": "b1e8190ef07d38e1b0e803d9b05aea232d8b8276f6c24c8f73c76b7a5708a58b",
+      "installed": null,
+      "status": "passed",
+      "evidence": "openapi-typescript-generation",
+      "version": null
+    },
+    {
+      "id": "openapi-ts/openapi-typescript",
+      "source_sha256": "0052794684c02b57324a7d9142587d3f809e6111f9d7fe3ebca9ac07fa2fed92",
+      "installed": true,
+      "status": "passed",
+      "evidence": "openapi-typescript-generation",
+      "version": "7.13.0"
+    },
+    {
+      "id": "skill:protobuf-wire-compatibility",
+      "source_sha256": "818da6fda778f8be0555cac544e697782157b0b1876e4f5347ccadc7559a2663",
+      "installed": null,
+      "status": "passed",
+      "evidence": "protobuf-wire-compatibility",
+      "version": null
+    },
+    {
+      "id": "bufbuild/buf",
+      "source_sha256": "cfb6600e49b07bcd7cf71aedbafb8981d29c584961a1783a573df1171219f809",
+      "installed": true,
+      "status": "passed",
+      "evidence": "protobuf-wire-compatibility",
+      "version": "1.76.0"
+    },
+    {
+      "id": "skill:openai-webhook-validation",
+      "source_sha256": "7b67055ebdaf119b1443ac060e8bc64b32f37ee7878ce12c6d5853b686a6802f",
+      "installed": null,
+      "status": "passed",
+      "evidence": "openai-webhook-validation",
+      "version": null
+    },
+    {
+      "id": "openai/openai-node",
+      "source_sha256": "1c2fb7ff68088272c635e22accf5a8710012edf82b6034fece1e8b53c0c341c2",
+      "installed": true,
+      "status": "passed",
+      "evidence": "openai-webhook-validation",
+      "version": "7.69.0"
+    },
+    {
+      "id": "skill:dialog-keyboard-review",
+      "source_sha256": "fd1852164659e45de8d11508717c5175a38de6d2081731289bbe9654608a140b",
+      "installed": null,
+      "status": "passed",
+      "evidence": "dialog-keyboard",
+      "version": null
+    },
+    {
+      "id": "skill:screenshot-drift-review",
+      "source_sha256": "7f6dff84c220cf45c63f3d347851a656b0dc307e0dfc664d8626e5bef0b592dc",
+      "installed": null,
+      "status": "passed",
+      "evidence": "screenshot-drift",
+      "version": null
+    },
+    {
+      "id": "mapbox/pixelmatch",
+      "source_sha256": "e3f8fb18272eea0fb882d2955d953109c947ab06ee3380fbec80cbe4c388cee8",
+      "installed": true,
+      "status": "passed",
+      "evidence": "screenshot-drift",
+      "version": "8.0.0"
+    },
+    {
+      "id": "skill:http-latency-budget-review",
+      "source_sha256": "9da9219ff6399eb7f5b302d82b28e58ccf7201d8bd5beae8e5031d371ad6fb75",
+      "installed": null,
+      "status": "passed",
+      "evidence": "http-latency-budget",
+      "version": null
+    },
+    {
+      "id": "skill:frontend-bundle-budget-review",
+      "source_sha256": "f726f46e29b2c1289f798fd608c05be9371dcaf32433d991d2eda11e71f6e4eb",
+      "installed": null,
+      "status": "passed",
+      "evidence": "frontend-bundle-budget",
+      "version": null
+    },
+    {
+      "id": "evanw/esbuild",
+      "source_sha256": "a482ab0f81867e4e900a0298e432ac042df00a411e7d712e2ab314aa8e223279",
+      "installed": true,
+      "status": "passed",
+      "evidence": "frontend-bundle-budget",
+      "version": "0.28.2"
+    },
+    {
+      "id": "skill:npm-package-exports-review",
+      "source_sha256": "c7591b32a076797463a765f6da082aa29d5f81a5b80e94879dbc2bfbac41e842",
+      "installed": null,
+      "status": "passed",
+      "evidence": "npm-package-exports",
+      "version": null
+    },
+    {
+      "id": "publint/publint",
+      "source_sha256": "707a8e99f808263fcd093aa07546ac731da937944a381409211f892a25168571",
+      "installed": true,
+      "status": "passed",
+      "evidence": "npm-package-exports",
+      "version": "0.3.25"
+    },
+    {
+      "id": "skill:prompt-token-budget-review",
+      "source_sha256": "f11471abbe5f520993ecf2c4780e73c2471ff4188dd591ac631a25b1f0ba8b38",
+      "installed": null,
+      "status": "passed",
+      "evidence": "prompt-token-budget",
+      "version": null
+    },
+    {
+      "id": "openai/tiktoken",
+      "source_sha256": "7b0de1cc940b23e5848f7c2ecb70c62be2d8106282a6c5585f2d4b6618b47e75",
+      "installed": true,
+      "status": "passed",
+      "evidence": "prompt-token-budget",
+      "version": "0.14.0"
+    },
+    {
+      "id": "skill:notebook-serialization-review",
+      "source_sha256": "e94357ea0ea061391b7c9c3a3aeced4c4780983cdeef4833ea7dd96dd2150069",
+      "installed": null,
+      "status": "passed",
+      "evidence": "notebook-serialization",
+      "version": null
+    },
+    {
+      "id": "openai/cookbook-notebook-serialization-validator",
+      "source_sha256": "bf0968964f0446f98397f14b4679597fed6a0d2a40ce2338d876d246de878bc6",
+      "installed": true,
+      "status": "passed",
+      "evidence": "notebook-serialization",
+      "version": "dfd760b4de0bd175b51ad05b9b5260c36dfea09c"
+    },
+    {
+      "id": "skill:python-import-boundary-review",
+      "source_sha256": "0cd35a381499ff57ee97fec71bb7ed517647bcc7897e85112aae9f18dd15acc0",
+      "installed": null,
+      "status": "passed",
+      "evidence": "python-import-boundary",
+      "version": null
+    },
+    {
+      "id": "import-linter/import-linter",
+      "source_sha256": "5054cf1e66481b7d16b11a7d838f2cff7d8ba3e897738852dd7536a461bbfda7",
+      "installed": true,
+      "status": "passed",
+      "evidence": "python-import-boundary",
+      "version": "2.17"
+    },
+    {
+      "id": "skill:rtl-viewport-overflow-review",
+      "source_sha256": "9505867920a47bff1f9c46bc873e55ae30f4e596c6ba0c65108e23d5903fcfe3",
+      "installed": null,
+      "status": "passed",
+      "evidence": "rtl-viewport-overflow",
+      "version": null
+    },
+    {
+      "id": "skill:client-navigation-history-review",
+      "source_sha256": "e8fb2f309d3ea66074a3a791bcd81c06f8481aebb4d45ac2412e60a365db9932",
+      "installed": null,
+      "status": "passed",
+      "evidence": "client-navigation-history",
+      "version": null
+    },
+    {
+      "id": "skill:codex-plugin-manifest-review",
+      "source_sha256": "4d6e30d7d601f8e58ae1cf8080ce034eb61130f69448db998d06a1181a91fd27",
+      "installed": null,
+      "status": "passed",
+      "evidence": "codex-plugin-manifest",
+      "version": null
+    },
+    {
+      "id": "gaie/codex-plugin-manifest-preflight",
+      "source_sha256": "039a95737126dfda7488cbea6c2deb3235c5e8a20b37631309c959ce46aec8c5",
+      "installed": true,
+      "status": "passed",
+      "evidence": "codex-plugin-manifest",
+      "version": "ee3e35fbdea4dc0a009b2bcf700cbe473d3b3596"
+    },
+    {
+      "id": "skill:python-public-api-review",
+      "source_sha256": "21dcad28867a46c467905e6306d47d43fc84e9ec17c7022b21dcdbee1dc4f09d",
+      "installed": null,
+      "status": "passed",
+      "evidence": "python-public-api",
+      "version": null
+    },
+    {
+      "id": "mkdocstrings/griffe",
+      "source_sha256": "1395ef0026c45e579e20bdb72c5a3c03cb9d204b22fec8f8b9af0b2b022c34d0",
+      "installed": true,
+      "status": "passed",
+      "evidence": "python-public-api",
+      "version": "2.4.1"
+    },
+    {
+      "id": "skill:python-startup-budget-review",
+      "source_sha256": "243d00682c32affb0a57c02b0faf3293e52e19d440631c7db609204d1c7561ad",
+      "installed": null,
+      "status": "passed",
+      "evidence": "python-startup-budget",
+      "version": null
+    },
+    {
+      "id": "psf/pyperf",
+      "source_sha256": "9493ec1edf1b7216106777786ac5fb0a3d49c83efd00a424c08383490a486d0a",
+      "installed": true,
+      "status": "passed",
+      "evidence": "python-startup-budget",
+      "version": "2.11.0"
+    },
+    {
+      "id": "skill:bash-script-lint-review",
+      "source_sha256": "078df46833d7908502c3ef702e52a6b08c24fdeea09c204404cdd121e8c6d0de",
+      "installed": null,
+      "status": "passed",
+      "evidence": "bash-script-lint",
+      "version": null
+    },
+    {
+      "id": "koalaman/shellcheck",
+      "source_sha256": "2e2175b42f67710f6d1901236a64265c3c599a287177ae946ddcb12d4a69f4ca",
+      "installed": true,
+      "status": "passed",
+      "evidence": "bash-script-lint",
+      "version": "0.12.0"
+    },
+    {
+      "id": "skill:openai-batch-input-preflight",
+      "source_sha256": "ea0b8808782c6f189ceb194469c3d787e33b68fd397346e5ac04417db6319b26",
+      "installed": null,
+      "status": "passed",
+      "evidence": "openai-batch-input",
+      "version": null
+    },
+    {
+      "id": "gaie/openai-batch-input-preflight",
+      "source_sha256": "f77f75fd8b72a69907e1d7dbf1491ff6cb9dd2914278e1b27bf2b87362f4ac93",
+      "installed": true,
+      "status": "passed",
+      "evidence": "openai-batch-input",
+      "version": "7adbcba5279589f3b23028510ac37b1467634ae9"
+    },
+    {
+      "id": "skill:npm-sbom-inventory-review",
+      "source_sha256": "10a93fecb58e94c847f72e204f1619f733b232ce4c7ae33eb5fe2a93ac26c568",
+      "installed": null,
+      "status": "passed",
+      "evidence": "npm-sbom-inventory",
+      "version": null
+    },
+    {
+      "id": "cyclonedx/cyclonedx-node-npm",
+      "source_sha256": "2a94b364fe1155c044e17069662bf93823fea818ff81e63a68de46bb0ecf647a",
+      "installed": true,
+      "status": "passed",
+      "evidence": "npm-sbom-inventory",
+      "version": "7.0.1"
+    }
+  ],
+  "proofs": {
+    "spdx-attribution": {
+      "status": "passed",
+      "sources": {
+        "tools/fsfe-reuse-attribution/check.py": "8c0b528b21e933f26583c49c530f69a1e0a3cfee874f4bdf905a14be68f9a9c8",
+        "tools/fsfe-reuse-attribution/README.md": "7bdbb9cb7a8184ae4731d8e4d130dfa67a6ff89b9fc5cfe707f24890762117af",
+        "tools/fsfe-reuse-attribution/dependencies.txt": "1cee2162ce2a28cfb1a56bf8eacae37525a419863fe00a5b38922e6b5b5b5fc5",
+        "scripts/probe_spdx_attribution.py": "e5162726718cb8f2a33ba7b48e6cbb15763bf1aa5c930c5a7b97d5abff25e9bc"
+      },
+      "result": {
+        "status": "passed",
+        "fixture": "two synthetic source files, never executed",
+        "accepted": {
+          "exit": 0,
+          "status": "passed",
+          "version": "6.2.0",
+          "spec": "3.3",
+          "files": 2,
+          "non_compliant": {}
+        },
+        "missing_spdx": {
+          "exit": 1,
+          "status": "failed",
+          "version": "6.2.0",
+          "spec": "3.3",
+          "files": 2,
+          "non_compliant": {
+            "missing_licensing_info": [
+              "/source/candidate.py"
+            ]
+          }
+        }
+      }
+    },
+    "python-wheel-artifact": {
+      "status": "passed",
+      "sources": {
+        "tools/python-wheel-artifact/check.py": "425f918a4055f96b8911e40f1527a5673fba2de17423fb6d8cfe36b14b94ed6b",
+        "tools/python-wheel-artifact/README.md": "072ce00622bbff207f080c3490715debfa2ec7eed7667d0efad1110468a8b6bb",
+        "scripts/probe_python_wheel_artifact.py": "76b9d41d5aab8ace87f20b5d7ba594bc87dc6bc73231723b6391816315a39213"
+      },
+      "result": {
+        "status": "passed",
+        "cases": {
+          "valid": {
+            "exit": 0,
+            "status": "passed",
+            "wheel_version": "0.48.0",
+            "distribution": "fixture-pkg",
+            "release": "1.0",
+            "verified_files": 3,
+            "tags": [
+              "py3-none-any"
+            ]
+          },
+          "modified": {
+            "exit": 1,
+            "status": "invalid",
+            "reason": "Hash mismatch for file 'fixture_pkg/__init__.py'"
+          },
+          "inconsistent": {
+            "exit": 1,
+            "status": "invalid",
+            "reason": "METADATA name or version disagrees with the wheel filename"
+          }
+        }
+      }
+    },
+    "sqlite-migration-integrity": {
+      "status": "passed",
+      "sources": {
+        "tools/sqlite-migration-integrity/check.py": "e9634aa3734d46d47b46d09bded6b9db8bb936927acd469e02cf9e873ac6e03e",
+        "scripts/probe_sqlite_migration_integrity.py": "6cb8592c54945ebbc95640be939732da4eb4388c156a24c9d1603fc442364ec5"
+      },
+      "result": {
+        "attachment_refused": {
+          "accepted": false,
+          "exit": 1,
+          "reason": "SQLITE_AUTH",
+          "rolled_back": true,
+          "sqlite": "3.53.1",
+          "sqlite_source_id": "2026-05-05 10:34:17 c88b22011a54b4f6fbd149e9f8e4de77658ce58143a1af0e3785e4e6475127e9"
+        },
+        "changed_relationship_failure": {
+          "accepted": false,
+          "exit": 1,
+          "reason": "The migration changed the requested preserved key tuples.",
+          "rolled_back": true,
+          "sqlite": "3.53.1",
+          "sqlite_source_id": "2026-05-05 10:34:17 c88b22011a54b4f6fbd149e9f8e4de77658ce58143a1af0e3785e4e6475127e9"
+        },
+        "collation_order_preserved": {
+          "accepted": true,
+          "database_changed": true,
+          "exit": 0,
+          "foreign_key_violations": 0,
+          "preserved_row_counts": [
+            3
+          ],
+          "sqlite": "3.53.1",
+          "sqlite_source_id": "2026-05-05 10:34:17 c88b22011a54b4f6fbd149e9f8e4de77658ce58143a1af0e3785e4e6475127e9"
+        },
+        "deferred_fk_failure": {
+          "accepted": false,
+          "exit": 1,
+          "reason": "SQLITE_CONSTRAINT_FOREIGNKEY",
+          "rolled_back": true,
+          "sqlite": "3.53.1",
+          "sqlite_source_id": "2026-05-05 10:34:17 c88b22011a54b4f6fbd149e9f8e4de77658ce58143a1af0e3785e4e6475127e9"
+        },
+        "incomplete_statement_refused": {
+          "accepted": false,
+          "exit": 1,
+          "reason": "Expected SQLite statements terminated by semicolons.",
+          "rolled_back": true,
+          "sqlite": "3.53.1",
+          "sqlite_source_id": "2026-05-05 10:34:17 c88b22011a54b4f6fbd149e9f8e4de77658ce58143a1af0e3785e4e6475127e9"
+        },
+        "status": "passed",
+        "storage_class_change_refused": {
+          "accepted": false,
+          "exit": 1,
+          "reason": "The migration changed the requested preserved key tuples.",
+          "rolled_back": true,
+          "sqlite": "3.53.1",
+          "sqlite_source_id": "2026-05-05 10:34:17 c88b22011a54b4f6fbd149e9f8e4de77658ce58143a1af0e3785e4e6475127e9"
+        },
+        "trailing_block_comment": {
+          "accepted": true,
+          "database_changed": true,
+          "exit": 0,
+          "foreign_key_violations": 0,
+          "preserved_row_counts": [
+            2
+          ],
+          "sqlite": "3.53.1",
+          "sqlite_source_id": "2026-05-05 10:34:17 c88b22011a54b4f6fbd149e9f8e4de77658ce58143a1af0e3785e4e6475127e9"
+        },
+        "unterminated_comment_refused": {
+          "accepted": false,
+          "exit": 1,
+          "reason": "Expected SQLite statements terminated by semicolons.",
+          "rolled_back": true,
+          "sqlite": "3.53.1",
+          "sqlite_source_id": "2026-05-05 10:34:17 c88b22011a54b4f6fbd149e9f8e4de77658ce58143a1af0e3785e4e6475127e9"
+        },
+        "unterminated_quote_refused": {
+          "accepted": false,
+          "exit": 1,
+          "reason": "Expected SQLite statements terminated by semicolons.",
+          "rolled_back": true,
+          "sqlite": "3.53.1",
+          "sqlite_source_id": "2026-05-05 10:34:17 c88b22011a54b4f6fbd149e9f8e4de77658ce58143a1af0e3785e4e6475127e9"
+        },
+        "valid_migration": {
+          "accepted": true,
+          "database_changed": true,
+          "exit": 0,
+          "foreign_key_violations": 0,
+          "preserved_row_counts": [
+            2
+          ],
+          "sqlite": "3.53.1",
+          "sqlite_source_id": "2026-05-05 10:34:17 c88b22011a54b4f6fbd149e9f8e4de77658ce58143a1af0e3785e4e6475127e9"
+        }
+      }
+    },
+    "ajv-contract-review": {
+      "status": "passed",
+      "sources": {
+        "tools/ajv-json-contract/validate.cjs": "56a432b344ae1276c02624654b07b23f0161bdb7da8dd828f21c9ce8ea2a8b15",
+        "scripts/probe_json_contract_review.cjs": "5f0520d7a63180ca5562d90124a9dfe2ed588c23e7d6c6fc8a1d95c29b17a301",
+        "tools/ajv-json-contract/npm-runtime.json": "32af9994d84d77da48965ee0d2d13e24528732ac8e455c604f7ad5807e3afd64"
+      },
+      "result": {
+        "status": "passed",
+        "version": "8.20.0",
+        "cases": {
+          "valid": {
+            "exit": 0,
+            "result": {
+              "status": "valid",
+              "version": "8.20.0"
+            }
+          },
+          "wrongType": {
+            "exit": 1,
+            "result": {
+              "status": "invalid",
+              "version": "8.20.0",
+              "keyword": "type",
+              "instancePath": "/count"
+            }
+          },
+          "asyncSchema": {
+            "exit": 2,
+            "result": null
+          },
+          "invalidSchema": {
+            "exit": 2,
+            "result": null
+          },
+          "outsideWorkspace": {
+            "exit": 2,
+            "result": null
+          }
+        }
+      }
+    },
+    "oasdiff-contract-review": {
+      "status": "passed",
+      "sources": {
+        "tools/oasdiff-contract/check.py": "322183558066a41810b5d2d867ee82537e820dc977aa4ee82c7c8121068cd81b",
+        "scripts/probe_openapi_compatibility.py": "8a7136038ff5c378ecff9f853357b732f07800f4f6d9483c2fe0892548cd97b1"
+      },
+      "result": {
+        "status": "passed",
+        "version": "1.41.0",
+        "cases": {
+          "additive": {
+            "exit": 0,
+            "changes": []
+          },
+          "removed": {
+            "exit": 1,
+            "changes": [
+              {
+                "id": "api-removed-without-deprecation",
+                "text": "API removed without deprecation",
+                "level": 3,
+                "operation": "GET",
+                "path": "/items",
+                "section": "paths",
+                "baseSource": {
+                  "file": "base.json",
+                  "line": 1,
+                  "column": 101,
+                  "endLine": 1,
+                  "endColumn": 166
+                },
+                "fingerprint": "eb0ce109a229"
+              }
+            ]
+          },
+          "external_reference": {
+            "exit": 2,
+            "changes": []
+          },
+          "outside_workspace": {
+            "exit": 2,
+            "changes": []
+          }
+        }
+      }
+    },
+    "openapi-typescript-generation": {
+      "status": "passed",
+      "sources": {
+        "tools/openapi-types/generate.mjs": "d6a28e781bff7b2201beb00d56f634a8ac302af132a6c92bb47837f7ae4680f8",
+        "scripts/probe_openapi_types.mjs": "dd8a6c6a66ff0e8d537bc10e7e28547ec52c3d8402dbe2ef9ee6d8f5e3764154",
+        "tools/openapi-types/npm-runtime.json": "a48f97474962f0a951185c5d2663a87c4e0724f25848ef4de4b5d7f33a3ea9b0"
+      },
+      "result": {
+        "status": "passed",
+        "generatorVersion": "7.13.0",
+        "compilerVersion": "5.9.3",
+        "cases": {
+          "generated": {
+            "exit": 0,
+            "field": "count",
+            "type": "number",
+            "literalExamples": true
+          },
+          "matched": {
+            "exit": 0
+          },
+          "mismatched": {
+            "exit": 2,
+            "diagnostic": "TS2322"
+          },
+          "externalReference": {
+            "exit": 2
+          },
+          "externalExample": {
+            "exit": 2
+          },
+          "externalDiscriminator": {
+            "exit": 2
+          }
+        }
+      }
+    },
+    "protobuf-wire-compatibility": {
+      "status": "passed",
+      "sources": {
+        "tools/buf-wire/check.py": "7c2421375fd087f49ccfdd6d1c2bd260668f03fd049e0350889f70fc0c9f4cba",
+        "scripts/probe_protobuf_wire.py": "c28d7c5d1537b084277a9842cd63378b28533dc3f1de8dadacf6ed2e6f75b33d"
+      },
+      "result": {
+        "status": "passed",
+        "version": "1.76.0",
+        "cases": {
+          "compatible": {
+            "exit": 0,
+            "result": {
+              "status": "compatible",
+              "violations": []
+            }
+          },
+          "breaking": {
+            "exit": 1,
+            "result": {
+              "status": "breaking",
+              "violations": [
+                {
+                  "path": "revision/item.proto",
+                  "start_line": 1,
+                  "start_column": 57,
+                  "end_line": 1,
+                  "end_column": 63,
+                  "type": "FIELD_WIRE_COMPATIBLE_TYPE",
+                  "message": "Field \"1\" with name \"count\" on message \"Item\" changed type from \"int32\" to \"string\". See https://developers.google.com/protocol-buffers/docs/proto3#updating for wire compatibility rules."
+                }
+              ]
+            }
+          },
+          "invalid": {
+            "exit": 2,
+            "result": null
+          }
+        }
+      }
+    },
+    "openai-webhook-validation": {
+      "status": "passed",
+      "sources": {
+        "tools/openai-webhook/verify-fixture.cjs": "df21769c852a8014077f6f555dd5513dbe85186d2cdd2076085619b0eaaef256",
+        "tools/openai-webhook/npm-runtime.json": "45f5ac3f9a37317da642cfd9fbe92a42d9fa611072267d1d70732ddc734029a8"
+      },
+      "result": {
+        "status": "passed",
+        "version": "7.69.0",
+        "cases": {
+          "signedEvent": "accepted",
+          "changedBody": "rejected"
+        },
+        "networkCalls": 0
+      }
+    },
+    "dialog-keyboard": {
+      "status": "passed",
+      "sources": {
+        "scripts/probe_dialog_keyboard.cjs": "0ffd59d62dcf090c87482084cb3de25953eb06292678062bcc54c8b3d0a8a3d2"
+      },
+      "result": {
+        "status": "passed",
+        "browser": "156.0.8078.79",
+        "playwright": "1.65.1",
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "document": {
+          "language": "ar",
+          "direction": "rtl"
+        },
+        "accepted": {
+          "focusOrder": [
+            {
+              "key": "Enter",
+              "target": "first"
+            },
+            {
+              "key": "Tab",
+              "target": "close"
+            },
+            {
+              "key": "Tab",
+              "target": "first"
+            },
+            {
+              "key": "Shift+Tab",
+              "target": "close"
+            },
+            {
+              "key": "Shift+Tab",
+              "target": "first"
+            }
+          ],
+          "restored": "open"
+        },
+        "rejected": {
+          "focusOrder": [
+            {
+              "key": "Enter",
+              "target": "first"
+            },
+            {
+              "key": "Tab",
+              "target": "close"
+            },
+            {
+              "key": "Tab",
+              "target": "first"
+            },
+            {
+              "key": "Shift+Tab",
+              "target": "close"
+            },
+            {
+              "key": "Shift+Tab",
+              "target": "first"
+            }
+          ],
+          "restored": "outside",
+          "regression": "Focus left the opener after Escape."
+        }
+      }
+    },
+    "screenshot-drift": {
+      "status": "passed",
+      "sources": {
+        "tools/pixelmatch/npm-runtime.json": "8171ca56eb4784a7dfe192ccd353a36149384a4d6e7ae776fcd6ac561ed22ac7",
+        "tools/pixelmatch/diff.mjs": "ba41ca4d1e008cefa69af6ace14ef95e9dde7f560e4377284765e54542a90c6c",
+        "scripts/probe_screenshot_drift.cjs": "22cc0ce5a54982a0978f549da4c4c637e3b8044d38a4a855d8812678bc474a72"
+      },
+      "result": {
+        "status": "passed",
+        "browser": "156.0.8078.79",
+        "playwright": "1.65.1",
+        "pixelmatch": "8.0.0",
+        "pngjs": "7.0.0",
+        "viewport": {
+          "width": 320,
+          "height": 180
+        },
+        "stable": {
+          "status": "passed",
+          "width": 320,
+          "height": 180,
+          "changedPixels": 0,
+          "maxChangedPixels": 0
+        },
+        "regression": {
+          "status": "failed",
+          "width": 320,
+          "height": 180,
+          "changedPixels": 3840,
+          "maxChangedPixels": 1000
+        },
+        "invalid": {
+          "error": "Images must have the same dimensions."
+        },
+        "outside": {
+          "error": "PNG is outside the authorized image workspace."
+        }
+      }
+    },
+    "http-latency-budget": {
+      "status": "passed",
+      "sources": {
+        "skills/http-latency-budget-review/latency.js": "54d12f0a24207976846a556386c5153a0b7e6a7a80a0b766e7e4603ac595f1fb",
+        "scripts/probe_http_latency_budget.py": "02c8d153ac724f33a01a8b4442ef6ebce844d998b2feda2e3ea961adbf99c877"
+      },
+      "result": {
+        "status": "passed",
+        "version": "v2.4.0",
+        "binary_sha256": "e24c0e749aa5f72ef9bcbf59d137188bb30e0ccd15d7aa4aeac35bda17ce603e",
+        "cases": {
+          "/fast": {
+            "exit": 0,
+            "budget_ms": 250,
+            "p95_ms": 0.5234642,
+            "samples": 5,
+            "correct_responses": 5,
+            "threshold_passed": true
+          },
+          "/slow": {
+            "exit": 99,
+            "budget_ms": 250,
+            "p95_ms": 660.1804408,
+            "samples": 5,
+            "correct_responses": 5,
+            "threshold_passed": false
+          }
+        }
+      }
+    },
+    "frontend-bundle-budget": {
+      "status": "passed",
+      "sources": {
+        "tools/esbuild-bundle-budget/npm-runtime.json": "923bbf666a2b77c4e51928677c8ebf8a0fe746d05844a08631af492092f2dc59",
+        "tools/esbuild-bundle-budget/check.py": "d220c359055cd280a240f441ecd99d7b5316a44f2e59ddcd5a21c4a555e95db2",
+        "scripts/probe_frontend_bundle_budget.py": "8253bc565d3c45b7c4af4e5fc880be9a0a86cc8ebab17132598eec3f870f2420"
+      },
+      "result": {
+        "status": "passed",
+        "cases": {
+          "small": {
+            "exit": 0,
+            "status": "passed",
+            "version": "0.28.2",
+            "bundle_bytes": 43,
+            "max_bytes": 384
+          },
+          "large": {
+            "exit": 1,
+            "status": "over-budget",
+            "version": "0.28.2",
+            "bundle_bytes": 1062,
+            "max_bytes": 384
+          }
+        }
+      }
+    },
+    "npm-package-exports": {
+      "status": "passed",
+      "sources": {
+        "tools/publint-package-exports/npm-runtime.json": "a72f6560d7bee64d15fcea21c1a31bf80bb8f0509f742e607f411f364f237143",
+        "tools/publint-package-exports/README.md": "246f60c26d042d1f156e965a588ed40907829229dda25561998d7c05c66cbc23",
+        "scripts/probe_npm_package_exports.py": "9f165be31cca67a8fc2c3c6c11240f13da2f2d2a9cc9f66da2418815a0a67456"
+      },
+      "result": {
+        "status": "passed",
+        "version": "0.3.25",
+        "cases": {
+          "publishable-export": {
+            "exit": 0,
+            "output": [
+              "Running publint v0.3.25 for f1-synthetic-exports-fixture...",
+              "Packing files with `npm pack`...",
+              "Linting...",
+              "All good!"
+            ]
+          },
+          "excluded-export": {
+            "exit": 1,
+            "output": [
+              "Running publint v0.3.25 for f1-synthetic-exports-fixture...",
+              "Packing files with `npm pack`...",
+              "Linting...",
+              "Errors:",
+              "1. pkg.exports is ./dist/index.js but the file is not published. Is it specified in pkg.files?"
+            ]
+          }
+        }
+      }
+    },
+    "prompt-token-budget": {
+      "status": "passed",
+      "sources": {
+        "tools/openai-token-budget/README.md": "f06f5626d34c4b168fd2cc6911e7e86c12063dc92dcbf6e5628429633b368bab",
+        "tools/openai-token-budget/count.py": "dcaa2cccc8a4e90f5542e57b1f44ffbe1af95c70b085f439f904bd16ce5c064e",
+        "scripts/probe_prompt_token_budget.py": "cc6f7e075101e5d1ae138e147367226e3d4db898117c7924f0869870e5eff951"
+      },
+      "result": {
+        "cases": {
+          "invalid-utf8": {
+            "exit": 2
+          },
+          "limit-7": {
+            "encoding": "o200k_base",
+            "exit": 1,
+            "max_tokens": 7,
+            "tokens": 8,
+            "within_budget": false
+          },
+          "limit-8": {
+            "encoding": "o200k_base",
+            "exit": 0,
+            "max_tokens": 8,
+            "tokens": 8,
+            "within_budget": true
+          }
+        },
+        "fixture": "Arabic and English public synthetic text",
+        "status": "passed"
+      }
+    },
+    "notebook-serialization": {
+      "status": "passed",
+      "sources": {
+        "tools/openai-cookbook-notebook-validator/validate_notebooks.py": "447101285f54bdcd3a07826bcd082af1cc051db7a9ad3c7f3d5056fd19ea7800",
+        "tools/openai-cookbook-notebook-validator/requirements.lock": "aa0566fc23360832bcf72faba1c15982f0b7ee8fb34bec6593b9767fdd398e08",
+        "tools/openai-cookbook-notebook-validator/acceptance.py": "6dce918f357e112b65848c59ce970502d69734c34e615a5db4976237cb5cfe9e",
+        "tools/openai-cookbook-notebook-validator/LICENSE": "13df7812ca53ecaae1cb4a868844bb598373047ae1d580e4debfbef1dd5b6915",
+        "tools/openai-cookbook-notebook-validator/PROVENANCE.md": "81b48c222e44f401ae948042dcdfb0b9003b1632d142c2d7751ec3ab20d70cda"
+      },
+      "result": {
+        "checks": {
+          "duplicate-id.ipynb": {
+            "exit": 1,
+            "file": "duplicate-id.ipynb",
+            "result": "invalid-cell-id",
+            "schema_path": "/cells/1/id"
+          },
+          "invalid-json.ipynb": {
+            "exit": 1,
+            "file": "invalid-json.ipynb",
+            "result": "unreadable-or-malformed-json",
+            "schema_path": null
+          },
+          "invalid-schema.ipynb": {
+            "exit": 1,
+            "file": "invalid-schema.ipynb",
+            "result": "invalid-notebook-schema",
+            "schema_path": "/cells/1/source"
+          },
+          "link.ipynb": {
+            "exit": 1,
+            "file": "link.ipynb",
+            "result": "path-outside-scope",
+            "schema_path": null
+          },
+          "unsupported.ipynb": {
+            "exit": 1,
+            "file": "unsupported.ipynb",
+            "result": "unsupported-notebook-version",
+            "schema_path": null
+          },
+          "valid.ipynb": {
+            "exit": 0,
+            "file": "valid.ipynb",
+            "result": "valid",
+            "schema_path": null
+          }
+        },
+        "inputs_unchanged": true,
+        "lock_sha256": "aa0566fc23360832bcf72faba1c15982f0b7ee8fb34bec6593b9767fdd398e08",
+        "no_cell_execution": true,
+        "status": "passed",
+        "validator_sha256": "447101285f54bdcd3a07826bcd082af1cc051db7a9ad3c7f3d5056fd19ea7800"
+      }
+    },
+    "python-import-boundary": {
+      "status": "passed",
+      "sources": {
+        "tools/python-import-boundary/check.py": "aac48c82914259f46efa666d4408b9e862b27071cfaf748e278514378a1b4790",
+        "tools/python-import-boundary/requirements.lock": "50d803a28eacda9ee51538c3716d01c72306cbc4aa9eb91b4560bc692ac65370",
+        "scripts/probe_python_import_boundary.py": "bc142686323f50a63f15f7db6021e0b7b1ff4e1a24fe219af7be987293a25699"
+      },
+      "result": {
+        "forbidden_indirect_import": 1,
+        "linked_source_refused": 2,
+        "regular_import": 0,
+        "reported_chain": [
+          "f1_import_fixture.core",
+          "f1_import_fixture.helper",
+          "f1_import_fixture.presentation"
+        ],
+        "status": "passed",
+        "target_execution": false
+      }
+    },
+    "rtl-viewport-overflow": {
+      "status": "passed",
+      "sources": {
+        "scripts/probe_rtl_viewport_overflow.cjs": "70e26b0f32d4244ea01b4e15afd87431c817755c41a612c32c192b50a061a1b6"
+      },
+      "result": {
+        "status": "passed",
+        "browser": "156.0.8078.79",
+        "playwright": "1.65.1",
+        "mode": "Chromium viewport emulation at device scale 1",
+        "accepted": [
+          {
+            "viewport": 320,
+            "documentWidth": 320,
+            "overflow": 0,
+            "cardOutsideViewport": false,
+            "language": "ar",
+            "direction": "rtl"
+          },
+          {
+            "viewport": 390,
+            "documentWidth": 390,
+            "overflow": 0,
+            "cardOutsideViewport": false,
+            "language": "ar",
+            "direction": "rtl"
+          },
+          {
+            "viewport": 768,
+            "documentWidth": 768,
+            "overflow": 0,
+            "cardOutsideViewport": false,
+            "language": "ar",
+            "direction": "rtl"
+          }
+        ],
+        "regression": [
+          {
+            "viewport": 320,
+            "documentWidth": 418,
+            "overflow": 98,
+            "cardOutsideViewport": true,
+            "language": "ar",
+            "direction": "rtl"
+          },
+          {
+            "viewport": 390,
+            "documentWidth": 418,
+            "overflow": 28,
+            "cardOutsideViewport": true,
+            "language": "ar",
+            "direction": "rtl"
+          },
+          {
+            "viewport": 768,
+            "documentWidth": 768,
+            "overflow": 0,
+            "cardOutsideViewport": false,
+            "language": "ar",
+            "direction": "rtl"
+          }
+        ]
+      }
+    },
+    "client-navigation-history": {
+      "status": "passed",
+      "sources": {
+        "scripts/probe_client_navigation_history.cjs": "5978941a10b45aa7c9ca06ada065b8073cae35644d13c01240d9519751aae5d8"
+      },
+      "result": {
+        "status": "passed",
+        "browser": "156.0.8078.79",
+        "playwright": "1.65.1",
+        "network": "isolated loopback only",
+        "accepted": {
+          "initial": {
+            "path": "/list",
+            "heading": "List"
+          },
+          "link": {
+            "path": "/details",
+            "heading": "Details"
+          },
+          "back": {
+            "path": "/list",
+            "heading": "List"
+          },
+          "forward": {
+            "path": "/details",
+            "heading": "Details"
+          },
+          "reload": {
+            "path": "/details",
+            "heading": "Details"
+          },
+          "direct": {
+            "path": "/details",
+            "heading": "Details"
+          }
+        },
+        "regression": {
+          "initial": {
+            "path": "/list",
+            "heading": "List"
+          },
+          "link": {
+            "path": "/details",
+            "heading": "Details"
+          },
+          "back": {
+            "path": "/list",
+            "heading": "Details"
+          },
+          "forward": {
+            "path": "/details",
+            "heading": "Details"
+          },
+          "reload": {
+            "path": "/details",
+            "heading": "Details"
+          },
+          "direct": {
+            "path": "/details",
+            "heading": "Details"
+          }
+        }
+      }
+    },
+    "codex-plugin-manifest": {
+      "status": "passed",
+      "sources": {
+        "tools/openai-codex-plugin-manifest-preflight/validate_plugin_manifest.py": "010ee15bdbddbd1d645312fff03db24c1a34e1f8ab4e30973b3ef11103ea1b38",
+        "tools/openai-codex-plugin-manifest-preflight/acceptance.py": "68f7de93092438639599b3e0bc6e3f08474005949dbd41050e8bd261217196e0",
+        "tools/openai-codex-plugin-manifest-preflight/PROVENANCE.md": "a0616639c82d3b941eac0ef476fe97f7b0e8e1c950477871991d6be1e6ef272c"
+      },
+      "result": {
+        "checks": {
+          "bad-extension": {
+            "exit": 1,
+            "field": "extensions",
+            "reason": "expected an object of extension objects",
+            "status": "failed"
+          },
+          "bad-schema": {
+            "exit": 1,
+            "field": "$schema",
+            "reason": "this preflight covers only Agent Plugins 1.0.0",
+            "status": "failed"
+          },
+          "duplicates": {
+            "exit": 1,
+            "field": ".codex-plugin/plugin.json",
+            "reason": "malformed or unreadable JSON",
+            "status": "failed"
+          },
+          "fallback": {
+            "checked_paths": 1,
+            "exit": 0,
+            "layout": "agent-plugins-1.0.0",
+            "openai_settings": "compatibility-fallback",
+            "status": "passed"
+          },
+          "legacy": {
+            "checked_paths": 2,
+            "exit": 0,
+            "layout": "codex-compatibility",
+            "openai_settings": "legacy",
+            "status": "passed"
+          },
+          "missing": {
+            "exit": 1,
+            "field": "apps",
+            "reason": "referenced resource is missing or inaccessible",
+            "status": "failed"
+          },
+          "portable": {
+            "checked_paths": 2,
+            "exit": 0,
+            "layout": "agent-plugins-1.0.0",
+            "openai_settings": "inline",
+            "status": "passed"
+          },
+          "traversal": {
+            "exit": 1,
+            "field": "hooks",
+            "reason": "expected a package-relative ./ path with ordinary components",
+            "status": "failed"
+          },
+          "unsafe": {
+            "exit": 1,
+            "field": "hooks",
+            "reason": "symlinks are outside this local preflight",
+            "status": "failed"
+          }
+        },
+        "inputs_unchanged": true,
+        "plugin_loaded": false,
+        "status": "passed",
+        "validator_sha256": "010ee15bdbddbd1d645312fff03db24c1a34e1f8ab4e30973b3ef11103ea1b38"
+      }
+    },
+    "python-public-api": {
+      "status": "passed",
+      "sources": {
+        "tools/griffe-api-compatibility/check.py": "992fa50931b1e1f6d821865aa88bb6aa4fd743a1350a535df27913219eb1c712",
+        "tools/griffe-api-compatibility/requirements.lock": "7c29586f141410f1357c6053618239c43098aa042bfc1d81dc8b4035c494fe48",
+        "scripts/probe_python_public_api.py": "1fdce52afa49e55974ad5aa6ee1e3ecb7d0fa04536c45531ff51ad541bbf022a"
+      },
+      "result": {
+        "additive_change": 0,
+        "breaking_change": 1,
+        "findings": [
+          {
+            "kind": "PARAMETER_REMOVED",
+            "object": "feature.read"
+          },
+          {
+            "kind": "OBJECT_REMOVED",
+            "object": "feature.save"
+          }
+        ],
+        "malformed_source_rejected": 2,
+        "status": "passed",
+        "target_execution": false
+      }
+    },
+    "python-startup-budget": {
+      "status": "passed",
+      "sources": {
+        "tools/pyperf-startup-budget/check.py": "a75bfddb44d051711552dc94e370e0b9593ae979ee947586f61dbf12ec396b3e",
+        "tools/pyperf-startup-budget/README.md": "0fdc107a8a146a3c38b3d5ca9057d428d2776df9b41b7bb22280a081343fbaa1",
+        "scripts/probe_python_cli_budget.py": "5f69653bb186ef50628dd33c3ed00ee94586d1999182a9b155d01e97eb2557de"
+      },
+      "result": {
+        "status": "passed",
+        "fixture": "Nested Python entry imports a sibling and verifies its sandbox has no host workspace or IPv4 routes.",
+        "cases": {
+          "fast": {
+            "exit": 0,
+            "status": "passed",
+            "version": "2.11.0",
+            "samples": 5,
+            "median_ms": 24.711,
+            "max_ms": 180
+          },
+          "slow": {
+            "exit": 1,
+            "status": "over-budget",
+            "version": "2.11.0",
+            "samples": 5,
+            "median_ms": 375.491,
+            "max_ms": 180
+          }
+        }
+      }
+    },
+    "bash-script-lint": {
+      "status": "passed",
+      "sources": {
+        "tools/shellcheck-bash-lint/check.py": "c451378192449372b04b254c20d172a5eaae3fb89b4a5e095803f17fc91f089b",
+        "tools/shellcheck-bash-lint/README.md": "de0899185f4a10c6b2778df1a5664fa3ec07a0fb742729d4bae72eae0ffb7fcb",
+        "scripts/probe_bash_script_lint.py": "e2925afeac8f36a56f900f1a1fca99a492af185270158d5f17517b35f5999706"
+      },
+      "result": {
+        "status": "passed",
+        "version": "0.12.0",
+        "cases": {
+          "unquoted": {
+            "exit": 1,
+            "status": "findings",
+            "diagnostic_codes": [
+              2086
+            ]
+          },
+          "quoted": {
+            "exit": 0,
+            "status": "passed",
+            "diagnostic_codes": []
+          }
+        }
+      }
+    },
+    "openai-batch-input": {
+      "status": "passed",
+      "sources": {
+        "tools/openai-batch-input-preflight/validate_batch_input.py": "cfd19069d379cbd6e6ea1f5dc2d7d3ffa276916f798f8d4d0fa8639ef2a77784",
+        "tools/openai-batch-input-preflight/acceptance.py": "dcf14833e53233452cae41257be543e02fa4c2b5bf00f23c71b35c7cfc562696",
+        "tools/openai-batch-input-preflight/PROVENANCE.md": "a436f0cf847a5db735bfe4e28587a7e05cc8ac2aee9e88ce970bf01370d08a76"
+      },
+      "result": {
+        "checks": {
+          "duplicate.jsonl": {
+            "exit": 1,
+            "line": 2,
+            "reason": "duplicate-custom-id",
+            "status": "failed"
+          },
+          "malformed.jsonl": {
+            "exit": 1,
+            "line": 2,
+            "reason": "invalid-jsonl-row",
+            "status": "failed"
+          },
+          "mixed-models.jsonl": {
+            "exit": 1,
+            "line": 2,
+            "reason": "mixed-models",
+            "status": "failed"
+          },
+          "pipe.jsonl": {
+            "exit": 1,
+            "line": null,
+            "reason": "regular-file-required",
+            "status": "failed"
+          },
+          "shape.jsonl": {
+            "exit": 1,
+            "line": 1,
+            "reason": "expected-body-object",
+            "status": "failed"
+          },
+          "valid.jsonl": {
+            "exit": 0,
+            "rows": 2,
+            "scope": "local-envelope",
+            "status": "passed"
+          },
+          "without-synthetic-confirmation": {
+            "exit": 1,
+            "line": null,
+            "reason": "synthetic-input-confirmation-required",
+            "status": "failed"
+          },
+          "wrong-endpoint.jsonl": {
+            "exit": 1,
+            "line": 2,
+            "reason": "endpoint-mismatch",
+            "status": "failed"
+          },
+          "wrong-method.jsonl": {
+            "exit": 1,
+            "line": 1,
+            "reason": "expected-post",
+            "status": "failed"
+          }
+        },
+        "data_echo": false,
+        "inputs_unchanged": true,
+        "status": "passed",
+        "validator_sha256": "cfd19069d379cbd6e6ea1f5dc2d7d3ffa276916f798f8d4d0fa8639ef2a77784"
+      }
+    },
+    "npm-sbom-inventory": {
+      "status": "passed",
+      "sources": {
+        "tools/cyclonedx-npm-inventory/check.py": "fa5923660dcd9693e26d8052199248eac6753bdc43488ea4facc0612c977ab0c",
+        "tools/cyclonedx-npm-inventory/README.md": "85dc152c507dc6693e242d153b888aee29c736ff123f36022526bf4192484604",
+        "tools/cyclonedx-npm-inventory/npm-runtime.json": "818489d64d7f5b31e9d29cceafe997b2e24d60e41894f7009d20d1c379ab1b9a",
+        "scripts/probe_npm_sbom_inventory.py": "61bcf771b1ea4c397ca006a7014d9cb34f33b3c87db6560625f7dd0fa9df1528"
+      },
+      "result": {
+        "status": "passed",
+        "fixture": "synthetic package-lock v3",
+        "cases": {
+          "valid": {
+            "exit": 0,
+            "status": "passed",
+            "spec": "CycloneDX 1.7",
+            "version": "7.0.1",
+            "count": 1,
+            "missing": []
+          },
+          "omitted": {
+            "exit": 1,
+            "status": "missing",
+            "spec": "CycloneDX 1.7",
+            "version": "7.0.1",
+            "count": 0,
+            "missing": [
+              "pkg:npm/gaie-demo-format@1.2.3"
+            ]
+          },
+          "wrong_version": {
+            "exit": 1,
+            "status": "missing",
+            "spec": "CycloneDX 1.7",
+            "version": "7.0.1",
+            "count": 1,
+            "missing": [
+              "pkg:npm/gaie-demo-format@1.2.3"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "local_routes": [
+    {
+      "prompt": "Audit SPDX attribution in this repository",
+      "skill": "spdx-attribution-review",
+      "tool": "fsfe/reuse-tool",
+      "hint_bytes": 212
+    },
+    {
+      "prompt": "افحص ترخيص SPDX في هذا المستودع",
+      "skill": "spdx-attribution-review",
+      "tool": "fsfe/reuse-tool",
+      "hint_bytes": 212
+    },
+    {
+      "prompt": "Audit the Python wheel RECORD in this repository",
+      "skill": "python-wheel-artifact-review",
+      "tool": "pypa/wheel",
+      "hint_bytes": 212
+    },
+    {
+      "prompt": "افحص سلامة حزمة wheel في بايثون في هذا المستودع",
+      "skill": "python-wheel-artifact-review",
+      "tool": "pypa/wheel",
+      "hint_bytes": 212
+    },
+    {
+      "prompt": "Audit SQLite migration integrity in this repository",
+      "skill": "sqlite-migration-integrity-review",
+      "tool": "sqlite/sqlite",
+      "hint_bytes": 220
+    },
+    {
+      "prompt": "افحص سلامة ترحيل سكلايت في هذا المستودع",
+      "skill": "sqlite-migration-integrity-review",
+      "tool": "sqlite/sqlite",
+      "hint_bytes": 220
+    },
+    {
+      "prompt": "Audit JSON payload schema in this repository",
+      "skill": "json-payload-contract-review",
+      "tool": "ajv-validator/ajv",
+      "hint_bytes": 219
+    },
+    {
+      "prompt": "افحص مخطط حمولة JSON في هذا المستودع",
+      "skill": "json-payload-contract-review",
+      "tool": "ajv-validator/ajv",
+      "hint_bytes": 219
+    },
+    {
+      "prompt": "Audit OpenAPI compatibility in this repository",
+      "skill": "openapi-compatibility-review",
+      "tool": "oasdiff/oasdiff",
+      "hint_bytes": 217
+    },
+    {
+      "prompt": "افحص توافق OpenAPI في هذا المستودع",
+      "skill": "openapi-compatibility-review",
+      "tool": "oasdiff/oasdiff",
+      "hint_bytes": 217
+    },
+    {
+      "prompt": "Audit OpenAPI TypeScript type generation in this repository",
+      "skill": "openapi-typescript-generation",
+      "tool": "openapi-ts/openapi-typescript",
+      "hint_bytes": 232
+    },
+    {
+      "prompt": "افحص توليد تايبسكريبت OpenAPI في هذا المستودع",
+      "skill": "openapi-typescript-generation",
+      "tool": "openapi-ts/openapi-typescript",
+      "hint_bytes": 232
+    },
+    {
+      "prompt": "Audit Protobuf wire compatibility in this repository",
+      "skill": "protobuf-wire-compatibility",
+      "tool": "bufbuild/buf",
+      "hint_bytes": 213
+    },
+    {
+      "prompt": "افحص توافق بروتوبف في هذا المستودع",
+      "skill": "protobuf-wire-compatibility",
+      "tool": "bufbuild/buf",
+      "hint_bytes": 213
+    },
+    {
+      "prompt": "Audit OpenAI webhook signature verification in this repository",
+      "skill": "openai-webhook-validation",
+      "tool": "openai/openai-node",
+      "hint_bytes": 217
+    },
+    {
+      "prompt": "افحص توقيع ويبهوك OpenAI في هذا المستودع",
+      "skill": "openai-webhook-validation",
+      "tool": "openai/openai-node",
+      "hint_bytes": 217
+    },
+    {
+      "prompt": "Audit dialog keyboard focus in this repository",
+      "skill": "dialog-keyboard-review",
+      "tool": "microsoft/playwright",
+      "hint_bytes": 216
+    },
+    {
+      "prompt": "افحص تركيز الحوار في هذا المستودع",
+      "skill": "dialog-keyboard-review",
+      "tool": "microsoft/playwright",
+      "hint_bytes": 216
+    },
+    {
+      "prompt": "Audit screenshot drift in this repository",
+      "skill": "screenshot-drift-review",
+      "tool": "mapbox/pixelmatch",
+      "hint_bytes": 214
+    },
+    {
+      "prompt": "افحص انحراف لقطة الشاشة في هذا المستودع",
+      "skill": "screenshot-drift-review",
+      "tool": "mapbox/pixelmatch",
+      "hint_bytes": 214
+    },
+    {
+      "prompt": "Audit the HTTP latency budget in this repository",
+      "skill": "http-latency-budget-review",
+      "tool": "grafana/k6",
+      "hint_bytes": 210
+    },
+    {
+      "prompt": "افحص ميزانية زمن الاستجابة HTTP في هذا المستودع",
+      "skill": "http-latency-budget-review",
+      "tool": "grafana/k6",
+      "hint_bytes": 210
+    },
+    {
+      "prompt": "Audit the frontend bundle budget in this repository",
+      "skill": "frontend-bundle-budget-review",
+      "tool": "evanw/esbuild",
+      "hint_bytes": 216
+    },
+    {
+      "prompt": "افحص ميزانية حجم الحزمة في هذا المستودع",
+      "skill": "frontend-bundle-budget-review",
+      "tool": "evanw/esbuild",
+      "hint_bytes": 216
+    },
+    {
+      "prompt": "Audit npm package exports in this repository",
+      "skill": "npm-package-exports-review",
+      "tool": "publint/publint",
+      "hint_bytes": 215
+    },
+    {
+      "prompt": "افحص تصدير حزمة npm في هذا المستودع",
+      "skill": "npm-package-exports-review",
+      "tool": "publint/publint",
+      "hint_bytes": 215
+    },
+    {
+      "prompt": "Audit the prompt token budget in this repository",
+      "skill": "prompt-token-budget-review",
+      "tool": "openai/tiktoken",
+      "hint_bytes": 215
+    },
+    {
+      "prompt": "افحص ميزانية رموز الموجه في هذا المستودع",
+      "skill": "prompt-token-budget-review",
+      "tool": "openai/tiktoken",
+      "hint_bytes": 215
+    },
+    {
+      "prompt": "Audit Jupyter notebook serialization in this repository",
+      "skill": "notebook-serialization-review",
+      "tool": "openai/cookbook-notebook-serialization-validator",
+      "hint_bytes": 251
+    },
+    {
+      "prompt": "افحص بنية دفتر جوبيتر في هذا المستودع",
+      "skill": "notebook-serialization-review",
+      "tool": "openai/cookbook-notebook-serialization-validator",
+      "hint_bytes": 251
+    },
+    {
+      "prompt": "Audit Python import boundaries in this repository",
+      "skill": "python-import-boundary-review",
+      "tool": "import-linter/import-linter",
+      "hint_bytes": 230
+    },
+    {
+      "prompt": "افحص حدود استيراد بايثون في هذا المستودع",
+      "skill": "python-import-boundary-review",
+      "tool": "import-linter/import-linter",
+      "hint_bytes": 230
+    },
+    {
+      "prompt": "Audit RTL viewport overflow in this repository",
+      "skill": "rtl-viewport-overflow-review",
+      "tool": "microsoft/playwright",
+      "hint_bytes": 222
+    },
+    {
+      "prompt": "افحص تجاوز العرض العربي في هذا المستودع",
+      "skill": "rtl-viewport-overflow-review",
+      "tool": "microsoft/playwright",
+      "hint_bytes": 222
+    },
+    {
+      "prompt": "Audit client navigation history in this repository",
+      "skill": "client-navigation-history-review",
+      "tool": "microsoft/playwright",
+      "hint_bytes": 226
+    },
+    {
+      "prompt": "افحص تاريخ تنقل المتصفح في هذا المستودع",
+      "skill": "client-navigation-history-review",
+      "tool": "microsoft/playwright",
+      "hint_bytes": 226
+    },
+    {
+      "prompt": "Audit the Codex plugin manifest in this repository",
+      "skill": "codex-plugin-manifest-review",
+      "tool": "gaie/codex-plugin-manifest-preflight",
+      "hint_bytes": 238
+    },
+    {
+      "prompt": "افحص ملف تعريف إضافة كودكس في هذا المستودع",
+      "skill": "codex-plugin-manifest-review",
+      "tool": "gaie/codex-plugin-manifest-preflight",
+      "hint_bytes": 238
+    },
+    {
+      "prompt": "Audit Python public API compatibility in this repository",
+      "skill": "python-public-api-review",
+      "tool": "mkdocstrings/griffe",
+      "hint_bytes": 217
+    },
+    {
+      "prompt": "افحص توافق الواجهة العامة بايثون في هذا المستودع",
+      "skill": "python-public-api-review",
+      "tool": "mkdocstrings/griffe",
+      "hint_bytes": 217
+    },
+    {
+      "prompt": "Audit the Python startup budget in this repository",
+      "skill": "python-startup-budget-review",
+      "tool": "psf/pyperf",
+      "hint_bytes": 212
+    },
+    {
+      "prompt": "افحص ميزانية إقلاع بايثون في هذا المستودع",
+      "skill": "python-startup-budget-review",
+      "tool": "psf/pyperf",
+      "hint_bytes": 212
+    },
+    {
+      "prompt": "Audit Bash quoting in this repository",
+      "skill": "bash-script-lint-review",
+      "tool": "koalaman/shellcheck",
+      "hint_bytes": 216
+    },
+    {
+      "prompt": "افحص اقتباس باش في هذا المستودع",
+      "skill": "bash-script-lint-review",
+      "tool": "koalaman/shellcheck",
+      "hint_bytes": 216
+    },
+    {
+      "prompt": "Audit OpenAI batch JSONL inputs in this repository",
+      "skill": "openai-batch-input-preflight",
+      "tool": "gaie/openai-batch-input-preflight",
+      "hint_bytes": 235
+    },
+    {
+      "prompt": "افحص مدخلات دفعة OpenAI في هذا المستودع",
+      "skill": "openai-batch-input-preflight",
+      "tool": "gaie/openai-batch-input-preflight",
+      "hint_bytes": 235
+    },
+    {
+      "prompt": "Audit the npm SBOM inventory in this repository",
+      "skill": "npm-sbom-inventory-review",
+      "tool": "cyclonedx/cyclonedx-node-npm",
+      "hint_bytes": 227
+    },
+    {
+      "prompt": "افحص جرد تبعيات npm في هذا المستودع",
+      "skill": "npm-sbom-inventory-review",
+      "tool": "cyclonedx/cyclonedx-node-npm",
+      "hint_bytes": 227
+    }
+  ],
+  "source_reviews": [
+    {
+      "skill": "http-latency-budget-review",
+      "tool": "grafana/k6",
+      "license": "AGPL-3.0",
+      "source": "https://github.com/grafana/k6/releases/tag/v2.4.0",
+      "revision": "dd9395906d48437a8d7ab53e309afa47ad8d67e0",
+      "version": "v2.4.0",
+      "publisher": "Grafana Labs",
+      "permissions": "Five requests per synthetic case on isolated loopback, one VU, usage reporting disabled.",
+      "publisher_evidence": "Pinned release and threshold support.",
+      "asset_sha256": "5a5ecf23529ccf93135bc7e5b0c1cd5126ecf5f2672e22eed1556a0ab74abb87",
+      "binary_sha256": "e24c0e749aa5f72ef9bcbf59d137188bb30e0ccd15d7aa4aeac35bda17ce603e",
+      "cost": "Local CPU only"
+    },
+    {
+      "skill": "frontend-bundle-budget-review",
+      "tool": "evanw/esbuild",
+      "license": "MIT",
+      "source": "https://github.com/evanw/esbuild/releases/tag/v0.28.2",
+      "revision": "609683d892977362a0f99026cb74b96263d728a9",
+      "version": "0.28.2",
+      "publisher": "Evan Wallace",
+      "permissions": "Network-isolated read-only approved source, expected esbuild binary, temporary stdout only.",
+      "publisher_evidence": "Pinned compiler and architecture-specific npm package.",
+      "package_integrity": "sha512-4xTZr1FUmSoQW4XIWmit3tzQrUTZM+N3P0XV8xROKYF50XfI7xeO90+1bZvNwxIufQ9hDQVRJH5YhgPVF8A/HQ==",
+      "binary_sha256": "e1698a3d5c6c0798fee4fd3b5cc816651f460c63d390a7a26ea4beb0b1884100",
+      "dependency_audit": {
+        "vulnerabilities": {
+          "info": 0,
+          "low": 0,
+          "moderate": 0,
+          "high": 0,
+          "critical": 0,
+          "total": 0
+        },
+        "dependencies": {
+          "prod": 2,
+          "dev": 0,
+          "optional": 0,
+          "peer": 0,
+          "peerOptional": 0,
+          "total": 1
+        }
+      },
+      "cost": "Local CPU only"
+    },
+    {
+      "skill": "npm-package-exports-review",
+      "tool": "publint/publint",
+      "license": "MIT",
+      "source": "https://github.com/publint/publint/releases/tag/publint%400.3.25",
+      "revision": "b994a0309546495255242d0d047293d3d2f08a13",
+      "version": "0.3.25",
+      "publisher": "Bjorn Lu and publint contributors",
+      "permissions": "Network-isolated pack dry run, read-only approved package, private home, no lifecycle scripts.",
+      "publisher_evidence": "Pinned CLI and npm pack adapter.",
+      "package_integrity": "sha512-WMMbn/d7JqRlfXQL/JUI4n5skC8cJ5WVr8/wT5mmiYWkUdENkZr1I5rgs2+dQPVRgoJd+JRYtB46MTsuDylw9g==",
+      "private_lock_sha256": "721b3eeb4035365b372332d70f79a865e7e8aea7d6f7c7fecaa82dbe2ce50d7b",
+      "dependency_audit": {
+        "vulnerabilities": {
+          "info": 0,
+          "low": 0,
+          "moderate": 0,
+          "high": 0,
+          "critical": 0,
+          "total": 0
+        },
+        "dependencies": {
+          "prod": 8,
+          "dev": 0,
+          "optional": 0,
+          "peer": 0,
+          "peerOptional": 0,
+          "total": 7
+        }
+      },
+      "cost": "Local CPU only"
+    },
+    {
+      "skill": "python-startup-budget-review",
+      "tool": "psf/pyperf",
+      "license": "MIT",
+      "source": "https://github.com/psf/pyperf/releases/tag/2.11.0",
+      "revision": "bb4d86e667d207d3236765a4009e7c11dd428508",
+      "version": "2.11.0",
+      "publisher": "Python Software Foundation project, Red Hat and Google contributors",
+      "permissions": "No-network isolated process using read-only synthetic input and a private timing report.",
+      "publisher_evidence": "Pinned wheel and timing engine.",
+      "asset_sha256": "11c0034bb29a79796417a6e5a7852ff4814a33cce24aeb6d268676c3a52dfda6",
+      "dependency_audit": {
+        "results": [
+          {},
+          {}
+        ]
+      },
+      "dependency": {
+        "id": "psutil",
+        "version": "7.2.2",
+        "license": "BSD-3-Clause",
+        "revision": "9eea97dd6f1d16ea33f5144c8925f1ce7a0688e1",
+        "asset_sha256": "076a2d2f923fd4821644f5ba89f059523da90dc9014e85f8e45a5774ca5bc6f9"
+      },
+      "cost": "Local CPU only"
+    },
+    {
+      "skill": "bash-script-lint-review",
+      "tool": "koalaman/shellcheck",
+      "license": "GPL-3.0",
+      "source": "https://github.com/koalaman/shellcheck/releases/tag/v0.12.0",
+      "revision": "5e068a5700cfc7e21db525029ec393626d36fbd4",
+      "version": "0.12.0",
+      "publisher": "Vidar Holen and ShellCheck contributors",
+      "permissions": "Bounded read of one Bash script, passed on stdin to a no-network static analyzer.",
+      "publisher_evidence": "Pinned release and syntax analyzer.",
+      "asset_sha256": "28827970d4166f58329182a0593f506ea54b40e34f18414ff43392baff9dc754",
+      "binary_sha256": "2e1c33d3178d2638978618a20bdb9d0dc099899d2570d91a6f5cc37224aece46",
+      "cost": "Local CPU only"
+    },
+    {
+      "skill": "python-wheel-artifact-review",
+      "tool": "pypa/wheel",
+      "license": "MIT",
+      "source": "https://github.com/pypa/wheel/releases/tag/0.48.0",
+      "revision": "21c4da4c54c3b354cc22dc7f6f6374ffcd560e84",
+      "version": "0.48.0",
+      "publisher": "Daniel Holth and PyPA wheel contributors",
+      "permissions": "Bounded static stream read of one authorized wheel in network-isolated scope; no artifact extraction, import, build, publication or install.",
+      "publisher_evidence": "Pinned official wheel and RECORD reader. F1 independently verified metadata and bytes.",
+      "asset_sha256": "3217dcc807155e45db462d7ef2431f5ddda0d7273b700d05a67b271ceb1287ab",
+      "cost": "Local CPU only",
+      "dependency_audit": {
+        "results": [
+          {},
+          {}
+        ]
+      },
+      "dependency": {
+        "id": "pypa/packaging",
+        "version": "26.4",
+        "license": "Apache-2.0 OR BSD-2-Clause",
+        "revision": "19a13d0652ab358ac6be3f069a7fb2f1b304ac73",
+        "asset_sha256": "81383611a09c1bc0b08b76e0fd5829d7c6824c65b27a6aee339da133f4233ea2"
+      }
+    },
+    {
+      "id": "import-linter/import-linter",
+      "owner": "Codex",
+      "kind": "tool",
+      "gap": "Find forbidden direct and indirect upward imports within one Python package.",
+      "publisher": "Import Linter project / David Seddon",
+      "source": "https://github.com/import-linter/import-linter/tree/a07f6b72690f4d6d039ce7b7b77e1b994882ea4f",
+      "version": "2.17",
+      "revision": "a07f6b72690f4d6d039ce7b7b77e1b994882ea4f",
+      "license": "BSD-2-Clause",
+      "license_source": "https://github.com/import-linter/import-linter/blob/a07f6b72690f4d6d039ce7b7b77e1b994882ea4f/LICENSE",
+      "permissions": "Read the authorized Python package and write a private bounded source snapshot. No provider, credentials, network, or package execution.",
+      "cost": "Local CPU and temporary disk; zero incremental provider usage.",
+      "publisher_evidence": "https://github.com/import-linter/import-linter/blob/a07f6b72690f4d6d039ce7b7b77e1b994882ea4f/docs/contract_types/layers.md",
+      "publisher_evidence_scope": "Specified ordered layer semantics; local proof independently tests a direct legal import and indirect violation.",
+      "wheels": [
+        {
+          "name": "click",
+          "version": "8.5.1",
+          "filename": "click-8.5.1-py3-none-any.whl",
+          "sha256": "8bb5376d2006950386f8c6427613334a2acadc5f559cb80e638d00b4df957e37",
+          "source": "https://files.pythonhosted.org/packages/31/7d/164b7ffc8624fe9efb4221bf9af485d5c1e41b9ae118045d2b6dc5457d8b/click-8.5.1-py3-none-any.whl",
+          "license": "BSD-3-Clause",
+          "osv": []
+        },
+        {
+          "name": "grimp",
+          "version": "3.20",
+          "filename": "grimp-3.20-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+          "sha256": "b1a288f453839f93747864c4cab5e09dfb00f162e45294a8fc5c3634756b35c5",
+          "source": "https://files.pythonhosted.org/packages/d7/e8/12e168379a1cca54e6292f733a661c61d273651017f6cbe465e8ae1c3478/grimp-3.20-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+          "license": "BSD-2-Clause",
+          "osv": []
+        },
+        {
+          "name": "import-linter",
+          "version": "2.17",
+          "filename": "import_linter-2.17-py3-none-any.whl",
+          "sha256": "0e23a0b646bd422c0aaafdf6bfbb129563a055c1968edb3109c8811a32d98802",
+          "source": "https://files.pythonhosted.org/packages/b6/45/baf897d969b4e19d9e063ffb13bc12346b1af6b36e1774841d16d84cf3cc/import_linter-2.17-py3-none-any.whl",
+          "license": "BSD-2-Clause",
+          "osv": []
+        },
+        {
+          "name": "markdown-it-py",
+          "version": "4.3.0",
+          "filename": "markdown_it_py-4.3.0-py3-none-any.whl",
+          "sha256": "7aa1511a46c39138de78d9eba92ce47e63124d8003fc98b3a351909e04239efa",
+          "source": "https://files.pythonhosted.org/packages/c9/31/5f0ac2f1a1c67423c995c731a11cd4ad05d081a2be969d74f868bdb9cc70/markdown_it_py-4.3.0-py3-none-any.whl",
+          "license": "MIT",
+          "osv": []
+        },
+        {
+          "name": "mdurl",
+          "version": "0.1.2",
+          "filename": "mdurl-0.1.2-py3-none-any.whl",
+          "sha256": "84008a41e51615a49fc9966191ff91509e3c40b939176e643fd50a5c2196b8f8",
+          "source": "https://files.pythonhosted.org/packages/b3/38/89ba8ad64ae25be8de66a6d463314cf1eb366222074cfda9ee839c56a4b4/mdurl-0.1.2-py3-none-any.whl",
+          "license": "MIT",
+          "osv": []
+        },
+        {
+          "name": "Pygments",
+          "version": "2.21.0",
+          "filename": "pygments-2.21.0-py3-none-any.whl",
+          "sha256": "2363c69b61c4a97c838da3b130dcd6468f4848992b21a82f2a63ec34377137d9",
+          "source": "https://files.pythonhosted.org/packages/71/46/17f022dd3e953bf20a04a028a21ec746d942f8d2af30fa0f124fa0e6a684/pygments-2.21.0-py3-none-any.whl",
+          "license": "BSD-2-Clause",
+          "osv": []
+        },
+        {
+          "name": "rich",
+          "version": "15.0.0",
+          "filename": "rich-15.0.0-py3-none-any.whl",
+          "sha256": "33bd4ef74232fb73fe9279a257718407f169c09b78a87ad3d296f548e27de0bb",
+          "source": "https://files.pythonhosted.org/packages/82/3b/64d4899d73f91ba49a8c18a8ff3f0ea8f1c1d75481760df8c68ef5235bf5/rich-15.0.0-py3-none-any.whl",
+          "license": "MIT",
+          "osv": []
+        }
+      ],
+      "skill": {
+        "id": "python-import-boundary-review",
+        "triggers": [
+          [
+            "python",
+            "بايثون"
+          ],
+          [
+            "import",
+            "imports",
+            "استيراد",
+            "الاستيراد"
+          ],
+          [
+            "layers",
+            "boundary",
+            "boundaries",
+            "طبقات",
+            "الطبقات",
+            "حدود"
+          ]
+        ],
+        "matched_prompts": [
+          "Audit the Python import boundaries in this repository",
+          "افحص حدود الاستيراد في بايثون في هذا المستودع"
+        ],
+        "local_tool": "import-linter/import-linter"
+      }
+    },
+    {
+      "id": "mkdocstrings/griffe",
+      "kind": "tool",
+      "owner": "Codex",
+      "gap": "Identify Python source public signature or symbol breaks between reviewed source revisions.",
+      "publisher": "Timothée Mazzucotelli and contributors",
+      "source": "https://github.com/mkdocstrings/griffe/tree/a74c9d048ba5b105008ab3857826647c78087c29",
+      "revision": "a74c9d048ba5b105008ab3857826647c78087c29",
+      "version": "2.4.1",
+      "license": "ISC",
+      "license_source": "https://github.com/mkdocstrings/griffe/blob/a74c9d048ba5b105008ab3857826647c78087c29/LICENSE",
+      "permissions": "Use two bounded Python source files and a private read-only checkout snapshot. No runtime imports of target modules or network.",
+      "cost": "Local CPU and temporary disk; zero incremental provider usage.",
+      "publisher_evidence": "https://github.com/mkdocstrings/griffe/blob/a74c9d048ba5b105008ab3857826647c78087c29/packages/griffelib/src/griffe/_internal/diff.py",
+      "publisher_evidence_scope": "Source for static public member compatibility checks; the F1 test demonstrates one added function and detection of one removed parameter and one removed function.",
+      "wheels": [
+        {
+          "name": "griffelib",
+          "version": "2.4.1",
+          "filename": "griffelib-2.4.1-py3-none-any.whl",
+          "sha256": "76bc562f936ad1ce198d2cf6d0731bd5c92a7d934b69ef828ef22ee0ffdb62ce",
+          "source": "https://files.pythonhosted.org/packages/de/02/1156d5f5307f573b901b14373848b84e69ca6cab09169b8cc97d16a181f9/griffelib-2.4.1-py3-none-any.whl",
+          "license": "ISC",
+          "osv": []
+        }
+      ],
+      "skill": {
+        "id": "python-public-api-review",
+        "triggers": [
+          [
+            "python",
+            "بايثون"
+          ],
+          [
+            "api",
+            "واجهه",
+            "الواجهه"
+          ],
+          [
+            "compatibility",
+            "breaking",
+            "توافق",
+            "التوافق"
+          ]
+        ],
+        "matched_prompts": [
+          "Audit Python public API compatibility in this repository",
+          "افحص توافق الواجهة العامة بايثون في هذا المستودع"
+        ],
+        "local_tool": "mkdocstrings/griffe"
+      }
+    },
+    {
+      "id": "sqlite/sqlite",
+      "kind": "tool",
+      "owner": "Codex",
+      "gap": "Rehearse relational SQLite migrations with a synthetic baseline and verify rollback and preserved key tuples.",
+      "publisher": "SQLite project",
+      "source": "https://github.com/sqlite/sqlite/tree/ccd445d76a9362c63add000354fac84ba9022176",
+      "revision": "ccd445d76a9362c63add000354fac84ba9022176",
+      "version": "3.53.1",
+      "license": "Public Domain",
+      "license_source": "https://www.sqlite.org/copyright.html",
+      "permissions": "Read two authorized bounded SQL fixtures, apply a constrained statement allowlist only to a fresh in-memory database. No database paths, extensions, service credentials, connections, or write access to the checkout.",
+      "cost": "Local CPU and in-memory SQLite. Zero incremental provider usage.",
+      "publisher_evidence": "https://www.sqlite.org/releaselog/3_53_1.html",
+      "publisher_behavior": [
+        "https://www.sqlite.org/foreignkeys.html#fk_deferred",
+        "https://www.sqlite.org/lang_transaction.html",
+        "https://www.sqlite.org/c3ref/set_authorizer.html"
+      ],
+      "publisher_evidence_scope": "Publisher release matches embedded engine source ID and documents deferred checks and transaction behavior. F1 evidence derives from four isolated fixture behaviors.",
+      "runtime": {
+        "cpython": "3.12.14",
+        "binary_sha256": "fa67443527ed9647f760d807e2a38f26340757123e643c4639cf273ed15d5ea7",
+        "sqlite_source_id": "2026-05-05 10:34:17 c88b22011a54b4f6fbd149e9f8e4de77658ce58143a1af0e3785e4e6475127e9",
+        "sqlite_amalgamation_publisher_sha3_256": "414432ae5719f6cdc485f3927e12c7ad107e2b8c6b434e5df2eadb5312bfabb5",
+        "install": "Statically embedded in approved environment CPython."
+      },
+      "skill": {
+        "id": "sqlite-migration-integrity-review",
+        "triggers": [
+          [
+            "sqlite",
+            "سكلايت"
+          ],
+          [
+            "migration",
+            "ترحيل",
+            "الترحيل"
+          ],
+          [
+            "integrity",
+            "rollback",
+            "سلامه",
+            "تراجع"
+          ]
+        ],
+        "matched_prompts": [
+          "Audit SQLite migration rollback in this repository",
+          "افحص سلامة ترحيل SQLite في هذا المستودع"
+        ],
+        "local_tool": "sqlite/sqlite"
+      }
+    },
+    {
+      "id": "fsfe/reuse-tool",
+      "name": "FSFE REUSE",
+      "publisher": "Free Software Foundation Europe",
+      "function": "Check static SPDX license and copyright attribution in a source export.",
+      "source": "https://github.com/fsfe/reuse-tool",
+      "revision": "a1bb792acda6fd0724936b4ebbdbc8eceb9c0459",
+      "version": "6.2.0",
+      "license": "Apache-2.0 AND CC0-1.0 AND CC-BY-SA-4.0 AND GPL-3.0-or-later",
+      "released": "2025-10-27T15:31:12Z",
+      "publisher_evidence": "https://github.com/fsfe/reuse-tool/releases/tag/v6.2.0",
+      "publisher_spec_version": "3.3",
+      "release_asset": "https://files.pythonhosted.org/packages/05/35/298d9410b3635107ce586725cdfbca4c219c08d77a3511551f5e479a78db/reuse-6.2.0.tar.gz",
+      "archive_sha256": "4feae057a2334c9a513e6933cdb9be819d8b822f3b5b435a36138bd218897d23",
+      "permissions": {
+        "network": false,
+        "credentials": false,
+        "source_export": "read-only in a restricted process",
+        "execute_examined_sources": false
+      },
+      "external_cost_usd": 0,
+      "audit": {
+        "source": "PyPI exact-version advisory data",
+        "python_packages": 10,
+        "advisory_count": 0,
+        "local_os_library": "Debian 13 libmagic1t64 1:5.46-5",
+        "local_os_advisories": "https://security-tracker.debian.org/tracker/source-package/file"
+      }
+    },
+    {
+      "tool": "openai/tiktoken",
+      "publisher": "OpenAI and Shantanu Jain",
+      "version": "0.14.0",
+      "revision": "4e71bbe0c078468e00fefbf94b39849389f346e5",
+      "license": "MIT",
+      "publisher_license_sha256": "418cb499b436128d653d79941333a5437b7be2ea9213dcc2f04d15d5d2c51d86",
+      "publisher_evidence": "https://github.com/openai/tiktoken/blob/4e71bbe0c078468e00fefbf94b39849389f346e5/tiktoken_ext/openai_public.py",
+      "scope": "Linux x86_64 CPython 3.12 public o200k_base content counts in a no-network namespace",
+      "permissions": "Read authorized UTF-8 stdin and pinned ranks, write private temporary cache only",
+      "wheel_sha256": "7896eea257fe497a2b7134474d909156c6744ce8da35bce88011a960e008aa0d",
+      "ranks_sha256": "446a9538cb6c348e3516120d7c08b09f57c36495e2acfffe59a5bf8b0cfb1a2d",
+      "ranks_mirror": "https://raw.githubusercontent.com/zurawiki/tiktoken-rs/8ce2f09511fb7762decd347b44b6ac463e60e75a/tiktoken-rs/assets/o200k_base.tiktoken"
+    },
+    {
+      "tool": "mapbox/pixelmatch",
+      "publisher": "Mapbox",
+      "license": "ISC",
+      "version": "8.0.0",
+      "revision": "bddb61314b2db3ad7e6f1ec57b38bf2dbae81184",
+      "publisher_evidence": "https://github.com/mapbox/pixelmatch/releases/tag/v8.0.0",
+      "permissions": "Two bounded local PNG files and a reviewed runtime; reports changed pixels",
+      "npm_bulk_advisory_result": {}
+    },
+    {
+      "tool": "cyclonedx/cyclonedx-node-npm",
+      "publisher": "OWASP CycloneDX",
+      "version": "7.0.1",
+      "revision": "40ef5b7fc5f7de7e5573fd6304632f131f13efe4",
+      "license": "Apache-2.0",
+      "publisher_evidence": "https://github.com/CycloneDX/cyclonedx-node-npm/releases/tag/v7.0.1",
+      "permissions": "Read one authorized npm manifest and lock for a local synthetic inventory; no registry or credentials",
+      "dependency_audit": {
+        "runtime_packages": 15,
+        "reported_vulnerabilities": 0
+      }
+    },
+    {
+      "tool": "microsoft/playwright",
+      "publisher": "Microsoft",
+      "version": "1.65.1",
+      "revision": "bbd948344ea9a60bf1e6f125c02ca99b2b51593b",
+      "license": "Apache-2.0",
+      "publisher_evidence": "https://github.com/microsoft/playwright/tree/bbd948344ea9a60bf1e6f125c02ca99b2b51593b",
+      "scope": "Reuse this reviewed runtime for four headless Chromium workflows on isolated fixtures",
+      "chromium_version": "156.0.8078.79",
+      "chromium_sha256": "ce1ff960ce428a4a88b1b1c38516bdf1954a57fc24036161b7a0d8d0f8aec511",
+      "private_lock_sha256": "7747a0fdaa8a1d7014b076d8afceab620f7be7439b3138c2c93da0df1e775d2d"
+    },
+    {
+      "upstream": {
+        "publisher": "OpenAI Cookbook",
+        "repository": "https://github.com/openai/openai-cookbook",
+        "revision": "dfd760b4de0bd175b51ad05b9b5260c36dfea09c",
+        "path": ".github/scripts/check_notebooks.py",
+        "sha256": "5cd0e778365d371bd15c32aeb7083ffe88e2e47c93dfe8d87f419c7584df4595",
+        "license": "MIT",
+        "license_sha256": "13df7812ca53ecaae1cb4a868844bb598373047ae1d580e4debfbef1dd5b6915",
+        "publisher_evidence": "https://github.com/openai/openai-cookbook/blob/dfd760b4de0bd175b51ad05b9b5260c36dfea09c/.github/workflows/validate-notebooks.yaml"
+      },
+      "dependency": {
+        "id": "nbformat",
+        "version": "5.11.1",
+        "source": "https://pypi.org/project/nbformat/5.11.1/",
+        "revision": "75f819f5b60bc6ffc72145c364132efe5b3c4b35",
+        "license": "BSD-3-Clause",
+        "wheel_sha256": "cc6698fa75f4fab8755ead786317815f13a6fee3b53311c0abb1a8b51d52f7ec",
+        "lock_sha256": "aa0566fc23360832bcf72faba1c15982f0b7ee8fb34bec6593b9767fdd398e08",
+        "wheel_closure": 11
+      },
+      "id": "openai/cookbook-notebook-serialization-validator",
+      "skill_id": "notebook-serialization-review"
+    },
+    {
+      "upstream": [
+        {
+          "item": "OpenAI Plugins README",
+          "revision": "981b02c0c44058b595f3b4180002c3ae3c806d40",
+          "source": "https://github.com/openai/plugins/blob/981b02c0c44058b595f3b4180002c3ae3c806d40/README.md",
+          "sha256": "b3681ebd15797bdee1d638c6520c7ba10a36e676760ea5c251530f53f843c852"
+        },
+        {
+          "item": "OpenAI Codex compatibility manifest parser",
+          "revision": "ee3e35fbdea4dc0a009b2bcf700cbe473d3b3596",
+          "source": "https://github.com/openai/codex/blob/ee3e35fbdea4dc0a009b2bcf700cbe473d3b3596/codex-rs/core-plugins/src/manifest.rs",
+          "sha256": "cb1454213af661d4e2412f0c22abfd98d64662ba40ed0ea6e9dbd5ef2f560735"
+        },
+        {
+          "item": "OpenAI Codex portable parser",
+          "revision": "ee3e35fbdea4dc0a009b2bcf700cbe473d3b3596",
+          "source": "https://github.com/openai/codex/blob/ee3e35fbdea4dc0a009b2bcf700cbe473d3b3596/codex-rs/core-plugins/src/agent_plugin_manifest.rs",
+          "sha256": "00b98066589470e5a0efa33979b8f05c7dbc9cf23337e906078cc5f6a098f82a"
+        },
+        {
+          "item": "OpenAI Codex resource authority",
+          "revision": "ee3e35fbdea4dc0a009b2bcf700cbe473d3b3596",
+          "source": "https://github.com/openai/codex/blob/ee3e35fbdea4dc0a009b2bcf700cbe473d3b3596/codex-rs/plugin/src/provider.rs",
+          "sha256": "259752cdd7af6dde044592f99cfe52bfee3585939a14dfc34c8012ea6fe81e2f"
+        }
+      ],
+      "id": "gaie/codex-plugin-manifest-preflight",
+      "skill_id": "codex-plugin-manifest-review"
+    },
+    {
+      "upstream": [
+        {
+          "item": "src/openai/types/batch_create_params.py",
+          "revision": "7adbcba5279589f3b23028510ac37b1467634ae9",
+          "source": "https://github.com/openai/openai-python/blob/7adbcba5279589f3b23028510ac37b1467634ae9/src/openai/types/batch_create_params.py",
+          "sha256": "c1fa3fede922b38e744eae8b69637ce843484627439e0313d2ba2db27e88b318"
+        },
+        {
+          "item": "LICENSE",
+          "revision": "7adbcba5279589f3b23028510ac37b1467634ae9",
+          "source": "https://github.com/openai/openai-python/blob/7adbcba5279589f3b23028510ac37b1467634ae9/LICENSE",
+          "sha256": "636eb7d79da9bb6d515a4b3fd417aa26679eb3cf16396ddab4bc55fa74e616e4"
+        }
+      ],
+      "id": "gaie/openai-batch-input-preflight",
+      "skill_id": "openai-batch-input-preflight"
+    }
+  ],
+  "contract_source_reviews": {
+    "ajv-contract-review": {
+      "status": "passed",
+      "version": "8.20.0",
+      "cases": {
+        "valid": {
+          "exit": 0,
+          "result": {
+            "status": "valid",
+            "version": "8.20.0"
+          }
+        },
+        "wrongType": {
+          "exit": 1,
+          "result": {
+            "status": "invalid",
+            "version": "8.20.0",
+            "keyword": "type",
+            "instancePath": "/count"
+          }
+        },
+        "invalidSchema": {
+          "exit": 2,
+          "result": null
+        },
+        "outsideWorkspace": {
+          "exit": 2,
+          "result": null
+        }
+      },
+      "owner": "Codex/testing-self-healing-engineer",
+      "publisher": "Ajv",
+      "source": "scripts/probe_json_contract_review.cjs",
+      "revision": "0fba0b8e649909613cfce0999b149cd08f4a4987",
+      "license": "MIT (Evgeny Poberezkin, 2015–2021)",
+      "license_source": "https://github.com/ajv-validator/ajv/blob/0fba0b8e649909613cfce0999b149cd08f4a4987/LICENSE",
+      "publisher_evidence": "https://github.com/ajv-validator/ajv/blob/0fba0b8e649909613cfce0999b149cd08f4a4987/docs/options.md",
+      "publisher_scope": "Strict schema options and local compilation. F1's positive, negative and bounds cases are recorded separately.",
+      "dedup": "No matching ID, reviewed source or JSON Schema payload validation workflow in base #72 or public #70 diff at be357b04d3465d49bbacc0bcab408636d5a47e8d.",
+      "permissions": "Read-only workspace (reviewed schema and synthetic payload), isolated scratch writes in temporary directory, network namespace disabled, no credentials or accounts.",
+      "cost_incremental_usd": 0,
+      "node_version": "24.22.3",
+      "npm_version": "11.19.1",
+      "npm_exact_install": "npm install --ignore-scripts --save-exact ajv@8.20.0 fast-deep-equal@3.1.3 fast-uri@3.1.9 json-schema-traverse@1.0.0 require-from-string@2.0.2",
+      "npm_pins": [
+        {
+          "name": "ajv",
+          "version": "8.20.0",
+          "integrity": "sha512-Thbli+OlOj+iMPYFBVBfJ3OmCAnaSyNn4M1vz9T6Gka5Jt9ba/HIR56joy65tY6kx/FCF5VXNB819Y7/GUrBGA==",
+          "resolved": "https://registry.npmjs.org/ajv/-/ajv-8.20.0.tgz"
+        },
+        {
+          "name": "fast-deep-equal",
+          "version": "3.1.3",
+          "integrity": "sha512-f3qQ9oQy9j2AhBe/H9VC91wLmKBCCU/gDOnKNAYG5hswO7BLKj09Hc5HYNz9cGI++xlpDCIgDaitVs03ATR84Q==",
+          "resolved": "https://registry.npmjs.org/fast-deep-equal/-/fast-deep-equal-3.1.3.tgz"
+        },
+        {
+          "name": "fast-uri",
+          "version": "3.1.9",
+          "integrity": "sha512-hS/0Wt3Ya043oKXs0sIxrMpKQITXhMLIrVAKKXi4gozGC9v7YRWVnXIZzjNPTO02M9BdxLCWqK1yRXgNziVyJQ==",
+          "resolved": "https://registry.npmjs.org/fast-uri/-/fast-uri-3.1.9.tgz"
+        },
+        {
+          "name": "json-schema-traverse",
+          "version": "1.0.0",
+          "integrity": "sha512-NM8/P9n3XjXhIZn1lLhkFaACTOURQXjWhV4BA/RnOv8xvgqtqpAX9IO4mRQxSx1Rlo4tqzeqb0sOlruaOy3dug==",
+          "resolved": "https://registry.npmjs.org/json-schema-traverse/-/json-schema-traverse-1.0.0.tgz"
+        },
+        {
+          "name": "require-from-string",
+          "version": "2.0.2",
+          "integrity": "sha512-Xf0nWe6RseziFMu+Ap9biiUbmplq6S9/p+7w7YXP/JBHhrUDDUhwa+vANyubuqfZWTveU//DYVGsDG7RKL/vEw==",
+          "resolved": "https://registry.npmjs.org/require-from-string/-/require-from-string-2.0.2.tgz"
+        }
+      ],
+      "npm_audit": {
+        "info": 0,
+        "low": 0,
+        "moderate": 0,
+        "high": 0,
+        "critical": 0,
+        "total": 0
+      },
+      "source_files": {
+        "scripts/probe_json_contract_review.cjs": "8a77ed6173f7f030e7ce032d5c8c95f923df972f45678227a2436d5f2744ffe7",
+        "tools/ajv-json-contract/validate.cjs": "5fd6a1eab77a4dc5a8d21af03854004bd58c18e63898cbc07e3c91827810699b",
+        "skills/json-payload-contract-review/SKILL.md": "c846bdcd0dec50486bd85c076c767be5a64c0e89f20e57e1418abace0787225c"
+      }
+    },
+    "oasdiff-contract-review": {
+      "status": "passed",
+      "version": "1.41.0",
+      "cases": {
+        "additive": {
+          "exit": 0,
+          "changes": []
+        },
+        "removed": {
+          "exit": 1,
+          "changes": [
+            {
+              "id": "api-removed-without-deprecation",
+              "text": "API removed without deprecation",
+              "level": 3,
+              "operation": "GET",
+              "path": "/items",
+              "section": "paths",
+              "baseSource": {
+                "file": "base.json",
+                "line": 1,
+                "column": 101,
+                "endLine": 1,
+                "endColumn": 166
+              },
+              "fingerprint": "eb0ce109a229"
+            }
+          ]
+        },
+        "external_reference": {
+          "exit": 2,
+          "changes": []
+        },
+        "outside_workspace": {
+          "exit": 2,
+          "changes": []
+        }
+      },
+      "owner": "Codex/testing-self-healing-engineer",
+      "publisher": "oasdiff",
+      "source": "scripts/probe_openapi_compatibility.py",
+      "revision": "33c3366e92be502a27bb412638dbbeab6db7ccf6",
+      "license": "Apache-2.0",
+      "license_source": "https://github.com/oasdiff/oasdiff/blob/33c3366e92be502a27bb412638dbbeab6db7ccf6/LICENSE",
+      "publisher_evidence": "https://github.com/oasdiff/oasdiff/blob/33c3366e92be502a27bb412638dbbeab6db7ccf6/docs/BREAKING-CHANGES.md",
+      "publisher_scope": "Breaking changes command and severity categories; only the synthetic F1 checks upon local inputs are verified here.",
+      "dedup": "No matching ID, reviewed source or OpenAPI baseline/revision breaking change workflow in base #72 or public #70 diff at be357b04d3465d49bbacc0bcab408636d5a47e8d.",
+      "permissions": "Read only two authorized workspace-local JSON files, isolated scratch writes, external references disabled, network namespace disabled, no credentials or hosted account.",
+      "cost_incremental_usd": 0,
+      "target": "linux/amd64",
+      "archive": "https://github.com/oasdiff/oasdiff/releases/download/v1.41.0/oasdiff_1.41.0_linux_amd64.tar.gz",
+      "archive_sha256": "96365453163118e6503eb71742643d9ee67f91aedbaadd1a1ce9c6213e3b71c7",
+      "publisher_checksums_sha256": "27485a5bb32a46474355e4714dd30df08db869d423c9d54276e51debcbfd3ce5",
+      "binary_sha256": "1a41643084d339164fb5e4f8afdd775115671a18e8af85b347ee853df811049b",
+      "source_files": {
+        "scripts/probe_openapi_compatibility.py": "8a7136038ff5c378ecff9f853357b732f07800f4f6d9483c2fe0892548cd97b1",
+        "tools/oasdiff-contract/check.py": "322183558066a41810b5d2d867ee82537e820dc977aa4ee82c7c8121068cd81b",
+        "skills/openapi-compatibility-review/SKILL.md": "1467342827994c18b87627031bb5b1a3e09b74b2e89a0403138ed7205e7b90d3"
+      }
+    },
+    "openapi-typescript-generation": {
+      "status": "passed",
+      "generatorVersion": "7.13.0",
+      "compilerVersion": "5.9.3",
+      "cases": {
+        "generated": {
+          "exit": 0,
+          "field": "count",
+          "type": "number"
+        },
+        "matched": {
+          "exit": 0
+        },
+        "mismatched": {
+          "exit": 2,
+          "diagnostic": "TS2322"
+        },
+        "externalReference": {
+          "exit": 2
+        }
+      },
+      "owner": "Codex/testing-self-healing-engineer",
+      "publisher": "openapi-ts maintainers",
+      "source": "scripts/probe_openapi_types.mjs",
+      "revision": "5709d33a5977c4908b9e331f01cd0f9e181b1c37",
+      "license": "MIT (Drew Powers, 2020); TypeScript peer Apache-2.0",
+      "license_source": "https://github.com/openapi-ts/openapi-typescript/blob/5709d33a5977c4908b9e331f01cd0f9e181b1c37/LICENSE",
+      "publisher_evidence": "https://github.com/openapi-ts/openapi-typescript/blob/5709d33a5977c4908b9e331f01cd0f9e181b1c37/docs/node.md",
+      "publisher_scope": "Import a local OpenAPI object, transform to a TypeScript AST and print declarations. Local compiler acceptance is measured separately.",
+      "dedup": "No matching ID, pinned source or declaration generation from OpenAPI in baseline #72 or public #70 diff. Existing TypeScript is used as compiler peer and is not added twice.",
+      "permissions": "Read-only source mounts, temporary files for two synthetic consumer samples, no credentials, no outbound network, and only document-local refs.",
+      "cost_incremental_usd": 0,
+      "node_version": "24.22.3",
+      "npm_version": "11.19.1",
+      "npm_package_lock_sha256": "209274d0a1132eb45a7e39b8722fef4203c402b675b5ecea6fb8b56afb5b562c",
+      "npm_runtime_dependencies": 33,
+      "npm_audit": {
+        "info": 0,
+        "low": 0,
+        "moderate": 0,
+        "high": 0,
+        "critical": 0,
+        "total": 0
+      },
+      "npm_pins": [
+        {
+          "name": "openapi-typescript",
+          "version": "7.13.0",
+          "integrity": "sha512-EFP392gcqXS7ntPvbhBzbF8TyBA+baIYEm791Hy5YkjDYKTnk/Tn5OQeKm5BIZvJihpp8Zzr4hzx0Irde1LNGQ==",
+          "resolved": "https://registry.npmjs.org/openapi-typescript/-/openapi-typescript-7.13.0.tgz"
+        },
+        {
+          "name": "typescript",
+          "version": "5.9.3",
+          "integrity": "sha512-jl1vZzPDinLr9eUt3J/t7V6FgNEw9QjvBPdysz9KfQDD41fQrC2Y4vKQdiaUpFT4bXlb1RHhLpp8wtm6M5TgSw==",
+          "resolved": "https://registry.npmjs.org/typescript/-/typescript-5.9.3.tgz"
+        }
+      ],
+      "source_files": {
+        "scripts/probe_openapi_types.mjs": "af1e2bcbc350a879c7bfdd7bf004b4913f2fe7f8fd20900aadc0bd7a6e808888",
+        "tools/openapi-types/generate.mjs": "5de66f970aa6f116d7207fd812d9a669d13b2341e25ee18cc910b48a7b88ccfe",
+        "skills/openapi-typescript-generation/SKILL.md": "dc298bf342e4e66a420d966b477f8a2efdcdacc165ad07c7b3d0547351544659"
+      }
+    },
+    "protobuf-wire-compatibility": {
+      "status": "passed",
+      "version": "1.76.0",
+      "cases": {
+        "compatible": {
+          "exit": 0,
+          "result": {
+            "status": "compatible",
+            "violations": []
+          }
+        },
+        "breaking": {
+          "exit": 1,
+          "result": {
+            "status": "breaking",
+            "violations": [
+              {
+                "path": "revision/item.proto",
+                "start_line": 1,
+                "start_column": 57,
+                "end_line": 1,
+                "end_column": 63,
+                "type": "FIELD_WIRE_COMPATIBLE_TYPE",
+                "message": "Field \"1\" with name \"count\" on message \"Item\" changed type from \"int32\" to \"string\". See https://developers.google.com/protocol-buffers/docs/proto3#updating for wire compatibility rules."
+              }
+            ]
+          }
+        },
+        "invalid": {
+          "exit": 2,
+          "result": null
+        }
+      },
+      "owner": "Codex/testing-self-healing-engineer",
+      "publisher": "Buf Technologies",
+      "source": "scripts/probe_protobuf_wire.py",
+      "revision": "494aebd61a97f37ecc89458445b1a659d9d23633",
+      "license": "Apache-2.0",
+      "license_source": "https://github.com/bufbuild/buf/blob/494aebd61a97f37ecc89458445b1a659d9d23633/LICENSE",
+      "publisher_evidence": "https://github.com/bufbuild/buf/blob/494aebd61a97f37ecc89458445b1a659d9d23633/private/bufpkg/bufcheck/testdata/breaking/current/breaking_field_wire_compatible_type/2.proto",
+      "publisher_rules": "https://buf.build/docs/breaking/rules/",
+      "publisher_scope": "Detect wire-incompatible changes to existing Protocol Buffer field identities and encodings. F1 measures a standalone local pair.",
+      "dedup": "Absent from #72 baseline catalogue and public #70. This checks binary Protobuf compatibility and uses no OpenAPI spec, compiler or payload fixture.",
+      "permissions": "Two workspace-local standalone .proto files, fixed WIRE config in disposable scratch, no plugins, network disabled, no credentials or registry use.",
+      "cost_incremental_usd": 0,
+      "target": "linux/amd64",
+      "binary": "https://github.com/bufbuild/buf/releases/download/v1.76.0/buf-Linux-x86_64",
+      "binary_sha256": "a5207dc47826c273d84ce310b803e802c44d5de7d00e999ab3f240905696a0b8",
+      "publisher_checksums_sha256": "48e212bf9472f6009a720b23b4d10d9ec08eb10e600cce724431aa91d501984f",
+      "source_files": {
+        "scripts/probe_protobuf_wire.py": "c28d7c5d1537b084277a9842cd63378b28533dc3f1de8dadacf6ed2e6f75b33d",
+        "tools/buf-wire/check.py": "7c2421375fd087f49ccfdd6d1c2bd260668f03fd049e0350889f70fc0c9f4cba",
+        "skills/protobuf-wire-compatibility/SKILL.md": "df5f554684d45a0c5970e0ee103a73792935822b74d43a79d55b8fcb81448197"
+      }
+    },
+    "openai-webhook-validation": {
+      "status": "passed",
+      "version": "7.69.0",
+      "cases": {
+        "signedEvent": "accepted",
+        "changedBody": "rejected"
+      },
+      "networkCalls": 0,
+      "owner": "Codex/testing-self-healing-engineer",
+      "publisher": "OpenAI",
+      "source": "tools/openai-webhook/verify-fixture.cjs",
+      "revision": "2609a51c1d663468619248d7e0b6d372939bd29f",
+      "license": "Apache-2.0",
+      "license_source": "https://github.com/openai/openai-node/blob/2609a51c1d663468619248d7e0b6d372939bd29f/LICENSE",
+      "publisher_evidence": "https://github.com/openai/openai-node/blob/2609a51c1d663468619248d7e0b6d372939bd29f/README.md#webhook-verification",
+      "publisher_tests": "https://github.com/openai/openai-node/blob/2609a51c1d663468619248d7e0b6d372939bd29f/tests/lib/webhooks.test.ts",
+      "publisher_scope": "OpenAI Node SDK documentation and tests for awaiting raw webhook body verification. Only a locally memory-generated case is tested in F1.",
+      "dedup": "Absent from the current #72 catalogue and public #70. Unlike Ajv, this verifies raw event authenticity using a local OpenAI SDK function, independent of schema validation.",
+      "permissions": "Synthetic ephemeral signing material in memory, read-only package install, network namespace disabled and SDK fetch stub refuses every call. No credentials, OpenAI requests or account settings.",
+      "cost_incremental_usd": 0,
+      "node_version": "24.22.3",
+      "npm_version": "11.19.1",
+      "npm_exact_install": "npm install --ignore-scripts --omit=optional --save-exact openai@7.69.0",
+      "npm_audit": {
+        "info": 0,
+        "low": 0,
+        "moderate": 0,
+        "high": 0,
+        "critical": 0,
+        "total": 0
+      },
+      "npm_pin": {
+        "version": "7.69.0",
+        "integrity": "sha512-zFuA6A69+xt/V+y2GKjDjT8hIX4Rtlem+uWvVoQQnbaUwOpWqh8dVwzF+P15ca4uG7mo73jCiSMkWEx1c2lYsg==",
+        "resolved": "https://registry.npmjs.org/openai/-/openai-7.69.0.tgz"
+      },
+      "source_files": {
+        "tools/openai-webhook/verify-fixture.cjs": "d12ddd1a5c4a5ce862af7e1ffbc6c72f8364b4e0546d50907c8d49526dad6381",
+        "skills/openai-webhook-validation/SKILL.md": "6348f58f023b2780988d4ffe7bb344affab30aaf92bdb13f8bbab75537864d94"
+      }
+    }
+  },
+  "withheld": [
+    {
+      "id": "anchore/syft",
+      "reason": "The 1.57.2 upstream Linux SBOM names an archive reader affected by GO-2026-6905. This release was reviewed and held before execution."
+    },
+    {
+      "id": "sharkdp/hyperfine",
+      "reason": "The 2.0.0 source lock includes rustix 1.1.5 (RUSTSEC-2026-0486). The process-budget skill uses the reviewed pyperf runtime."
+    },
+    {
+      "id": "prometheus/prometheus",
+      "reason": "promtool v3.16.0 passed a fixed rule fixture in isolation. Seven dependency advisories in that release keep it out of this on-demand batch."
+    }
+  ],
+  "evidence_boundary": "Every counted row has an exercised synthetic fixture and exact routing test. Native Codex results use a separate exact-commit receipt."
+}

@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "package_lock_sha256": "34cdf415c047ac07585993cdae6600c0c9a96f5fee4a115781551d8bccfe176b",
+  "package_lock_scope": "Private, install-script-disabled audited qualification only",
+  "packages": [
+    {
+      "path": "node_modules/openai",
+      "version": "7.69.0",
+      "integrity": "sha512-zFuA6A69+xt/V+y2GKjDjT8hIX4Rtlem+uWvVoQQnbaUwOpWqh8dVwzF+P15ca4uG7mo73jCiSMkWEx1c2lYsg==",
+      "public_tarball": "https://registry.npmjs.org/openai/-/openai-7.69.0.tgz"
+    }
+  ]
+}
