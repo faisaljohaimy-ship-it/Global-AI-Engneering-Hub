@@ -13,17 +13,18 @@ tool gate that the host enforces on subagents.
 
 | Hook | Effect |
 |---|---|
-| `SessionStart` → `hook.py start` | Adds the shared start context (`engineering_os.automatic.START_CONTEXT`) plus a short Claude note: answer ordinary questions directly, grant and hand in specialist work, and use Context7 only from the main session. About 690 bytes. |
+| `SessionStart` → `hook.py start` | Adds the shared start context (`engineering_os.automatic.START_CONTEXT`) plus a short Claude note: answer ordinary questions directly, grant and hand in specialist work, and use Context7 only from the main session. About 730 bytes (726 in the recorded check). |
 | `UserPromptSubmit` → `hook.py prompt` | Owner commands get the shared engine's route context, unchanged. Other prompts get at most three `skills/<id>/SKILL.md` paths from a local lexical index of the catalog. A prompt must match at least two catalog terms. Ordinary questions match nothing and get no output. |
 | `PreToolUse` (`*`) → `hook.py tool` | Main session: no output, so the normal flow applies. `gaie-specialist`: reads are allowed; writes only inside an active grant's paths; Bash only for an exact granted command; every other tool is refused. `gaie-verifier`: Read, Grep and Glob only. Both may call `SubagentHandback` and `StructuredOutput`, which only return their report. Any subagent: Context7 tools are refused. |
 
 The prompt hooks are advisory. Any error prints nothing, and output never repeats the
 prompt. The tool gate fails closed for subagents: its command ends in `|| exit 2`,
-and a subagent event it cannot read is refused. An event larger than 32 MiB is not
-parsed: it is refused when it carries `"agent_id"` anywhere, and a main-session event of
-that size keeps the normal flow. Because of `|| exit 2`, a missing or broken `hook.py`
-blocks every tool call, the main session's included: replace it only by an atomic
-rename of a checked copy.
+and a subagent event it cannot read is refused. An empty event cannot be told apart,
+so it is refused for every session. An event larger than 32 MiB is not parsed: it is
+refused when it carries `"agent_id"` anywhere in its first 256 MiB, when it is longer
+than that, or when the scan fails; a main-session event of 32 to 256 MiB keeps the
+normal flow. Because of `|| exit 2`, a missing or broken `hook.py` blocks every tool
+call, the main session's included: replace it only by an atomic rename of a checked copy.
 
 The shortlist reads `governance/policies/skill-fabric.json` and each listed `SKILL.md`
 description on every prompt, so it always matches the checkout. Baseline skills and
@@ -48,24 +49,43 @@ python3 .claude/f1-automatic/hook.py revoke
 The grant is stored at `<git-dir>/gaie-f1/gs-grant.json`, outside the tracked tree.
 Paths are literal repository paths; a directory covers what is below it. A command
 is plain words with no shell metacharacters or spaces inside a word, and must match
-exactly. `grant` refuses what the gate would refuse: more than 64 paths, more than 16
-commands, more than 32 words, or a lifetime outside 60 to 3600 seconds. The gate also
-refuses a grant file whose `expires_at` lies more than an hour after its `created_at`.
+exactly. `grant` refuses more than 64 paths, more than 16 commands, more than 32
+words, or a lifetime outside 60 to 3600 seconds. The gate refuses the same limits in a
+grant file, and a lifetime that is not positive, is longer than an hour, or ends more
+than an hour from now; a `created_at` more than 60 seconds ahead of the clock is refused.
+The grant file is read only if it is a regular file, not a link, of at most 256 KiB.
 
-`hand-in --expect` reports one status and exits 1 for every status but `in-scope`:
+`hand-in --expect` reports one status and exits 1 for every status but `in-scope`.
+Every failing status but `no-grant` also removes the grant, so the specialist cannot
+keep writing; grant again for a new attempt. After an `in-scope` hand-in, run `revoke`
+once the item is done.
 
 | Status | Meaning |
 |---|---|
 | `grant-changed` | The grant file no longer has the digest `grant` printed: something rewrote it, so its paths and baseline are not trusted |
 | `invalid-grant` | The grant file cannot be read as a grant |
-| `gate-changed` | A file that decides the gate changed since the grant: `.claude/f1-automatic/hook.py`, `.claude/f1-automatic/settings.json`, `.claude/settings.json` or the git-ignored `.claude/settings.local.json` |
+| `git-changed` | The Git data hand-in compares against changed since the grant: the tree of the grant's commit, or the repository config |
+| `gate-changed` | One of the checkout's gate files changed since the grant: `.claude/f1-automatic/hook.py`, `.claude/f1-automatic/settings.json`, `.claude/settings.json` or the git-ignored `.claude/settings.local.json` |
 | `out-of-scope` | A tracked or untracked change since the grant lies outside the granted paths |
 | `no-grant` | There is no grant to check |
+
+`hand-in` does not trust Git state that a granted command can change. It hashes every
+file of the grant's commit from the work tree itself, so index flags
+(`assume-unchanged`, `skip-worktree`), staged files and clean filters cannot hide an
+edit. It lists untracked files against an empty index with only the `.gitignore`
+files, never `.git/info/exclude` or `core.excludesFile`, and reports every `.gitignore`
+that is not in the commit, even one that ignores itself. It reads objects with
+`--no-replace-objects`, and it refuses when the commit's tree listing or the repository
+config changed since the grant.
 
 This is a host-enforced tool gate, not an OS sandbox. A granted command can still
 write wherever its process may, the grant file included: the gate reads the grant on
 every call, so a rewritten grant widens the specialist's writes until `hand-in`
-catches it. Git-ignored files other than the gate files are not checked.
+catches it. `hand-in` checks the state at the moment it runs; a process still running
+afterwards can write again. Git-ignored files other than the gate files are not
+checked. The gate files are only the checkout's own: user settings
+(`~/.claude/settings.json`), managed settings and the `python3` found on `PATH` also
+decide what runs, and hand-in does not check them.
 
 ## Use
 

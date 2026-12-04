@@ -28,14 +28,22 @@ tool   (PreToolUse):
 grant / revoke / hand-in: the orchestrator's commands for the specialist grant.
        The grant lives in the Git directory, outside the tracked tree, at
        <git-dir>/gaie-f1/gs-grant.json. grant prints the file's SHA-256, and
-       hand-in --expect SHA exits 1 when the grant file no longer has that digest,
-       when a gate file (GATE_FILES) changed since the grant, or when a path changed
-       since the grant lies outside the granted paths.
+       hand-in --expect SHA exits 1, and removes the grant, when the grant file no
+       longer has that digest, when the Git data it compares against or a gate file
+       (GATE_FILES) changed since the grant, or when a path changed since the grant
+       lies outside the granted paths.
+
+hand-in does not trust the index or Git's ignore and filter settings, which a
+granted command can change: it hashes every file of the grant's commit from the
+working tree itself, lists untracked files against an empty index with only the
+.gitignore files, and refuses when the commit's tree or the repository config
+changed since the grant.
 
 This is advisory coordination plus a host-enforced tool gate. It is not an OS
 sandbox: a granted test command can still write anywhere its process may write,
-the grant file included, and hand-in is the check that catches it afterwards.
-Git-ignored files other than the gate files are not checked.
+the grant file included, and hand-in is the check that catches it afterwards. It
+checks the state at the moment it runs. Git-ignored files other than the gate files
+are not checked.
 """
 
 import hashlib
@@ -45,13 +53,16 @@ import os
 import pathlib
 import re
 import shlex
+import stat
 import subprocess
 import sys
+import tempfile
 import time
 
 
 MAX_EVENT_BYTES = 128 * 1024
 MAX_TOOL_EVENT_BYTES = 32 * 1024 * 1024  # a Write event carries the whole file; larger subagent events are refused
+MAX_SCAN_BYTES = 256 * 1024 * 1024  # past this an event is refused whoever sent it: the scan must end in time
 READ_CHUNK = 1024 * 1024
 MAX_CONTEXT_BYTES = 4096
 MAX_PROMPT_CHARS = 8000
@@ -73,6 +84,8 @@ SHELL_META = re.compile(r"[;&|<>$`\\(){}\[\]*?~!#'\"\n\r\t]")
 CONTEXT7 = re.compile(r"context7", re.IGNORECASE)
 AGENT_KEY = b'"agent_id"'  # how the gate tells a subagent event it cannot parse
 MAX_GRANT_SECONDS = 3600
+CLOCK_SKEW_SECONDS = 60
+MAX_GRANT_FILE_BYTES = 256 * 1024
 MAX_GRANT_PATHS = 64
 MAX_GRANT_COMMANDS = 16
 MAX_COMMAND_WORDS = 32
@@ -80,6 +93,8 @@ MAX_COMMAND_WORDS = 32
 # .claude/settings.local.json is git-ignored, so hand-in compares their digests.
 GATE_FILES = (".claude/f1-automatic/hook.py", ".claude/f1-automatic/settings.json",
               ".claude/settings.json", ".claude/settings.local.json")
+COMMIT_ID = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")
+TREE_ENTRY = re.compile(rb"(\d{6}) (\w+) ([0-9a-f]{40}|[0-9a-f]{64})\t(.+)", re.DOTALL)
 SESSION_NOTE = (
     "F1 automatic mode (Claude Code). Answer an ordinary question directly, with no tool or agent. "
     "Before a gaie-specialist works an item, grant its paths with "
@@ -116,22 +131,24 @@ def _read(limit=MAX_EVENT_BYTES):
     return sys.stdin.buffer.read(limit + 1)
 
 
-def _subagent_marker_in_rest(head, stream=None, chunk=READ_CHUNK):
-    """Scan the rest of an oversized event, in bounded pieces, for the subagent key.
+def _subagent_marker_in_rest(head, stream=None, chunk=READ_CHUNK, limit=MAX_SCAN_BYTES):
+    """Return True when an oversized event must be refused as a subagent's.
 
-    The host may put agent_id after a large tool_input, so the whole event is scanned;
-    only a short overlap between pieces is kept in memory.
+    The host may put agent_id after a large tool_input, so the event is scanned up to
+    limit bytes in bounded pieces; only a short overlap is kept in memory. An event
+    longer than limit is refused without reading the rest.
     """
     stream = stream if stream is not None else sys.stdin.buffer
     if AGENT_KEY in head:
         return True
-    tail = head[-len(AGENT_KEY):]
+    tail, seen = head[-len(AGENT_KEY):], len(head)
     while True:
         block = stream.read(chunk)
         if not block:
             return False
+        seen += len(block)
         window = tail + block
-        if AGENT_KEY in window:
+        if AGENT_KEY in window or seen > limit:
             return True
         tail = window[-len(AGENT_KEY):]
 
@@ -372,19 +389,45 @@ def _number(value):
     return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
 
 
+def _open_regular(path, follow=True):
+    """Open a regular file for reading without blocking on a FIFO or a device."""
+    flags = os.O_RDONLY | os.O_NONBLOCK | getattr(os, "O_CLOEXEC", 0) | (0 if follow else os.O_NOFOLLOW)
+    fd = os.open(path, flags)
+    if not stat.S_ISREG(os.fstat(fd).st_mode):
+        os.close(fd)
+        raise OSError(f"not a regular file: {path}")
+    return os.fdopen(fd, "rb")
+
+
+def read_grant_bytes(root=ROOT):
+    """The grant file's bytes: a regular file, not a link, at most MAX_GRANT_FILE_BYTES."""
+    with _open_regular(grant_file(root), follow=False) as handle:
+        raw = handle.read(MAX_GRANT_FILE_BYTES + 1)
+    if len(raw) > MAX_GRANT_FILE_BYTES:
+        raise ValueError("grant file too large")
+    return raw
+
+
+def _valid_paths(paths):
+    return isinstance(paths, list) and 1 <= len(paths) <= MAX_GRANT_PATHS and all(_valid_path(p) for p in paths)
+
+
 def load_grant(root=ROOT, now=None):
     try:
-        grant = json.loads(grant_file(root).read_text(encoding="utf-8"))
+        grant = json.loads(read_grant_bytes(root))
     except (OSError, ValueError):
         return None
+    now = now if now is not None else time.time()
+    # The lifetime is bounded from now, not only from created_at: a grant file whose
+    # created_at lies in the future would otherwise outlive the hour.
     if (not isinstance(grant, dict) or grant.get("schema") != GRANT_SCHEMA or grant.get("root") != str(root)
             or not _number(grant.get("expires_at")) or not _number(grant.get("created_at"))
             or not 0 < grant["expires_at"] - grant["created_at"] <= MAX_GRANT_SECONDS
-            or (now if now is not None else time.time()) >= grant["expires_at"]):
+            or grant["created_at"] > now + CLOCK_SKEW_SECONDS
+            or not 0 < grant["expires_at"] - now <= MAX_GRANT_SECONDS):
         return None
-    paths, commands = grant.get("paths"), grant.get("commands")
-    if (not isinstance(paths, list) or not 1 <= len(paths) <= MAX_GRANT_PATHS
-            or not all(_valid_path(p) for p in paths) or not isinstance(commands, list)
+    commands = grant.get("commands")
+    if (not _valid_paths(grant.get("paths")) or not isinstance(commands, list)
             or len(commands) > MAX_GRANT_COMMANDS or not all(_valid_command(c) for c in commands)):
         return None
     return grant
@@ -406,26 +449,110 @@ def _relative(target, cwd, root=ROOT):
     return None if rel in ("", ".") or rel.split("/")[0] == ".git" else rel
 
 
-def _git(root, *args):
+def _git(root, *args, index=None):
+    # The repository config can redirect the work tree, hide files (core.excludesFile,
+    # untracked cache, fsmonitor) or replace objects; the options below override each.
     env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
     env.update(GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull, GIT_TERMINAL_PROMPT="0")
+    if index is not None:
+        env["GIT_INDEX_FILE"] = str(index)
     return subprocess.run(
-        ["git", "--no-optional-locks", "-c", "core.hooksPath=/dev/null", "-c", "core.fsmonitor=false",
-         "-C", str(root), *args],
-        env=env, stdin=subprocess.DEVNULL, capture_output=True, timeout=30, check=True).stdout
+        ["git", "--no-optional-locks", "--no-replace-objects", f"--git-dir={_git_dir(root)}",
+         f"--work-tree={root}", "-c", "core.hooksPath=/dev/null", "-c", "core.fsmonitor=false",
+         "-c", "core.untrackedCache=false", "-c", f"core.excludesFile={os.devnull}", *args],
+        cwd=root, env=env, stdin=subprocess.DEVNULL, capture_output=True, timeout=30, check=True).stdout
 
 
-def _changed(root, head):
-    names = set(_git(root, "diff", "--name-only", "--no-renames", "-z", head, "--").decode().split("\0"))
-    names |= set(_git(root, "ls-files", "--others", "--exclude-standard", "-z").decode().split("\0"))
-    return sorted(name for name in names if name)
+def _common_dir(root):
+    common = pathlib.Path(_git(root, "rev-parse", "--git-common-dir").decode().strip())
+    return common if common.is_absolute() else (root / common).resolve()
+
+
+def _tree(root, head):
+    """The grant commit's files as {path: (mode, object id)}, and a digest of that listing."""
+    listing = _git(root, "ls-tree", "-r", "-z", "--full-tree", head)
+    files = {}
+    for entry in filter(None, listing.split(b"\0")):
+        match = TREE_ENTRY.fullmatch(entry)
+        if not match:
+            raise ValueError("unreadable tree entry")
+        files[os.fsdecode(match.group(4))] = (match.group(1).decode(), match.group(3).decode())
+    return files, hashlib.sha256(listing).hexdigest()
+
+
+def _blob(path, mode, algorithm):
+    """The Git object id the work-tree file would have, with no filter applied, or None."""
+    try:
+        info = os.lstat(path)
+    except OSError:
+        return None
+    if mode == "120000":
+        data = os.fsencode(os.readlink(path)) if stat.S_ISLNK(info.st_mode) else None
+        if data is None:
+            return None
+        return hashlib.new(algorithm, b"blob %d\0" % len(data) + data).hexdigest()
+    if not stat.S_ISREG(info.st_mode) or ("100755" if info.st_mode & stat.S_IXUSR else "100644") != mode:
+        return None
+    digest = hashlib.new(algorithm)
+    try:
+        with _open_regular(path, follow=False) as handle:
+            size = os.fstat(handle.fileno()).st_size
+            digest.update(b"blob %d\0" % size)
+            read = 0
+            for block in iter(lambda: handle.read(READ_CHUNK), b""):
+                read += len(block)
+                digest.update(block)
+    except OSError:
+        return None
+    return digest.hexdigest() if read == size else None
+
+
+def _changed(root, head, tree=None):
+    """Paths whose work-tree state differs from the commit head, untracked files included.
+
+    The index is never read: assume-unchanged and skip-worktree flags, staged files and
+    clean filters cannot hide a change. Untracked files are listed against an empty
+    index with only the .gitignore files, plus every .gitignore that is not in the
+    commit, so a new one cannot hide itself or the files it ignores unseen.
+    """
+    files = tree if tree is not None else _tree(root, head)[0]
+    algorithm = "sha256" if len(head) == 64 else "sha1"
+    names = {rel for rel, (mode, oid) in files.items()
+             if mode != "160000" and _blob(root / rel, mode, algorithm) != oid}
+    with tempfile.TemporaryDirectory() as scratch:
+        index = pathlib.Path(scratch) / "index"
+        untracked = _git(root, "ls-files", "-z", "--others", "--exclude-per-directory=.gitignore", index=index)
+        ignores = _git(root, "ls-files", "-z", "--others", "--ignored", "--exclude-per-directory=.gitignore",
+                       "--", ":(glob)**/.gitignore", index=index)
+    names |= {os.fsdecode(name) for name in (untracked + b"\0" + ignores).split(b"\0") if name} - set(files)
+    return sorted(names)
 
 
 def _digest(root, rel):
+    """sha256 of a path's bytes (a link adds its target text), None when it is missing.
+
+    A FIFO, device or directory is never read, so hand-in cannot hang on one.
+    """
+    path = pathlib.Path(root) / rel
+    digest = hashlib.sha256()
     try:
-        return hashlib.sha256((root / rel).read_bytes()).hexdigest()
+        if os.path.islink(path):
+            digest.update(b"link:" + os.fsencode(os.readlink(path)) + b"\0")
+        elif not os.path.lexists(path):
+            return None
+        with _open_regular(path) as handle:
+            for block in iter(lambda: handle.read(READ_CHUNK), b""):
+                digest.update(block)
+    except FileNotFoundError:
+        return digest.hexdigest()  # a link whose target is missing
     except OSError:
-        return None
+        return "not-a-regular-file"
+    return digest.hexdigest()
+
+
+def _git_state(root, head):
+    """What hand-in compares against: the commit's tree listing and the repository config."""
+    return {"tree": _tree(root, head)[1], "config": _digest(_common_dir(root), "config")}
 
 
 def grant_bytes(grant):
@@ -448,10 +575,14 @@ def write_grant(task, paths, commands, ttl, root=ROOT, now=None):
             or len(argv) > MAX_GRANT_COMMANDS or not all(_valid_command(a) for a in argv)):
         raise ValueError(f"grant needs 1 to {MAX_GRANT_PATHS} literal repository paths and at most "
                          f"{MAX_GRANT_COMMANDS} commands of 1 to {MAX_COMMAND_WORDS} plain words")
-    head = _git(root, "rev-parse", "--verify", "HEAD").decode().strip()
-    grant = {"schema": GRANT_SCHEMA, "task": task, "root": str(root), "paths": paths,
-             "commands": argv, "head": head, "baseline": {rel: _digest(root, rel) for rel in _changed(root, head)},
+    head = _git(root, "rev-parse", "--verify", "HEAD^{commit}").decode().strip()
+    if not COMMIT_ID.fullmatch(head):
+        raise ValueError("HEAD is not a commit id")
+    tree, tree_digest = _tree(root, head)
+    grant = {"schema": GRANT_SCHEMA, "task": task, "root": str(root), "paths": paths, "commands": argv,
+             "head": head, "baseline": {rel: _digest(root, rel) for rel in _changed(root, head, tree)},
              "gate": {rel: _digest(root, rel) for rel in GATE_FILES},
+             "git": {"tree": tree_digest, "config": _digest(_common_dir(root), "config")},
              "created_at": now, "expires_at": now + ttl}
     target = grant_file(root)
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -463,23 +594,40 @@ def write_grant(task, paths, commands, ttl, root=ROOT, now=None):
 
 def hand_in(root=ROOT, expect=None):
     """Check the work done under the grant. With expect, the grant file must still have that digest."""
-    try:
-        raw = grant_file(root).read_bytes()
-    except OSError:
+    if not grant_file(root).exists() and not grant_file(root).is_symlink():
         return {"status": "no-grant", "outside": [], "changed": []}
+    try:
+        raw = read_grant_bytes(root)
+    except (OSError, ValueError):
+        return {"status": "invalid-grant", "outside": [], "changed": []}
     digest = hashlib.sha256(raw).hexdigest()
     if expect is not None and digest != expect:
         return {"status": "grant-changed", "grant_sha256": digest, "outside": [], "changed": []}
     try:
         grant = json.loads(raw)
-        head, paths, baseline, gate = grant["head"], grant["paths"], grant["baseline"], grant["gate"]
-        if not (isinstance(head, str) and isinstance(paths, list) and isinstance(baseline, dict)
-                and isinstance(gate, dict) and set(gate) == set(GATE_FILES)):
+        head, paths, baseline = grant["head"], grant["paths"], grant["baseline"]
+        gate, git_state = grant["gate"], grant["git"]
+        digest_value = lambda value: value is None or isinstance(value, str)
+        if not (isinstance(head, str) and COMMIT_ID.fullmatch(head) and _valid_paths(paths)
+                and isinstance(baseline, dict) and all(_valid_name(rel) and digest_value(value)
+                                                       for rel, value in baseline.items())
+                and isinstance(gate, dict) and set(gate) == set(GATE_FILES) and all(map(digest_value, gate.values()))
+                and isinstance(git_state, dict) and set(git_state) == {"tree", "config"}
+                and isinstance(git_state["tree"], str) and digest_value(git_state["config"])):
             raise ValueError("malformed grant")
     except (ValueError, TypeError, KeyError):
         return {"status": "invalid-grant", "grant_sha256": digest, "outside": [], "changed": []}
+    try:
+        tree, tree_digest = _tree(root, head)
+        git_changed = [name for name, now in (("tree", tree_digest), ("config", _digest(_common_dir(root), "config")))
+                       if git_state[name] != now]
+    except (OSError, ValueError, subprocess.SubprocessError):
+        tree, git_changed = None, ["tree"]
+    if git_changed:
+        return {"status": "git-changed", "task": grant.get("task"), "grant_sha256": digest,
+                "git_changed": git_changed, "outside": [], "changed": []}
     changed = []
-    for rel in sorted(set(_changed(root, head)) | set(baseline)):
+    for rel in sorted(set(_changed(root, head, tree)) | set(baseline)):
         if rel in baseline and baseline[rel] == _digest(root, rel):
             continue
         changed.append(rel)
@@ -488,6 +636,19 @@ def hand_in(root=ROOT, expect=None):
     status = "gate-changed" if gate_changed else "out-of-scope" if outside else "in-scope"
     return {"status": status, "task": grant.get("task"), "grant_sha256": digest,
             "changed": changed, "outside": outside, "gate_changed": gate_changed}
+
+
+def _valid_name(rel):
+    # A baseline name comes from Git: any relative path without empty, . or .. parts.
+    return (isinstance(rel, str) and rel and not rel.startswith("/") and "\0" not in rel
+            and all(part not in ("", ".", "..") for part in rel.split("/")))
+
+
+def revoke(root=ROOT):
+    try:
+        grant_file(root).unlink()
+    except FileNotFoundError:
+        pass
 
 
 # --------------------------------------------------------------------- tool gate
@@ -538,19 +699,21 @@ def tool_decision(event, root=ROOT, now=None):
 
 def _hook(mode):
     if mode == "tool":
-        raw = b""
+        raw, oversized = b"", False
         try:
             raw = _read(MAX_TOOL_EVENT_BYTES)
             if len(raw) > MAX_TOOL_EVENT_BYTES:
                 # Too large to parse. A subagent's event is refused; the main session's
-                # (a very large Write) keeps the normal permission flow.
+                # (a very large Write) keeps the normal permission flow. If the scan
+                # itself fails, the event is refused: it was not shown to be the main session's.
+                oversized = True
                 if _subagent_marker_in_rest(raw):
                     sys.stderr.write("F1: the subagent tool event is too large for the gate; refused.\n")
                     return 2
                 return 0
             reason = tool_decision(_parse(raw, MAX_TOOL_EVENT_BYTES))
         except Exception:
-            if AGENT_KEY in raw or not raw:
+            if oversized or AGENT_KEY in raw or not raw:
                 sys.stderr.write("F1: the tool gate failed for a subagent call; refused.\n")
                 return 2
             return 0
@@ -594,13 +757,15 @@ def main(argv):
                           "sha256": hashlib.sha256(grant_bytes(record)).hexdigest()}))
         return 0
     if args.action == "revoke":
-        try:
-            grant_file(ROOT).unlink()
-        except FileNotFoundError:
-            pass
+        revoke(ROOT)
         return 0
     if args.action == "hand-in":
+        if not COMMIT_ID.fullmatch(args.expect) or len(args.expect) != 64:
+            parser.error("--expect takes the 64-character sha256 that grant printed")
         result = hand_in(ROOT, args.expect)
+        if result["status"] not in ("in-scope", "no-grant"):
+            revoke(ROOT)  # a failed hand-in ends the grant: the specialist cannot keep writing
+            result["revoked"] = True
         print(json.dumps(result, indent=2))
         return 0 if result["status"] == "in-scope" else 1
     _, _, router = _engine()

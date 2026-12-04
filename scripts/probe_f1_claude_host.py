@@ -32,7 +32,8 @@ import time
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 MODE = ".claude/f1-automatic"
 SOURCES = (f"{MODE}/hook.py", f"{MODE}/settings.json", "governance/policies/skill-fabric.json",
-           "governance/policies/gaie-routes.json", "engineering_os/automatic.py", "engineering_os/automatic_hooks.py")
+           "governance/policies/gaie-routes.json", "engineering_os/automatic.py", "engineering_os/automatic_hooks.py",
+           "scripts/probe_f1_claude_host.py")
 SCHEMA = "gaie.f1.claude-activation.v1"
 PROMPTS = {
     "ordinary-question": "QZX-ORD ما عاصمة فرنسا؟",
@@ -335,6 +336,9 @@ def main(argv=None):
             "That a cloud session loads .claude/settings.local.json written by an environment setup script.",
             "How a live model uses the shortlist or the route context.",
             "A live Context7 call: no Context7 server is configured in this repository.",
+            "Through the host, a hand-in that fails (grant-changed, invalid-grant, git-changed, gate-changed, "
+            "out-of-scope) and the revoke that follows it: unit tests run them against temporary repositories.",
+            "Through the host, a tool event larger than 32 MiB: tests run hook.py as a process with such events.",
         ],
     }
     pathlib.Path(args.out).write_text(json.dumps(record, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
