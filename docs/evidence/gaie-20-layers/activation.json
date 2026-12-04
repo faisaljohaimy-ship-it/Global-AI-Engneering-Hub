@@ -110,7 +110,7 @@
    "ecosystem": "npm",
    "version_locked": "0.125.1",
    "lock": "activation/locks/promptfoo/package-lock.json",
-   "lock_sha256": "87bda9436d4ca8b71aa923449df0531304672edf84cf6d866df4a34fc51685a7",
+   "lock_sha256": "3632d538abf54c7c9c7dabb9cd804e0d39592a16cb3612f529e6c8c68b66cb56",
    "test": "activation/tests/promptfoo/promptfooconfig.yaml",
    "test_sha256": "20d9f8e2a4e7f2b52ffd94490aede9f3e9283634f21979106ce225e8df0e803c",
    "script": "activation/activate.sh",
@@ -132,7 +132,7 @@
     "matches_lock": true
    },
    "exit": 0,
-   "duration_s": 3.54,
+   "duration_s": 2.16,
    "network_isolated_by_script": false,
    "network_note": "telemetry and the update check are switched off by environment variables; the provider is echo.",
    "output_head": [
@@ -156,9 +156,11 @@
      "errors": 0
     }
    },
-   "digest": "87bda9436d4ca8b71aa923449df0531304672edf84cf6d866df4a34fc51685a7",
+   "digest": "3632d538abf54c7c9c7dabb9cd804e0d39592a16cb3612f529e6c8c68b66cb56",
    "digest_of": "activation/locks/promptfoo/package-lock.json",
-   "status": "ran-here"
+   "status": "ran-here",
+   "observed_at_utc": "2026-12-04T21:42:17Z",
+   "refresh_scope": "Promptfoo only. Locked install with lifecycle scripts disabled. Fresh functional test under an outer Bubblewrap network namespace."
   },
   {
    "id": "microsoft/playwright-mcp",
