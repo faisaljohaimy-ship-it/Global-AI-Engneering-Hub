@@ -5,6 +5,12 @@ import { pathToFileURL } from 'node:url';
 const VERSION = '7.13.0';
 const MAX_BYTES = 128 * 1024;
 
+class NonLocalReferenceError extends Error {}
+
+function isLocalReference(value) {
+    return typeof value === 'string' && value.startsWith('#/');
+}
+
 function scopedFile(root, name) {
     const file = fs.realpathSync(path.resolve(root, name));
     const relative = path.relative(root, file);
@@ -29,8 +35,14 @@ function loadSpec(workspace, name) {
         }
         if (size > MAX_BYTES) throw new Error('file grew beyond the size limit');
         return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(buffer.subarray(0, size)), (key, value) => {
-            if (key === '$ref' && (typeof value !== 'string' || !value.startsWith('#/'))) {
-                throw new Error('only document-local references are permitted');
+            if ((key === '$ref' && !isLocalReference(value)) ||
+                (key === 'externalValue' && typeof value === 'string')) {
+                throw new NonLocalReferenceError();
+            }
+            // Redocly also resolves discriminator mapping values as references.
+            const mapping = key === 'discriminator' && value?.mapping;
+            if (mapping && Object.values(mapping).some(reference => !isLocalReference(reference))) {
+                throw new NonLocalReferenceError();
             }
             return value;
         });
@@ -51,7 +63,10 @@ try {
     const entrypoint = pathToFileURL(scopedFile(packagePath, 'dist/index.mjs'));
     const { default: openapiTS, astToString } = await import(entrypoint);
     process.stdout.write(astToString(await openapiTS(spec)));
-} catch {
-    process.stderr.write('Expected the reviewed generator and a bounded standalone OpenAPI JSON document.\n');
+} catch (error) {
+    const message = error instanceof NonLocalReferenceError
+        ? 'Only document-local JSON pointers are permitted in references and discriminator mappings.'
+        : 'Expected the reviewed generator and a bounded standalone OpenAPI JSON document.';
+    process.stderr.write(message + '\n');
     process.exitCode = 2;
 }

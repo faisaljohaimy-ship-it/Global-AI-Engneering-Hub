@@ -1,6 +1,7 @@
 """Rehearse a reviewed migration against a synthetic in-memory SQLite fixture."""
 
 import argparse
+from collections import Counter
 import contextlib
 import json
 import os
@@ -61,8 +62,8 @@ def run_sql(connection, sql):
                 connection.execute(pending)
                 applied += 1
                 pending = ""
-        # A completed empty statement lets SQLite classify the remaining whitespace
-        # and comments directly. A new incomplete statement still makes it false.
+        # Every complete statement has run. A leading empty statement lets the
+        # SQLite parser accept trailing whitespace and comments without running them.
         if not applied or not sqlite3.complete_statement(";" + pending + tail):
             raise ValueError("Expected SQLite statements terminated by semicolons.")
     finally:
@@ -77,10 +78,11 @@ def check_rows(connection, rules):
         columns = {column[1] for column in connection.execute(f'PRAGMA table_info("{table}")')}
         if not set(names.split(",")) <= columns:
             raise ValueError("A preservation rule references a missing table or column.")
-        rows = connection.execute(f'SELECT {fields} FROM "{table}" ORDER BY {fields} LIMIT {MAX_ROWS + 1}').fetchall()
+        rows = connection.execute(f'SELECT {fields} FROM "{table}" LIMIT {MAX_ROWS + 1}').fetchall()
         if len(rows) > MAX_ROWS:
             raise ValueError("A preservation rule exceeds the synthetic row limit.")
-        preserved.append(rows)
+        # SQLite collations can reorder rows, and Python equates int and float values.
+        preserved.append(Counter(tuple((type(value), value) for value in row) for row in rows))
     return preserved
 
 
@@ -114,7 +116,7 @@ def rehearse(connection, baseline, migration, rules):
         return {"accepted": False, "rolled_back": True,
                 "reason": getattr(error, "sqlite_errorname", str(error))}
     return {"accepted": True, "database_changed": connection.serialize() != initial,
-            "foreign_key_violations": 0, "preserved_row_counts": [len(rows) for rows in preserved]}
+            "foreign_key_violations": 0, "preserved_row_counts": [rows.total() for rows in preserved]}
 
 
 def main():

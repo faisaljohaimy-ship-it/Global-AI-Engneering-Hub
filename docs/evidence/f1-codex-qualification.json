@@ -5,7 +5,7 @@
     "kind": "Codex Cloud Linux x86_64"
   },
   "base": "5ec46bfb5f9b28fcab7440d9d7e3f4b7f7b7db42",
-  "recorded_at": "2026-12-04T20:41:05+00:00",
+  "recorded_at": "2026-12-04T20:49:05+00:00",
   "scope": "Source-bound local qualification. Private temporary state and synthetic fixtures; no model or external service calls in acceptance.",
   "owner": "Codex",
   "deduplication": {
@@ -57,7 +57,7 @@
     },
     {
       "id": "skill:sqlite-migration-integrity-review",
-      "source_sha256": "f8e007da7d5b5258c985ad11187125cb77f131a30a6c0ac13f390651f91bb797",
+      "source_sha256": "b3e66a6ba59ce084be5a6ee731f2c5d46eff2c5df5f8fd7686a26b1ea1c963a6",
       "installed": null,
       "status": "passed",
       "evidence": "sqlite-migration-integrity",
@@ -65,7 +65,7 @@
     },
     {
       "id": "sqlite/sqlite",
-      "source_sha256": "ae7eb3b07c08eeb08c89b266cfdcc2ad60468b4a31c3d02e0408920c8662b71b",
+      "source_sha256": "80a6bb3104b2c835ff6b525510f90cd6f16df8dc1a7e3078058497d66ab4f1c2",
       "installed": true,
       "status": "passed",
       "evidence": "sqlite-migration-integrity",
@@ -73,7 +73,7 @@
     },
     {
       "id": "skill:json-payload-contract-review",
-      "source_sha256": "6740f0e88c7851c5ac9393036536be5db8c568450ed5b220840282d12f0aad3b",
+      "source_sha256": "88ffd122f65a15257e844fe69a4aa6ccd1290b75156fa4dba9af9762bea09358",
       "installed": null,
       "status": "passed",
       "evidence": "ajv-contract-review",
@@ -81,7 +81,7 @@
     },
     {
       "id": "ajv-validator/ajv",
-      "source_sha256": "e99c4761824ae9b7232f02ef4782459e0587b4df64db27222f14e1e041b536cf",
+      "source_sha256": "5821154ed162634504434db5ef4fca9368a845790132af1d0924edbece011897",
       "installed": true,
       "status": "passed",
       "evidence": "ajv-contract-review",
@@ -105,7 +105,7 @@
     },
     {
       "id": "skill:openapi-typescript-generation",
-      "source_sha256": "f0fc0822fe6af57504a974529788488ca0eca629c2199c16f04b12c248524aba",
+      "source_sha256": "7c14334a6c02afe590696cf5b7b245bdab44ea1eeb7f833b839a84e2ffbc72b7",
       "installed": null,
       "status": "passed",
       "evidence": "openapi-typescript-generation",
@@ -113,7 +113,7 @@
     },
     {
       "id": "openapi-ts/openapi-typescript",
-      "source_sha256": "d22c0c7db9a5d3812ee230965bf57eb0f20e58283f14ab12190718fd790224f8",
+      "source_sha256": "ab7665f98b9dc20af05655cfcb8ba2dc3781453505feddbddb40585df6e4de0d",
       "installed": true,
       "status": "passed",
       "evidence": "openapi-typescript-generation",
@@ -447,8 +447,8 @@
     "sqlite-migration-integrity": {
       "status": "passed",
       "sources": {
-        "tools/sqlite-migration-integrity/check.py": "256cb1410474a170c100304e86990f5cb5a2fe59e005e4f0e6905e70eef2e54b",
-        "scripts/probe_sqlite_migration_integrity.py": "8222bb7d4f3e76ba83f33747784fca9f104e3431e8a4593da295b6dcbec5c3c5"
+        "tools/sqlite-migration-integrity/check.py": "e9634aa3734d46d47b46d09bded6b9db8bb936927acd469e02cf9e873ac6e03e",
+        "scripts/probe_sqlite_migration_integrity.py": "6cb8592c54945ebbc95640be939732da4eb4388c156a24c9d1603fc442364ec5"
       },
       "result": {
         "attachment_refused": {
@@ -464,6 +464,17 @@
           "exit": 1,
           "reason": "The migration changed the requested preserved key tuples.",
           "rolled_back": true,
+          "sqlite": "3.53.1",
+          "sqlite_source_id": "2026-05-05 10:34:17 c88b22011a54b4f6fbd149e9f8e4de77658ce58143a1af0e3785e4e6475127e9"
+        },
+        "collation_order_preserved": {
+          "accepted": true,
+          "database_changed": true,
+          "exit": 0,
+          "foreign_key_violations": 0,
+          "preserved_row_counts": [
+            3
+          ],
           "sqlite": "3.53.1",
           "sqlite_source_id": "2026-05-05 10:34:17 c88b22011a54b4f6fbd149e9f8e4de77658ce58143a1af0e3785e4e6475127e9"
         },
@@ -484,6 +495,14 @@
           "sqlite_source_id": "2026-05-05 10:34:17 c88b22011a54b4f6fbd149e9f8e4de77658ce58143a1af0e3785e4e6475127e9"
         },
         "status": "passed",
+        "storage_class_change_refused": {
+          "accepted": false,
+          "exit": 1,
+          "reason": "The migration changed the requested preserved key tuples.",
+          "rolled_back": true,
+          "sqlite": "3.53.1",
+          "sqlite_source_id": "2026-05-05 10:34:17 c88b22011a54b4f6fbd149e9f8e4de77658ce58143a1af0e3785e4e6475127e9"
+        },
         "trailing_block_comment": {
           "accepted": true,
           "database_changed": true,
@@ -527,8 +546,8 @@
     "ajv-contract-review": {
       "status": "passed",
       "sources": {
-        "tools/ajv-json-contract/validate.cjs": "5fd6a1eab77a4dc5a8d21af03854004bd58c18e63898cbc07e3c91827810699b",
-        "scripts/probe_json_contract_review.cjs": "8a77ed6173f7f030e7ce032d5c8c95f923df972f45678227a2436d5f2744ffe7",
+        "tools/ajv-json-contract/validate.cjs": "56a432b344ae1276c02624654b07b23f0161bdb7da8dd828f21c9ce8ea2a8b15",
+        "scripts/probe_json_contract_review.cjs": "5f0520d7a63180ca5562d90124a9dfe2ed588c23e7d6c6fc8a1d95c29b17a301",
         "tools/ajv-json-contract/npm-runtime.json": "32af9994d84d77da48965ee0d2d13e24528732ac8e455c604f7ad5807e3afd64"
       },
       "result": {
@@ -550,6 +569,10 @@
               "keyword": "type",
               "instancePath": "/count"
             }
+          },
+          "asyncSchema": {
+            "exit": 2,
+            "result": null
           },
           "invalidSchema": {
             "exit": 2,
@@ -611,8 +634,8 @@
     "openapi-typescript-generation": {
       "status": "passed",
       "sources": {
-        "tools/openapi-types/generate.mjs": "5de66f970aa6f116d7207fd812d9a669d13b2341e25ee18cc910b48a7b88ccfe",
-        "scripts/probe_openapi_types.mjs": "af1e2bcbc350a879c7bfdd7bf004b4913f2fe7f8fd20900aadc0bd7a6e808888",
+        "tools/openapi-types/generate.mjs": "5c9eaa45419b78e9d08c3f648f76305b9b25a245c9d7d0a9cffa562420452ebc",
+        "scripts/probe_openapi_types.mjs": "54e06495c814c232ed6d7440c4d9459be0d7a38262c84c46f197de099e512b13",
         "tools/openapi-types/npm-runtime.json": "a48f97474962f0a951185c5d2663a87c4e0724f25848ef4de4b5d7f33a3ea9b0"
       },
       "result": {
@@ -633,6 +656,12 @@
             "diagnostic": "TS2322"
           },
           "externalReference": {
+            "exit": 2
+          },
+          "externalExample": {
+            "exit": 2
+          },
+          "externalDiscriminator": {
             "exit": 2
           }
         }

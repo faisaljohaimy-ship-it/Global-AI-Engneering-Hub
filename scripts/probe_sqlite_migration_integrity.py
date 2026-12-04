@@ -18,16 +18,20 @@ CREATE TABLE invoice (
 );
 INSERT INTO customer (id) VALUES (1), (2);
 INSERT INTO invoice (id, customer_id) VALUES (20, 1), (21, 2);
+CREATE TABLE sample_token (value TEXT COLLATE BINARY);
+INSERT INTO sample_token VALUES ('Z'), ('a'), ('a');
+CREATE TABLE sample_storage (value BLOB);
+INSERT INTO sample_storage VALUES (5);
 /* Keep the fixture migration synthetic; the parent keys predate this change. */
 """
 SCHEMA_CHANGE = "ALTER TABLE invoice ADD COLUMN note TEXT NOT NULL DEFAULT 'legacy; /* value */ -- value';\n"
 
 
-def check(workspace, migration):
+def check(workspace, migration, preserve="invoice.id,customer_id"):
     (workspace / "change.sql").write_text(migration, encoding="utf-8")
     result = subprocess.run(
         [sys.executable, "-I", "-B", str(TOOL), "--workspace", str(workspace), "baseline.sql", "change.sql",
-         "--preserve", "invoice.id,customer_id"],
+         "--preserve", preserve],
         cwd=workspace, capture_output=True, text=True, timeout=10, check=False,
     )
     if result.returncode not in (0, 1):
@@ -64,10 +68,22 @@ def main():
         escape = check(workspace, "ATTACH DATABASE 'unexpected.db' AS extra;\n")
         if escape["exit"] != 1 or escape["reason"] != "SQLITE_AUTH" or (workspace / "unexpected.db").exists():
             raise SystemExit(f"External database access was not refused: {escape}")
+        collation = check(
+            workspace,
+            "DROP TABLE sample_token; CREATE TABLE sample_token (value TEXT COLLATE NOCASE); "
+            "INSERT INTO sample_token VALUES ('a'), ('a'), ('Z');",
+            "sample_token.value",
+        )
+        if collation["exit"] != 0 or collation["preserved_row_counts"] != [3]:
+            raise SystemExit(f"Row order or collation changed tuple preservation: {collation}")
+        storage = check(workspace, "UPDATE sample_storage SET value = 5.0;", "sample_storage.value")
+        if storage["exit"] != 1 or not storage["rolled_back"] or "preserved key" not in storage["reason"]:
+            raise SystemExit(f"A changed SQLite storage class went undetected: {storage}")
         print(json.dumps({"status": "passed", "valid_migration": compatible, "deferred_fk_failure": orphan,
                           "changed_relationship_failure": relink, "attachment_refused": escape,
                           "trailing_block_comment": block_comment, "incomplete_statement_refused": incomplete,
-                          "unterminated_quote_refused": quoted, "unterminated_comment_refused": unfinished_comment}, sort_keys=True))
+                          "unterminated_quote_refused": quoted, "unterminated_comment_refused": unfinished_comment,
+                          "collation_order_preserved": collation, "storage_class_change_refused": storage}, sort_keys=True))
     return 0
 
 

@@ -59,6 +59,7 @@ function validate(args) {
     // Compile locally without a schema loader. Keep the caller's input unchanged.
     const ajv = new Ajv({ strict: true, allErrors: false });
     const check = ajv.compile(schema);
+    if (check.$async) throw new Error('asynchronous schemas are unsupported');
     if (check(payload)) return { status: 'valid', version: VERSION };
 
     const { keyword, instancePath } = check.errors[0];
