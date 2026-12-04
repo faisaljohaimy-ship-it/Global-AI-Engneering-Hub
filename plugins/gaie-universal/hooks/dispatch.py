@@ -16,9 +16,8 @@ RUNTIME_PATHS = (
     "engineering_os", "scripts/security_scan.py", "projects/aliases.json", "projects/registry.json",
     "governance/agent-roles.json", "governance/policies/agent-team.json",
     "governance/policies/gaie-routes.json", "governance/policies/master-prompts.json",
-    "prompts/MASTER_BUILD.md", "prompts/MASTER_UPGRADE.md",
-    "skills/gaie-audit/SKILL.md", "skills/gaie-build/SKILL.md", "skills/gaie-cinematic/SKILL.md",
-    "skills/gaie-master-router/SKILL.md", "skills/gaie-release/SKILL.md", "skills/gaie-upgrade/SKILL.md",
+    "governance/policies/skill-fabric.json",
+    "prompts/MASTER_BUILD.md", "prompts/MASTER_UPGRADE.md", "skills",
 )
 
 
@@ -59,8 +58,6 @@ def _approved_root():
 
 def _snapshot(root, revision, destination):
     rows = _git(root, "ls-tree", "-r", "-l", "-z", revision, "--", *RUNTIME_PATHS).split(b"\0")[:-1]
-    if not 1 <= len(rows) <= MAX_FILES:
-        raise ValueError("Runtime snapshot file count outside limits")
     files = {}
     total = 0
     for row in rows:
@@ -68,6 +65,9 @@ def _snapshot(root, revision, destination):
         mode, kind, object_id, size_text = fields.split()
         name = path_bytes.decode("utf-8")
         path = PurePosixPath(name)
+        # The router validates the skill catalog. Only snapshot instruction files.
+        if path.parts[:1] == ("skills",) and (len(path.parts) != 3 or path.name != "SKILL.md"):
+            continue
         if (mode not in (b"100644", b"100755") or kind != b"blob"
                 or path.is_absolute() or ".." in path.parts or "\\" in name
                 or path.as_posix() != name or path in files
@@ -78,6 +78,8 @@ def _snapshot(root, revision, destination):
         if size < 0 or total > MAX_SNAPSHOT_BYTES:
             raise ValueError("Runtime snapshot size outside limits")
         files[path] = object_id, size
+    if not 1 <= len(files) <= MAX_FILES:
+        raise ValueError("Runtime snapshot file count outside limits")
     if PurePosixPath("engineering_os/automatic_hooks.py") not in files:
         raise ValueError("Pinned runtime has no native hook entrypoint")
 
