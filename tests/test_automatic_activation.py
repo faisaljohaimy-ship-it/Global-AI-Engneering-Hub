@@ -64,6 +64,37 @@ class AutomaticActivationTests(unittest.TestCase):
                 self.assertEqual(result["skill"], route["skill"])
                 self.assertEqual(result["capabilities"], [route["tool"]])
 
+    def test_new_local_audits_select_one_tool_in_english_and_arabic(self):
+        cases = (
+            ("python-name-lint-review", "astral-sh/ruff", (
+                "Audit Python lint for unused imports in this repository",
+                "افحص لينت أسماء بايثون في هذا المستودع",
+            )),
+            ("property-based-integer-contract-review", "hypothesisWorks/hypothesis", (
+                "Audit integer bucket coverage with property tests in this repository",
+                "افحص اختبار توليدي لتوزيع الأعداد على الفئات في هذا المستودع",
+            )),
+            ("rego-decision-table-review", "open-policy-agent/opa", (
+                "Audit the OPA decision table in this repository",
+                "افحص جدول قرارات ريغو في هذا المستودع",
+            )),
+        )
+        for skill, tool, prompts in cases:
+            for prompt in prompts:
+                with self.subTest(prompt=prompt):
+                    result = self.classify(prompt)
+                    self.assertEqual((result["status"], result["path"], result.get("skill"), result.get("capabilities")),
+                                     ("routed", "host-governed", skill, [tool]))
+
+    def test_new_local_audits_require_a_complete_unambiguous_request(self):
+        self.assertEqual(self.classify("What is a Rego decision table?")["status"], "ignored")
+        generic = self.classify("Audit Python in this repository")
+        self.assertEqual(generic["skill"], "gaie-audit")
+        self.assertNotIn("astral-sh/ruff", generic["capabilities"])
+        ambiguous = self.classify("Audit Python lint for unused imports and the OPA decision table in this repository")
+        self.assertEqual(ambiguous["status"], "needs-clarification")
+        self.assertEqual(ambiguous.get("capabilities", []), [])
+
     def test_pinned_snapshot_uses_metadata_for_a_thousand_skills(self):
         runtime = self.checkout / "engineering_os" / "automatic_hooks.py"
         runtime.parent.mkdir()
