@@ -12,8 +12,11 @@ by Astral and contributors, including the copyright holders in the pinned licens
 The adapter verifies a bounded regular executable file and passes a
 read-only copy of the verified bytes to the sandbox. It reads up to
 32 exact input requirements and gives them to
-uv on standard input. It mounts only the reviewed executable, local Python
-interpreter and reviewed wheel files. The fixed compile invocation disables
+uv on standard input. The sandbox uses the base Python installation
+and its resolved interpreter, including when launched from an external
+virtual environment. The external virtual environment and its installed
+packages stay outside the sandbox. The solver sees only the reviewed
+executable, base Python runtime and reviewed wheel files. The fixed compile invocation disables
 network access, source builds, package indexes, external configuration and
 interpreter downloads. Direct dependency references in wheel metadata are
 outside the supported scope.

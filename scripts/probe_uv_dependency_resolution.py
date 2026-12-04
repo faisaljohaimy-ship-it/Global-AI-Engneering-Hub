@@ -11,6 +11,7 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+import venv
 from zipfile import ZipFile
 
 
@@ -37,11 +38,11 @@ def wheel(folder, package, version, deps=()):
             stream.writestr(name, payload)
 
 
-def verify(binary, tool, workspace, lines, code, expected_status, *, timeout=25):
+def verify(binary, tool, workspace, lines, code, expected_status, *, timeout=25, interpreter=sys.executable):
     source = workspace / "requirements.in"
     source.write_text(lines, encoding="utf-8")
     run = subprocess.run(
-        [sys.executable, "-B", str(tool), "--binary", str(binary), "--workspace", str(workspace),
+        [str(interpreter), "-B", str(tool), "--binary", str(binary), "--workspace", str(workspace),
          "--requirements", source.name, "--wheelhouse", "wheelhouse"],
         capture_output=True, text=True, timeout=timeout, check=False,
     )
@@ -55,7 +56,9 @@ def verify(binary, tool, workspace, lines, code, expected_status, *, timeout=25)
 
 def probe(binary, tool):
     with tempfile.TemporaryDirectory(prefix="f1-uv-resolution-") as folder:
-        workspace = Path(folder)
+        root = Path(folder)
+        workspace = root / "inputs"
+        workspace.mkdir()
         wheelhouse = workspace / "wheelhouse"
         wheelhouse.mkdir()
         wheel(wheelhouse, "f1-root", "1.0.0", ("f1-leaf==1.0.0",))
@@ -84,6 +87,17 @@ def probe(binary, tool):
         cases["binary-symlink-rejected"] = verify(linked, tool, workspace, candidate, 2, "unavailable", timeout=3)
         if cases["binary-symlink-rejected"].get("reason") != "uv executable must not be a symbolic link":
             raise RuntimeError("the symbolic link was not refused by executable validation")
+        environment = root / "external-venv"
+        venv.EnvBuilder(with_pip=False, symlinks=False).create(environment)
+        copied_interpreter = environment / "bin" / "python"
+        if (copied_interpreter.is_symlink() or copied_interpreter.samefile(sys._base_executable)
+                or copied_interpreter.resolve().is_relative_to(Path(sys.base_prefix).resolve())):
+            raise RuntimeError("venv interpreter must be a separate executable outside the base installation")
+        cases["copied-venv-compatible"] = verify(
+            binary, tool, workspace, candidate, 0, "passed", interpreter=copied_interpreter,
+        )
+        if cases["copied-venv-compatible"] != clean:
+            raise RuntimeError("venv invocation did not resolve against the same base interpreter")
         if clean["pins"] != ["f1-addon==1.0.0", "f1-leaf==1.0.0", "f1-root==1.0.0"] or clean != cases["repeat-compatible"]:
             raise RuntimeError(f"unexpected or unstable local pins: {clean}")
         if cases["other-branch-compatible"]["pins"] != ["f1-addon==2.0.0", "f1-leaf==2.0.0"]:

@@ -611,16 +611,32 @@
             "exit": 2,
             "status": "unavailable",
             "reason": "uv executable must not be a symbolic link"
+          },
+          "copied-venv-compatible": {
+            "exit": 0,
+            "status": "passed",
+            "version": "0.13.13",
+            "pins": [
+              "f1-addon==1.0.0",
+              "f1-leaf==1.0.0",
+              "f1-root==1.0.0"
+            ]
           }
         },
         "wheel_artifacts_unchanged": true
       },
       "status": "passed",
       "tracked_sources": {
-        "scripts/probe_uv_dependency_resolution.py": "100101ba646779ccc4fdb63ccf66ab9c1e4aa9df71efa59d0fe8fe18a1ae1f98",
-        "skills/python-offline-resolution-review/SKILL.md": "89d3906ecb373bdc6e31d1ba4aed37511295a961640cfc34929fccba9ba73a87",
-        "tools/uv-offline-resolution/README.md": "9da24dabca6cdbb7e67c95fbdc98c9efd2e44b1363639ca705a08ff876c7ca7b",
-        "tools/uv-offline-resolution/check.py": "bced7c1c1b407cfd990a2b27fb4876afc3240713ac7d3e0dc6b98d2af63fd7b7"
+        "tools/uv-offline-resolution/check.py": "fea7d798989389b2e9bce6e45e758bfe0ea4314243cffd5d9547f28f691c7fb4",
+        "tools/uv-offline-resolution/README.md": "1d5bcc25996cc3c27ecd5b1ffc5ed291732dfd737eb4cad3dae83f4456e24c40",
+        "skills/python-offline-resolution-review/SKILL.md": "2a69918c38acdc577ba93a4f1368d726d432f4f80eb2736e29fa7dee4d4cb899",
+        "scripts/probe_uv_dependency_resolution.py": "8643a0db71e9dd04f9976803e49252652bf96a57586f8e76c148394af290028a"
+      },
+      "verification_update": {
+        "prior_revision": "312a7ac8b114cf462f0429946231b60698927323",
+        "recorded_at_utc": "2026-12-04T23:27:04.112795+00:00",
+        "execution_sha256": "acc81bf3421cb897d308853189998b9d168794f5ff394c400680e999fa8a19a4",
+        "scope": "Actual isolated regression from an external copied virtual environment plus prior compatible and refusal cases."
       }
     },
     "gettext-placeholder-review": {
@@ -952,7 +968,7 @@
     },
     {
       "id": "skill:python-offline-resolution-review",
-      "source_sha256": "c2e453deaeb23e59186b9b01b305d8c16ff41f23e1c65e01e0f5a84626e38ac8",
+      "source_sha256": "0fb2f81805d915c5fd031797e3f1c1ab618309e95fb0a9c50a32ae4b1596c37e",
       "status": "passed",
       "evidence": "python-offline-resolution-review",
       "installed": null,
@@ -960,7 +976,7 @@
     },
     {
       "id": "astral-sh/uv",
-      "source_sha256": "d20ed09d9d414d1729518e06caaf2a4dd3142e17b097f8c146e0bcf18c6a31a5",
+      "source_sha256": "2eac6fea906bfc5fce4ce9a013b6bc77bd2d8c9aedfc364c63450d758bbd447a",
       "status": "passed",
       "evidence": "python-offline-resolution-review",
       "installed": true,
