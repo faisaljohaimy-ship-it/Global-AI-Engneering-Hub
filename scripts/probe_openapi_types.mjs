@@ -29,43 +29,68 @@ try {
         openapi: '3.0.3',
         info: { title: 'Synthetic inventory', version: '1.0.0' },
         paths: {},
-        components: { schemas: { Item: {
-            type: 'object',
-            properties: { count: { type: 'integer' } },
-            required: ['count'],
-        } } },
+        components: { schemas: {
+            Item: {
+                type: 'object',
+                properties: { count: { type: 'integer' } },
+                required: ['count'],
+            },
+            ItemRef: { $ref: '#/components/schemas/Item' },
+            Inventory: {
+                oneOf: [{ $ref: '#/components/schemas/Item' }],
+                discriminator: { propertyName: 'kind', mapping: { item: '#/components/schemas/Item' } },
+            },
+        } },
     };
+    spec.components.schemas.Item.example = { externalValue: 'literal fixture value' };
+    spec.components.examples = { Literal: { value: { externalValue: 'literal example value' } } };
     fs.writeFileSync(path.join(workspace, 'spec.json'), JSON.stringify(spec));
     const generated = run(tool, [locations, workspace, 'spec.json']);
     assert.equal(generated.status, 0, generated.stderr);
     assert.match(generated.stdout, /count:\s*number/);
+    assert.match(generated.stdout, /literal fixture value/);
     fs.writeFileSync(path.join(workspace, 'contract.d.ts'), generated.stdout);
 
-    const header = 'import type { components } from "./contract"; type Item = components["schemas"]["Item"];\n';
-    fs.writeFileSync(path.join(workspace, 'matched.ts'), header + 'const example: Item = {count: 4};\n');
-    fs.writeFileSync(path.join(workspace, 'mismatched.ts'), header + 'const example: Item = {count: "4"};\n');
+    const header = 'import type { components } from "./contract"; type Item = components["schemas"]["ItemRef"];\n';
+    fs.writeFileSync(path.join(workspace, 'matched.ts'), header + 'const example: Item = {count: 4, kind: "item"};\n');
+    fs.writeFileSync(path.join(workspace, 'mismatched.ts'), header + 'const example: Item = {count: "4", kind: "item"};\n');
     const compile = file => run(compiler, ['--noEmit', '--strict', '--pretty', 'false', file]);
     const positive = compile('matched.ts');
     const negative = compile('mismatched.ts');
 
-    spec.components.schemas.Ref = { $ref: 'http://127.0.0.1:1/schema.json' };
-    fs.writeFileSync(path.join(workspace, 'remote.json'), JSON.stringify(spec));
-    const external = run(tool, [locations, workspace, 'remote.json']);
+    const rejected = {};
+    const url = 'https://schema.invalid/example.json';
+    const externalInputs = {
+        externalReference: { ...spec, components: { schemas: { Ref: { $ref: url } } } },
+        externalExample: { ...spec, components: { examples: { Item: { externalValue: url } } } },
+        externalDiscriminator: { ...spec, components: { schemas: { Item: {
+            type: 'object',
+            discriminator: { propertyName: 'kind', mapping: { item: url } },
+        } } } },
+    };
+    for (const [caseName, input] of Object.entries(externalInputs)) {
+        const filename = caseName + '.json';
+        fs.writeFileSync(path.join(workspace, filename), JSON.stringify(input));
+        const result = run(tool, [locations, workspace, filename]);
+        assert.equal(result.status, 2, result.stderr);
+        assert.equal(result.stdout, '');
+        assert.equal(result.stderr,
+            'Only document-local OpenAPI references are permitted.\n');
+        rejected[caseName] = { exit: result.status };
+    }
     assert.equal(positive.status, 0, positive.stdout);
     assert.equal(negative.status, 2, negative.stdout);
     assert.match(negative.stdout, /TS2322/);
-    assert.equal(external.status, 2);
-    assert.equal(external.stdout, '');
 
     console.log(JSON.stringify({
         status: 'passed',
         generatorVersion: '7.13.0',
         compilerVersion: metadata.version,
         cases: {
-            generated: { exit: generated.status, field: 'count', type: 'number' },
+            generated: { exit: generated.status, field: 'count', type: 'number', literalExamples: true },
             matched: { exit: positive.status },
             mismatched: { exit: negative.status, diagnostic: 'TS2322' },
-            externalReference: { exit: external.status },
+            ...rejected,
         },
     }, null, 2));
 } finally {

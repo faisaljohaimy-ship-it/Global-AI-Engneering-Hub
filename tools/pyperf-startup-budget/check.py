@@ -40,7 +40,8 @@ def measure(runtime, workspace, entry):
             "--inherit-environ", "PYTHONPATH,PYTHONSAFEPATH",
             "--processes", "1", "--values", "5", "--warmups", "1", "--loops", "1", "--quiet",
             "--output", "/result/timing.json", "--",
-            sys.executable, "-B", str(Path("/src") / source.relative_to(workspace)),
+            # The measured script uses its own directory without the timer's Python environment.
+            sys.executable, "-E", "-B", str(Path("/src") / source.relative_to(workspace)),
         ]
         run = subprocess.run(sandbox, stdin=subprocess.DEVNULL, capture_output=True, text=True,
                              timeout=30, check=False)

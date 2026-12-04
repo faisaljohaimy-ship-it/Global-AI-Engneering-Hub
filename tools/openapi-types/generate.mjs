@@ -1,9 +1,13 @@
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const VERSION = '7.13.0';
+const REDOCLY_VERSION = '1.34.24';
 const MAX_BYTES = 128 * 1024;
+
+class NonLocalReferenceError extends Error {}
 
 function scopedFile(root, name) {
     const file = fs.realpathSync(path.resolve(root, name));
@@ -28,15 +32,42 @@ function loadSpec(workspace, name) {
             size += amount;
         }
         if (size > MAX_BYTES) throw new Error('file grew beyond the size limit');
-        return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(buffer.subarray(0, size)), (key, value) => {
-            if (key === '$ref' && (typeof value !== 'string' || !value.startsWith('#/'))) {
-                throw new Error('only document-local references are permitted');
-            }
-            return value;
-        });
+        const spec = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(buffer.subarray(0, size)));
+        if (!spec || typeof spec !== 'object' || Array.isArray(spec)) throw new Error('expected an OpenAPI object');
+        return spec;
     } finally {
         fs.closeSync(fd);
     }
+}
+
+async function standaloneConfig(spec, runtime, entrypoint) {
+    const require = createRequire(entrypoint);
+    const metadata = require(scopedFile(runtime, require.resolve('@redocly/openapi-core/package.json')));
+    if (metadata.version !== REDOCLY_VERSION) throw new Error('expected the reviewed Redocly resolver');
+    const { createConfig, detectSpec, getTypes, normalizeTypes, resolveDocument } =
+        require(scopedFile(runtime, require.resolve('@redocly/openapi-core')));
+    const redocly = await createConfig({
+        rules: { 'operation-operationId-unique': { severity: 'error' } },
+        resolve: { doNotResolveExamples: true },
+    }, { extends: ['minimal'] });
+
+    // Use the same typed resolver as the generator without a file or HTTP loader.
+    // Example payloads remain literal, distinct from an Example Object reference.
+    const version = detectSpec(spec);
+    const rootType = normalizeTypes(redocly.styleguide.extendTypes(getTypes(version), version), redocly.styleguide).Root;
+    let external = false;
+    await resolveDocument({
+        rootDocument: { parsed: spec, source: { absoluteRef: 'standalone.json' } },
+        rootType,
+        externalRefResolver: {
+            async resolveDocument() {
+                external = true;
+                throw new NonLocalReferenceError();
+            },
+        },
+    });
+    if (external) throw new NonLocalReferenceError();
+    return redocly;
 }
 
 try {
@@ -49,9 +80,13 @@ try {
     const metadata = JSON.parse(fs.readFileSync(scopedFile(packagePath, 'package.json'), 'utf8'));
     if (metadata.version !== VERSION) throw new Error('expected openapi-typescript 7.13.0');
     const entrypoint = pathToFileURL(scopedFile(packagePath, 'dist/index.mjs'));
+    const redocly = await standaloneConfig(spec, runtime, entrypoint);
     const { default: openapiTS, astToString } = await import(entrypoint);
-    process.stdout.write(astToString(await openapiTS(spec)));
-} catch {
-    process.stderr.write('Expected the reviewed generator and a bounded standalone OpenAPI JSON document.\n');
+    process.stdout.write(astToString(await openapiTS(spec, { redocly })));
+} catch (error) {
+    const message = error instanceof NonLocalReferenceError
+        ? 'Only document-local OpenAPI references are permitted.'
+        : 'Expected the reviewed generator and a bounded standalone OpenAPI JSON document.';
+    process.stderr.write(message + '\n');
     process.exitCode = 2;
 }

@@ -36,6 +36,7 @@ function run(schemaFile, payloadFile) {
 
 try {
     write('schema.json', schema);
+    write('async.json', { ...schema, $async: true });
     write('unrecognized-keyword.json', { ...schema, onlyInteger: true });
     write('required.json', { count: 3 });
     write('wrong-type.json', { count: '3' });
@@ -44,12 +45,14 @@ try {
     const cases = {
         valid: run('schema.json', 'required.json'),
         wrongType: run('schema.json', 'wrong-type.json'),
+        asyncSchema: run('async.json', 'wrong-type.json'),
         invalidSchema: run('unrecognized-keyword.json', 'required.json'),
         outsideWorkspace: run('schema.json', '../outside.json'),
     };
     assert.deepEqual(cases, {
         valid: { exit: 0, result: { status: 'valid', version: '8.20.0' } },
         wrongType: { exit: 1, result: { status: 'invalid', version: '8.20.0', keyword: 'type', instancePath: '/count' } },
+        asyncSchema: { exit: 2, result: null },
         invalidSchema: { exit: 2, result: null },
         outsideWorkspace: { exit: 2, result: null },
     });
