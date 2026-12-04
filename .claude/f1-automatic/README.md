@@ -15,7 +15,7 @@ tool gate that the host enforces on subagents.
 |---|---|
 | `SessionStart` → `hook.py start` | Adds the shared start context (`engineering_os.automatic.START_CONTEXT`) plus a short Claude note: answer ordinary questions directly, grant and hand in specialist work, and use Context7 only from the main session. About 690 bytes. |
 | `UserPromptSubmit` → `hook.py prompt` | Owner commands get the shared engine's route context, unchanged. Other prompts get at most three `skills/<id>/SKILL.md` paths from a local lexical index of the catalog. A prompt must match at least two catalog terms. Ordinary questions match nothing and get no output. |
-| `PreToolUse` (`*`) → `hook.py tool` | Main session: no output, so the normal flow applies. `gaie-specialist`: reads are allowed; writes only inside an active grant's paths; Bash only for an exact granted command; every other tool is refused. `gaie-verifier`: Read, Grep and Glob only. Any subagent: Context7 tools are refused. |
+| `PreToolUse` (`*`) → `hook.py tool` | Main session: no output, so the normal flow applies. `gaie-specialist`: reads are allowed; writes only inside an active grant's paths; Bash only for an exact granted command; every other tool is refused. `gaie-verifier`: Read, Grep and Glob only. Both may call `SubagentHandback` and `StructuredOutput`, which only return their report. Any subagent: Context7 tools are refused. |
 
 The prompt hooks are advisory. Any error prints nothing, and output never repeats the
 prompt. The tool gate fails closed for subagents: its command ends in `|| exit 2`,

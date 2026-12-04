@@ -59,6 +59,9 @@ GRANT_SCHEMA = "gaie.f1.gs-grant.v1"
 SPECIALIST = "gaie-specialist"
 VERIFIER = "gaie-verifier"
 READ_TOOLS = frozenset({"Read", "Grep", "Glob"})
+# Harness tools that only return the agent's own report to the invoking session.
+# Refusing them leaves a GAIE agent unable to hand back its result.
+REPORT_TOOLS = frozenset({"SubagentHandback", "StructuredOutput"})
 WRITE_TOOLS = {"Write": "file_path", "Edit": "file_path", "MultiEdit": "file_path", "NotebookEdit": "notebook_path"}
 SAFE_ID = re.compile(r"[a-z][a-z0-9-]{0,79}")
 SAFE_PATH = re.compile(r"[A-Za-z0-9._/-]{1,240}")
@@ -431,6 +434,8 @@ def tool_decision(event, root=ROOT, now=None):
         return "F1: a subagent tool call without a tool name is refused."
     if CONTEXT7.search(tool):
         return "F1: Context7 is used only from the main Claude session, never through an agent."
+    if tool in REPORT_TOOLS:
+        return None
     if agent_type == VERIFIER:
         return None if tool in READ_TOOLS else f"F1: gaie-verifier is read-only; {tool} is refused."
     if agent_type != SPECIALIST:

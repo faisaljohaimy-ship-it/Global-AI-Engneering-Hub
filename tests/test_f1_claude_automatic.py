@@ -227,6 +227,17 @@ class ToolGateTests(unittest.TestCase):
         for tool in ("Write", "Edit", "Bash", "WebFetch", "Agent"):
             self.assertIn("read-only", self.decide(tool, {}, "gaie-verifier"))
 
+    def test_agents_can_hand_back_their_report(self):
+        # Observed live on 2026-12-04: refusing SubagentHandback left a gaie-specialist
+        # unable to return its report. Report tools carry no file or shell access.
+        for agent in ("gaie-verifier", "gaie-specialist"):
+            for tool in ("SubagentHandback", "StructuredOutput"):
+                with self.subTest(agent=agent, tool=tool):
+                    self.assertIsNone(self.decide(tool, {"message": "report"}, agent))
+        hook.write_grant("item-1", ["docs/a.md"], [], 600, root=self.root)
+        self.assertIsNone(self.decide("SubagentHandback", {"message": "report"}, "gaie-specialist"))
+        self.assertIn("read-only", self.decide("TodoWrite", {}, "gaie-verifier"))
+
     def test_the_specialist_without_a_grant_can_only_read(self):
         self.assertIsNone(self.decide("Read", {"file_path": str(self.root / "README.md")}, "gaie-specialist"))
         for tool, tool_input in (("Write", {"file_path": str(self.root / "docs/a.md")}),

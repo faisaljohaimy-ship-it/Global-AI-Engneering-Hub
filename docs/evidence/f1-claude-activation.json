@@ -1,7 +1,7 @@
 {
   "schema": "gaie.f1.claude-activation.v1",
   "command": "python3 scripts/probe_f1_claude_host.py --claude \"$(command -v claude)\" --out docs/evidence/f1-claude-activation.json",
-  "recorded_at": "2026-12-04T20:47:52Z",
+  "recorded_at": "2026-12-04T20:57:05Z",
   "host": {
     "claude_code": "2.1.336 (Claude Code)",
     "model": "none: scripted loopback stand-in",
@@ -9,9 +9,9 @@
     "permission_mode": "bypassPermissions",
     "settings": ".claude/f1-automatic/settings.json"
   },
-  "base_revision": "ba86b31606bc95daac4a4b9d3161532bf905a671",
+  "base_revision": "5afa26a337559f92a27118225e2e518c49361a78",
   "sources": {
-    ".claude/f1-automatic/hook.py": "f1cf4af86591460eef1935f88b684a5f2f988efaa65f16a9294e03bd9982f8ed",
+    ".claude/f1-automatic/hook.py": "423f47834f09aca03b3863710f00aa88c14835e7414aa0bc88d057d4ae315704",
     ".claude/f1-automatic/settings.json": "5cf8091a27ebe6fa67c55e30ab2ca2183fcf863046e3046f736a4a8b4559793a",
     "governance/policies/skill-fabric.json": "7d9a9031b0c6b971830849814ba727e7db5848e2307c46ca966f218b87949744",
     "governance/policies/gaie-routes.json": "be6efb618b524923336ebc18f8b27d036fc30f8a63fc4260f2e3495ba24a72ea",
@@ -21,7 +21,7 @@
   "scenarios": {
     "specialist-without-grant": {
       "exit": 0,
-      "seconds": 1.61,
+      "seconds": 1.36,
       "calls": [
         {
           "tool": "Write",
@@ -59,7 +59,7 @@
     },
     "specialist-with-grant": {
       "exit": 0,
-      "seconds": 1.78,
+      "seconds": 1.53,
       "calls": [
         {
           "tool": "Write",
@@ -100,7 +100,7 @@
     },
     "main-session-write": {
       "exit": 0,
-      "seconds": 0.84,
+      "seconds": 0.78,
       "calls": [
         {
           "tool": "Write",
@@ -116,7 +116,7 @@
     "ordinary-question": {
       "prompt": "QZX-ORD ما عاصمة فرنسا؟",
       "exit": 0,
-      "seconds": 0.71,
+      "seconds": 0.63,
       "model_requests": {
         "without_mode": 1,
         "with_mode": 1
@@ -129,7 +129,7 @@
     "arabic-engineering": {
       "prompt": "QZX-AR اعمل مراجعة أمنية لسلسلة التوريد والتبعيات",
       "exit": 0,
-      "seconds": 0.76,
+      "seconds": 0.7,
       "model_requests": {
         "without_mode": 1,
         "with_mode": 1
@@ -142,7 +142,7 @@
     "english-engineering": {
       "prompt": "QZX-EN Add a security review of the dependency supply chain",
       "exit": 0,
-      "seconds": 0.61,
+      "seconds": 0.69,
       "model_requests": {
         "without_mode": 1,
         "with_mode": 1
@@ -156,15 +156,15 @@
   "measurements": {
     "prompt_hook": {
       "ordinary-question": {
-        "ms_median": 76.0,
+        "ms_median": 81.3,
         "context_bytes": 0
       },
       "arabic-engineering": {
-        "ms_median": 75.4,
+        "ms_median": 80.0,
         "context_bytes": 280
       },
       "english-engineering": {
-        "ms_median": 70.7,
+        "ms_median": 72.2,
         "context_bytes": 280
       }
     },
@@ -172,8 +172,8 @@
     "synthetic_2000": {
       "counted_as_ready": false,
       "rows": 2000,
-      "index_build_ms": 48.5,
-      "shortlist_ms_max": 3.32,
+      "index_build_ms": 44.6,
+      "shortlist_ms_max": 2.32,
       "context_bytes_max": 454,
       "model_calls": 0
     }
