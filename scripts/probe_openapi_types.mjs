@@ -42,10 +42,13 @@ try {
             },
         } },
     };
+    spec.components.schemas.Item.example = { externalValue: 'literal fixture value' };
+    spec.components.examples = { Literal: { value: { externalValue: 'literal example value' } } };
     fs.writeFileSync(path.join(workspace, 'spec.json'), JSON.stringify(spec));
     const generated = run(tool, [locations, workspace, 'spec.json']);
     assert.equal(generated.status, 0, generated.stderr);
     assert.match(generated.stdout, /count:\s*number/);
+    assert.match(generated.stdout, /literal fixture value/);
     fs.writeFileSync(path.join(workspace, 'contract.d.ts'), generated.stdout);
 
     const header = 'import type { components } from "./contract"; type Item = components["schemas"]["ItemRef"];\n';
@@ -72,7 +75,7 @@ try {
         assert.equal(result.status, 2, result.stderr);
         assert.equal(result.stdout, '');
         assert.equal(result.stderr,
-            'Only document-local JSON pointers are permitted in references and discriminator mappings.\n');
+            'Only document-local OpenAPI references are permitted.\n');
         rejected[caseName] = { exit: result.status };
     }
     assert.equal(positive.status, 0, positive.stdout);
@@ -84,7 +87,7 @@ try {
         generatorVersion: '7.13.0',
         compilerVersion: metadata.version,
         cases: {
-            generated: { exit: generated.status, field: 'count', type: 'number' },
+            generated: { exit: generated.status, field: 'count', type: 'number', literalExamples: true },
             matched: { exit: positive.status },
             mismatched: { exit: negative.status, diagnostic: 'TS2322' },
             ...rejected,

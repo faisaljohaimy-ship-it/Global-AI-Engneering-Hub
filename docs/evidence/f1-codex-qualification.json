@@ -5,7 +5,7 @@
     "kind": "Codex Cloud Linux x86_64"
   },
   "base": "5ec46bfb5f9b28fcab7440d9d7e3f4b7f7b7db42",
-  "recorded_at": "2026-12-04T20:49:05+00:00",
+  "recorded_at": "2026-12-04T20:51:49+00:00",
   "scope": "Source-bound local qualification. Private temporary state and synthetic fixtures; no model or external service calls in acceptance.",
   "owner": "Codex",
   "deduplication": {
@@ -105,7 +105,7 @@
     },
     {
       "id": "skill:openapi-typescript-generation",
-      "source_sha256": "7c14334a6c02afe590696cf5b7b245bdab44ea1eeb7f833b839a84e2ffbc72b7",
+      "source_sha256": "b1e8190ef07d38e1b0e803d9b05aea232d8b8276f6c24c8f73c76b7a5708a58b",
       "installed": null,
       "status": "passed",
       "evidence": "openapi-typescript-generation",
@@ -113,7 +113,7 @@
     },
     {
       "id": "openapi-ts/openapi-typescript",
-      "source_sha256": "ab7665f98b9dc20af05655cfcb8ba2dc3781453505feddbddb40585df6e4de0d",
+      "source_sha256": "0052794684c02b57324a7d9142587d3f809e6111f9d7fe3ebca9ac07fa2fed92",
       "installed": true,
       "status": "passed",
       "evidence": "openapi-typescript-generation",
@@ -634,8 +634,8 @@
     "openapi-typescript-generation": {
       "status": "passed",
       "sources": {
-        "tools/openapi-types/generate.mjs": "5c9eaa45419b78e9d08c3f648f76305b9b25a245c9d7d0a9cffa562420452ebc",
-        "scripts/probe_openapi_types.mjs": "54e06495c814c232ed6d7440c4d9459be0d7a38262c84c46f197de099e512b13",
+        "tools/openapi-types/generate.mjs": "d6a28e781bff7b2201beb00d56f634a8ac302af132a6c92bb47837f7ae4680f8",
+        "scripts/probe_openapi_types.mjs": "dd8a6c6a66ff0e8d537bc10e7e28547ec52c3d8402dbe2ef9ee6d8f5e3764154",
         "tools/openapi-types/npm-runtime.json": "a48f97474962f0a951185c5d2663a87c4e0724f25848ef4de4b5d7f33a3ea9b0"
       },
       "result": {
@@ -646,7 +646,8 @@
           "generated": {
             "exit": 0,
             "field": "count",
-            "type": "number"
+            "type": "number",
+            "literalExamples": true
           },
           "matched": {
             "exit": 0
