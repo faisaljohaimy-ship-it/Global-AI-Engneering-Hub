@@ -60,7 +60,7 @@ class AutomaticActivationTests(unittest.TestCase):
         evidence_directory = ROOT / "docs/evidence"
         for filename in ("f1-codex-qualification.json", "f1-codex-qualification-wave3.json",
                          "f1-codex-qualification-wave4.json", "f1-codex-qualification-wave5.json",
-                         "f1-codex-qualification-wave6.json"):
+                         "f1-codex-qualification-wave6.json", "f1-codex-qualification-wave7.json"):
             evidence = json.loads((evidence_directory / filename).read_text())
             for route in evidence["local_routes"]:
                 with self.subTest(prompt=route["prompt"]):

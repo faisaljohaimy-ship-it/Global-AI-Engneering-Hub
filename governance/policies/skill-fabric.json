@@ -2306,6 +2306,389 @@
         "tools/tombi-toml-syntax/README.md",
         "tools/tombi-toml-syntax/check.py"
       ]
+    },
+    {
+      "id": "arabic-cp1256-encoding-audit",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "iconv",
+          "cp1256"
+        ],
+        [
+          "arabic",
+          "عربي",
+          "عربيه",
+          "العربي"
+        ],
+        [
+          "encoding",
+          "ترميز",
+          "الترميز"
+        ]
+      ],
+      "local_tool": "gnu/glibc",
+      "role": "verify one authorized Arabic Windows-1256 text snapshot against a trusted UTF-8 digest",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_glibc_arabic_encoding.py",
+        "tools/glibc-arabic-encoding/README.md",
+        "tools/glibc-arabic-encoding/check.py",
+        "tools/glibc-arabic-encoding/runtime-lock.json"
+      ]
+    },
+    {
+      "id": "xml-xsd-contract-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "xml"
+        ],
+        [
+          "xsd"
+        ],
+        [
+          "validation",
+          "validate",
+          "schema",
+          "تحقق",
+          "التحقق",
+          "مخطط"
+        ]
+      ],
+      "local_tool": "lxml/lxml",
+      "role": "validate one trusted local XML file against a bounded standalone XSD",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_xml_xsd_contract.py",
+        "tools/xml-xsd-contract/check.py"
+      ]
+    },
+    {
+      "id": "avro-reader-compatibility-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "avro",
+          "افرو"
+        ],
+        [
+          "schema",
+          "schemas",
+          "writer",
+          "reader",
+          "مخطط",
+          "المخطط"
+        ],
+        [
+          "compatibility",
+          "compatible",
+          "توافق",
+          "التوافق"
+        ]
+      ],
+      "local_tool": "apache/avro",
+      "role": "check directional reader compatibility for two local bounded flat Avro schemas",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_avro_reader_compatibility.py",
+        "tools/avro-reader-compatibility/check.py"
+      ]
+    },
+    {
+      "id": "go-module-toolchain-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "go",
+          "غو"
+        ],
+        [
+          "module",
+          "mod",
+          "وحده",
+          "الوحده"
+        ],
+        [
+          "toolchain",
+          "directive",
+          "directives",
+          "توجيهات",
+          "توجيه"
+        ]
+      ],
+      "local_tool": "golang/go",
+      "role": "review the Go and toolchain directives in one authorized go.mod snapshot",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_go_module_toolchain.py",
+        "tools/go-module-toolchain/README.md",
+        "tools/go-module-toolchain/check.py"
+      ]
+    },
+    {
+      "id": "python-installation-inventory-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "python",
+          "بايثون",
+          "pip"
+        ],
+        [
+          "installed",
+          "installation",
+          "المثبته",
+          "تثبيت",
+          "التثبيت"
+        ],
+        [
+          "inventory",
+          "metadata",
+          "جرد",
+          "بيانات"
+        ]
+      ],
+      "local_tool": "pypa/pip",
+      "role": "compare actual installed Python distribution metadata to an authorized inventory",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_python_installation_metadata.py",
+        "tools/pip-installation-inventory/README.md",
+        "tools/pip-installation-inventory/check.py"
+      ]
+    },
+    {
+      "id": "mime-content-contract-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "mime"
+        ],
+        [
+          "content",
+          "artifact",
+          "file",
+          "المحتوى",
+          "محتوى",
+          "ملف"
+        ],
+        [
+          "type",
+          "classification",
+          "contract",
+          "نوع",
+          "تصنيف",
+          "النوع"
+        ]
+      ],
+      "local_tool": "file/file",
+      "role": "check the content-derived MIME of one bounded approved artifact",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_mime_content_contract.py",
+        "tools/debian-mime-contract/README.md",
+        "tools/debian-mime-contract/check.py"
+      ]
+    },
+    {
+      "id": "certificate-chain-review",
+      "layers": [
+        "L09",
+        "L11"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "certificate",
+          "certificates",
+          "شهاده",
+          "الشهاده",
+          "لشهاده",
+          "للشهاده"
+        ],
+        [
+          "chain",
+          "سلسله",
+          "السلسله"
+        ],
+        [
+          "verify",
+          "audit",
+          "trust",
+          "tls",
+          "ثقه",
+          "الثقه",
+          "تحقق"
+        ]
+      ],
+      "local_tool": "openssl/openssl",
+      "role": "verify one offline certificate trust chain against an independent root",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_certificate_chain_review.py",
+        "tools/openssl-certificate-chain/README.md",
+        "tools/openssl-certificate-chain/check.py"
+      ]
+    },
+    {
+      "id": "prometheus-rule-validation",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "prometheus",
+          "promtool",
+          "بروميثيوس"
+        ],
+        [
+          "rule",
+          "rules",
+          "alert",
+          "alerts",
+          "قاعده",
+          "قواعد",
+          "تنبيه",
+          "تنبيهات"
+        ],
+        [
+          "validate",
+          "check",
+          "verify",
+          "audit",
+          "syntax",
+          "افحص",
+          "تحقق",
+          "فحص",
+          "صحه"
+        ]
+      ],
+      "local_tool": "prometheus/prometheus",
+      "role": "validate alert and recording rule structure and PromQL syntax in one authorized local file",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_promtool_rule_validation.py",
+        "tools/promtool-rule-validation/LICENSE.prometheus",
+        "tools/promtool-rule-validation/README.md",
+        "tools/promtool-rule-validation/check.py"
+      ]
+    },
+    {
+      "id": "font-unicode-coverage-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "font",
+          "ttf",
+          "خط"
+        ],
+        [
+          "unicode",
+          "cmap",
+          "يونيكود"
+        ],
+        [
+          "coverage",
+          "glyph",
+          "تغطيه"
+        ]
+      ],
+      "local_tool": "fonttools/fonttools",
+      "role": "verify only the Unicode cmap of a bounded authorized TrueType font",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_font_unicode_coverage.py",
+        "tools/fonttools-unicode-cmap/README.md",
+        "tools/fonttools-unicode-cmap/check.py",
+        "tools/fonttools-unicode-cmap/worker.py"
+      ]
+    },
+    {
+      "id": "png-alpha-dimension-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "png"
+        ],
+        [
+          "alpha",
+          "transparent",
+          "شفافيه",
+          "transparency"
+        ],
+        [
+          "dimensions",
+          "size",
+          "ابعاد",
+          "مقاس",
+          "الابعاد",
+          "وابعاد"
+        ]
+      ],
+      "local_tool": "lvandeve/lodepng",
+      "role": "verify PNG dimensions, visible artwork and transparent pixels without rewriting the image",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_png_alpha_dimension.py",
+        "tools/lodepng-alpha-contract/README.md",
+        "tools/lodepng-alpha-contract/check.py",
+        "tools/lodepng-alpha-contract/decoder.c"
+      ]
     }
   ]
 }
