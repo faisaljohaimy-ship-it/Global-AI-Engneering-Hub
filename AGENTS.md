@@ -56,3 +56,30 @@ writes, independent read-only review, Context7's ownership and egress rules,
 provider or cost limits, or approvals for actions such as releases and external
 data access. If a capability is unavailable, report it rather than bypassing
 the gate or claiming it ran.
+
+
+## Full F1 roster in Claude Code and Codex
+
+In every configured F1 engineering session on either host, assign all 20
+production roles from `governance/policies/agent-team.json` once, starting with
+the first authorized engineering request. This is an actual native-agent
+dispatch requirement, not a request to print the roster. Ordinary conversation
+still uses no agents and does not start a roster. Reuse role coverage for later
+requests in the same session; do not spawn a second copy of the team.
+
+Give each role its own useful deliverable with an acceptance criterion. Use
+scoped, non-overlapping worktrees and grants for execution. For roles with no
+relevant write work, use a distinct read-only check within the task scope, or
+record why no safe assignment exists. Use the host's native GAIE specialist
+and verifier roles; never count a generic helper, synthetic result, or swarm
+fixture as a production-role dispatch. Independent verification stays read-only.
+
+Start the first wave at the policy's admission limit and queue the remaining
+roles as capacity returns; do not require 20 simultaneous instances. Preserve
+host capacity, quota, cost, ownership, and approval restrictions. Do not open
+a separate session merely to work around a limit. Report any blocked roles.
+
+Record host, checkout revision, role IDs, actual native invocation IDs and
+completed handbacks, along with peak concurrency and blocked roles. Report
+started and completed out of 20 separately. A new-session test must produce
+this evidence independently for each host before claiming 20/20 activation.
