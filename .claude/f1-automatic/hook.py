@@ -102,7 +102,8 @@ SESSION_NOTE = (
     "Before a gaie-specialist works an item, grant its paths with "
     "`python3 .claude/f1-automatic/hook.py grant --task ID --path P [--command CMD]`; after it returns, "
     "run `python3 .claude/f1-automatic/hook.py hand-in --expect SHA` (the sha256 grant printed) "
-    "before gaie-verifier reviews. "
+    "before gaie-verifier reviews, then `hook.py revoke --expect SHA`. A failed hand-in ends the grant. "
+    "One writer at a time: grant refuses while another grant is active; verifiers may run in parallel. "
     "Use Context7 only from this main session, never through an agent."
 )
 SHORTLIST_HEAD = (
@@ -181,13 +182,24 @@ def _in_scope_workspace(event, automatic):
 
 # --------------------------------------------------------------------- shortlist index
 
-def _terms(text, router):
-    out = set()
+def _kept(form, router):
+    # Latin words need three letters; two are enough in Arabic or with a digit ("3d", "2d").
+    short = router._ARABIC.search(form) or (re.search(r"[0-9]", form) and re.search(r"[a-z]", form))
+    return len(form) >= (2 if short else 3)
+
+
+def _word_forms(text, router):
+    """Per word of text, the forms a prompt may show: the word itself or the word without its prefix."""
+    words = []
     for token in router.normalize(text):
-        for form in (token, router._strip(token)):
-            if len(form) >= (2 if router._ARABIC.search(form) else 3):
-                out.add(form)
-    return out
+        forms = frozenset(form for form in (token, router._strip(token)) if _kept(form, router))
+        if forms:
+            words.append(forms)
+    return tuple(words)
+
+
+def _terms(text, router):
+    return set().union(*_word_forms(text, router))
 
 
 def _description(skill_file):
@@ -208,8 +220,9 @@ def _description(skill_file):
 
 
 GLOSSARY = (
-    # Arabic engineering words a prompt may use -> catalog terms. It extends the router's own
-    # bilingual focus lexicon (governance/policies/gaie-routes.json "focus").
+    # Words a prompt may use -> catalog terms: mostly Arabic, plus English forms the tokenizer
+    # keeps whole. It extends the router's own bilingual focus lexicon
+    # (governance/policies/gaie-routes.json "focus").
     ("تبعيات|اعتماديات|حزم|مكتبات", "dependency dependencies package packages library libraries"),
     ("سلسله التوريد|سلسله الامداد", "supply chain"),
     ("امني|امنيه|ثغرات|ثغره", "security vulnerability"),
@@ -223,9 +236,12 @@ GLOSSARY = (
     ("نشر|اطلاق|اصدار", "release deploy deployment"),
     ("اشتراكات|مستاجرين|منصه", "saas subscription tenant platform"),
     ("ترخيص|رخصه", "license"),
-    ("عربي|ثنائي اللغه|يمين لليسار", "bilingual arabic rtl"),
+    ("عربي|عربيه|ثنائي اللغه|يمين لليسار", "bilingual arabic rtl"),
     ("مشهد|مشاهد", "scene scenes"),
     ("ثلاثي الابعاد", "3d"),
+    ("متاحه|اتاحه|سهوله الوصول|امكانيه الوصول", "accessible accessibility"),
+    ("تقليل حركه|prefers-reduced-motion", "reduced"),
+    ("منتج|منتجات", "product"),
     ("نموذج|نماذج|وكيل", "model models agent"),
     ("تكلفه|تكاليف|فوتره", "cost"),
     ("سجلات|مراقبه|قياس", "logs observability metrics"),
@@ -246,10 +262,10 @@ def _lexicon(root, router):
             continue
         arabic = [p for p in phrases if isinstance(p, str) and router._ARABIC.search(p)]
         latin = " ".join([name] + [p for p in phrases if isinstance(p, str) and not router._ARABIC.search(p)])
-        groups.append(([_terms(p, router) for p in arabic], _terms(latin, router)))
+        groups.append(([_word_forms(p, router) for p in arabic], _terms(latin, router)))
     for alternatives, latin in GLOSSARY:
-        groups.append(([_terms(p, router) for p in alternatives.split("|")], _terms(latin, router)))
-    return [(alts, latin) for alts, latin in groups if alts and latin]
+        groups.append(([_word_forms(p, router) for p in alternatives.split("|")], _terms(latin, router)))
+    return [([alt for alt in alts if alt], latin) for alts, latin in groups if any(alts) and latin]
 
 
 def build_index(root, router):
@@ -277,11 +293,15 @@ def build_index(root, router):
 
 
 def _units(prompt, index, router):
-    """Query units: each prompt term alone, and each lexicon group the prompt names, as one unit."""
+    """Query units: each prompt term alone, and each lexicon group the prompt names, as one unit.
+
+    A group's alternative is named when the prompt shows every one of its words, in either form:
+    «لفيديوهات» names «فيديوهات» although the prefix rule cuts the phrase word to «يديوهات».
+    """
     query = _terms(prompt[:MAX_PROMPT_CHARS], router) - index["stop"]
     units = [frozenset({term}) for term in sorted(query)]
     for alternatives, latin in index["lexicon"]:
-        if any(alt and alt <= query for alt in alternatives):
+        if any(all(forms & query for forms in alt) for alt in alternatives):
             units.append(frozenset(latin))
     return query, units
 
@@ -562,7 +582,11 @@ def grant_bytes(grant):
 
 
 def write_grant(task, paths, commands, ttl, root=ROOT, now=None):
-    """Write the grant and return it. Its file digest is sha256(grant_bytes(grant))."""
+    """Write the grant and return it. Its file digest is sha256(grant_bytes(grant)).
+
+    One writer at a time: while a grant is active a new one is refused, so a running
+    specialist never finds another item's paths in place of its own. Revoke it first.
+    """
     now = now if now is not None else time.time()
     if not isinstance(ttl, int) or isinstance(ttl, bool) or not 60 <= ttl <= MAX_GRANT_SECONDS:
         raise ValueError(f"grant needs a ttl of 60 to {MAX_GRANT_SECONDS} seconds")
@@ -577,6 +601,8 @@ def write_grant(task, paths, commands, ttl, root=ROOT, now=None):
             or len(argv) > MAX_GRANT_COMMANDS or not all(_valid_command(a) for a in argv)):
         raise ValueError(f"grant needs 1 to {MAX_GRANT_PATHS} literal repository paths and at most "
                          f"{MAX_GRANT_COMMANDS} commands of 1 to {MAX_COMMAND_WORDS} plain words")
+    if load_grant(root, now) is not None:
+        raise ValueError("a grant is active: hand it in and revoke it before granting another item")
     head = _git(root, "rev-parse", "--verify", "HEAD^{commit}").decode().strip()
     if not COMMIT_ID.fullmatch(head):
         raise ValueError("HEAD is not a commit id")
@@ -646,11 +672,26 @@ def _valid_name(rel):
             and all(part not in ("", ".", "..") for part in rel.split("/")))
 
 
-def revoke(root=ROOT):
+def revoke(root=ROOT, expect=None):
+    """Remove the grant. With expect, only while the grant file still has that digest.
+
+    Returns True when no grant is left. A failed hand-in revokes without expect: a grant
+    that changed under its specialist must go too, and removing one can only refuse writes.
+    """
+    target = grant_file(root)
+    if expect is not None:
+        try:
+            if hashlib.sha256(read_grant_bytes(root)).hexdigest() != expect:
+                return False
+        except FileNotFoundError:
+            return True
+        except (OSError, ValueError):
+            pass  # not a readable grant: nothing the gate would use, so it goes
     try:
-        grant_file(root).unlink()
+        target.unlink()
     except FileNotFoundError:
         pass
+    return True
 
 
 # --------------------------------------------------------------------- tool gate
@@ -748,7 +789,8 @@ def main(argv):
     grant.add_argument("--path", action="append", required=True)
     grant.add_argument("--command", action="append", default=[])
     grant.add_argument("--ttl", type=int, default=3600)
-    sub.add_parser("revoke")
+    sub.add_parser("revoke").add_argument("--expect", metavar="SHA256",
+                                          help="remove the grant only while it has this sha256")
     sub.add_parser("hand-in").add_argument("--expect", required=True, metavar="SHA256",
                                            help="the sha256 that grant printed")
     sub.add_parser("shortlist").add_argument("prompt")
@@ -762,7 +804,11 @@ def main(argv):
                           "sha256": hashlib.sha256(grant_bytes(record)).hexdigest()}))
         return 0
     if args.action == "revoke":
-        revoke(ROOT)
+        if args.expect is not None and (not COMMIT_ID.fullmatch(args.expect) or len(args.expect) != 64):
+            parser.error("--expect takes the 64-character sha256 that grant printed")
+        if not revoke(ROOT, args.expect):
+            print(json.dumps({"status": "grant-changed", "revoked": False}))
+            return 1
         return 0
     if args.action == "hand-in":
         if not COMMIT_ID.fullmatch(args.expect) or len(args.expect) != 64:

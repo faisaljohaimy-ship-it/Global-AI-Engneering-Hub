@@ -19,12 +19,19 @@ MODE = ROOT / ".claude/f1-automatic"
 HOOK = MODE / "hook.py"
 SETTINGS = MODE / "settings.json"
 PRIVATE_MARKER = "f1-automatic-private-marker-93ad"
-ORDINARY = ("ما عاصمة فرنسا؟", "What is the capital of France?", "كيف حالك اليوم؟", "What's a good video to watch tonight?")
+ORDINARY = ("ما عاصمة فرنسا؟", "What is the capital of France?", "كيف حالك اليوم؟", "What's a good video to watch tonight?",
+            "هل الخدمة متاحة اليوم؟", "ما أفضل فيديو أشاهده الليلة؟")
 ENGINEERING = {
     "اعمل مراجعة أمنية لسلسلة التوريد والتبعيات": "skills/security-review/SKILL.md",
     "Add a security review of the dependency supply chain": "skills/security-review/SKILL.md",
     "اختبر عرض المتصفح وأداء الرسم": "skills/chromium-engineering/SKILL.md",
     "render a bilingual motion scene for the product film": "skills/cinematic-production/SKILL.md",
+    # Prompts the motion and cinematic reviewers found picked the wrong first skill, or none.
+    "أضف حركة واجهة متاحة مع احترام تقليل الحركة": "skills/digital-motion/SKILL.md",
+    "Add accessible UI motion that respects prefers-reduced-motion": "skills/digital-motion/SKILL.md",
+    "حرّك مشهد Canvas2D من مكتبة الحركة مع دعم RTL": "skills/universal-motion/SKILL.md",
+    "Sample a deterministic Canvas2D motion scene offline": "skills/universal-motion/SKILL.md",
+    "أضف مشاهد سينمائية وترجمة عربية لفيديوهات المنتج": "skills/cinematic-production/SKILL.md",
 }
 
 
@@ -101,6 +108,26 @@ class PromptTests(unittest.TestCase):
                 self.assertIn("1. " + path, text)
                 self.assertLessEqual(text.count("skills/"), hook.SHORTLIST)
                 self.assertLessEqual(len(text.encode("utf-8")), 1024)
+
+    def test_the_glossary_reaches_the_skill_the_reviewers_named(self):
+        _, _, router = hook._engine()
+        index = hook.build_index(ROOT, router)
+        first = lambda prompt: [row["id"] for row in hook.shortlist(prompt, index, router)]
+        # Accessible motion: reduced-motion and accessibility words reach both motion skills.
+        for prompt in ("أضف حركة واجهة متاحة مع احترام تقليل الحركة",
+                       "Add accessible UI motion that respects prefers-reduced-motion"):
+            with self.subTest(prompt=prompt):
+                self.assertEqual(first(prompt)[:2], ["digital-motion", "universal-motion"])
+        # A routed owner command still gets the right shortlist if it is asked for directly.
+        self.assertEqual(first("طور فيديوهات المنتج بمشاهد سينمائية وترجمة عربية")[0], "cinematic-production")
+        # «العربية» and «لفيديوهات» lose a prefix; the phrase word still matches.
+        self.assertIn("arabic", set().union(*hook._units("ترجمة العربية", index, router)[1]))
+        self.assertIn("video", set().union(*hook._units("حرر لفيديوهات", index, router)[1]))
+        # "3d" keeps its two characters because it has a digit; plain two-letter words do not.
+        self.assertEqual(hook._terms("3d ui", router), {"3d"})
+        self.assertEqual(first("ابنِ مشهد ثلاثي الأبعاد للمنتج")[0], "digital-motion")
+        # A digital-twin request belongs to the router, not to a shortlist guess.
+        self.assertEqual(first("أنشئ توأمًا رقميًا للمصنع"), [])
 
     def test_owner_commands_use_the_shared_engine_unchanged(self):
         if str(ROOT) not in sys.path:
@@ -315,6 +342,7 @@ class ToolGateTests(unittest.TestCase):
                 hook.write_grant("item-1", ["docs"], [], ttl, root=self.root)
         for ttl in (60, 3600):
             with self.subTest(ttl=ttl):
+                hook.revoke(self.root)  # one writer at a time: end the previous item's grant
                 self.assertEqual(hook.write_grant("item-1", ["docs"], [], ttl, root=self.root, now=1000.0)["expires_at"],
                                  1000.0 + ttl)
         path = hook.grant_file(self.root)
@@ -357,8 +385,25 @@ class ToolGateTests(unittest.TestCase):
         grant = hook.write_grant("item-1", many[:64], ["true"] * 16, 600, root=self.root)
         self.assertEqual((len(grant["paths"]), len(grant["commands"])), (64, 16))
         self.assertIsNotNone(hook.load_grant(self.root))
+        hook.revoke(self.root)
         hook.write_grant("item-1", ["docs", "docs", "docs/"], ["echo " + "w " * 31], 600, root=self.root)
         self.assertIsNotNone(hook.load_grant(self.root))
+
+    def test_one_writer_at_a_time(self):
+        first = hook.write_grant("item-1", ["docs"], [], 600, root=self.root)
+        digest = hashlib.sha256(hook.grant_bytes(first)).hexdigest()
+        with self.assertRaisesRegex(ValueError, "a grant is active"):
+            hook.write_grant("item-2", ["src"], [], 600, root=self.root)
+        self.assertEqual(hook.load_grant(self.root)["task"], "item-1", "the running specialist keeps its paths")
+        # Revoking by digest leaves a different grant in place and removes the expected one.
+        self.assertFalse(hook.revoke(self.root, "0" * 64))
+        self.assertIsNotNone(hook.load_grant(self.root))
+        self.assertTrue(hook.revoke(self.root, digest))
+        self.assertIsNone(hook.load_grant(self.root))
+        self.assertTrue(hook.revoke(self.root, digest), "nothing left to revoke")
+        # An expired grant does not block the next item.
+        hook.write_grant("item-2", ["src"], [], 60, root=self.root, now=time.time() - 120)
+        self.assertEqual(hook.write_grant("item-3", ["docs"], [], 600, root=self.root)["task"], "item-3")
 
     def test_multiedit_is_gated_like_write(self):
         hook.write_grant("item-1", ["docs/a.md"], [], 600, root=self.root)
@@ -440,6 +485,7 @@ class ToolGateTests(unittest.TestCase):
             for action in ("modify", "delete"):
                 with self.subTest(rel=rel, action=action):
                     local.write_text("local\n", encoding="utf-8")
+                    hook.revoke(self.root)  # one writer at a time: end the previous item's grant
                     grant = hook.write_grant("item-1", ["docs"], [], 600, root=self.root)
                     expect = hashlib.sha256(hook.grant_bytes(grant)).hexdigest()
                     target = self.root / rel
@@ -452,6 +498,7 @@ class ToolGateTests(unittest.TestCase):
         for rel in ("README.md", ".claude/settings.local.json", ".claude/f1-automatic/hook.py",
                     ".claude/f1-automatic/settings.json", ".claude/settings.json"):
             with self.subTest(rel=rel):
+                hook.revoke(self.root)  # one writer at a time: end the previous item's grant
                 grant = hook.write_grant("item-1", ["docs"], [], 600, root=self.root)
                 expect = hashlib.sha256(hook.grant_bytes(grant)).hexdigest()
                 target = self.root / rel
@@ -509,6 +556,7 @@ class ToolGateTests(unittest.TestCase):
         for hide in (hide_with_assume_unchanged, hide_with_skip_worktree, hide_with_info_exclude,
                      hide_with_a_self_ignoring_gitignore, hide_by_staging, hide_with_a_clean_filter):
             with self.subTest(hide=hide.__name__):
+                hook.revoke(self.root)  # one writer at a time: end the previous item's grant
                 grant = hook.write_grant("item-1", ["docs"], [], 600, root=self.root)
                 expect = hashlib.sha256(hook.grant_bytes(grant)).hexdigest()
                 config = (self.root / ".git/config").read_bytes()
@@ -526,6 +574,7 @@ class ToolGateTests(unittest.TestCase):
 
     def test_hand_in_refuses_when_the_git_data_it_compares_against_changed(self):
         # The repository config can set filters, an excludes file or another work tree.
+        hook.revoke(self.root)  # one writer at a time: end the previous item's grant
         grant = hook.write_grant("item-1", ["docs"], [], 600, root=self.root)
         expect = hashlib.sha256(hook.grant_bytes(grant)).hexdigest()
         git(self.root, "config", "core.excludesFile", "/dev/null")
@@ -533,6 +582,7 @@ class ToolGateTests(unittest.TestCase):
         self.assertEqual((result["status"], result["git_changed"]), ("git-changed", ["config"]))
         git(self.root, "config", "--unset", "core.excludesFile")
         # A replace ref swaps the grant commit's tree for one that already holds the change.
+        hook.revoke(self.root)  # one writer at a time: end the previous item's grant
         grant = hook.write_grant("item-1", ["docs"], [], 600, root=self.root)
         expect = hashlib.sha256(hook.grant_bytes(grant)).hexdigest()
         head = git(self.root, "rev-parse", "HEAD").stdout.decode().strip()
@@ -546,6 +596,7 @@ class ToolGateTests(unittest.TestCase):
         self.assertEqual((result["status"], result["outside"]), ("out-of-scope", ["README.md"]))
         # Object files rewritten under the grant's commit change its tree listing.
         git(self.root, "replace", "-d", head)
+        hook.revoke(self.root)  # one writer at a time: end the previous item's grant
         grant = hook.write_grant("item-1", ["docs"], [], 600, root=self.root)
         expect = hashlib.sha256(hook.grant_bytes(grant)).hexdigest()
         tree = json.loads(hook.grant_file(self.root).read_bytes())["git"]["tree"]
@@ -602,9 +653,17 @@ class ToolGateTests(unittest.TestCase):
         self.assertEqual((code, json.loads(out)["outside"], json.loads(out)["revoked"]), (1, ["stray.txt"], True))
         self.assertFalse(hook.grant_file(self.root).exists())
         self.assertEqual(json.loads(cli("hand-in", "--expect", printed["sha256"])[1])["status"], "no-grant")
-        cli("grant", "--task", "item-1", "--path", "docs", "--ttl", "600")
+        printed = json.loads(cli("grant", "--task", "item-1", "--path", "docs", "--ttl", "600")[1])
         with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
             cli("grant", "--task", "item-1", "--path", "docs", "--ttl", "7200")
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            cli("grant", "--task", "item-2", "--path", "src", "--ttl", "600")  # one writer at a time
+        code, out = cli("revoke", "--expect", "0" * 64)
+        self.assertEqual((code, json.loads(out)["revoked"]), (1, False))
+        self.assertTrue(hook.grant_file(self.root).exists(), "revoke --expect keeps a grant with another digest")
+        self.assertEqual(cli("revoke", "--expect", printed["sha256"]), (0, ""))
+        self.assertFalse(hook.grant_file(self.root).exists())
+        cli("grant", "--task", "item-1", "--path", "docs", "--ttl", "600")
         self.assertEqual(cli("revoke"), (0, ""))
         self.assertFalse(hook.grant_file(self.root).exists())
 

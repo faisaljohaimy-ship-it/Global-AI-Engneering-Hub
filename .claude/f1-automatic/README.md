@@ -13,7 +13,7 @@ tool gate that the host enforces on subagents.
 
 | Hook | Effect |
 |---|---|
-| `SessionStart` → `hook.py start` | Adds the shared start context (`engineering_os.automatic.START_CONTEXT`) plus a short Claude note: answer ordinary questions directly, grant and hand in specialist work, and use Context7 only from the main session. About 730 bytes (726 in the recorded check). |
+| `SessionStart` → `hook.py start` | Adds the shared start context (`engineering_os.automatic.START_CONTEXT`) plus a short Claude note: answer ordinary questions directly, grant, hand in and revoke specialist work one writer at a time, and use Context7 only from the main session. About 900 bytes (893 in the recorded check). |
 | `UserPromptSubmit` → `hook.py prompt` | Owner commands get the shared engine's route context, unchanged. Other prompts get at most three `skills/<id>/SKILL.md` paths from a local lexical index of the catalog. A prompt must match at least two catalog terms. Ordinary questions match nothing and get no output. |
 | `PreToolUse` (`*`) → `hook.py tool` | Main session: no output, so the normal flow applies. `gaie-specialist`: reads are allowed; writes only inside an active grant's paths; Bash only for an exact granted command; every other tool is refused. `gaie-verifier`: Read, Grep and Glob only. A plugin's scoped name, such as `gaie:gaie-specialist`, gets the same role. Both may call `SubagentHandback` and `StructuredOutput`, which only return their report. Any subagent: Context7 tools are refused. |
 
@@ -45,8 +45,14 @@ starts, and checks the result before `gaie-verifier` reviews it:
 python3 .claude/f1-automatic/hook.py grant --task ITEM --path docs/x.md --path src/mod \
   --command "python3 -m unittest tests.test_mod" --ttl 3600     # prints the grant's sha256
 python3 .claude/f1-automatic/hook.py hand-in --expect SHA256    # exit 0 only for in-scope
-python3 .claude/f1-automatic/hook.py revoke
+python3 .claude/f1-automatic/hook.py revoke --expect SHA256  # removes only that grant
 ```
+
+One writer at a time. `grant` refuses while another grant is active, so a running
+specialist never finds another item's paths in place of its own. Read-only
+`gaie-verifier` agents may still run in parallel. Writers that each need their own
+worktree are not supported yet: the gate allows writes only inside this checkout, and
+`hand-in` checks only this checkout.
 
 The grant is stored at `<git-dir>/gaie-f1/gs-grant.json`, outside the tracked tree.
 Paths are literal repository paths; a directory covers what is below it. A command
@@ -59,8 +65,9 @@ The grant file is read only if it is a regular file, not a link, of at most 256 
 
 `hand-in --expect` reports one status and exits 1 for every status but `in-scope`.
 Every failing status but `no-grant` also removes the grant, so the specialist cannot
-keep writing; grant again for a new attempt. After an `in-scope` hand-in, run `revoke`
-once the item is done.
+keep writing; grant again for a new attempt. After an `in-scope` hand-in, run
+`revoke --expect SHA256` once the item is done. With `--expect`, `revoke` exits 1 and
+keeps a grant whose digest differs; without it, it removes whatever grant is there.
 
 | Status | Meaning |
 |---|---|
