@@ -251,6 +251,31 @@ class AutomaticActivationTests(unittest.TestCase):
                 self.assertFalse(run.stdout.strip())
         self.assertFalse((self.home / "memory").exists())
 
+    def test_pinned_plugin_runtime_routes_bilingual_prompts(self):
+        revision = subprocess.check_output(
+            ["git", "-C", str(ROOT), "rev-parse", "HEAD"], text=True, timeout=10,
+        ).strip()
+        env = self.hook_environment(
+            GAIE_AUTOMATIC_HUB_ROOT=str(ROOT), GAIE_AUTOMATIC_HUB_REVISION=revision,
+        )
+        dispatcher = ROOT / "plugins/gaie-universal/hooks/dispatch.py"
+        for prompt in (*AUDIT_PROMPTS, "What is the capital of France?"):
+            with self.subTest(prompt=prompt):
+                payload = json.dumps({
+                    "hook_event_name": "UserPromptSubmit", "cwd": str(self.checkout), "prompt": prompt,
+                })
+                run = subprocess.run(
+                    [sys.executable, "-I", "-S", "-B", str(dispatcher)],
+                    env=env, cwd=self.checkout, input=payload, capture_output=True, text=True, timeout=10,
+                )
+                self.assertEqual(run.returncode, 0, run.stderr)
+                if prompt in AUDIT_PROMPTS:
+                    context = json.loads(run.stdout)["hookSpecificOutput"]["additionalContext"]
+                    self.assertIn("gaie-audit", context)
+                    self.assertNotIn(PRIVATE_MARKER, context)
+                else:
+                    self.assertFalse(run.stdout.strip())
+
     def test_session_start_provides_bounded_guidance_only_in_registered_checkout(self):
         event = {"hook_event_name": "SessionStart", "cwd": str(self.checkout), "source": "startup"}
         run = self.run_hook(json.dumps(event), GAIE_AUTOMATIC_RECORD="1")
