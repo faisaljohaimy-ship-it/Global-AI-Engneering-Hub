@@ -226,8 +226,10 @@ def classify(prompt, cwd, *, environ=None):
 
 
 def _host_route(plan, *, prompt=None):
+    from .skill_fabric import instructions_available
+
     intent, skill = plan.get("intent"), plan.get("skill")
-    if not isinstance(skill, str) or not SAFE_ID.fullmatch(skill) or not (ROOT / "skills" / skill / "SKILL.md").is_file():
+    if not isinstance(skill, str) or not SAFE_ID.fullmatch(skill) or not instructions_available(skill):
         return _clarify(intent)
     if plan.get("status") != "routed" or plan.get("blockers") or intent == "release":
         return _record("routed", intent=intent, path="approval-required", capabilities=_capabilities(plan),

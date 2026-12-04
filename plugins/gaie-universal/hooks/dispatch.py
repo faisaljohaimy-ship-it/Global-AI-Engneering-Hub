@@ -11,13 +11,14 @@ import tempfile
 
 
 MAX_FILES = 128
+MAX_SKILLS = 4096
 MAX_SNAPSHOT_BYTES = 8 * 1024 * 1024
 RUNTIME_PATHS = (
     "engineering_os", "scripts/security_scan.py", "projects/aliases.json", "projects/registry.json",
     "governance/agent-roles.json", "governance/policies/agent-team.json",
     "governance/policies/gaie-routes.json", "governance/policies/master-prompts.json",
     "governance/policies/skill-fabric.json",
-    "prompts/MASTER_BUILD.md", "prompts/MASTER_UPGRADE.md", "skills",
+    "prompts/MASTER_BUILD.md", "prompts/MASTER_UPGRADE.md",
 )
 
 
@@ -56,7 +57,30 @@ def _approved_root():
     return root, revision
 
 
+def _skill_inventory(root, revision):
+    rows = _git(root, "ls-tree", "-r", "-z", revision, "--", "skills").split(b"\0")[:-1]
+    skills = set()
+    for row in rows:
+        fields, path_bytes = row.split(b"\t", maxsplit=1)
+        name = path_bytes.decode("utf-8")
+        path = PurePosixPath(name)
+        if path.parts[:1] != ("skills",) or len(path.parts) != 3 or path.name != "SKILL.md":
+            continue
+        mode, kind, object_id = fields.split()
+        identifier = path.parts[1]
+        if (path.as_posix() != name or identifier in skills
+                or not re.fullmatch(r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*", identifier)
+                or mode not in (b"100644", b"100755") or kind != b"blob"
+                or len(object_id) != len(revision) or not re.fullmatch(rb"[0-9a-f]+", object_id)):
+            raise ValueError("Invalid pinned skill inventory entry")
+        skills.add(identifier)
+        if len(skills) > MAX_SKILLS:
+            raise ValueError("Pinned skill inventory exceeds its limit")
+    return frozenset(skills)
+
+
 def _snapshot(root, revision, destination):
+    skills = _skill_inventory(root, revision)
     rows = _git(root, "ls-tree", "-r", "-l", "-z", revision, "--", *RUNTIME_PATHS).split(b"\0")[:-1]
     files = {}
     total = 0
@@ -65,9 +89,6 @@ def _snapshot(root, revision, destination):
         mode, kind, object_id, size_text = fields.split()
         name = path_bytes.decode("utf-8")
         path = PurePosixPath(name)
-        # The router validates the skill catalog. Only snapshot instruction files.
-        if path.parts[:1] == ("skills",) and (len(path.parts) != 3 or path.name != "SKILL.md"):
-            continue
         if (mode not in (b"100644", b"100755") or kind != b"blob"
                 or path.is_absolute() or ".." in path.parts or "\\" in name
                 or path.as_posix() != name or path in files
@@ -99,6 +120,7 @@ def _snapshot(root, revision, destination):
         target.write_bytes(content)
     if data.read(1):
         raise ValueError("Unexpected trailing runtime object data")
+    return skills
 
 
 def main():
@@ -109,9 +131,11 @@ def main():
         root, revision = approved
         with tempfile.TemporaryDirectory(prefix="gaie-hook-runtime-") as location:
             snapshot = Path(location)
-            _snapshot(root, revision, snapshot)
+            skills = _snapshot(root, revision, snapshot)
             sys.path.append(location)
+            from engineering_os.skill_fabric import bind_pinned_inventory
             from engineering_os.automatic_hooks import main as run_hook
+            bind_pinned_inventory(skills)
             run_hook(hub_root=root)
     except (ImportError, OSError, subprocess.SubprocessError, ValueError):
         return

@@ -14,6 +14,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent
 _ID = re.compile(r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*")
 _LAYER = re.compile(r"L(?:0[1-9]|1[0-2])")
+_PINNED_SKILLS = None
 _DISCOVERY_FILES = {
     "hub-capabilities": ("registry.json",),
     "priority-capability-selection": ("priority-capability-packs.json", "registry.json"),
@@ -62,7 +63,21 @@ def _paths():
     return ROOT / "governance/policies/skill-fabric.json", ROOT / "skills"
 
 
+def bind_pinned_inventory(names):
+    """Use verified Git tree metadata inside the one-shot native hook process."""
+    global _PINNED_SKILLS
+    if _PINNED_SKILLS is not None or any(not _ID.fullmatch(name) for name in names):
+        raise SkillFabricError("invalid pinned skill inventory")
+    _PINNED_SKILLS = frozenset(names)
+
+
+def instructions_available(name):
+    return _available(_paths()[1], name)
+
+
 def _skill_ids(skill_root):
+    if _PINNED_SKILLS is not None:
+        return sorted(_PINNED_SKILLS)
     if not skill_root.is_dir() or skill_root.is_symlink():
         raise SkillFabricError("canonical skill directory is missing or linked")
     result = []
@@ -74,6 +89,8 @@ def _skill_ids(skill_root):
 
 def _available(skill_root, name):
     """A reviewed skill is a real directory containing one real instruction file."""
+    if _PINNED_SKILLS is not None:
+        return name in _PINNED_SKILLS
     parent = skill_root / name
     skill = parent / "SKILL.md"
     return (not skill_root.is_symlink() and not skill_root.parent.is_symlink()

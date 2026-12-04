@@ -1,6 +1,7 @@
 """Verify automatic routing and discover trusted-state boundaries in a real Codex host."""
 
 import json
+import importlib.util
 import os
 import pathlib
 import selectors
@@ -39,6 +40,32 @@ class AutomaticActivationTests(unittest.TestCase):
                 result = self.classify(prompt)
                 self.assertEqual(result["skill"], "skill-intake-validation")
                 self.assertEqual(result["capabilities"], ["openai/codex-skill-validator"])
+
+    def test_pinned_snapshot_uses_metadata_for_a_thousand_skills(self):
+        runtime = self.checkout / "engineering_os" / "automatic_hooks.py"
+        runtime.parent.mkdir()
+        runtime.write_text("# pinned runtime fixture\n")
+        for number in range(1000):
+            path = self.checkout / "skills" / f"fixture-{number}" / "SKILL.md"
+            path.parent.mkdir(parents=True)
+            path.write_text("instruction body must stay in the Git object")
+        self.git("add", "engineering_os", "skills")
+        self.git("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "commit", "-qm", "skills")
+        revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=self.checkout, text=True).strip()
+        spec = importlib.util.spec_from_file_location("pinned_dispatch", ROOT / "plugins/gaie-universal/hooks/dispatch.py")
+        dispatcher = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(dispatcher)
+        snapshot = self.root / "snapshot"
+        snapshot.mkdir()
+        with mock.patch.object(dispatcher, "_git", wraps=dispatcher._git) as git:
+            result = dispatcher._snapshot(self.checkout, revision, snapshot)
+        self.assertEqual(len(result), 1000)
+        self.assertIn("fixture-999", result)
+        self.assertFalse((snapshot / "skills").exists())
+        self.assertEqual((snapshot / runtime.relative_to(self.checkout)).read_bytes(), runtime.read_bytes())
+        requests = [call.kwargs.get("stdin") for call in git.call_args_list if call.args[1] == "cat-file"]
+        expected_blob = subprocess.check_output(["git", "hash-object", str(runtime)])
+        self.assertEqual(requests, [expected_blob])
 
     def setUp(self):
         temporary = tempfile.TemporaryDirectory(prefix="gaie-automatic-test-")
