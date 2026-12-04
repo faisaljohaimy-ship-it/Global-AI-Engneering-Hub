@@ -229,7 +229,7 @@
       "independent_check": "downgrade-reference",
       "lane": "claude",
       "disposition": "reference-only",
-      "reason": "The pin and licence are fine: tree 5ffb7dc exists at c82f95b and all 6 listed files are present. The proposed acceptance test cannot pass here as specified. On this host /bin/sh is dash, and it does not exec a single -c command. I reproduced with_server.py's exact pattern (Popen with shell=True, then terminate()) against 'python3 -m http.server' using plain Python subprocess. The Popen pid was 'sh'. After terminate() and wait(), port 8797 still accepted connections: the server was orphaned, and I cleaned it up by hand. So 'Pass: exit 0 and the server process has terminated' fails with the upst"
+      "reason": "Pin and licence are fine (tree 5ffb7dc at c82f95b, all 6 files present), but the acceptance test cannot pass as specified. /bin/sh here is dash, which does not exec a single -c command: with_server.py's Popen(shell=True) then terminate() left 'python3 -m http.server' orphaned on port 8797, with the upstream script and with the candidate's patches. Python playwright and greenlet are not installed, the scripts hardcode /mnt/user-data/outputs and /tmp paths, and it overlaps playwright-mcp. Re-promote only after with_server.py uses start_new_session=True and os.killpg."
     },
     {
       "id": "anthropics/skills:skills/skill-creator/scripts/quick_validate.py",
@@ -397,7 +397,7 @@
       "independent_check": "downgrade-reference",
       "lane": "shared",
       "disposition": "reference-only",
-      "reason": "Tree 62a1195 and all listed files are present, the code is standard library only, and the licence allows copying. Three problems. (1) The test fails as written. cli.build_migration_context only treats the source as a tree when <src> has both global/ and project/. With only <src>/project/, it scans <src> itself, finds no CLAUDE.md or .claude, and never creates <out>/.agents/skills/demo-skill/SKILL.md. With both directories, output goes under <out>/project/... along with a copy of migrate-to-codex's own SKILL.md. Run against an empty target, --validate-target only warns and exits 0, so it passes"
+      "reason": "Tree 62a1195 and all files present, standard library only, licence allows copying. Three problems. (1) The test fails as written: without --source <src>/project nothing is created, and --validate-target only warns and exits 0. (2) Containment is incomplete: convert_scope always converts CLAUDE.md and hooks whatever surface flag is set; with no flag it writes .mcp.json servers into .codex/config.toml, a Context7 leak path; --replace calls shutil.rmtree. (3) It duplicates gaie_codex_bootstrap.py and gaie_codex_portable.py. Keep it as a pinned reference only."
     },
     {
       "id": "openai/skills:skills/.curated/pdf",

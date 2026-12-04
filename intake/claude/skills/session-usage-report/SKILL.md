@@ -15,6 +15,7 @@ transcript files and reports the numbers.
    the sessions under review.
 2. Write the result to a private directory outside Git, never to the checkout:
    ```sh
+   mkdir -p -m 700 "${GAIE_HOME:-$HOME/.gaie}/session-usage"
    node <skill-dir>/scripts/analyze-sessions.mjs --dir <transcripts> --json --since 7d \
      > "${GAIE_HOME:-$HOME/.gaie}/session-usage/report.json"
    ```

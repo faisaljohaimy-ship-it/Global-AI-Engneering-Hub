@@ -241,6 +241,53 @@ class AcceptanceTests(unittest.TestCase):
         self.assertEqual(qualify.run_trace_check(python, self.scratch), qualify.OTEL_EXPECTED)
 
 
+class ExitStatusTests(unittest.TestCase):
+    """qualify.py fails on any wrong result, and --write never records an incomplete run."""
+
+    def passing(self):
+        return {"docs_drift": {"exit": 0, "findings": qualify.DOCS_EXPECTED, "env_value_printed": False},
+                "selection": {"cases": [{"selected": True, "expected": True}]},
+                "session_report": dict(qualify.SESSION_EXPECTED), "trace_check": dict(qualify.OTEL_EXPECTED)}
+
+    def run_main(self, result, *argv):
+        import contextlib, io
+        from unittest import mock
+        target = pathlib.Path(tempfile.mkdtemp()) / "evidence.json"
+        self.addCleanup(shutil.rmtree, target.parent)
+        err = io.StringIO()
+        with mock.patch.object(qualify, "qualify", return_value=({}, result, {})), \
+                mock.patch.object(qualify, "evidence", return_value={"stub": True}), \
+                mock.patch.object(qualify, "EVIDENCE", target), mock.patch.object(qualify, "ROOT", target.parent), \
+                contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err):
+            code = qualify.main(list(argv))
+        return code, target.exists(), err.getvalue()
+
+    def test_every_check_counts(self):
+        self.assertEqual(qualify.check_results(self.passing()), ([], []))
+        self.assertEqual(self.run_main(self.passing(), "--write")[:2], (0, True))
+        for name, broken in (("session_report", {**qualify.SESSION_EXPECTED, "api_calls": 3}),
+                             ("trace_check", {**qualify.OTEL_EXPECTED, "invalid_contract_exit": 0}),
+                             ("docs_drift", {"exit": 0, "findings": [], "env_value_printed": False}),
+                             ("selection", {"cases": [{"selected": False, "expected": True}]})):
+            with self.subTest(name=name):
+                result = {**self.passing(), name: broken}
+                self.assertEqual(qualify.check_results(result), ([name], []))
+                code, written, err = self.run_main(result, "--write")
+                self.assertEqual((code, written), (1, False))
+                self.assertIn(name, err)
+                self.assertEqual(self.run_main(result)[0], 1)
+
+    def test_a_skipped_check_blocks_only_the_evidence_write(self):
+        for name in ("session_report", "trace_check"):
+            with self.subTest(name=name):
+                result = {**self.passing(), name: {"skipped": "absent here"}}
+                self.assertEqual(qualify.check_results(result), ([], [name]))
+                self.assertEqual(self.run_main(result)[:2], (0, False))
+                code, written, err = self.run_main(result, "--write")
+                self.assertEqual((code, written), (1, False))
+                self.assertIn("skipped", err)
+
+
 class EvidenceTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

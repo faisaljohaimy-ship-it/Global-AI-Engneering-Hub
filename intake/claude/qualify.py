@@ -5,9 +5,15 @@
     GAIE_F1_OTEL_PYTHON=<venv>/bin/python python3 -I intake/claude/qualify.py --write
 
 Every fixture is generated in a private temporary directory and removed afterwards.
-The checks run each tool exactly as its SKILL.md tells a session to run it. Nothing
-reaches the network: docs_drift runs git locally, the analyzer reads files only and
-the span check uses only the SDK's in-memory exporter.
+The checks run each tool's script with the flags its SKILL.md documents, on synthetic
+fixtures. They read standard output instead of the report file the session-usage
+SKILL.md writes, and do not pass its `--since 7d` window. Nothing reaches the network:
+docs_drift runs git locally, the analyzer reads files only and the span check uses
+only the SDK's in-memory exporter.
+
+Exit status: 1 when any check fails. A skipped check (no Node.js 18, or no hash-pinned
+OpenTelemetry SDK) is reported on stderr; with --write it also exits 1 and writes nothing,
+so the evidence file is only written when every check ran and passed.
 """
 
 import argparse
@@ -393,12 +399,34 @@ def main(argv=None):
     manifest, result, environment = qualify()
     data = evidence(manifest, result, environment)
     text = json.dumps(data, ensure_ascii=False, indent=2) + "\n"
-    if args.write:
+    failed, skipped = check_results(result)
+    for name in failed:
+        print(f"qualify: {name} did not give the expected result", file=sys.stderr)
+    for name in skipped:
+        print(f"qualify: {name} was skipped: {result[name]['skipped']}", file=sys.stderr)
+    if args.write and not failed and not skipped:
         EVIDENCE.write_text(text, encoding="utf-8")
+    elif args.write:
+        print(f"qualify: {EVIDENCE.relative_to(ROOT)} was not written", file=sys.stderr)
     print(text, end="")
-    ok = (result["docs_drift"]["findings"] == DOCS_EXPECTED and not result["docs_drift"]["env_value_printed"]
-          and all(case["selected"] == case["expected"] for case in result["selection"]["cases"]))
-    return 0 if ok else 1
+    return 1 if failed or (args.write and skipped) else 0
+
+
+def check_results(result):
+    """Return (failed, skipped) check names. A skipped check has a {"skipped": reason} result."""
+    expected = {
+        "docs_drift": lambda r: r["findings"] == DOCS_EXPECTED and not r["env_value_printed"],
+        "selection": lambda r: all(case["selected"] == case["expected"] for case in r["cases"]),
+        "session_report": lambda r: r == SESSION_EXPECTED,
+        "trace_check": lambda r: r == OTEL_EXPECTED,
+    }
+    failed, skipped = [], []
+    for name, passes in expected.items():
+        if set(result[name]) == {"skipped"}:
+            skipped.append(name)
+        elif not passes(result[name]):
+            failed.append(name)
+    return failed, skipped
 
 
 if __name__ == "__main__":
