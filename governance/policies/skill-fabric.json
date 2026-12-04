@@ -1122,6 +1122,464 @@
         "tools/opa-decision-table/policy.rego",
         "tools/opa-decision-table/policy_test.rego"
       ]
+    },
+    {
+      "id": "csv-row-budget-review",
+      "layers": [
+        "L07",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "csv"
+        ],
+        [
+          "row",
+          "rows",
+          "record",
+          "records",
+          "صف",
+          "صفوف",
+          "سجلات"
+        ],
+        [
+          "budget",
+          "limit",
+          "سقف",
+          "حد"
+        ]
+      ],
+      "local_tool": "johnkerl/miller",
+      "role": "check a bounded CSV export against its approved data-row budget",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_f1_data_budgets.py",
+        "tools/miller-csv-row-budget/README.md",
+        "tools/miller-csv-row-budget/check.py"
+      ]
+    },
+    {
+      "id": "git-object-budget-review",
+      "layers": [
+        "L04",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "git",
+          "غيت",
+          "جيت"
+        ],
+        [
+          "object",
+          "objects",
+          "blob",
+          "blobs",
+          "كاينات",
+          "كائنات"
+        ],
+        [
+          "budget",
+          "size",
+          "حجم",
+          "حد"
+        ]
+      ],
+      "local_tool": "github/git-sizer",
+      "role": "verify the largest reachable blob in an authorized local Git history against a byte budget",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_f1_data_budgets.py",
+        "tools/git-sizer-object-budget/README.md",
+        "tools/git-sizer-object-budget/check.py"
+      ]
+    },
+    {
+      "id": "pytest-rounding-contract-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "pytest"
+        ],
+        [
+          "rounding",
+          "تقريب",
+          "التقريب"
+        ],
+        [
+          "decimal",
+          "decimals",
+          "المبالغ",
+          "عشريه"
+        ]
+      ],
+      "local_tool": "pytest-dev/pytest",
+      "role": "verify decimal rounding expectations with native parameterized unit tests",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_pytest_rounding_contract.py",
+        "tools/pytest-rounding-contract/check.py",
+        "tools/pytest-rounding-contract/rounding_fixture.py"
+      ]
+    },
+    {
+      "id": "python-branch-coverage-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "python",
+          "بايثون"
+        ],
+        [
+          "branch",
+          "branches",
+          "فروع",
+          "الفروع"
+        ],
+        [
+          "coverage",
+          "تغطيه"
+        ]
+      ],
+      "local_tool": "coveragepy/coveragepy",
+      "role": "measure actual statement and branch coverage in a synthetic Python decision",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_python_branch_coverage.py",
+        "tools/python-branch-coverage/check.py",
+        "tools/python-branch-coverage/retry_fixture.py"
+      ]
+    },
+    {
+      "id": "jsonl-request-lifecycle-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "jsonl",
+          "ndjson"
+        ],
+        [
+          "lifecycle",
+          "دوره"
+        ],
+        [
+          "request",
+          "requests",
+          "طلب",
+          "الطلب",
+          "الطلبات"
+        ]
+      ],
+      "local_tool": "jqlang/jq",
+      "role": "verify that bounded JSON Lines request events satisfy a lifecycle contract",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_jsonl_request_lifecycle.py",
+        "tools/jq-request-lifecycle/README.md",
+        "tools/jq-request-lifecycle/check.py"
+      ]
+    },
+    {
+      "id": "yaml-config-parity-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "yaml",
+          "yml",
+          "يامل"
+        ],
+        [
+          "parity",
+          "drift",
+          "تطابق",
+          "انحراف"
+        ],
+        [
+          "config",
+          "configuration",
+          "settings",
+          "اعدادات",
+          "الاعدادات",
+          "تهيئه"
+        ]
+      ],
+      "local_tool": "mikefarah/yq",
+      "role": "identify unexpected configuration drift between two authorized YAML fixtures",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_yaml_config_parity.py",
+        "tools/yq-config-parity/README.md",
+        "tools/yq-config-parity/check.py"
+      ]
+    },
+    {
+      "id": "frontend-format-drift-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "css",
+          "javascript",
+          "typescript",
+          "جافاسكربت"
+        ],
+        [
+          "format",
+          "formatter",
+          "formatting",
+          "تنسيق"
+        ]
+      ],
+      "local_tool": "biomejs/biome",
+      "role": "check formatting drift for one authorized frontend source file without rewriting it",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_biome_format_drift.py",
+        "tools/biome-format-drift/README.md",
+        "tools/biome-format-drift/check.py"
+      ]
+    },
+    {
+      "id": "html-parser-diagnostics-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "html",
+          "هتمل"
+        ],
+        [
+          "parse",
+          "parser",
+          "parsing",
+          "تحليل",
+          "محلل"
+        ]
+      ],
+      "local_tool": "inikulin/parse5",
+      "role": "report bounded HTML parser diagnostics without executing markup",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_parse5_html_syntax.mjs",
+        "tools/parse5-html-syntax/README.md",
+        "tools/parse5-html-syntax/check.mjs",
+        "tools/parse5-html-syntax/package-lock.json",
+        "tools/parse5-html-syntax/package.json"
+      ]
+    },
+    {
+      "id": "toml-config-preservation-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "toml"
+        ],
+        [
+          "format",
+          "formatting",
+          "comment",
+          "comments",
+          "تعليقات",
+          "التعليقات",
+          "تنسيق"
+        ],
+        [
+          "preservation",
+          "preserve",
+          "حفظ",
+          "الحفاظ"
+        ]
+      ],
+      "local_tool": "python-poetry/tomlkit",
+      "role": "verify formatting and comment preservation during one authorized TOML setting change",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_toml_config_preservation.py",
+        "tools/toml-config-preservation/check.py",
+        "tools/toml-config-preservation/requirements.lock"
+      ]
+    },
+    {
+      "id": "python-requirement-marker-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "python",
+          "بايثون"
+        ],
+        [
+          "requirement",
+          "requirements",
+          "dependency",
+          "dependencies",
+          "اعتماديات",
+          "متطلبات",
+          "المتطلبات"
+        ],
+        [
+          "marker",
+          "markers",
+          "508",
+          "علامات",
+          "الشروط"
+        ]
+      ],
+      "local_tool": "pypa/packaging",
+      "role": "evaluate reviewed Python dependency pins for explicit PEP 508 environments",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_python_requirement_markers.py",
+        "tools/python-requirement-markers/check.py",
+        "tools/python-requirement-markers/requirements.lock"
+      ]
+    },
+    {
+      "id": "offline-snapshot-research",
+      "layers": [
+        "L04",
+        "L07",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "offline",
+          "local",
+          "hidden",
+          "محلي",
+          "محليه",
+          "مخفيه",
+          "المخفيه",
+          "خفيه"
+        ],
+        [
+          "snapshot",
+          "snapshots",
+          "definitions",
+          "skills",
+          "tools",
+          "لقطه",
+          "لقطات",
+          "تعريفات",
+          "المهارات",
+          "الادوات"
+        ],
+        [
+          "research",
+          "search",
+          "citation",
+          "discovery",
+          "find",
+          "audit",
+          "بحث",
+          "استشهاد",
+          "اكتشاف",
+          "افحص",
+          "اكشف"
+        ]
+      ],
+      "local_tool": "gaie/offline-snapshot-research",
+      "role": "search and cite explicitly authorized local snapshots or local capability definitions",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_offline_snapshot_research.py",
+        "tools/offline-snapshot-research/README.md",
+        "tools/offline-snapshot-research/search.py"
+      ]
+    },
+    {
+      "id": "reviewed-public-document-snapshot",
+      "layers": [
+        "L04",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "public",
+          "عامه",
+          "عام"
+        ],
+        [
+          "snapshot",
+          "archive",
+          "لقطه",
+          "ارشفه"
+        ],
+        [
+          "provenance",
+          "integrity",
+          "digest",
+          "مصدر",
+          "بصمه",
+          "سلامه"
+        ]
+      ],
+      "local_tool": "gaie/reviewed-public-document-snapshot",
+      "role": "verify exact published document and archive digests against a reviewed publisher allowlist",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "tools/reviewed-public-document-snapshot/README.md",
+        "tools/reviewed-public-document-snapshot/acceptance.py",
+        "tools/reviewed-public-document-snapshot/capture_public_document.py",
+        "tools/reviewed-public-document-snapshot/otel-reviewed-source.json"
+      ]
     }
   ]
 }

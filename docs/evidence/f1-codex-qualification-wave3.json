@@ -1,0 +1,1420 @@
+{
+  "schema_version": 1,
+  "base_revision": "f08dd4fb4c3e7d6cde46d9b3f78e269cfc058ee7",
+  "recorded_at_utc": "2026-12-04T22:50:58.952300+00:00",
+  "scope": "Source-bound local fixture execution in the specified isolated environments. No external inference or protected connectors.",
+  "environment": {
+    "kind": "Codex Cloud Linux x86_64",
+    "identity_sha256": "41b84da877e14229ff98c04aaee5bf4277b146db27f83e4eb62c5ae135ef2ff0"
+  },
+  "coordination": {
+    "claude_intake": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/73",
+    "separate_items": [
+      "github/docs-drift",
+      "anthropic/session-report",
+      "opentelemetry/trace-check"
+    ],
+    "existing_tool_ids_qualified": 2,
+    "new_tool_ids": 10,
+    "new_skills": 12
+  },
+  "proofs": {
+    "csv-row-budget-review": {
+      "skill": "csv-row-budget-review",
+      "tool": "johnkerl/miller",
+      "version": "6.23.1",
+      "revision": "09f30e23e4fc62aa83def7d3771a21825ce1b2ae",
+      "publisher": "John Kerl",
+      "license": "BSD-2-Clause",
+      "source": "https://github.com/johnkerl/miller/tree/09f30e23e4fc62aa83def7d3771a21825ce1b2ae",
+      "license_source": "https://github.com/johnkerl/miller/blob/09f30e23e4fc62aa83def7d3771a21825ce1b2ae/LICENSE.txt",
+      "artifact_sha256": "498de90c308618aac0b4d5197c35c954f339e33d6cd574c945530a2c7054f027",
+      "executable_sha256": "b9bd23f699801e3d1fd095d6b4b2eb773d3b8cbca25533f247ba22baf8fc790c",
+      "publisher_evidence": "https://github.com/johnkerl/miller/releases/tag/v6.23.1",
+      "permissions": "Bounded synthetic CSV on stdin to fixed command in no-network Bubblewrap. No project mount or credentials.",
+      "limitations": "Official asset labels the exact tag commit with vcs.modified=true. Scoped binary proof verifies the publisher digest, not a reproducible local source build. OpenPGP and HTTP server paths are outside the executed adapter.",
+      "advisories": {
+        "checked": 34,
+        "findings": [
+          {
+            "package": "golang.org/x/crypto",
+            "version": "v0.58.0",
+            "advisories": [
+              "GO-2026-5932"
+            ]
+          },
+          {
+            "package": "stdlib",
+            "version": "1.26.10",
+            "advisories": [
+              "GO-2026-6859"
+            ]
+          }
+        ]
+      },
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "within_budget": {
+            "exit": 0,
+            "result": {
+              "rows": 2,
+              "max_rows": 2,
+              "within_budget": true
+            }
+          },
+          "over_budget": {
+            "exit": 1,
+            "result": {
+              "rows": 2,
+              "max_rows": 1,
+              "within_budget": false
+            }
+          },
+          "ragged": {
+            "exit": 2,
+            "result": null
+          },
+          "linked": {
+            "exit": 2,
+            "result": null
+          }
+        }
+      },
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_f1_data_budgets.py": "8ec7c400482880d7152610807142324e1e8835aa93c6e66eaaa6bda7d24811c0",
+        "skills/csv-row-budget-review/SKILL.md": "db06c3789f31f12ab8153c9fc327ca824deec6b6dffa71aaa8be560208a3e0f5",
+        "tools/miller-csv-row-budget/README.md": "0023a80ef65cbed5397fe60f00dcf9f4d54faabe7da8c64609f39a8d1eac6b9f",
+        "tools/miller-csv-row-budget/check.py": "ea272de3c96aa352861b399b7ec4532767c920b23f82a594dd80385acd34be34"
+      }
+    },
+    "git-object-budget-review": {
+      "skill": "git-object-budget-review",
+      "tool": "github/git-sizer",
+      "version": "1.6.0",
+      "revision": "420f73b250a640f6eeb10de62b90834c99f9ef66",
+      "publisher": "GitHub",
+      "license": "MIT",
+      "source": "https://github.com/github/git-sizer/tree/420f73b250a640f6eeb10de62b90834c99f9ef66",
+      "license_source": "https://github.com/github/git-sizer/blob/420f73b250a640f6eeb10de62b90834c99f9ef66/LICENSE.md",
+      "artifact_sha256": "392d01906c0e787c2bdc9e6e8b172a7e2004cb36c0ae592f15f00fc81bc88862",
+      "executable_sha256": "af0f34cd4adaa462098db6014f8c806fb2321656a351217552c4af147570b778",
+      "publisher_evidence": "https://github.com/github/git-sizer/releases/tag/v1.6.0",
+      "permissions": "One authorized self-contained Git metadata directory, read-only, no network or credentials. The wrapper emits counts only.",
+      "limitations": "HTTP server path is outside the fixed local Git command.",
+      "advisories": {
+        "checked": 5,
+        "findings": [
+          {
+            "package": "stdlib",
+            "version": "1.27.3",
+            "advisories": [
+              "GO-2026-6859"
+            ]
+          }
+        ]
+      },
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "within_budget": {
+            "exit": 0,
+            "result": {
+              "largest_blob_bytes": 13,
+              "max_blob_bytes": 13,
+              "within_budget": true
+            }
+          },
+          "over_budget": {
+            "exit": 1,
+            "result": {
+              "largest_blob_bytes": 13,
+              "max_blob_bytes": 12,
+              "within_budget": false
+            }
+          },
+          "missing_metadata": {
+            "exit": 2,
+            "result": null
+          }
+        }
+      },
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_f1_data_budgets.py": "8ec7c400482880d7152610807142324e1e8835aa93c6e66eaaa6bda7d24811c0",
+        "skills/git-object-budget-review/SKILL.md": "5e65f812446d811d8772a06fce8427889a7897d37d4fbaf413b85d02c728646a",
+        "tools/git-sizer-object-budget/README.md": "bd2eabb9f7b2a557a757341e2e9b8ea6d1b3ae49c7840d39b6d0ac2645a069d5",
+        "tools/git-sizer-object-budget/check.py": "ec12e4228a6cf69f7c6761e41ea4bc3bf8845f1f19614ba76e3f549d26118a7f"
+      }
+    },
+    "pytest-rounding-contract-review": {
+      "skill": "pytest-rounding-contract-review",
+      "tool": "pytest-dev/pytest",
+      "source": "https://github.com/pytest-dev/pytest/tree/ae1d0ff57b8bd4252da9ade7353523ac0ac73281",
+      "version": "9.2.0",
+      "revision": "ae1d0ff57b8bd4252da9ade7353523ac0ac73281",
+      "license": "MIT",
+      "license_source": "https://github.com/pytest-dev/pytest/blob/ae1d0ff57b8bd4252da9ade7353523ac0ac73281/LICENSE",
+      "publisher_evidence": "https://docs.pytest.org/en/stable/how-to/parametrize.html",
+      "permissions": "One bounded regular JSON table inside authorized workspace, readonly project files, temporary synthetic fixtures only, disabled outbound network, no credentials.",
+      "package_pins": [
+        {
+          "name": "pytest",
+          "version": "9.2.0",
+          "license": "MIT",
+          "url": "https://pypi.org/project/pytest/9.2.0/#files",
+          "wheel": "pytest-9.2.0-py3-none-any.whl",
+          "sha256": "07acdcf88ec174f907dc01af70bf52d49b014bbab03faeeade31c96b18c2e588",
+          "revision": "ae1d0ff57b8bd4252da9ade7353523ac0ac73281"
+        },
+        {
+          "name": "iniconfig",
+          "version": "2.3.1",
+          "license": "MIT",
+          "url": "https://pypi.org/project/iniconfig/2.3.1/#files",
+          "wheel": "iniconfig-2.3.1-py3-none-any.whl",
+          "sha256": "9121e2c1fdb355232495be3194c8dfe87ccc2d5dee45947b78e68f499790d7a7"
+        },
+        {
+          "name": "packaging",
+          "version": "26.4",
+          "license": "Apache-2.0 OR BSD-2-Clause",
+          "url": "https://pypi.org/project/packaging/26.4/#files",
+          "wheel": "packaging-26.4-py3-none-any.whl",
+          "sha256": "81383611a09c1bc0b08b76e0fd5829d7c6824c65b27a6aee339da133f4233ea2"
+        },
+        {
+          "name": "pluggy",
+          "version": "1.7.0",
+          "license": "MIT",
+          "url": "https://pypi.org/project/pluggy/1.7.0/#files",
+          "wheel": "pluggy-1.7.0-py3-none-any.whl",
+          "sha256": "7dd7b0d8832ba3cb632c306926ded123429211b83641b35dc5c41ad2d34f9bec"
+        },
+        {
+          "name": "pygments",
+          "version": "2.21.0",
+          "license": "BSD-2-Clause",
+          "url": "https://pypi.org/project/pygments/2.21.0/#files",
+          "wheel": "pygments-2.21.0-py3-none-any.whl",
+          "sha256": "2363c69b61c4a97c838da3b130dcd6468f4848992b21a82f2a63ec34377137d9"
+        }
+      ],
+      "advisories": {
+        "provider": "OSV PyPI exact-version querybatch",
+        "advisories": []
+      },
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "passing": {
+            "exit": 0,
+            "report": {
+              "cases": 3,
+              "failed": [],
+              "version": "9.2.0"
+            }
+          },
+          "failing": {
+            "exit": 1,
+            "report": {
+              "cases": 3,
+              "failed": [
+                "test_rounding[case-2]"
+              ],
+              "version": "9.2.0"
+            }
+          },
+          "invalid": {
+            "exit": 2,
+            "report": null
+          },
+          "outside": {
+            "exit": 2,
+            "report": null
+          },
+          "duplicate_key": {
+            "exit": 2,
+            "report": null
+          }
+        }
+      },
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_pytest_rounding_contract.py": "81b7307a7bbd33ecfe6540c563771914368a563114c9a291b61fdd3737a33b23",
+        "skills/pytest-rounding-contract-review/SKILL.md": "add4b0e420dc948093eb73d25137426afbd87def8e8fe0e3284f569fbb3a11dd",
+        "tools/pytest-rounding-contract/check.py": "8e967d1c9b2b36f5acd33135f887909a1029219f7448604a268e38a4d3c55466",
+        "tools/pytest-rounding-contract/rounding_fixture.py": "cd11f61d532efbed7a877f144f47e2bf5ea2e7c8810c1d84245bc92660cf5b07"
+      }
+    },
+    "python-branch-coverage-review": {
+      "skill": "python-branch-coverage-review",
+      "tool": "coveragepy/coveragepy",
+      "source": "https://github.com/coveragepy/coveragepy/tree/3fd8953312e9be7e2cf91bb24ab01b1fb84ffeb8",
+      "version": "7.18.0",
+      "revision": "3fd8953312e9be7e2cf91bb24ab01b1fb84ffeb8",
+      "license": "Apache-2.0",
+      "license_source": "https://github.com/coveragepy/coveragepy/blob/3fd8953312e9be7e2cf91bb24ab01b1fb84ffeb8/LICENSE.txt",
+      "publisher_evidence": "https://coverage.readthedocs.io/en/7.18.0/branch.html",
+      "permissions": "One bounded regular JSON table inside authorized workspace, readonly project files, temporary synthetic fixtures only, disabled outbound network, no credentials.",
+      "package_pins": [
+        {
+          "name": "coverage",
+          "version": "7.18.0",
+          "license": "Apache-2.0",
+          "url": "https://pypi.org/project/coverage/7.18.0/#files",
+          "wheel": "coverage-7.18.0-py3-none-any.whl",
+          "sha256": "b4f867fe47373534b6caed43cbe3882a0f14766aa272e448a1cfc78595538185",
+          "revision": "3fd8953312e9be7e2cf91bb24ab01b1fb84ffeb8"
+        }
+      ],
+      "advisories": {
+        "provider": "OSV PyPI exact-version querybatch",
+        "advisories": []
+      },
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "full": {
+            "exit": 0,
+            "report": {
+              "branches": {
+                "covered": 2,
+                "total": 2
+              },
+              "statements": {
+                "covered": 5,
+                "total": 5
+              },
+              "version": "7.18.0"
+            }
+          },
+          "partial": {
+            "exit": 1,
+            "report": {
+              "branches": {
+                "covered": 1,
+                "total": 2
+              },
+              "statements": {
+                "covered": 5,
+                "total": 5
+              },
+              "version": "7.18.0"
+            }
+          },
+          "invalid": {
+            "exit": 2,
+            "report": null
+          },
+          "outside": {
+            "exit": 2,
+            "report": null
+          }
+        }
+      },
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_python_branch_coverage.py": "61b676d013af868c0b5cd5ec15f3835f85beb04e66d63bcaa4be31453519ce85",
+        "skills/python-branch-coverage-review/SKILL.md": "aa3a4b222b3f5545b5e342bf2d0eb5c5e5fcb3684bcc89bfe5fd75bedf1fe24a",
+        "tools/python-branch-coverage/check.py": "b82d6ea123d3e3492376ce97f3ed0a577fef671c5b21a665b4394aa38cdd0e3e",
+        "tools/python-branch-coverage/retry_fixture.py": "d70c949f5545f4298deb25615e38db2cf5a92b4db378be82882e0f0e8c17b9e9"
+      }
+    },
+    "jsonl-request-lifecycle-review": {
+      "skill": "jsonl-request-lifecycle-review",
+      "tool": "jqlang/jq",
+      "source": "https://github.com/jqlang/jq/releases/tag/jq-1.8.2",
+      "revision": "34f7186b86743a083a589741b6cea95293524108",
+      "version": "1.8.2",
+      "license": "MIT",
+      "publisher": "Stephen Dolan and jqlang contributors",
+      "publisher_evidence": "Official pinned release and jq grouping/sorting filter semantics. F1 validates JSON Lines object uniqueness before invoking jq.",
+      "artifact": "https://github.com/jqlang/jq/releases/download/jq-1.8.2/jq-linux-amd64",
+      "artifact_sha256": "b1c22172dd303f3be49e935aa56aa48a8b7a46e0bc838b4997d3bb451495870f",
+      "executable_sha256": "b1c22172dd303f3be49e935aa56aa48a8b7a46e0bc838b4997d3bb451495870f",
+      "permissions": "Read one 256 KiB authorized capture up to 1000 lines and pass validated IDs/event kinds/positions only to the fixed jq filter. Empty-root networkless process and no input mount.",
+      "advisories": {
+        "publisher": "https://github.com/jqlang/jq/security/advisories",
+        "scope": "Reviewed official advisory scopes. The bounded adapter sends a normalized shallow event array and uses fixed grouping/equality; no raw file, user query, import, module search or external commands are used."
+      },
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "interleaved-valid": {
+            "exit": 0,
+            "status": "passed",
+            "version": "1.8.2",
+            "events": 4,
+            "requests": 2,
+            "invalid_sequences": 0
+          },
+          "three-lifecycle-findings": {
+            "exit": 1,
+            "status": "sequence-findings",
+            "version": "1.8.2",
+            "events": 6,
+            "requests": 3,
+            "invalid_sequences": 3
+          },
+          "duplicate-object-keys": {
+            "exit": 2,
+            "status": "unavailable",
+            "reason": "line 1 must be valid JSON without duplicate object keys"
+          }
+        },
+        "files_unchanged": true
+      },
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_jsonl_request_lifecycle.py": "eb1c942b7812fcbfd1e29e075d33c5d1d5eb2004ea6fc39e58e05cecd6fd50b0",
+        "skills/jsonl-request-lifecycle-review/SKILL.md": "6008b29f7fef0570f5e41c424a90b37f64877e1635197e3edd561ae0cbd59485",
+        "tools/jq-request-lifecycle/README.md": "48cf6150686929b2a47f3b42cf138a049bc3123c1b0ed67cd275560ef0267414",
+        "tools/jq-request-lifecycle/check.py": "a1fa2fb662772ad5ba2bff34426a723f2680b5d83f79c490bb36495ff2390695"
+      }
+    },
+    "yaml-config-parity-review": {
+      "skill": "yaml-config-parity-review",
+      "tool": "mikefarah/yq",
+      "source": "https://github.com/mikefarah/yq/releases/tag/v4.54.3",
+      "revision": "f2944b823f84906a127dbd29e4c2a3e60c4e550e",
+      "version": "4.54.3",
+      "license": "MIT",
+      "publisher": "Mike Farah and contributors",
+      "publisher_evidence": "Official static binary and documentation for YAML parsing to JSON. F1 compares values plus native yq YAML tags and typed path components.",
+      "artifact": "https://github.com/mikefarah/yq/releases/download/v4.54.3/yq_linux_amd64",
+      "artifact_sha256": "129534601871538efe0ba4c5e62a34fb1d5f469bcb975c4fddeb467d82974973",
+      "executable_sha256": "129534601871538efe0ba4c5e62a34fb1d5f469bcb975c4fddeb467d82974973",
+      "permissions": "Read two 128 KiB authorized YAML mapping files. Networkless sandbox with yq environment/file operations explicitly disabled and no input mounts. Report affected top-level keys only.",
+      "advisories": {
+        "embedded_go_modules": {
+          "queries": 28,
+          "results": 28,
+          "findings": [
+            {
+              "name": "stdlib",
+              "version": "1.27.3",
+              "ids": [
+                "GO-2026-6859"
+              ]
+            }
+          ]
+        },
+        "scope": "Go HTTP-server advisory is outside the networkless fixed stdin invocation. Reviewed publisher mode-specific advisories for file writes and shell-output; those modes are unavailable through the adapter."
+      },
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "allowed-scaling": {
+            "exit": 0,
+            "status": "passed",
+            "version": "4.54.3",
+            "changed_sections": [
+              "scaling"
+            ],
+            "unexpected_sections": []
+          },
+          "timeout-drift": {
+            "exit": 1,
+            "status": "parity-findings",
+            "version": "4.54.3",
+            "changed_sections": [
+              "scaling",
+              "service"
+            ],
+            "unexpected_sections": [
+              "service"
+            ]
+          },
+          "typed-drift": {
+            "exit": 1,
+            "status": "parity-findings",
+            "version": "4.54.3",
+            "changed_sections": [
+              "scaling",
+              "service"
+            ],
+            "unexpected_sections": [
+              "service"
+            ]
+          },
+          "timestamp-tag-drift": {
+            "exit": 1,
+            "status": "parity-findings",
+            "version": "4.54.3",
+            "changed_sections": [
+              "scaling",
+              "service"
+            ],
+            "unexpected_sections": [
+              "service"
+            ]
+          },
+          "numeric-key-drift": {
+            "exit": 1,
+            "status": "parity-findings",
+            "version": "4.54.3",
+            "changed_sections": [
+              "scaling",
+              "service"
+            ],
+            "unexpected_sections": [
+              "service"
+            ]
+          },
+          "float-tag-drift": {
+            "exit": 1,
+            "status": "parity-findings",
+            "version": "4.54.3",
+            "changed_sections": [
+              "scaling",
+              "service"
+            ],
+            "unexpected_sections": [
+              "service"
+            ]
+          }
+        },
+        "files_unchanged": true
+      },
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_yaml_config_parity.py": "d8837d73ce3c80ae92606154607ee64317ee21838e02158a762487f1b8ed37b7",
+        "skills/yaml-config-parity-review/SKILL.md": "5d44e851f84b2b51886536340f81ac88045de78c9c410d5c3239548c847556bb",
+        "tools/yq-config-parity/README.md": "2b6b188389fbae4f18ef37a5a472ae5e56fe6f2dacbbe06a875ac6a57e7cc106",
+        "tools/yq-config-parity/check.py": "f01236f148d4df0f4070815d121d8045d7ced01f1cd5de005185d5a6843a2f42"
+      }
+    },
+    "frontend-format-drift-review": {
+      "skill": "frontend-format-drift-review",
+      "tool": "biomejs/biome",
+      "source": "https://github.com/biomejs/biome",
+      "version": "2.6.10",
+      "revision": "2bd04a2562b4930613dfdf6e394454fb67619f7a",
+      "license": "MIT OR Apache-2.0",
+      "permissions": "One bounded CSS/JS/TS source streamed on stdin; no project config, writes, network, accounts or plugins.",
+      "publisher": "Biome contributors",
+      "publisher_evidence": "https://github.com/biomejs/biome/releases/tag/%40biomejs%2Fbiome%402.6.10",
+      "artifact": "https://registry.npmjs.org/@biomejs/cli-linux-x64/-/cli-linux-x64-2.6.10.tgz",
+      "integrity": "sha512-GcVJ9SJjWBMQUgwn+VQwEzN5mlKk/XQRlK+Bunu25FohZOtr9wtygIKQSS+9ChWoauUbN/4Y/nFTltng5XghRA==",
+      "advisories": {
+        "status": "zero direct npm advisories and no published GitHub project advisories",
+        "receipt": "biome/npm-advisories.json",
+        "scope": "npm platform artifact; compiled Rust dependency reachability not assessed"
+      },
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "accept-css": {
+            "exit": 0,
+            "status": "passed",
+            "version": "2.6.10",
+            "extension": ".css",
+            "input_bytes": 20
+          },
+          "drift-css": {
+            "exit": 1,
+            "status": "format-drift",
+            "version": "2.6.10",
+            "extension": ".css",
+            "input_bytes": 13
+          },
+          "accept-js": {
+            "exit": 0,
+            "status": "passed",
+            "version": "2.6.10",
+            "extension": ".js",
+            "input_bytes": 24
+          },
+          "drift-js": {
+            "exit": 1,
+            "status": "format-drift",
+            "version": "2.6.10",
+            "extension": ".js",
+            "input_bytes": 18
+          }
+        },
+        "workspace_changes": 0,
+        "invalid_project_config_ignored": true
+      },
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_biome_format_drift.py": "ab5f16b3da0719e0e745516c02ee88efc078b524ae5ca64378f7025e2a5fa6ba",
+        "skills/frontend-format-drift-review/SKILL.md": "3d4cfef695b5677186c67eb0e0b41fa327b4d7a129a197865efcfb0e26f0bc49",
+        "tools/biome-format-drift/README.md": "89ced3354d5a413c8e0a057ee8f1fa636f484632e40c6c1420a1748a2e47bc00",
+        "tools/biome-format-drift/check.py": "4effdd539d205778aa89be7b8f47b9845e9b1a5bc63a76307da8274803ce42ae"
+      }
+    },
+    "html-parser-diagnostics-review": {
+      "skill": "html-parser-diagnostics-review",
+      "tool": "inikulin/parse5",
+      "source": "https://github.com/inikulin/parse5",
+      "version": "8.1.1",
+      "revision": "8eea616557e806822fea140df955f269fb0c51a1",
+      "license": "MIT",
+      "permissions": "One bounded HTML file on stdin; offline parse only, no markup execution, navigation or writes.",
+      "publisher": "Ivan Nikulin and contributors",
+      "publisher_evidence": "https://github.com/inikulin/parse5/releases/tag/v8.1.1",
+      "artifact": "https://registry.npmjs.org/parse5/-/parse5-8.1.1.tgz",
+      "integrity": "sha512-EcR/6WDcU7b2N3vQSxKALCk9lXGtUMQxXio008OEMBE0kavu/7JLfBEeFPzi43nMqVDSbEn3QCK+BMCc9zO//w==",
+      "advisories": {
+        "status": "zero advisories",
+        "receipt": "parse5/audit.json",
+        "scope": "parse5 8.1.1 and entities 9.0.0"
+      },
+      "execution": {
+        "status": "passed",
+        "accepted": {
+          "exit": 0,
+          "status": "passed",
+          "version": "8.1.1",
+          "count": 0,
+          "errors": []
+        },
+        "rejected": {
+          "exit": 1,
+          "status": "html-parse-errors",
+          "version": "8.1.1",
+          "count": 1,
+          "errors": [
+            {
+              "code": "duplicate-attribute",
+              "line": 1,
+              "column": 101
+            }
+          ]
+        },
+        "script_executed": false
+      },
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_parse5_html_syntax.mjs": "3fd5605d9b1fa19f11e8e23a29163f59758a344825c58d3f10ab59794adc36bf",
+        "skills/html-parser-diagnostics-review/SKILL.md": "24822c0ef7da5d250fdebf6797c03a70b1fdaf7a5b561ede42af86a968a74737",
+        "tools/parse5-html-syntax/README.md": "4dc33757627648cf757ae4c44484770530f8745bdb0f4e4378fdf55d2721e828",
+        "tools/parse5-html-syntax/check.mjs": "6d45a3f565c86a1813dc81fd3a08523cf00fcb456bb64a086dc384dfd2ecb950",
+        "tools/parse5-html-syntax/package-lock.json": "b3df78cb316983ce3cea2cec06ec903ffcfb1145a851aa3d2906ac50dc30ea77",
+        "tools/parse5-html-syntax/package.json": "b046bcc8d3c32752a2809ffeba720149c5ec1a02946b449e0c995dfb79a942d1"
+      }
+    },
+    "toml-config-preservation-review": {
+      "skill": "toml-config-preservation-review",
+      "tool": "python-poetry/tomlkit",
+      "source": "https://github.com/python-poetry/tomlkit/tree/d2aa305673a01eafd0edda54ef07ebcb8902f4d4",
+      "version": "0.15.3",
+      "revision": "d2aa305673a01eafd0edda54ef07ebcb8902f4d4",
+      "license": "MIT",
+      "license_source": "https://github.com/python-poetry/tomlkit/blob/d2aa305673a01eafd0edda54ef07ebcb8902f4d4/LICENSE",
+      "publisher": "Python Poetry maintainers",
+      "publisher_evidence": "https://github.com/python-poetry/tomlkit/tree/d2aa305673a01eafd0edda54ef07ebcb8902f4d4",
+      "artifact": {
+        "filename": "tomlkit-0.15.3-py3-none-any.whl",
+        "url": "https://files.pythonhosted.org/packages/c3/49/6b0a22e69c844c0b18cb66c206bdd791693d0cf845badc5f84e6448f2192/tomlkit-0.15.3-py3-none-any.whl",
+        "sha256": "a83ce6de3b648e68dd9b50aabadad749ba823eb58b1d026f3c0a283c4767a9c1",
+        "runtime_dependencies": [],
+        "osv": []
+      },
+      "permissions": "Read two approved bounded TOML fixtures, no config execution, writes, credentials or network.",
+      "execution": {
+        "invalid_scalar": 2,
+        "invalid_syntax": 2,
+        "lost_comment": 1,
+        "one_edit": {
+          "candidate_sha256": "2f1b04db7913c11701c12d7b807132bffb192f23dc249ec039f2d08623f7058d",
+          "exit": 0,
+          "expected_sha256": "2f1b04db7913c11701c12d7b807132bffb192f23dc249ec039f2d08623f7058d",
+          "matched": true,
+          "version": "0.15.3"
+        },
+        "outside_workspace": 2,
+        "status": "passed",
+        "unrelated_edit": 1
+      },
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_toml_config_preservation.py": "860fd32fe5e46086a9be7050b66d16bfcce20c855f99c98afc14aaf41c5110e0",
+        "skills/toml-config-preservation-review/SKILL.md": "db2d13fee0ff43114989efa17e9caa4fba2416ee6b34d4bb9adffca6fbb7a178",
+        "tools/toml-config-preservation/check.py": "2747ac633e4a016c6eb7982581fe0824d8a5855af62f5d8aa98996b222d3fedb",
+        "tools/toml-config-preservation/requirements.lock": "44e2c4b936c056ccd5f63fc6afbdf389bc4c06820d6f27ff51fe7b4855bc35f2"
+      }
+    },
+    "python-requirement-marker-review": {
+      "skill": "python-requirement-marker-review",
+      "tool": "pypa/packaging",
+      "source": "https://github.com/pypa/packaging/tree/19a13d0652ab358ac6be3f069a7fb2f1b304ac73",
+      "version": "26.4",
+      "revision": "19a13d0652ab358ac6be3f069a7fb2f1b304ac73",
+      "license": "Apache-2.0 OR BSD-2-Clause",
+      "license_source": "https://github.com/pypa/packaging/blob/19a13d0652ab358ac6be3f069a7fb2f1b304ac73/LICENSE",
+      "publisher": "Python Packaging Authority",
+      "publisher_evidence": "https://github.com/pypa/packaging/blob/19a13d0652ab358ac6be3f069a7fb2f1b304ac73/src/packaging/markers.py",
+      "artifact": {
+        "filename": "packaging-26.4-py3-none-any.whl",
+        "url": "https://files.pythonhosted.org/packages/ba/7b/5504f91c9c2733f693d7759e50ede5d27119d4da7e5836c46d3b5ff81d56/packaging-26.4-py3-none-any.whl",
+        "sha256": "81383611a09c1bc0b08b76e0fd5829d7c6824c65b27a6aee339da133f4233ea2",
+        "runtime_dependencies": [],
+        "osv": []
+      },
+      "permissions": "Read one authorized bounded JSON fixture. Parse and evaluate requirement markers. No dependency resolution, installation, credentials, network or repository writes.",
+      "execution": {
+        "incomplete_target": 2,
+        "matched_exit": 0,
+        "outside_workspace": 2,
+        "requirement_url": 2,
+        "status": "passed",
+        "targets": {
+          "linux": {
+            "matches": true,
+            "selected": {
+              "fixture-compat": "2.0.1",
+              "fixture-core": "1.0",
+              "fixture-os": "3.0"
+            }
+          },
+          "windows": {
+            "matches": true,
+            "selected": {
+              "fixture-core": "1.0",
+              "fixture-os": "4.0"
+            }
+          }
+        },
+        "wrong_pin": 1
+      },
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_python_requirement_markers.py": "1299b3fc259928c5e0e6c90e6220702cda14cfbf013dbf2db9169422375d4857",
+        "skills/python-requirement-marker-review/SKILL.md": "f9278440ec1e8534119703bd8a094c192d2f96d7a462ff03ae00dcb0a9f731df",
+        "tools/python-requirement-markers/check.py": "390f2237a2d2a3cee9b70bdf4ff4f3dfef0352dd7b517c8c03c9e03c2eb17606",
+        "tools/python-requirement-markers/requirements.lock": "b484a40a00c91ebdf6bd9346ae5c6b4d8fe60984f956d8527dac66e7c3506efa"
+      }
+    },
+    "offline-snapshot-research": {
+      "skill": "offline-snapshot-research",
+      "tool": "gaie/offline-snapshot-research",
+      "source": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub",
+      "version": "1",
+      "revision": "ca5f54f3eec65a7326d95bcffb8bf2a7de7df82187d79ff8b1a5564ecaca637b",
+      "license": "MIT",
+      "publisher": "F1",
+      "permissions": "Caller-approved read-only text files and exact definition scopes. Network and execution disabled.",
+      "execution": {
+        "status": "passed",
+        "base_revision": "bf7dea2bd7e855c19218719b087e336ba3aac5f1",
+        "scope": "synthetic authorized snapshots only",
+        "mode": "deterministic lexical research",
+        "network_interfaces": [
+          "lo"
+        ],
+        "external_requests": 0,
+        "model_calls": 0,
+        "mcp_calls": 0,
+        "python": "3.12.14",
+        "bubblewrap": "read-only root, only private lab writable",
+        "unit_tests": {
+          "passed": 13,
+          "failed": 0,
+          "log": "tests.log",
+          "replay_log_sha256": "f0677d1949a9a02601c4478c6d9c7205a6f3c066c68922a354cc2606b85117db"
+        },
+        "candidate_policy_selection": {
+          "arabic": "offline-snapshot-research",
+          "english": "offline-snapshot-research",
+          "hidden-definition": "offline-snapshot-research",
+          "unrelated": null
+        },
+        "cases": {
+          "source-citation": {
+            "exit_code": 0,
+            "schema": "gaie.offline-snapshot-research/1",
+            "mode": "deterministic-lexical",
+            "status": "matched",
+            "files_read": 1,
+            "bytes_read": 55,
+            "matching_lines": 1,
+            "citations": [
+              {
+                "path": "release.md",
+                "line": 2,
+                "source_sha256": "5e55abae1f487f4c3a322bdfe47fc3a13626c6fb21c905ba99f4b81bb361d32f",
+                "line_sha256": "01ef280a3abed7d5f4e53c33e35a82dbb7033b6d23ed1355a6bb5aca0ff32d75",
+                "quote": "Rollback requires a signed review."
+              }
+            ]
+          },
+          "hidden-definition": {
+            "exit_code": 0,
+            "schema": "gaie.offline-snapshot-research/1",
+            "mode": "deterministic-lexical",
+            "status": "matched",
+            "files_read": 1,
+            "bytes_read": 55,
+            "matching_lines": 1,
+            "citations": [
+              {
+                "path": ".agents/skills/synthetic-hidden/SKILL.md",
+                "line": 2,
+                "source_sha256": "3b2e4f1ee6ea1459444b025443656628da59024ab12a45bf0d59d359b722c259",
+                "line_sha256": "155ddc0e7ab0a06e711a2bf999ffd3b2835304c4c553caf9318ea9afed65cafa",
+                "quote": "description: synthetic fixture evidence search"
+              }
+            ]
+          },
+          "no-results": {
+            "exit_code": 0,
+            "schema": "gaie.offline-snapshot-research/1",
+            "mode": "deterministic-lexical",
+            "status": "no-results",
+            "files_read": 1,
+            "bytes_read": 55,
+            "matching_lines": 0,
+            "citations": []
+          },
+          "outside-refused": {
+            "exit_code": 2,
+            "status": "refused",
+            "reason": "non-canonical path refused"
+          }
+        },
+        "source_sha256": {
+          "tools/offline-snapshot-research/search.py": "ca5f54f3eec65a7326d95bcffb8bf2a7de7df82187d79ff8b1a5564ecaca637b",
+          "scripts/probe_offline_snapshot_research.py": "3f1862503cfe27136c78f0ab6bf2370c6dd83d516576744960196fa64ae60007",
+          "skills/offline-snapshot-research/SKILL.md": "8985693cd20497721cfce8d45fc11704652272ad4e7adfc6b965c4ac9f2b4c57",
+          "candidate-policy-rows.json": "cd3f245c52819434fbd3ec098eee4b75ae651e5df8e2f6971b03e114c1bc9c80",
+          "tests.log": "f7b5e6b0bc547740997102776175e7ae08144a86d674507a0296f954ca0c1ff3"
+        }
+      },
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_offline_snapshot_research.py": "3f1862503cfe27136c78f0ab6bf2370c6dd83d516576744960196fa64ae60007",
+        "skills/offline-snapshot-research/SKILL.md": "8985693cd20497721cfce8d45fc11704652272ad4e7adfc6b965c4ac9f2b4c57",
+        "tools/offline-snapshot-research/README.md": "de215587d4ee311232c3f4c81fe9d82f7e8109a974f065baa382be5a7b8482cf",
+        "tools/offline-snapshot-research/search.py": "ca5f54f3eec65a7326d95bcffb8bf2a7de7df82187d79ff8b1a5564ecaca637b"
+      }
+    },
+    "reviewed-public-document-snapshot": {
+      "skill": "reviewed-public-document-snapshot",
+      "tool": "gaie/reviewed-public-document-snapshot",
+      "source": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub",
+      "version": "1",
+      "revision": "68901e4ddc476e281317dc656f6988f3fd523a5afbe6f24f527ba3880bd45dfe",
+      "license": "MIT",
+      "publisher": "F1",
+      "permissions": "One exact allowed public request, offline private archive verification, no account credentials.",
+      "execution": {
+        "status": "passed",
+        "scope": "offline verification and synthetic transport",
+        "schema_version": 1,
+        "id": "gaie/reviewed-public-document-snapshot",
+        "kind": "tool",
+        "implementation": "F1-authored Python standard-library CLI",
+        "repository_baseline": "bf7dea2bd7e855c19218719b087e336ba3aac5f1",
+        "license": "MIT",
+        "review": {
+          "purpose": "published engineering documentation provenance",
+          "dedup": "Technology discovery checks repository metadata; offline search owns document indexing. This tool uses one reviewed Markdown source and records immutable publication provenance.",
+          "credentials": "no configured credentials, redirects, or proxy handling in capture",
+          "installation": "stdlib; no provider fee or extra packages"
+        },
+        "tool_sha256": "68901e4ddc476e281317dc656f6988f3fd523a5afbe6f24f527ba3880bd45dfe",
+        "acceptance_sha256": "6199f3bd2e182d718a7cd9f22c0c31dc88b5b1d19d6350306a762ded25d14046",
+        "local_acceptance": {
+          "status": "passed",
+          "tests": 8,
+          "environment": "Codex Cloud Linux Python 3.13.5, read-only root, private /tmp, empty environment and no network",
+          "cases": [
+            "exact single HTTPS request using a controlled response",
+            "unknown source rejected before network",
+            "unapproved origin, path, revision, type or purpose refused",
+            "duplicate ID refused",
+            "redirect refused; no retry",
+            "size, encoding, type and digest bounds",
+            "offline tamper refusal",
+            "existing output preservation"
+          ]
+        },
+        "publisher_snapshot": {
+          "status": "passed-offline",
+          "publisher": "OpenTelemetry",
+          "origin": "GitHub publisher repository via read-only GitHub connector",
+          "source": "https://github.com/open-telemetry/semantic-conventions/blob/fb30ca17193b551473b1f43c315482918ab6987c/docs/http/http-spans.md",
+          "revision": "fb30ca17193b551473b1f43c315482918ab6987c",
+          "tag": "v1.45.0",
+          "license": "Apache-2.0",
+          "license_url": "https://github.com/open-telemetry/semantic-conventions/blob/fb30ca17193b551473b1f43c315482918ab6987c/LICENSE",
+          "license_sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+          "document_sha256": "12d04f5d35d7f522aa8dd9932381ab5aa2d4f2d0e34b9969cbe4559ad1d083d4",
+          "document_bytes": 74401,
+          "archive_sha256": "8b2d753669457970e6946cdc6ca4d1513daec171d93013f7fc5749aa8efd546c",
+          "verification": "Archive metadata and exact publisher document digest checked using CLI verify in bwrap with network disabled."
+        },
+        "direct_https_capture": {
+          "status": "blocked",
+          "reason": "Cloud direct network destination TCP/443 is unreachable after DNS resolution (ENETUNREACH). No credentials or proxy configuration were changed."
+        }
+      },
+      "status": "passed",
+      "tracked_sources": {
+        "skills/reviewed-public-document-snapshot/SKILL.md": "2295377caa994b8df8a1ddda6b7ede35e520e1ee1b1530d8d778c16c3e1e3541",
+        "tools/reviewed-public-document-snapshot/README.md": "908ad341341241bb68a71a4c309032d511ee6f8ab87c439780b78ca56f015b7e",
+        "tools/reviewed-public-document-snapshot/acceptance.py": "6199f3bd2e182d718a7cd9f22c0c31dc88b5b1d19d6350306a762ded25d14046",
+        "tools/reviewed-public-document-snapshot/capture_public_document.py": "68901e4ddc476e281317dc656f6988f3fd523a5afbe6f24f527ba3880bd45dfe",
+        "tools/reviewed-public-document-snapshot/otel-reviewed-source.json": "87f67fed797db9246d37132c677a6047fb4d0d1460d1a89c7c9f2a65efd04ffa"
+      }
+    },
+    "headroom-local-live": {
+      "status": "passed",
+      "sdk_version": "0.45.0",
+      "input_bytes": 5060,
+      "output_bytes": 3266,
+      "lossless": true,
+      "ccr_roundtrip": true,
+      "network_boundary": "linux-seccomp-no-ip",
+      "estimated_tokens": {
+        "before": 1775,
+        "after": 1011,
+        "source": "SDK reported counts; exact BPE not independently verified"
+      },
+      "original_sha256": "0014dac7c514b32132f342d98556f9817904cbdbda3fe106a79b6c396fb2bb4a",
+      "context_usage": null,
+      "billing": null,
+      "native_agent_interception": false,
+      "scope": "Scoped public CI output only",
+      "tracked_sources": {
+        "tools/headroom_context.py": "cbe2aa3abd390ec76c214a8dded622d3620e5871ba32199e22020e8925b68ca4",
+        "tools/headroom_worker.py": "09b5fc89f34113ebc10f9fe877988e70b61b4ef733b89c407d99898f597b03f6",
+        "integrations/headroom/requirements.lock": "2bfb5f5ddfb54dc16d98b8d647c7dbf7821b0e14b345f1811e430418d2f29bbb",
+        "catalog/capabilities/headroom.json": "c93b2004b43349965c7527971c4bef141b9032dd7de5c9b5e3346b2171b84bcb",
+        "skills/headroom-context-engineering/SKILL.md": "ac1f124fa1c12c260ea6d5a3e737a0e7823846548978946f4c00d1f00199ae49"
+      }
+    }
+  },
+  "observations": [
+    {
+      "id": "skill:csv-row-budget-review",
+      "source_sha256": "0cda53a16ea3ed9b8c342ae8ede89a674d87fd80a1c3dc8f3a2609c7aaca9941",
+      "status": "passed",
+      "evidence": "csv-row-budget-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "johnkerl/miller",
+      "source_sha256": "67503afefe08f0012c6fe62f0d4f54f3ddb922a5a0b1728151246073945ea78a",
+      "status": "passed",
+      "evidence": "csv-row-budget-review",
+      "installed": true,
+      "version": "6.23.1"
+    },
+    {
+      "id": "skill:git-object-budget-review",
+      "source_sha256": "a18008a3939448f27095d02c4489d00eb3d95af685ff783871bbc79a968262c3",
+      "status": "passed",
+      "evidence": "git-object-budget-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "github/git-sizer",
+      "source_sha256": "676cbf68f2508005d98e50b1f13236d1b32e8b96ad6bdce9c968c7d1e30d1304",
+      "status": "passed",
+      "evidence": "git-object-budget-review",
+      "installed": true,
+      "version": "1.6.0"
+    },
+    {
+      "id": "skill:pytest-rounding-contract-review",
+      "source_sha256": "34af31f8ff35aed8d4bc784ba4fcf53b7023d6aef81d45b37f5e1773ab336a46",
+      "status": "passed",
+      "evidence": "pytest-rounding-contract-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "pytest-dev/pytest",
+      "source_sha256": "a10dff410c212d50699fbe71f358796814767ecdf5d77d10597a307dc2a7b09b",
+      "status": "passed",
+      "evidence": "pytest-rounding-contract-review",
+      "installed": true,
+      "version": "9.2.0"
+    },
+    {
+      "id": "skill:python-branch-coverage-review",
+      "source_sha256": "6641417fdbee2dbae9cdd12b6816746b3afb2d3a6c0f2789d651ac2f4f31ee02",
+      "status": "passed",
+      "evidence": "python-branch-coverage-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "coveragepy/coveragepy",
+      "source_sha256": "868c2214f6946003525348a63ddffcd70a661f14f4c4ef5318593c0835e64986",
+      "status": "passed",
+      "evidence": "python-branch-coverage-review",
+      "installed": true,
+      "version": "7.18.0"
+    },
+    {
+      "id": "skill:jsonl-request-lifecycle-review",
+      "source_sha256": "43ed5247c34ca12d931c2012fa67de5eb87d520205a3e6604cb5946e1b254b78",
+      "status": "passed",
+      "evidence": "jsonl-request-lifecycle-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "jqlang/jq",
+      "source_sha256": "636a1a679aaa5cce7049d2cdadbc4091d5cd5b046d00d9a162c901f938c9812d",
+      "status": "passed",
+      "evidence": "jsonl-request-lifecycle-review",
+      "installed": true,
+      "version": "1.8.2"
+    },
+    {
+      "id": "skill:yaml-config-parity-review",
+      "source_sha256": "71a1da31a46f7605286dd5b53b2de83ab06289b629e2e5a97b5237cba19fe0f1",
+      "status": "passed",
+      "evidence": "yaml-config-parity-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "mikefarah/yq",
+      "source_sha256": "7e1b3cb31ad61bc55107ca48997ef0609204774716fd9e385858ec9b5a81fbe4",
+      "status": "passed",
+      "evidence": "yaml-config-parity-review",
+      "installed": true,
+      "version": "4.54.3"
+    },
+    {
+      "id": "skill:frontend-format-drift-review",
+      "source_sha256": "1af4035e242dfca3d617e0ca4026ea9acdba0e01380458590b4d3f1a6222400b",
+      "status": "passed",
+      "evidence": "frontend-format-drift-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "biomejs/biome",
+      "source_sha256": "a62a7cd513b02f534308e8d87569e6c334f6336341ffeb03f63ae80b6664ea29",
+      "status": "passed",
+      "evidence": "frontend-format-drift-review",
+      "installed": true,
+      "version": "2.6.10"
+    },
+    {
+      "id": "skill:html-parser-diagnostics-review",
+      "source_sha256": "356a5267232f49c63843e4fe865d8f41ce25470064d45d3330dd7addc65a5812",
+      "status": "passed",
+      "evidence": "html-parser-diagnostics-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "inikulin/parse5",
+      "source_sha256": "a9f22a246893d61364e0de047cb7a3fc1c38dddc23cec44ec227975ed29a8fef",
+      "status": "passed",
+      "evidence": "html-parser-diagnostics-review",
+      "installed": true,
+      "version": "8.1.1"
+    },
+    {
+      "id": "skill:toml-config-preservation-review",
+      "source_sha256": "092e499872383a708777a76387e27b94cbd02d0dc2517ee37b8580cd88e85dc8",
+      "status": "passed",
+      "evidence": "toml-config-preservation-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "python-poetry/tomlkit",
+      "source_sha256": "13fc165a3649cff55b996222b6abdbee54630334b146c9a7e8212ec98d291580",
+      "status": "passed",
+      "evidence": "toml-config-preservation-review",
+      "installed": true,
+      "version": "0.15.3"
+    },
+    {
+      "id": "skill:python-requirement-marker-review",
+      "source_sha256": "391583a7e03926d331f6db847b44f4acf6d5384cd4a8cfb5c1517f8d4b400fe8",
+      "status": "passed",
+      "evidence": "python-requirement-marker-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "pypa/packaging",
+      "source_sha256": "647a2fdd9f4dea6b14c540b4b0c17b32190af05c40666404398d30d8fe3a2c68",
+      "status": "passed",
+      "evidence": "python-requirement-marker-review",
+      "installed": true,
+      "version": "26.4"
+    },
+    {
+      "id": "skill:offline-snapshot-research",
+      "source_sha256": "8b6a652a3a3aad645c15770487088ead49ee920626aeadb913e9f40afa7613c1",
+      "status": "passed",
+      "evidence": "offline-snapshot-research",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "gaie/offline-snapshot-research",
+      "source_sha256": "e0075d8dcc801d33a1343079f0c47a4982bc9af6e766a7885fb0e6125a482ac5",
+      "status": "passed",
+      "evidence": "offline-snapshot-research",
+      "installed": true,
+      "version": "1"
+    },
+    {
+      "id": "skill:reviewed-public-document-snapshot",
+      "source_sha256": "5eded64b030691caeb961b7ae6eda99b8318bc74f1d35c0e94e1e97653d31d2c",
+      "status": "passed",
+      "evidence": "reviewed-public-document-snapshot",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "gaie/reviewed-public-document-snapshot",
+      "source_sha256": "fab065dfa34e0c619e13e1aa6a0f69ce3de4beaac60f31bf00e009c9b806bad6",
+      "status": "passed",
+      "evidence": "reviewed-public-document-snapshot",
+      "installed": true,
+      "version": "1"
+    },
+    {
+      "id": "headroomlabs-ai/headroom",
+      "source_sha256": "1d5075fd31e655d830694e15cad8001ec4f136aa89a460f238f948cd918a8715",
+      "status": "passed",
+      "evidence": "headroom-local-live",
+      "installed": true,
+      "version": "0.45.0"
+    },
+    {
+      "id": "skill:headroom-context-engineering",
+      "source_sha256": "ce1c0225bba1d5338aa730ac857ad3425a8a6ae9e1fd2c326233fe846cf8ca46",
+      "status": "passed",
+      "evidence": "headroom-local-live",
+      "installed": null,
+      "version": null
+    }
+  ],
+  "local_routes": [
+    {
+      "prompt": "Audit CSV row budget in this repository",
+      "skill": "csv-row-budget-review",
+      "tool": "johnkerl/miller"
+    },
+    {
+      "prompt": "افحص حد صفوف csv في هذا المستودع",
+      "skill": "csv-row-budget-review",
+      "tool": "johnkerl/miller"
+    },
+    {
+      "prompt": "Audit Git object size in this repository",
+      "skill": "git-object-budget-review",
+      "tool": "github/git-sizer"
+    },
+    {
+      "prompt": "افحص حجم كائنات غيت في هذا المستودع",
+      "skill": "git-object-budget-review",
+      "tool": "github/git-sizer"
+    },
+    {
+      "prompt": "Audit decimal rounding with pytest in this repository",
+      "skill": "pytest-rounding-contract-review",
+      "tool": "pytest-dev/pytest"
+    },
+    {
+      "prompt": "افحص تقريب المبالغ باستخدام pytest في هذا المستودع",
+      "skill": "pytest-rounding-contract-review",
+      "tool": "pytest-dev/pytest"
+    },
+    {
+      "prompt": "Audit Python branch coverage in this repository",
+      "skill": "python-branch-coverage-review",
+      "tool": "coveragepy/coveragepy"
+    },
+    {
+      "prompt": "افحص تغطية فروع بايثون في هذا المستودع",
+      "skill": "python-branch-coverage-review",
+      "tool": "coveragepy/coveragepy"
+    },
+    {
+      "prompt": "Audit JSONL request lifecycle in this repository",
+      "skill": "jsonl-request-lifecycle-review",
+      "tool": "jqlang/jq"
+    },
+    {
+      "prompt": "افحص دورة الطلب JSONL في هذا المستودع",
+      "skill": "jsonl-request-lifecycle-review",
+      "tool": "jqlang/jq"
+    },
+    {
+      "prompt": "Audit YAML config parity in this repository",
+      "skill": "yaml-config-parity-review",
+      "tool": "mikefarah/yq"
+    },
+    {
+      "prompt": "افحص تطابق الإعدادات YAML في هذا المستودع",
+      "skill": "yaml-config-parity-review",
+      "tool": "mikefarah/yq"
+    },
+    {
+      "prompt": "Audit JavaScript formatting in this repository",
+      "skill": "frontend-format-drift-review",
+      "tool": "biomejs/biome"
+    },
+    {
+      "prompt": "افحص تنسيق CSS في هذا المستودع",
+      "skill": "frontend-format-drift-review",
+      "tool": "biomejs/biome"
+    },
+    {
+      "prompt": "Audit HTML parser diagnostics in this repository",
+      "skill": "html-parser-diagnostics-review",
+      "tool": "inikulin/parse5"
+    },
+    {
+      "prompt": "افحص تحليل HTML في هذا المستودع",
+      "skill": "html-parser-diagnostics-review",
+      "tool": "inikulin/parse5"
+    },
+    {
+      "prompt": "Audit TOML comment preservation in this repository",
+      "skill": "toml-config-preservation-review",
+      "tool": "python-poetry/tomlkit"
+    },
+    {
+      "prompt": "افحص الحفاظ على تعليقات TOML في هذا المستودع",
+      "skill": "toml-config-preservation-review",
+      "tool": "python-poetry/tomlkit"
+    },
+    {
+      "prompt": "Audit Python dependency markers in this repository",
+      "skill": "python-requirement-marker-review",
+      "tool": "pypa/packaging"
+    },
+    {
+      "prompt": "افحص علامات متطلبات بايثون في هذا المستودع",
+      "skill": "python-requirement-marker-review",
+      "tool": "pypa/packaging"
+    },
+    {
+      "prompt": "Audit offline snapshot research in this repository",
+      "skill": "offline-snapshot-research",
+      "tool": "gaie/offline-snapshot-research"
+    },
+    {
+      "prompt": "افحص بحث لقطات محليه في هذا المستودع",
+      "skill": "offline-snapshot-research",
+      "tool": "gaie/offline-snapshot-research"
+    },
+    {
+      "prompt": "افحص المهارات المخفية في هذا المستودع",
+      "skill": "offline-snapshot-research",
+      "tool": "gaie/offline-snapshot-research"
+    },
+    {
+      "prompt": "Audit public snapshot integrity in this repository",
+      "skill": "reviewed-public-document-snapshot",
+      "tool": "gaie/reviewed-public-document-snapshot"
+    },
+    {
+      "prompt": "افحص بصمة لقطة عامة في هذا المستودع",
+      "skill": "reviewed-public-document-snapshot",
+      "tool": "gaie/reviewed-public-document-snapshot"
+    }
+  ],
+  "supplemental": {
+    "headroom": {
+      "status": "optimized",
+      "sdk_version": "0.45.0",
+      "input_bytes": 5060,
+      "output_bytes": 3266,
+      "lossless": true,
+      "ccr_roundtrip": true,
+      "network_boundary": "linux-seccomp-no-ip",
+      "estimated_tokens": {
+        "before": 1775,
+        "after": 1011,
+        "source": "SDK reported counts; exact BPE not independently verified"
+      },
+      "original_sha256": "0014dac7c514b32132f342d98556f9817904cbdbda3fe106a79b6c396fb2bb4a",
+      "context_usage": null,
+      "billing": null,
+      "native_agent_interception": false
+    },
+    "deferred_actionlint": {
+      "id": "rhysd/actionlint",
+      "status": "Deferred before execution",
+      "revision": "914e7df21a07ef503a81201c76d2b11c789d3fca",
+      "version": "1.7.12",
+      "license": "MIT",
+      "publisher": "rhysd/actionlint",
+      "publisher_source": "https://github.com/rhysd/actionlint/releases/tag/v1.7.12",
+      "archive_sha256": "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8",
+      "binary_sha256": "c872d6db8c6bf83a8eaa704fc93999f027d55dffbc63b8a6abdccb47df5f4cd4",
+      "go_runtime": "go1.26.1",
+      "module_versions": 13,
+      "osv_findings": 44,
+      "detail_files": [
+        "advisories.json",
+        "go-buildinfo.txt"
+      ],
+      "reason": "Known advisories in the release binary components require an independent reachability review or a rebuilt and verified package; the binary was not run.",
+      "next_step": "Evaluate an independently reviewed newer release, or build the pinned source with reviewed patched compiler and dependency versions in an isolated build scope before qualifying it."
+    },
+    "offline_local_model_fixture": {
+      "status": "passed",
+      "mode": "real local model chooses one of two eligible labels or unknown; exact rendering from lexical evidence",
+      "first_freeform_probe_sha256": "cb90517ca0d6c7778595b0e767fb29c75fdfb2b841272329f32a580ea915907c",
+      "first_freeform_result": "failed",
+      "tool_sha256": "ca5f54f3eec65a7326d95bcffb8bf2a7de7df82187d79ff8b1a5564ecaca637b",
+      "inference_runtime": {
+        "publisher": "ggml-org",
+        "build": "b13000",
+        "source_revision": "8b8de44c287ae2390adbb7a6d7e251f514602c43",
+        "license": "MIT",
+        "license_sha256": "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d",
+        "cli_sha256": "7119bef261611b26f326f7c4da4dc3fdeb7bb28e2faf1ec392bda7b21215ef52",
+        "archive_sha256": "a36d4c8c7e7cd80f6bef6d99289a6141d5adc6810c3854eaf3e0fe193179ed7a"
+      },
+      "model": {
+        "publisher": "Qwen",
+        "model": "Qwen2.5-0.5B-Instruct-GGUF",
+        "quantization": "q4_k_m",
+        "source_revision": "9217f5db79a29953eb74d5343926648285ec7e67",
+        "license": "Apache-2.0",
+        "license_sha256": "832dd9e00a68dd83b3c3fb9f5588dad7dcf337a0db50f7d9483f310cd292e92e",
+        "weights_sha256": "74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db",
+        "weights_bytes": 491400032
+      },
+      "host_dependencies": {
+        "libc": "GNU glibc 2.41",
+        "cpu_arch": "x86_64",
+        "backend": "CPU",
+        "threads": 2
+      },
+      "network_interfaces": [
+        "lo"
+      ],
+      "local_model_calls": 2,
+      "external_model_calls": 0,
+      "model_tools": 0,
+      "model_shell_calls": 0,
+      "no_results_branch_model_calls": 0,
+      "cases": [
+        {
+          "case": "source-order-1",
+          "actual_model_label": "[S1]",
+          "expected_model_label": "[S1]",
+          "passed": true,
+          "elapsed_seconds": 1.349,
+          "runtime_exit": 0,
+          "prompt_sha256": "62db7adb022cc4949011b84008b9a996c28ce59bf7cfe3c7a37a77222fae1dc7",
+          "deterministically_rendered_citation": {
+            "path": "release-policy.md",
+            "line": 2,
+            "source_sha256": "ffd397087ad54c6f0d5072c1272fe1c4753e2feee4edcc098f3ca5bca2640b92",
+            "line_sha256": "c9b2b0441da33a9f55845107cdda349bc4eccd7c104bc4baa9ce113a8b5a9fd9",
+            "quote": "Project policy: Rollback requires a signed review."
+          }
+        },
+        {
+          "case": "source-order-2",
+          "actual_model_label": "[S2]",
+          "expected_model_label": "[S2]",
+          "passed": true,
+          "elapsed_seconds": 1.027,
+          "runtime_exit": 0,
+          "prompt_sha256": "0288b98c35f830557750ae8b900fc3519c70f6359658d9b4dcd509a59a901fdf",
+          "deterministically_rendered_citation": {
+            "path": "release-policy.md",
+            "line": 2,
+            "source_sha256": "ffd397087ad54c6f0d5072c1272fe1c4753e2feee4edcc098f3ca5bca2640b92",
+            "line_sha256": "c9b2b0441da33a9f55845107cdda349bc4eccd7c104bc4baa9ce113a8b5a9fd9",
+            "quote": "Project policy: Rollback requires a signed review."
+          }
+        }
+      ],
+      "receipt_sha256": "7d0a40ea1c4876cb0a601b83866b9d765ce67fb41955a881fdcd20cb0117bcbd",
+      "delivery_scope": "Private synthetic qualification of optional CPU ranking. The offline search route runs without loading this model."
+    },
+    "claude_intake_observed_head": "53fb199f8144ca95f6de0c3bdb5392aa53a8b1ad",
+    "public_f1_offline_search": {
+      "documentation": {
+        "status": "matched",
+        "files_read": 2,
+        "source_citations": [
+          {
+            "path": "ARCHITECTURE.md",
+            "line": 1,
+            "source_sha256": "cd2cc48e12fe7b3f45eed373bb4548ba0f3b2c2150e7f37b0554f1b3367727cc"
+          },
+          {
+            "path": "ARCHITECTURE.md",
+            "line": 8,
+            "source_sha256": "cd2cc48e12fe7b3f45eed373bb4548ba0f3b2c2150e7f37b0554f1b3367727cc"
+          },
+          {
+            "path": "ARCHITECTURE.md",
+            "line": 13,
+            "source_sha256": "cd2cc48e12fe7b3f45eed373bb4548ba0f3b2c2150e7f37b0554f1b3367727cc"
+          },
+          {
+            "path": "ARCHITECTURE.md",
+            "line": 14,
+            "source_sha256": "cd2cc48e12fe7b3f45eed373bb4548ba0f3b2c2150e7f37b0554f1b3367727cc"
+          },
+          {
+            "path": "ARCHITECTURE.md",
+            "line": 15,
+            "source_sha256": "cd2cc48e12fe7b3f45eed373bb4548ba0f3b2c2150e7f37b0554f1b3367727cc"
+          },
+          {
+            "path": "ARCHITECTURE.md",
+            "line": 50,
+            "source_sha256": "cd2cc48e12fe7b3f45eed373bb4548ba0f3b2c2150e7f37b0554f1b3367727cc"
+          }
+        ]
+      },
+      "definitions": {
+        "status": "matched",
+        "files_read": 25,
+        "source_citations": [
+          {
+            "path": ".agents/skills/ai-integration/SKILL.md",
+            "line": 6,
+            "source_sha256": "622f6fafe68171711ba710e220c486841a689663b53cefd90b24d6971388ddcc"
+          },
+          {
+            "path": ".agents/skills/ai-integration/SKILL.md",
+            "line": 8,
+            "source_sha256": "622f6fafe68171711ba710e220c486841a689663b53cefd90b24d6971388ddcc"
+          },
+          {
+            "path": ".agents/skills/ai-integration/SKILL.md",
+            "line": 9,
+            "source_sha256": "622f6fafe68171711ba710e220c486841a689663b53cefd90b24d6971388ddcc"
+          },
+          {
+            "path": ".agents/skills/ai-integration/SKILL.md",
+            "line": 14,
+            "source_sha256": "622f6fafe68171711ba710e220c486841a689663b53cefd90b24d6971388ddcc"
+          },
+          {
+            "path": ".agents/skills/ai-integration/SKILL.md",
+            "line": 18,
+            "source_sha256": "622f6fafe68171711ba710e220c486841a689663b53cefd90b24d6971388ddcc"
+          },
+          {
+            "path": ".agents/skills/chromium-engineering/SKILL.md",
+            "line": 6,
+            "source_sha256": "e88b612d567a5af692bf29f71906b8750ed977c952a7eb497877d772d85e180f"
+          }
+        ]
+      }
+    }
+  }
+}
