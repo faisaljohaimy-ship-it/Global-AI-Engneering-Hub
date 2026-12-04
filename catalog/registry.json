@@ -81,13 +81,19 @@
   },
   {
     "id": "golang/go",
-    "source": "https://github.com/golang/go",
+    "source": "https://go.dev/dl/#go1.27.4",
     "category": "engineering",
-    "status": "discovered",
-    "revision": null,
-    "license_review": "pending",
-    "security_review": "pending",
-    "commercial_review": "pending"
+    "status": "reviewed",
+    "revision": "7b2881024c95a11ddb86663a616340aa3a88b67f",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "version": "1.27.4",
+    "evidence_inputs": [
+      "scripts/probe_go_module_toolchain.py",
+      "tools/go-module-toolchain/README.md",
+      "tools/go-module-toolchain/check.py"
+    ]
   },
   {
     "id": "python/cpython",
@@ -545,13 +551,20 @@
   },
   {
     "id": "prometheus/prometheus",
-    "source": "https://github.com/prometheus/prometheus",
+    "source": "https://github.com/prometheus/prometheus/tree/e2e28adeee2c5883d000fc82aca6008cfbf7e96d",
     "category": "infrastructure",
-    "status": "discovered",
-    "revision": null,
-    "license_review": "pending",
-    "security_review": "pending",
-    "commercial_review": "pending"
+    "status": "reviewed",
+    "revision": "e2e28adeee2c5883d000fc82aca6008cfbf7e96d",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "version": "3.16.0",
+    "evidence_inputs": [
+      "scripts/probe_promtool_rule_validation.py",
+      "tools/promtool-rule-validation/LICENSE.prometheus",
+      "tools/promtool-rule-validation/README.md",
+      "tools/promtool-rule-validation/check.py"
+    ]
   },
   {
     "id": "getsentry/sentry",
@@ -2155,6 +2168,135 @@
       "tools/tombi-toml-syntax/LICENSE.tombi",
       "tools/tombi-toml-syntax/README.md",
       "tools/tombi-toml-syntax/check.py"
+    ]
+  },
+  {
+    "id": "gnu/glibc",
+    "source": "https://www.gnu.org/software/libc/",
+    "category": "engineering",
+    "status": "reviewed",
+    "revision": "f30ee7381a9c6a3936165259bcd58e65f4b288e351606d200c8435724c5876dd",
+    "version": "2.41-12+deb13u5",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_glibc_arabic_encoding.py",
+      "tools/glibc-arabic-encoding/README.md",
+      "tools/glibc-arabic-encoding/check.py",
+      "tools/glibc-arabic-encoding/runtime-lock.json"
+    ]
+  },
+  {
+    "id": "lxml/lxml",
+    "source": "https://github.com/lxml/lxml/tree/a5004e9b37769ef8d57671de3743f87ef8a5d59c",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "a5004e9b37769ef8d57671de3743f87ef8a5d59c",
+    "version": "6.2.1",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_xml_xsd_contract.py",
+      "tools/xml-xsd-contract/check.py"
+    ]
+  },
+  {
+    "id": "apache/avro",
+    "source": "https://github.com/apache/avro/tree/8fa2067f70e3012cb3fd9a8839cd97e8c7cc1772",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "8fa2067f70e3012cb3fd9a8839cd97e8c7cc1772",
+    "version": "1.12.2",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_avro_reader_compatibility.py",
+      "tools/avro-reader-compatibility/check.py"
+    ]
+  },
+  {
+    "id": "pypa/pip",
+    "source": "https://pypi.org/project/pip/26.3/",
+    "category": "engineering",
+    "status": "reviewed",
+    "revision": "191854fba83d1c69534f974564af85632372d995",
+    "version": "26.3",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_python_installation_metadata.py",
+      "tools/pip-installation-inventory/README.md",
+      "tools/pip-installation-inventory/check.py"
+    ]
+  },
+  {
+    "id": "file/file",
+    "source": "https://github.com/file/file/tree/b310a0c2d3e4a1c12d579ad5c0266f1092a91340",
+    "category": "engineering",
+    "status": "reviewed",
+    "revision": "b310a0c2d3e4a1c12d579ad5c0266f1092a91340",
+    "version": "5.46",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_mime_content_contract.py",
+      "tools/debian-mime-contract/README.md",
+      "tools/debian-mime-contract/check.py"
+    ]
+  },
+  {
+    "id": "openssl/openssl",
+    "source": "https://github.com/openssl/openssl/tree/938b2b47eb2a7c2d12fd0f23aa14b560249883ca",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "938b2b47eb2a7c2d12fd0f23aa14b560249883ca",
+    "version": "3.5.10-1~deb13u1",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_certificate_chain_review.py",
+      "tools/openssl-certificate-chain/README.md",
+      "tools/openssl-certificate-chain/check.py"
+    ]
+  },
+  {
+    "id": "fonttools/fonttools",
+    "source": "https://github.com/fonttools/fonttools",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "ff8c937ebb9184b7b6223dcc7ebd006de14927f3",
+    "version": "4.69.1",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_font_unicode_coverage.py",
+      "tools/fonttools-unicode-cmap/README.md",
+      "tools/fonttools-unicode-cmap/check.py",
+      "tools/fonttools-unicode-cmap/worker.py"
+    ]
+  },
+  {
+    "id": "lvandeve/lodepng",
+    "source": "https://github.com/lvandeve/lodepng",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "079d5f920f602d306fef17e3edeb5810d82c9e55",
+    "version": "20261102",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_png_alpha_dimension.py",
+      "tools/lodepng-alpha-contract/README.md",
+      "tools/lodepng-alpha-contract/check.py",
+      "tools/lodepng-alpha-contract/decoder.c"
     ]
   }
 ]
