@@ -19,7 +19,11 @@ tool gate that the host enforces on subagents.
 
 The prompt hooks are advisory. Any error prints nothing, and output never repeats the
 prompt. The tool gate fails closed for subagents: its command ends in `|| exit 2`,
-and a subagent event it cannot read is refused.
+and a subagent event it cannot read is refused. An event larger than 32 MiB is not
+parsed: it is refused when it carries `"agent_id"` anywhere, and a main-session event of
+that size keeps the normal flow. Because of `|| exit 2`, a missing or broken `hook.py`
+blocks every tool call, the main session's included: replace it only by an atomic
+rename of a checked copy.
 
 The shortlist reads `governance/policies/skill-fabric.json` and each listed `SKILL.md`
 description on every prompt, so it always matches the checkout. Baseline skills and
@@ -36,18 +40,32 @@ starts, and checks the result before `gaie-verifier` reviews it:
 
 ```bash
 python3 .claude/f1-automatic/hook.py grant --task ITEM --path docs/x.md --path src/mod \
-  --command "python3 -m unittest tests.test_mod" --ttl 3600
-python3 .claude/f1-automatic/hook.py hand-in   # exit 1 when a change lies outside the grant
+  --command "python3 -m unittest tests.test_mod" --ttl 3600     # prints the grant's sha256
+python3 .claude/f1-automatic/hook.py hand-in --expect SHA256    # exit 0 only for in-scope
 python3 .claude/f1-automatic/hook.py revoke
 ```
 
 The grant is stored at `<git-dir>/gaie-f1/gs-grant.json`, outside the tracked tree.
 Paths are literal repository paths; a directory covers what is below it. A command
-is plain words with no shell metacharacters, and must match exactly.
+is plain words with no shell metacharacters or spaces inside a word, and must match
+exactly. `grant` refuses what the gate would refuse: more than 64 paths, more than 16
+commands, more than 32 words, or a lifetime outside 60 to 3600 seconds. The gate also
+refuses a grant file whose `expires_at` lies more than an hour after its `created_at`.
+
+`hand-in --expect` reports one status and exits 1 for every status but `in-scope`:
+
+| Status | Meaning |
+|---|---|
+| `grant-changed` | The grant file no longer has the digest `grant` printed: something rewrote it, so its paths and baseline are not trusted |
+| `invalid-grant` | The grant file cannot be read as a grant |
+| `gate-changed` | A file that decides the gate changed since the grant: `.claude/f1-automatic/hook.py`, `.claude/f1-automatic/settings.json`, `.claude/settings.json` or the git-ignored `.claude/settings.local.json` |
+| `out-of-scope` | A tracked or untracked change since the grant lies outside the granted paths |
+| `no-grant` | There is no grant to check |
 
 This is a host-enforced tool gate, not an OS sandbox. A granted command can still
-write wherever its process may. `hand-in` catches any tracked or untracked change made
-since the grant that lies outside the granted paths.
+write wherever its process may, the grant file included: the gate reads the grant on
+every call, so a rewritten grant widens the specialist's writes until `hand-in`
+catches it. Git-ignored files other than the gate files are not checked.
 
 ## Use
 

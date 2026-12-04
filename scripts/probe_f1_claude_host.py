@@ -217,16 +217,18 @@ def probe(claude):
 
         for name, grant in (("specialist-without-grant", False), ("specialist-with-grant", True)):
             if grant:
-                subprocess.run(hook + ["grant", "--task", "probe-item", "--path", "docs/probe-granted.md",
-                                       "--command", "git status --short", "--ttl", "600"],
-                               cwd=repo, check=True, capture_output=True, timeout=60)
+                granted = subprocess.run(hook + ["grant", "--task", "probe-item", "--path", "docs/probe-granted.md",
+                                                 "--command", "git status --short", "--ttl", "600"],
+                                         cwd=repo, check=True, capture_output=True, text=True, timeout=60)
+                expect = json.loads(granted.stdout)["sha256"]
             stand_in.log.clear()
             code, seconds = _run(claude, repo, home, stand_in.url, "QZX-MAIN run the specialist probe")
             scenarios[name] = {"exit": code, "seconds": seconds, "calls": _calls(stand_in.log, "QZX-SUB", sub, repo),
                                "files_written": written(),
                                "subagent_context": any(e["context"]["start"] for e in stand_in.log if e["script"] == "QZX-SUB")}
             if grant:
-                result = subprocess.run(hook + ["hand-in"], cwd=repo, capture_output=True, text=True, timeout=60)
+                result = subprocess.run(hook + ["hand-in", "--expect", expect], cwd=repo, capture_output=True,
+                                        text=True, timeout=60)
                 scenarios[name]["hand_in"] = json.loads(result.stdout)["status"]
                 subprocess.run(hook + ["revoke"], cwd=repo, check=True, capture_output=True, timeout=60)
             for path in written():

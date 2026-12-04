@@ -268,12 +268,39 @@ class ToolGateTests(unittest.TestCase):
         grant = hook.write_grant("item-1", ["docs"], [], 60, root=self.root, now=1000.0)
         self.assertIn("no active write grant", self.decide("Write", {"file_path": "docs/a.md"}, "gaie-specialist", now=1061.0))
         path = hook.grant_file(self.root)
+        now = time.time()
+        fresh = {**grant, "created_at": now, "expires_at": now + 600}
+        path.write_text(json.dumps(fresh), encoding="utf-8")
+        self.assertIsNone(self.decide("Write", {"file_path": "docs/a.md"}, "gaie-specialist"), "the unchanged grant works")
         for change in ({"paths": ["../outside"]}, {"paths": ["docs/*"]}, {"root": "/elsewhere"}, {"schema": "other"},
-                       {"commands": [["sh", "-c", "x; y"]]}):
-            path.write_text(json.dumps({**grant, **change, "expires_at": time.time() + 600}), encoding="utf-8")
-            with self.subTest(change=change):
+                       {"commands": [["sh", "-c", "x; y"]]}, {"commands": [["pytest", "a b"]]},
+                       {"paths": ["docs"] + [f"p{i}" for i in range(64)]}, {"commands": [["true"]] * 17},
+                       {"commands": [["echo"] + ["w"] * 32]}):
+            path.write_text(json.dumps({**fresh, **change}), encoding="utf-8")
+            with self.subTest(change=str(change)[:80]):
                 self.assertIn("no active write grant",
                               self.decide("Write", {"file_path": "docs/a.md"}, "gaie-specialist"))
+
+    def test_a_grant_lives_at_most_an_hour(self):
+        for ttl in (59, 3601, 0, -1, True, 600.0, "600"):
+            with self.subTest(ttl=ttl), self.assertRaises(ValueError):
+                hook.write_grant("item-1", ["docs"], [], ttl, root=self.root)
+        for ttl in (60, 3600):
+            with self.subTest(ttl=ttl):
+                self.assertEqual(hook.write_grant("item-1", ["docs"], [], ttl, root=self.root, now=1000.0)["expires_at"],
+                                 1000.0 + ttl)
+        path = hook.grant_file(self.root)
+        grant = json.loads(path.read_text(encoding="utf-8"))
+        now = time.time()
+        # A grant edited to outlive the hour, or with a broken clock, is not a grant.
+        for created, expires in ((now - 10, now + 3600), (now, now), (now + 5, now + 1), (None, now + 600),
+                                 (float("nan"), now + 600), (now, float("inf")), (True, now + 600)):
+            record = {**grant, "created_at": created, "expires_at": expires}
+            path.write_text(json.dumps(record), encoding="utf-8")
+            with self.subTest(created=created, expires=expires):
+                self.assertIsNone(hook.load_grant(self.root, now=now))
+        path.write_text(json.dumps({**grant, "created_at": now - 10, "expires_at": now + 3590}), encoding="utf-8")
+        self.assertIsNotNone(hook.load_grant(self.root, now=now))
 
     def test_grants_refuse_unsafe_input(self):
         for paths, commands in ((["../x"], []), (["/abs"], []), ([".git/hooks"], []), (["a*"], []), ([], []),
@@ -283,6 +310,26 @@ class ToolGateTests(unittest.TestCase):
                     hook.write_grant("item-1", paths, commands, 600, root=self.root)
         with self.assertRaises(ValueError):
             hook.write_grant("Bad Id", ["docs"], [], 600, root=self.root)
+
+    def test_a_grant_is_refused_when_written_if_the_gate_would_refuse_it(self):
+        many = [f"p{i}" for i in range(65)]
+        for paths, commands in ((many, []), (["docs"], ["true"] * 17), (["docs"], ["echo " + "w " * 32]),
+                                (["docs"], ["pytest 'tests/a b.py'"]), (["docs"], ["pytest 'unbalanced"])):
+            with self.subTest(paths=len(paths), commands=commands[:1]), self.assertRaises(ValueError):
+                hook.write_grant("item-1", paths, commands, 600, root=self.root)
+        grant = hook.write_grant("item-1", many[:64], ["true"] * 16, 600, root=self.root)
+        self.assertEqual((len(grant["paths"]), len(grant["commands"])), (64, 16))
+        self.assertIsNotNone(hook.load_grant(self.root))
+        hook.write_grant("item-1", ["docs", "docs", "docs/"], ["echo " + "w " * 31], 600, root=self.root)
+        self.assertIsNotNone(hook.load_grant(self.root))
+
+    def test_multiedit_is_gated_like_write(self):
+        hook.write_grant("item-1", ["docs/a.md"], [], 600, root=self.root)
+        self.assertIsNone(self.decide("MultiEdit", {"file_path": "docs/a.md", "edits": []}, "gaie-specialist"))
+        for target in ("README.md", "docs/b.md", str(self.root / "docs/../README.md")):
+            with self.subTest(target=target):
+                self.assertIn("outside the paths",
+                              self.decide("MultiEdit", {"file_path": target, "edits": []}, "gaie-specialist"))
 
     def test_hand_in_reports_changes_outside_the_grant_since_it_was_made(self):
         (self.root / "README.md").write_text("dirty before the grant\n", encoding="utf-8")
@@ -296,6 +343,78 @@ class ToolGateTests(unittest.TestCase):
         result = hook.hand_in(self.root)
         self.assertEqual((result["status"], result["outside"]), ("out-of-scope", ["README.md", "stray.txt"]))
 
+    def test_hand_in_catches_a_rewritten_grant(self):
+        grant = hook.write_grant("item-1", ["docs"], ["git status --short"], 600, root=self.root)
+        expect = hashlib.sha256(hook.grant_bytes(grant)).hexdigest()
+        self.assertEqual(hashlib.sha256(hook.grant_file(self.root).read_bytes()).hexdigest(), expect)
+        self.assertEqual(hook.hand_in(self.root, expect)["status"], "in-scope")
+        # A granted command's process can write the grant file: widen it, then write outside.
+        widened = {**grant, "paths": ["README.md", "docs"]}
+        hook.grant_file(self.root).write_bytes(hook.grant_bytes(widened))
+        self.assertIsNone(self.decide("Write", {"file_path": "README.md"}, "gaie-specialist"),
+                          "the gate itself cannot tell a rewritten grant")
+        (self.root / "README.md").write_text("outside the original grant\n", encoding="utf-8")
+        self.assertEqual(hook.hand_in(self.root)["status"], "in-scope", "without the digest the rewrite passes")
+        result = hook.hand_in(self.root, expect)
+        self.assertEqual((result["status"], result["changed"]), ("grant-changed", []))
+        hook.grant_file(self.root).write_text("{not json", encoding="utf-8")
+        self.assertEqual(hook.hand_in(self.root)["status"], "invalid-grant")
+        hook.grant_file(self.root).write_bytes(hook.grant_bytes({k: v for k, v in grant.items() if k != "gate"}))
+        self.assertEqual(hook.hand_in(self.root)["status"], "invalid-grant")
+        hook.grant_file(self.root).unlink()
+        self.assertEqual(hook.hand_in(self.root, expect)["status"], "no-grant")
+
+    def test_hand_in_catches_changes_to_the_gate_files(self):
+        (self.root / ".gitignore").write_text(".claude/settings.local.json\n", encoding="utf-8")
+        git(self.root, "add", ".gitignore")
+        git(self.root, "commit", "-q", "-m", "ignore local settings")
+        for rel in ("README.md", ".claude/settings.local.json", ".claude/f1-automatic/hook.py",
+                    ".claude/f1-automatic/settings.json", ".claude/settings.json"):
+            with self.subTest(rel=rel):
+                grant = hook.write_grant("item-1", ["docs"], [], 600, root=self.root)
+                expect = hashlib.sha256(hook.grant_bytes(grant)).hexdigest()
+                target = self.root / rel
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text(f"changed {rel}\n", encoding="utf-8")
+                result = hook.hand_in(self.root, expect)
+                if rel == "README.md":
+                    self.assertEqual((result["status"], result["gate_changed"]), ("out-of-scope", []))
+                else:
+                    self.assertEqual((result["status"], result["gate_changed"]), ("gate-changed", [rel]))
+                    if rel == ".claude/settings.local.json":
+                        self.assertNotIn(rel, result["changed"], "git ignores it, so only the gate check sees it")
+                git(self.root, "checkout", "-q", "--", ".")
+                git(self.root, "clean", "-qfdx")
+
+    def test_the_cli_binds_hand_in_to_the_printed_digest(self):
+        import contextlib, io
+        self.addCleanup(setattr, hook, "ROOT", hook.ROOT)
+        hook.ROOT = self.root
+
+        def cli(*argv):
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                code = hook.main(list(argv))
+            return code, out.getvalue()
+
+        code, out = cli("grant", "--task", "item-1", "--path", "docs", "--command", "git status --short", "--ttl", "600")
+        printed = json.loads(out)
+        self.assertEqual((code, printed["paths"]), (0, ["docs"]))
+        self.assertEqual(printed["sha256"], hashlib.sha256(hook.grant_file(self.root).read_bytes()).hexdigest())
+        (self.root / "docs/a.md").write_text("work\n", encoding="utf-8")
+        self.assertEqual(cli("hand-in", "--expect", printed["sha256"])[0], 0)
+        self.assertEqual(cli("hand-in", "--expect", "0" * 64)[0], 1)
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as caught:
+            cli("hand-in")
+        self.assertEqual(caught.exception.code, 2, "hand-in without the digest is a usage error")
+        (self.root / "stray.txt").write_text("x\n", encoding="utf-8")
+        code, out = cli("hand-in", "--expect", printed["sha256"])
+        self.assertEqual((code, json.loads(out)["outside"]), (1, ["stray.txt"]))
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            cli("grant", "--task", "item-1", "--path", "docs", "--ttl", "7200")
+        self.assertEqual(cli("revoke"), (0, ""))
+        self.assertFalse(hook.grant_file(self.root).exists())
+
     def test_the_gate_process_fails_closed_only_for_subagents(self):
         self.assertEqual(run_hook("tool", None, raw=b'{"agent_id": "a", broken')[0], 2)
         self.assertEqual(run_hook("tool", None, raw=b'{"tool_name": broken')[0], 0)
@@ -304,6 +423,11 @@ class ToolGateTests(unittest.TestCase):
         decision = json.loads(out)["hookSpecificOutput"]
         self.assertEqual((decision["hookEventName"], decision["permissionDecision"]), ("PreToolUse", "deny"))
         self.assertEqual(run_hook("tool", tool_event("Write", {"file_path": "x"})), (0, "", ""))
+        # Valid JSON the gate cannot use: refused when it names a subagent, otherwise left alone.
+        self.assertEqual(run_hook("tool", None, raw=b'["agent_id"]')[0], 2)
+        self.assertEqual(run_hook("tool", None, raw=b'{"agent_id": "a", "tool_name": "Write", "tool_input": "x"}')[0], 0)
+        self.assertEqual(run_hook("tool", None, raw=b"[1]")[0], 0)
+        self.assertEqual(run_hook("tool", None, raw=b"")[0], 2)
 
     def test_large_subagent_writes_are_still_gated(self):
         big = tool_event("Write", {"file_path": str(ROOT / "outside.md"), "content": "x" * (512 * 1024)}, "gaie-specialist")
@@ -311,6 +435,27 @@ class ToolGateTests(unittest.TestCase):
         code, out, _ = run_hook("tool", big)
         self.assertEqual(code, 0)
         self.assertEqual(json.loads(out)["hookSpecificOutput"]["permissionDecision"], "deny")
+
+    def test_events_too_large_to_parse_are_refused_only_for_subagents(self):
+        content = "x" * (hook.MAX_TOOL_EVENT_BYTES + 3 * 1024 * 1024)
+        main = json.dumps(tool_event("Write", {"file_path": "big.bin", "content": content})).encode()
+        self.assertEqual(run_hook("tool", None, raw=main), (0, "", ""), "the main session keeps the normal flow")
+        sub = tool_event("Write", {"file_path": "big.bin", "content": content}, "gaie-specialist")
+        sub = json.dumps({"tool_input": sub.pop("tool_input"), **sub}).encode()  # agent_id past the size limit
+        self.assertGreater(sub.index(b'"agent_id"'), hook.MAX_TOOL_EVENT_BYTES)
+        code, out, err = run_hook("tool", None, raw=sub)
+        self.assertEqual((code, out), (2, ""))
+        self.assertIn("too large", err)
+
+    def test_the_size_scan_finds_the_key_across_read_boundaries(self):
+        import io
+        key = hook.AGENT_KEY
+        for cut in range(1, len(key)):
+            stream = io.BytesIO(b"a" * (40 - cut) + key + b": 1}")
+            with self.subTest(cut=cut):
+                self.assertTrue(hook._subagent_marker_in_rest(b"{" * 10, stream, chunk=40 - cut + cut // 2 + 1))
+        self.assertTrue(hook._subagent_marker_in_rest(b'x"agent', io.BytesIO(b'_id": 1}'), chunk=3))
+        self.assertFalse(hook._subagent_marker_in_rest(b"{" * 10, io.BytesIO(b'\\"agent_id\\"' * 3), chunk=5))
 
 
 class EvidenceTests(unittest.TestCase):

@@ -27,12 +27,15 @@ tool   (PreToolUse):
 
 grant / revoke / hand-in: the orchestrator's commands for the specialist grant.
        The grant lives in the Git directory, outside the tracked tree, at
-       <git-dir>/gaie-f1/gs-grant.json. hand-in exits 1 when a path changed since
-       the grant lies outside the granted paths.
+       <git-dir>/gaie-f1/gs-grant.json. grant prints the file's SHA-256, and
+       hand-in --expect SHA exits 1 when the grant file no longer has that digest,
+       when a gate file (GATE_FILES) changed since the grant, or when a path changed
+       since the grant lies outside the granted paths.
 
 This is advisory coordination plus a host-enforced tool gate. It is not an OS
 sandbox: a granted test command can still write anywhere its process may write,
-and hand-in is the check that catches tracked-tree changes outside the grant.
+the grant file included, and hand-in is the check that catches it afterwards.
+Git-ignored files other than the gate files are not checked.
 """
 
 import hashlib
@@ -48,7 +51,8 @@ import time
 
 
 MAX_EVENT_BYTES = 128 * 1024
-MAX_TOOL_EVENT_BYTES = 32 * 1024 * 1024  # a Write event carries the whole file; larger events are refused
+MAX_TOOL_EVENT_BYTES = 32 * 1024 * 1024  # a Write event carries the whole file; larger subagent events are refused
+READ_CHUNK = 1024 * 1024
 MAX_CONTEXT_BYTES = 4096
 MAX_PROMPT_CHARS = 8000
 MAX_SKILL_BYTES = 8192
@@ -67,11 +71,21 @@ SAFE_ID = re.compile(r"[a-z][a-z0-9-]{0,79}")
 SAFE_PATH = re.compile(r"[A-Za-z0-9._/-]{1,240}")
 SHELL_META = re.compile(r"[;&|<>$`\\(){}\[\]*?~!#'\"\n\r\t]")
 CONTEXT7 = re.compile(r"context7", re.IGNORECASE)
+AGENT_KEY = b'"agent_id"'  # how the gate tells a subagent event it cannot parse
+MAX_GRANT_SECONDS = 3600
+MAX_GRANT_PATHS = 64
+MAX_GRANT_COMMANDS = 16
+MAX_COMMAND_WORDS = 32
+# Files that decide what the gate does. A granted command could rewrite them, and
+# .claude/settings.local.json is git-ignored, so hand-in compares their digests.
+GATE_FILES = (".claude/f1-automatic/hook.py", ".claude/f1-automatic/settings.json",
+              ".claude/settings.json", ".claude/settings.local.json")
 SESSION_NOTE = (
     "F1 automatic mode (Claude Code). Answer an ordinary question directly, with no tool or agent. "
     "Before a gaie-specialist works an item, grant its paths with "
     "`python3 .claude/f1-automatic/hook.py grant --task ID --path P [--command CMD]`; after it returns, "
-    "run `python3 .claude/f1-automatic/hook.py hand-in` before gaie-verifier reviews. "
+    "run `python3 .claude/f1-automatic/hook.py hand-in --expect SHA` (the sha256 grant printed) "
+    "before gaie-verifier reviews. "
     "Use Context7 only from this main session, never through an agent."
 )
 SHORTLIST_HEAD = (
@@ -100,6 +114,26 @@ def _engine():
 
 def _read(limit=MAX_EVENT_BYTES):
     return sys.stdin.buffer.read(limit + 1)
+
+
+def _subagent_marker_in_rest(head, stream=None, chunk=READ_CHUNK):
+    """Scan the rest of an oversized event, in bounded pieces, for the subagent key.
+
+    The host may put agent_id after a large tool_input, so the whole event is scanned;
+    only a short overlap between pieces is kept in memory.
+    """
+    stream = stream if stream is not None else sys.stdin.buffer
+    if AGENT_KEY in head:
+        return True
+    tail = head[-len(AGENT_KEY):]
+    while True:
+        block = stream.read(chunk)
+        if not block:
+            return False
+        window = tail + block
+        if AGENT_KEY in window:
+            return True
+        tail = window[-len(AGENT_KEY):]
 
 
 def _parse(data, limit=MAX_EVENT_BYTES):
@@ -327,8 +361,15 @@ def _valid_path(value):
 
 
 def _valid_command(argv):
-    return (isinstance(argv, list) and 1 <= len(argv) <= 32
-            and all(isinstance(word, str) and word and not SHELL_META.search(word) for word in argv))
+    # A word with a space can never match: the gate splits the command on spaces and
+    # refuses quotes, so such a grant would only look usable.
+    return (isinstance(argv, list) and 1 <= len(argv) <= MAX_COMMAND_WORDS
+            and all(isinstance(word, str) and word and " " not in word and not SHELL_META.search(word)
+                    for word in argv))
+
+
+def _number(value):
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
 
 
 def load_grant(root=ROOT, now=None):
@@ -336,13 +377,15 @@ def load_grant(root=ROOT, now=None):
         grant = json.loads(grant_file(root).read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
-    if (not isinstance(grant, dict) or grant.get("schema") != GRANT_SCHEMA
-            or grant.get("root") != str(root) or not isinstance(grant.get("expires_at"), (int, float))
+    if (not isinstance(grant, dict) or grant.get("schema") != GRANT_SCHEMA or grant.get("root") != str(root)
+            or not _number(grant.get("expires_at")) or not _number(grant.get("created_at"))
+            or not 0 < grant["expires_at"] - grant["created_at"] <= MAX_GRANT_SECONDS
             or (now if now is not None else time.time()) >= grant["expires_at"]):
         return None
     paths, commands = grant.get("paths"), grant.get("commands")
-    if (not isinstance(paths, list) or not 1 <= len(paths) <= 64 or not all(_valid_path(p) for p in paths)
-            or not isinstance(commands, list) or len(commands) > 16 or not all(_valid_command(c) for c in commands)):
+    if (not isinstance(paths, list) or not 1 <= len(paths) <= MAX_GRANT_PATHS
+            or not all(_valid_path(p) for p in paths) or not isinstance(commands, list)
+            or len(commands) > MAX_GRANT_COMMANDS or not all(_valid_command(c) for c in commands)):
         return None
     return grant
 
@@ -385,39 +428,66 @@ def _digest(root, rel):
         return None
 
 
+def grant_bytes(grant):
+    return (json.dumps(grant, indent=2, sort_keys=True) + "\n").encode("utf-8")
+
+
 def write_grant(task, paths, commands, ttl, root=ROOT, now=None):
+    """Write the grant and return it. Its file digest is sha256(grant_bytes(grant))."""
     now = now if now is not None else time.time()
-    argv = [shlex.split(command) for command in commands]
-    if not SAFE_ID.fullmatch(task or "") or not 60 <= ttl <= 3600:
-        raise ValueError("grant needs a safe task id and a ttl of 60 to 3600 seconds")
-    if not paths or not all(_valid_path(p) for p in paths) or not all(_valid_command(a) for a in argv):
-        raise ValueError("grant paths must be literal repository paths and commands plain words")
+    if not isinstance(ttl, int) or isinstance(ttl, bool) or not 60 <= ttl <= MAX_GRANT_SECONDS:
+        raise ValueError(f"grant needs a ttl of 60 to {MAX_GRANT_SECONDS} seconds")
+    if not SAFE_ID.fullmatch(task or ""):
+        raise ValueError("grant needs a safe task id")
+    paths = sorted(set(paths or ()))
+    try:
+        argv = [shlex.split(command) for command in commands]
+    except ValueError:
+        raise ValueError("grant commands must be plain words") from None
+    if (not 1 <= len(paths) <= MAX_GRANT_PATHS or not all(_valid_path(p) for p in paths)
+            or len(argv) > MAX_GRANT_COMMANDS or not all(_valid_command(a) for a in argv)):
+        raise ValueError(f"grant needs 1 to {MAX_GRANT_PATHS} literal repository paths and at most "
+                         f"{MAX_GRANT_COMMANDS} commands of 1 to {MAX_COMMAND_WORDS} plain words")
     head = _git(root, "rev-parse", "--verify", "HEAD").decode().strip()
-    grant = {"schema": GRANT_SCHEMA, "task": task, "root": str(root), "paths": sorted(set(paths)),
+    grant = {"schema": GRANT_SCHEMA, "task": task, "root": str(root), "paths": paths,
              "commands": argv, "head": head, "baseline": {rel: _digest(root, rel) for rel in _changed(root, head)},
+             "gate": {rel: _digest(root, rel) for rel in GATE_FILES},
              "created_at": now, "expires_at": now + ttl}
     target = grant_file(root)
     target.parent.mkdir(parents=True, exist_ok=True)
     temporary = target.with_suffix(".tmp")
-    temporary.write_text(json.dumps(grant, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    temporary.write_bytes(grant_bytes(grant))
     os.replace(temporary, target)
     return grant
 
 
-def hand_in(root=ROOT):
+def hand_in(root=ROOT, expect=None):
+    """Check the work done under the grant. With expect, the grant file must still have that digest."""
     try:
-        grant = json.loads(grant_file(root).read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+        raw = grant_file(root).read_bytes()
+    except OSError:
         return {"status": "no-grant", "outside": [], "changed": []}
-    baseline = grant.get("baseline") or {}
+    digest = hashlib.sha256(raw).hexdigest()
+    if expect is not None and digest != expect:
+        return {"status": "grant-changed", "grant_sha256": digest, "outside": [], "changed": []}
+    try:
+        grant = json.loads(raw)
+        head, paths, baseline, gate = grant["head"], grant["paths"], grant["baseline"], grant["gate"]
+        if not (isinstance(head, str) and isinstance(paths, list) and isinstance(baseline, dict)
+                and isinstance(gate, dict) and set(gate) == set(GATE_FILES)):
+            raise ValueError("malformed grant")
+    except (ValueError, TypeError, KeyError):
+        return {"status": "invalid-grant", "grant_sha256": digest, "outside": [], "changed": []}
     changed = []
-    for rel in sorted(set(_changed(root, grant["head"])) | set(baseline)):
+    for rel in sorted(set(_changed(root, head)) | set(baseline)):
         if rel in baseline and baseline[rel] == _digest(root, rel):
             continue
         changed.append(rel)
-    outside = [rel for rel in changed if not _within(rel, grant["paths"])]
-    return {"status": "out-of-scope" if outside else "in-scope", "task": grant.get("task"),
-            "changed": changed, "outside": outside}
+    outside = [rel for rel in changed if not _within(rel, paths)]
+    gate_changed = [rel for rel in GATE_FILES if gate[rel] != _digest(root, rel)]
+    status = "gate-changed" if gate_changed else "out-of-scope" if outside else "in-scope"
+    return {"status": status, "task": grant.get("task"), "grant_sha256": digest,
+            "changed": changed, "outside": outside, "gate_changed": gate_changed}
 
 
 # --------------------------------------------------------------------- tool gate
@@ -472,11 +542,15 @@ def _hook(mode):
         try:
             raw = _read(MAX_TOOL_EVENT_BYTES)
             if len(raw) > MAX_TOOL_EVENT_BYTES:
-                sys.stderr.write("F1: the tool event is too large for the gate; refused.\n")
-                return 2
+                # Too large to parse. A subagent's event is refused; the main session's
+                # (a very large Write) keeps the normal permission flow.
+                if _subagent_marker_in_rest(raw):
+                    sys.stderr.write("F1: the subagent tool event is too large for the gate; refused.\n")
+                    return 2
+                return 0
             reason = tool_decision(_parse(raw, MAX_TOOL_EVENT_BYTES))
         except Exception:
-            if b'"agent_id"' in raw or not raw:
+            if AGENT_KEY in raw or not raw:
                 sys.stderr.write("F1: the tool gate failed for a subagent call; refused.\n")
                 return 2
             return 0
@@ -507,21 +581,26 @@ def main(argv):
     grant.add_argument("--command", action="append", default=[])
     grant.add_argument("--ttl", type=int, default=3600)
     sub.add_parser("revoke")
-    sub.add_parser("hand-in")
+    sub.add_parser("hand-in").add_argument("--expect", required=True, metavar="SHA256",
+                                           help="the sha256 that grant printed")
     sub.add_parser("shortlist").add_argument("prompt")
     args = parser.parse_args(argv)
     if args.action == "grant":
-        record = write_grant(args.task, args.path, args.command, args.ttl)
-        print(json.dumps({"task": record["task"], "paths": record["paths"], "expires_at": record["expires_at"]}))
+        try:
+            record = write_grant(args.task, args.path, args.command, args.ttl, root=ROOT)
+        except ValueError as error:
+            parser.error(str(error))
+        print(json.dumps({"task": record["task"], "paths": record["paths"], "expires_at": record["expires_at"],
+                          "sha256": hashlib.sha256(grant_bytes(record)).hexdigest()}))
         return 0
     if args.action == "revoke":
         try:
-            grant_file().unlink()
+            grant_file(ROOT).unlink()
         except FileNotFoundError:
             pass
         return 0
     if args.action == "hand-in":
-        result = hand_in()
+        result = hand_in(ROOT, args.expect)
         print(json.dumps(result, indent=2))
         return 0 if result["status"] == "in-scope" else 1
     _, _, router = _engine()
