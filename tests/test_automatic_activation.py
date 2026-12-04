@@ -59,7 +59,8 @@ class AutomaticActivationTests(unittest.TestCase):
     def test_qualified_routes_select_only_the_recorded_skill_and_tool(self):
         evidence_directory = ROOT / "docs/evidence"
         for filename in ("f1-codex-qualification.json", "f1-codex-qualification-wave3.json",
-                         "f1-codex-qualification-wave4.json", "f1-codex-qualification-wave5.json"):
+                         "f1-codex-qualification-wave4.json", "f1-codex-qualification-wave5.json",
+                         "f1-codex-qualification-wave6.json"):
             evidence = json.loads((evidence_directory / filename).read_text())
             for route in evidence["local_routes"]:
                 with self.subTest(prompt=route["prompt"]):
