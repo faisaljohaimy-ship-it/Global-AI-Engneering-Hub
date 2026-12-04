@@ -66,13 +66,57 @@ node24() {
   echo "node24: installed $NODE24_VERSION"
 }
 
-npm_tool() {  # name, extra PATH entry or empty
-  local name="$1" home="$TOOLS/$1"
+npm_tool() {  # name, extra PATH entry or empty, optional installation directory
+  local name="$1" home="${3:-$TOOLS/$1}"
   mkdir -p "$home"
   cp "$HERE/locks/$name/package.json" "$HERE/locks/$name/package-lock.json" "$home/"
   (cd "$home" && PATH="${2:+$2:}$PATH" npm ci --ignore-scripts --no-audit --no-fund > /dev/null)
   echo "$name: installed"
 }
+
+repomix_tool() (
+  local home locks fingerprint release staging
+  home="$(cd "$TOOLS" && pwd)/repomix"
+  locks="$HERE/locks/repomix"
+  fingerprint="$(cat "$locks/"{package.json,package-lock.json,tar-8-archive.patch} | sha256sum | cut -d' ' -f1)"
+  release="$home/releases/$fingerprint"
+  mkdir -p "$home/releases" "$home/node_modules/.bin"
+  staging="$(mktemp -d "$home/.install.XXXXXX")"
+  trap 'rm -rf -- "$staging"' EXIT
+
+  if [ ! -d "$release" ]; then
+    npm_tool repomix "" "$staging/package"
+    # Patch only the reviewed package after npm verifies its registry integrity.
+    (
+      cd "$staging/package/node_modules/repomix"
+      printf '%s\n' 'c92f0c5f6963856687907f0fc41c1b023970db64285ec35841b81e3944730820  lib/core/git/gitHubArchive.js' | sha256sum -c -
+      git apply --whitespace=error "$locks/tar-8-archive.patch"
+      printf '%s\n' '97c5cdac951e4f9e894043be316b74cba79329df6c170b61d1989da04f6ad58a  lib/core/git/gitHubArchive.js' | sha256sum -c -
+    )
+  fi
+
+  # Point both launch paths at the verified release without changing a running install.
+  node - "$staging" "$release" "$home/node_modules/.bin/repomix" "$TOOLS/bin/repomix" <<'JS'
+const fs = require("node:fs");
+const [staging, release, entry, launcher] = process.argv.slice(2);
+const candidate = staging + "/package";
+if (fs.existsSync(candidate)) {
+    try {
+        fs.renameSync(candidate, release);
+    } catch (error) {
+        // A concurrent installer may already have published this release.
+        if (!["EEXIST", "ENOTEMPTY"].includes(error.code)) throw error;
+    }
+}
+const executable = release + "/node_modules/.bin/repomix";
+fs.accessSync(executable, fs.constants.X_OK);
+const pending = staging + "/repomix";
+for (const [target, destination] of [[executable, entry], [entry, launcher]]) {
+    fs.symlinkSync(target, pending);
+    fs.renameSync(pending, destination);
+}
+JS
+)
 
 install() {
   case "$1" in
@@ -95,8 +139,7 @@ install() {
       launcher sym "python3 '$HERE/scripts/sym.py'"
       ;;
     repomix)
-      npm_tool repomix ""
-      launcher repomix "'$TOOLS/repomix/node_modules/.bin/repomix'"
+      repomix_tool
       ;;
     context-mode)
       node24
