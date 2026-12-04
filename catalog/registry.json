@@ -2123,5 +2123,38 @@
       "scripts/probe_gettext_placeholders.py",
       "tools/gettext-placeholder-check/check.py"
     ]
+  },
+  {
+    "id": "cue-lang/cue",
+    "source": "https://github.com/cue-lang/cue/tree/81b90d2963ed1d60b99306e45507fe6d73f37bb5",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "81b90d2963ed1d60b99306e45507fe6d73f37bb5",
+    "version": "0.18.0",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_cue_capacity.py",
+      "tools/cue-capacity-contract/README.md",
+      "tools/cue-capacity-contract/check.py"
+    ]
+  },
+  {
+    "id": "tombi-toml/tombi",
+    "source": "https://github.com/tombi-toml/tombi/tree/3130f2817b87e66cf2e19c48946209c1623b6549",
+    "category": "engineering",
+    "status": "reviewed",
+    "revision": "3130f2817b87e66cf2e19c48946209c1623b6549",
+    "version": "1.11.4",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_tombi_toml_syntax.py",
+      "tools/tombi-toml-syntax/LICENSE.tombi",
+      "tools/tombi-toml-syntax/README.md",
+      "tools/tombi-toml-syntax/check.py"
+    ]
   }
 ]

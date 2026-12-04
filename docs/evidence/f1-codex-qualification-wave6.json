@@ -1,0 +1,260 @@
+{
+  "schema_version": 1,
+  "base_revision": "312a7ac8b114cf462f0429946231b60698927323",
+  "recorded_at_utc": "2026-12-04T23:22:07.619476+00:00",
+  "scope": "Source-bound local fixture execution in the specified isolated environments. No external inference or protected connectors.",
+  "environment": {
+    "kind": "Codex Cloud Linux x86_64",
+    "identity_sha256": "41b84da877e14229ff98c04aaee5bf4277b146db27f83e4eb62c5ae135ef2ff0"
+  },
+  "coordination": {
+    "claude_intake": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/73",
+    "separate_items": [
+      "github/docs-drift",
+      "anthropic/session-report",
+      "opentelemetry/trace-check"
+    ],
+    "existing_tool_ids_qualified": 0,
+    "new_tool_ids": 2,
+    "new_skills": 2
+  },
+  "proofs": {
+    "cue-replica-capacity-review": {
+      "skill": "cue-replica-capacity-review",
+      "tool": "cue-lang/cue",
+      "version": "0.18.0",
+      "revision": "81b90d2963ed1d60b99306e45507fe6d73f37bb5",
+      "source": "https://github.com/cue-lang/cue/tree/81b90d2963ed1d60b99306e45507fe6d73f37bb5",
+      "license": "Apache-2.0",
+      "license_source": "https://github.com/cue-lang/cue/blob/81b90d2963ed1d60b99306e45507fe6d73f37bb5/LICENSE",
+      "publisher": "CUE project contributors",
+      "publisher_evidence": "Pinned official static Linux release, Apache-2.0 license and CUE vet CLI. F1 separately verifies arithmetic and ordering constraints on local synthetic configurations.",
+      "cost": "Local CPU only",
+      "permissions": "Verify a bounded regular CUE executable and read one authorized JSON object up to 32 KiB. Networkless sandbox mounts read-only copies of fixed schema, normalized candidate data and reviewed executable. Empty home and disabled registry; no candidate-supplied CUE schema, config, imports or command execution.",
+      "artifact": "https://github.com/cue-lang/cue/releases/download/v0.18.0/cue_v0.18.0_linux_amd64.tar.gz",
+      "artifact_sha256": "6f763cc20c42174344fbead70737714d63a50c3fa7ec71179e67974c4f9c5f81",
+      "binary_sha256": "602b58e9e6573f5b0523dd7584027341ce70c6d397b75cb8b50913f4c008e296",
+      "advisories": {
+        "runtime": "go1.27.4; statically linked Linux x86-64",
+        "build_info_osv": {
+          "queries": 24,
+          "results": 24,
+          "findings": []
+        },
+        "publisher_advisories": "https://github.com/cue-lang/cue/security/advisories",
+        "scope": "Checked exact Go modules embedded in official executable. Runtime qualification limited to fixed offline cue vet command on synthetic JSON, without module resolution or action execution."
+      },
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "budget-equality": {
+            "exit": 0,
+            "status": "passed",
+            "version": "0.18.0"
+          },
+          "aggregate-budget-drift": {
+            "exit": 1,
+            "status": "capacity-findings",
+            "version": "0.18.0",
+            "diagnostics": [
+              "cpuBudgetMcpu: invalid value 999 (out of bound >=1000):",
+              "    ./contract.cue:6:26",
+              "    ./plan.json:1:81"
+            ]
+          },
+          "inverted-replica-bounds": {
+            "exit": 1,
+            "status": "capacity-findings",
+            "version": "0.18.0",
+            "diagnostics": [
+              "maxReplicas: invalid value 4 (out of bound >=5):",
+              "    ./contract.cue:4:24",
+              "    ./plan.json:1:35"
+            ]
+          },
+          "unknown-directive-is-data": {
+            "exit": 1,
+            "status": "capacity-findings",
+            "version": "0.18.0",
+            "diagnostics": [
+              "cueRegistry: field not allowed:",
+              "    ./plan.json:1:88"
+            ]
+          }
+        },
+        "inputs_unchanged": true,
+        "synthetic-worker-budget_recheck": {
+          "within-budget": "passed",
+          "exceeds-budget": "capacity-findings"
+        }
+      },
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_cue_capacity.py": "4b696838cf3c6cede26062a31a2c8d6859b896888b3e65d38646d5e18152517e",
+        "skills/cue-replica-capacity-review/SKILL.md": "b0cc1e6d372e1ea7e82ace1fe5ea2d8c03172a3c2b1584d197718902c003ee18",
+        "tools/cue-capacity-contract/README.md": "ea05c78e7708094e0372e5bbb198807d988cc9af356958e57fbdd850e3351751",
+        "tools/cue-capacity-contract/check.py": "05bd3294bf647cc4948010461a98b5725530206d7e3a473f8fe2b704516c2a6d"
+      }
+    },
+    "toml-syntax-validation": {
+      "skill": "toml-syntax-validation",
+      "tool": "tombi-toml/tombi",
+      "version": "1.11.4",
+      "revision": "3130f2817b87e66cf2e19c48946209c1623b6549",
+      "source": "https://github.com/tombi-toml/tombi/tree/3130f2817b87e66cf2e19c48946209c1623b6549",
+      "license": "MIT",
+      "license_source": "https://github.com/tombi-toml/tombi/blob/3130f2817b87e66cf2e19c48946209c1623b6549/LICENSE",
+      "publisher": "tombi-toml",
+      "publisher_evidence": "https://github.com/tombi-toml/tombi/blob/3130f2817b87e66cf2e19c48946209c1623b6549/docs/src/routes/docs/reference/toml-versions.mdx",
+      "cost": 0,
+      "permissions": "One authorized regular read-only UTF-8 TOML input up to 128 KiB. No project/global config, cache, schema directives or plugins are loaded; script emits sanitized code and source-relative position only.",
+      "artifact": "https://github.com/tombi-toml/tombi/releases/download/v1.11.4/tombi-cli-1.11.4-x86_64-unknown-linux-musl.tar.gz",
+      "artifact_sha256": "6f9146498d2c3f8a1db9a4ea5b3b3e32ab1000c53d9392b6141aafc0c22d0b6b",
+      "binary_sha256": "9e13c08a3629910465451f5dbfe89423c30094ab2bf3f53419c3a58be6fff22b",
+      "advisories": "OSV exact source commit plus crates.io tombi-cli and PyPI tombi version 1.11.4, no findings observed. Repository advisory API unavailable through the connector. No full binary SBOM claim.",
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "valid-v1.0": {
+            "exit": 0,
+            "diagnostic_count": 0,
+            "diagnostics": [],
+            "status": "passed",
+            "toml_version": "1.0",
+            "version": "1.11.4"
+          },
+          "multiline-v1.1": {
+            "exit": 0,
+            "diagnostic_count": 0,
+            "diagnostics": [],
+            "status": "passed",
+            "toml_version": "1.1",
+            "version": "1.11.4"
+          },
+          "multiline-v1.0": {
+            "exit": 1,
+            "diagnostic_count": 2,
+            "diagnostics": [
+              {
+                "code": "syntax/inline-table-must-single-line",
+                "column": 11,
+                "line": 2
+              },
+              {
+                "code": "syntax/forbidden-inline-table-last-comma",
+                "column": 14,
+                "line": 4
+              }
+            ],
+            "status": "invalid",
+            "toml_version": "1.0",
+            "version": "1.11.4"
+          },
+          "duplicate-v1.1": {
+            "exit": 1,
+            "diagnostic_count": 1,
+            "diagnostics": [
+              {
+                "code": "syntax/duplicate-key",
+                "column": 1,
+                "line": 3
+              }
+            ],
+            "status": "invalid",
+            "toml_version": "1.1",
+            "version": "1.11.4"
+          },
+          "input-directive": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "scope, native release, or syntax receipt refused"
+          },
+          "oversize": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "scope, native release, or syntax receipt refused"
+          },
+          "outside": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "scope, native release, or syntax receipt refused"
+          },
+          "symlink": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "scope, native release, or syntax receipt refused"
+          },
+          "wrong-binary": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "scope, native release, or syntax receipt refused"
+          }
+        }
+      },
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_tombi_toml_syntax.py": "cbc2d82a33bcc521ee0ca405690510b2c3b3d70b66d8e0aea3a21095d8e40d43",
+        "skills/toml-syntax-validation/SKILL.md": "4137763ffcae7ad57a66d05a732b407a71520aadfb35ebd7158c664218571bf3",
+        "tools/tombi-toml-syntax/LICENSE.tombi": "9a089d53bbfae1a1379586b7c64995e42fe1acf6ed68471768ae1430ee9123a2",
+        "tools/tombi-toml-syntax/README.md": "8b27b3453a564c83eb3f1bc6bc050d366969aa8c5bf08e25b3fa571dd309c3d3",
+        "tools/tombi-toml-syntax/check.py": "4760b2e35cafed2a7fa403dcd8d984502125480e6286ee1cd82dff3a4a10d3b6"
+      }
+    }
+  },
+  "observations": [
+    {
+      "id": "skill:cue-replica-capacity-review",
+      "source_sha256": "33b394dce0f119a16e632ac79744cb513ac763d38cd02309d073007283fa5130",
+      "status": "passed",
+      "evidence": "cue-replica-capacity-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "cue-lang/cue",
+      "source_sha256": "d66836a75a903cdc65031e52accff3853ef5bfbba689a492c5009605c718535e",
+      "status": "passed",
+      "evidence": "cue-replica-capacity-review",
+      "installed": true,
+      "version": "0.18.0"
+    },
+    {
+      "id": "skill:toml-syntax-validation",
+      "source_sha256": "686f5344be35c8993c1c98b214e0f58865544b9f41fcb87b918dc27c7ad9697a",
+      "status": "passed",
+      "evidence": "toml-syntax-validation",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "tombi-toml/tombi",
+      "source_sha256": "d12c06889796ed4547fb9cf9a6bce03095924737000906939e292b73e7f69124",
+      "status": "passed",
+      "evidence": "toml-syntax-validation",
+      "installed": true,
+      "version": "1.11.4"
+    }
+  ],
+  "local_routes": [
+    {
+      "prompt": "Audit CUE replica capacity in this repository",
+      "skill": "cue-replica-capacity-review",
+      "tool": "cue-lang/cue"
+    },
+    {
+      "prompt": "افحص سعة النسخ في CUE في هذا المستودع",
+      "skill": "cue-replica-capacity-review",
+      "tool": "cue-lang/cue"
+    },
+    {
+      "prompt": "Audit TOML syntax version 1.1 in this repository",
+      "skill": "toml-syntax-validation",
+      "tool": "tombi-toml/tombi"
+    },
+    {
+      "prompt": "افحص صيغة TOML إصدار 1.1 في هذا المستودع",
+      "skill": "toml-syntax-validation",
+      "tool": "tombi-toml/tombi"
+    }
+  ]
+}
