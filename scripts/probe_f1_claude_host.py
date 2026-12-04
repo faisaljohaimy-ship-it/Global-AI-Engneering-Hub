@@ -33,7 +33,8 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 MODE = ".claude/f1-automatic"
 SOURCES = (f"{MODE}/hook.py", f"{MODE}/settings.json", "governance/policies/skill-fabric.json",
            "governance/policies/gaie-routes.json", "engineering_os/automatic.py", "engineering_os/automatic_hooks.py",
-           "scripts/probe_f1_claude_host.py")
+           "scripts/probe_f1_claude_host.py", "engineering_os/gaie_router.py", ".claude/agents/gaie-specialist.md",
+           ".claude/settings.json")
 SCHEMA = "gaie.f1.claude-activation.v1"
 PROMPTS = {
     "ordinary-question": "QZX-ORD ما عاصمة فرنسا؟",
@@ -116,6 +117,7 @@ class StandIn:
                 if step < len(steps):
                     blocks = steps[step]
                 break
+        entry["tool_uses"] = sum(1 for block in blocks if block["type"] == "tool_use")
         self.log.append(entry)
         return blocks, "tool_use" if any(b["type"] == "tool_use" for b in blocks) else "end_turn"
 
@@ -255,7 +257,8 @@ def probe(claude):
                 counts["with_mode" if settings else "without_mode"] = len(stand_in.log)
             entries = [e for e in stand_in.log if e["script"] == prompt.split()[0]]
             scenarios[name] = {"prompt": prompt, "exit": code, "seconds": seconds,
-                               "model_requests": counts, "tool_calls": 0,
+                               "model_requests": counts,
+                               "tool_calls": sum(entry["tool_uses"] for entry in entries),
                                "session_start_context": any(e["context"]["start"] for e in entries),
                                "claude_note": any(e["context"]["claude_note"] for e in entries),
                                "shortlist": any(e["context"]["shortlist"] for e in entries)}

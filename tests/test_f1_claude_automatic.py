@@ -679,6 +679,10 @@ class EvidenceTests(unittest.TestCase):
         self.assertEqual(self.record["uncommitted_sources"], [],
                          "commit the sources first, then run the probe, so base_revision names what ran")
         self.assertRegex(self.record["base_revision"], r"^[0-9a-f]{40}$")
+        probe = importlib.util.spec_from_file_location("f1_probe", ROOT / "scripts/probe_f1_claude_host.py")
+        module = importlib.util.module_from_spec(probe)
+        probe.loader.exec_module(module)
+        self.assertEqual(set(self.record["sources"]), set(module.SOURCES), "the record binds every probe source")
         for path, digest in self.record["sources"].items():
             with self.subTest(path=path):
                 self.assertEqual(hashlib.sha256((ROOT / path).read_bytes()).hexdigest(), digest,
