@@ -1297,13 +1297,19 @@
   },
   {
     "id": "astral-sh/uv",
-    "source": "https://github.com/astral-sh/uv",
+    "source": "https://github.com/astral-sh/uv/releases/tag/0.13.13",
     "category": "engineering",
-    "status": "discovered",
-    "revision": null,
-    "license_review": "pending",
-    "security_review": "pending",
-    "commercial_review": "pending"
+    "status": "reviewed",
+    "revision": "f213d1e48907decaf429002021f5f8a0c282c074",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "version": "0.13.13",
+    "evidence_inputs": [
+      "scripts/probe_uv_dependency_resolution.py",
+      "tools/uv-offline-resolution/README.md",
+      "tools/uv-offline-resolution/check.py"
+    ]
   },
   {
     "id": "duckdb/duckdb",
@@ -1413,13 +1419,18 @@
   },
   {
     "id": "astral-sh/ty",
-    "source": "https://github.com/astral-sh/ty",
+    "source": "https://github.com/astral-sh/ty/tree/bcbb5d295b74fca7c79f14bbd8acacd374899a45",
     "category": "engineering",
-    "status": "discovered",
-    "revision": null,
-    "license_review": "pending",
-    "security_review": "pending",
-    "commercial_review": "pending"
+    "status": "reviewed",
+    "revision": "bcbb5d295b74fca7c79f14bbd8acacd374899a45",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "version": "1.1.0",
+    "evidence_inputs": [
+      "scripts/probe_python_type_contract.py",
+      "tools/python-type-contract/check.py"
+    ]
   },
   {
     "id": "Comfy-Org/ComfyUI",
@@ -1453,13 +1464,21 @@
   },
   {
     "id": "microsoft/markitdown",
-    "source": "https://github.com/microsoft/markitdown",
+    "source": "https://github.com/microsoft/markitdown/tree/06dd724d5ea980f03a25de87a02f5d25c68addd3",
     "category": "ai",
-    "status": "discovered",
-    "revision": null,
-    "license_review": "pending",
-    "security_review": "pending",
-    "commercial_review": "pending"
+    "status": "reviewed",
+    "revision": "06dd724d5ea980f03a25de87a02f5d25c68addd3",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "version": "0.1.10",
+    "evidence_inputs": [
+      "scripts/probe_markitdown_html_snapshot.py",
+      "tools/markitdown-html-snapshot/README.md",
+      "tools/markitdown-html-snapshot/check.py",
+      "tools/markitdown-html-snapshot/wheel-pins.json",
+      "tools/markitdown-html-snapshot/worker.py"
+    ]
   },
   {
     "id": "zeux/meshoptimizer",
@@ -1767,11 +1786,15 @@
     "revision": "ccd445d76a9362c63add000354fac84ba9022176",
     "version": "3.53.1",
     "license_review": "reviewed",
-    "security_review": "reviewed-local-fixture",
+    "security_review": "reviewed-isolated-scope",
     "commercial_review": "pending",
     "evidence_inputs": [
-      "tools/sqlite-migration-integrity/check.py",
-      "scripts/probe_sqlite_migration_integrity.py"
+      "scripts/probe_offline_snapshot_index.py",
+      "scripts/probe_sqlite_migration_integrity.py",
+      "tools/offline-snapshot-research/README-local-index.md",
+      "tools/offline-snapshot-research/index_local.py",
+      "tools/offline-snapshot-research/search.py",
+      "tools/sqlite-migration-integrity/check.py"
     ]
   },
   {
@@ -2068,6 +2091,37 @@
       "tools/junit-report-budget/README.md",
       "tools/junit-report-budget/check.py",
       "tools/junit-report-budget/requirements.lock"
+    ]
+  },
+  {
+    "id": "jedisct1/minisign",
+    "source": "https://github.com/jedisct1/minisign/tree/b85e15d45ac9eab34e44596fd309f5b07db9545c",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "b85e15d45ac9eab34e44596fd309f5b07db9545c",
+    "version": "0.12",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_minisign_artifact_verification.py",
+      "tools/minisign-artifact-verifier/README.md",
+      "tools/minisign-artifact-verifier/check.py"
+    ]
+  },
+  {
+    "id": "python-babel/babel",
+    "source": "https://github.com/python-babel/babel/tree/351b14508b0bdeeeb7b0feea92d768a753e1487d",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "351b14508b0bdeeeb7b0feea92d768a753e1487d",
+    "version": "2.19.0",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_gettext_placeholders.py",
+      "tools/gettext-placeholder-check/check.py"
     ]
   }
 ]
