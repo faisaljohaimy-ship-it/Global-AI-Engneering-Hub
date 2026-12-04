@@ -141,13 +141,15 @@ class StandIn:
         return "".join(f"event: {name}\ndata: {json.dumps(data)}\n\n" for name, data in out).encode()
 
 
-def _git(root, *args):
-    return subprocess.run(["git", "-C", str(root), *args], check=True, capture_output=True, timeout=120).stdout
+def _head(root):
+    """The checkout's commit. A fixed argv: no caller chooses a Git subcommand."""
+    return subprocess.run(["git", "-C", str(root), "rev-parse", "HEAD"], check=True, capture_output=True,
+                          timeout=120).stdout.decode().strip()
 
 
 def _clone(work):
     repo = work / "repo"
-    _git(ROOT, "worktree", "list")  # the source must be a Git checkout
+    _head(ROOT)  # the source must be a Git checkout
     subprocess.run(["git", "clone", "--quiet", "--no-hardlinks", str(ROOT), str(repo)], check=True,
                    capture_output=True, timeout=300)
     (repo / MODE).mkdir(parents=True, exist_ok=True)
@@ -323,7 +325,7 @@ def main(argv=None):
         "recorded_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "host": {"claude_code": version, "model": "none: scripted loopback stand-in", "network": "loopback only",
                  "permission_mode": "bypassPermissions", "settings": f"{MODE}/settings.json"},
-        "base_revision": _git(ROOT, "rev-parse", "HEAD").decode().strip(),
+        "base_revision": _head(ROOT),
         "sources": {path: _sha(ROOT / path) for path in SOURCES},
         "scenarios": scenarios,
         "measurements": measure(),
