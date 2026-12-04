@@ -1713,5 +1713,22 @@
       "tools/sqlite-migration-integrity/check.py",
       "scripts/probe_sqlite_migration_integrity.py"
     ]
+  },
+  {
+    "id": "fsfe/reuse-tool",
+    "source": "https://github.com/fsfe/reuse-tool/tree/a1bb792acda6fd0724936b4ebbdbc8eceb9c0459",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "a1bb792acda6fd0724936b4ebbdbc8eceb9c0459",
+    "version": "6.2.0",
+    "license_review": "reviewed",
+    "security_review": "reviewed-local-fixture",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "tools/fsfe-reuse-attribution/check.py",
+      "tools/fsfe-reuse-attribution/README.md",
+      "tools/fsfe-reuse-attribution/dependencies.txt",
+      "scripts/probe_spdx_attribution.py"
+    ]
   }
 ]

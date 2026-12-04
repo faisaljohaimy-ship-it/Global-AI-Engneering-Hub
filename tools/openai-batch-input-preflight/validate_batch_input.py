@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 from pathlib import Path
 import stat
 import sys
@@ -45,9 +46,10 @@ def read_synthetic(path: Path) -> bytes:
         if candidate.is_symlink():
             raise BatchInputError("symlink-outside-preflight")
     try:
-        if not stat.S_ISREG(candidate.stat().st_mode):
-            raise BatchInputError("regular-file-required")
-        with candidate.open("rb") as stream:
+        flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
+        with os.fdopen(os.open(candidate, flags), "rb") as stream:
+            if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
+                raise BatchInputError("regular-file-required")
             content = stream.read(MAX_BYTES + 1)
     except OSError:
         raise BatchInputError("unreadable-input") from None

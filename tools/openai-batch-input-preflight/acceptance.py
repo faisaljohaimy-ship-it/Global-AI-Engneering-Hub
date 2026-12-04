@@ -1,6 +1,7 @@
 """Exercise the envelope-only Batch preflight with synthetic JSONL fixtures."""
 import hashlib
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -60,7 +61,14 @@ def main():
             raise AssertionError("synthetic confirmation gate did not reject")
         if hashes(root) != original:
             raise AssertionError("input changed")
+        os.mkfifo(root / "pipe.jsonl", 0o600)
+        pipe = subprocess.run([sys.executable, "-B", str(validator), "--synthetic", "--endpoint",
+                               "/v1/responses", "--", "pipe.jsonl"], cwd=root, text=True,
+                              capture_output=True, timeout=8)
+        if pipe.returncode != 1 or json.loads(pipe.stdout).get("reason") != "regular-file-required":
+            raise AssertionError("nonregular input was not rejected")
         run_info["without-synthetic-confirmation"] = {"exit": denied.returncode, **json.loads(denied.stdout)}
+        run_info["pipe.jsonl"] = {"exit": pipe.returncode, **json.loads(pipe.stdout)}
         print(json.dumps({"status": "passed", "checks": run_info, "inputs_unchanged": True, "data_echo": False,
                           "validator_sha256": hashlib.sha256(validator.read_bytes()).hexdigest()},
                          indent=2, sort_keys=True))

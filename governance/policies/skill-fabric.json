@@ -960,6 +960,37 @@
         "tools/sqlite-migration-integrity/check.py",
         "scripts/probe_sqlite_migration_integrity.py"
       ]
+    },
+    {
+      "id": "spdx-attribution-review",
+      "layers": [
+        "L04",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "spdx",
+          "reuse"
+        ],
+        [
+          "attribution",
+          "license",
+          "ترخيص",
+          "الترخيص"
+        ]
+      ],
+      "local_tool": "fsfe/reuse-tool",
+      "role": "verify static SPDX license and copyright attribution in an authorized source export",
+      "reason": "Explicitly matched, bounded on-demand audit.",
+      "evidence_inputs": [
+        "tools/fsfe-reuse-attribution/check.py",
+        "tools/fsfe-reuse-attribution/README.md",
+        "tools/fsfe-reuse-attribution/dependencies.txt",
+        "scripts/probe_spdx_attribution.py"
+      ]
     }
   ]
 }

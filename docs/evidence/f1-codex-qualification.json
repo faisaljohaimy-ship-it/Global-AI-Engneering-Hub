@@ -5,7 +5,7 @@
     "kind": "Codex Cloud Linux x86_64"
   },
   "base": "5ec46bfb5f9b28fcab7440d9d7e3f4b7f7b7db42",
-  "recorded_at": "2026-12-04T20:13:53+00:00",
+  "recorded_at": "2026-12-04T20:17:06+00:00",
   "scope": "Source-bound local qualification. Private temporary state and synthetic fixtures; no model or external service calls in acceptance.",
   "owner": "Codex",
   "deduplication": {
@@ -23,6 +23,22 @@
     ]
   },
   "observations": [
+    {
+      "id": "skill:spdx-attribution-review",
+      "source_sha256": "e7c3f538319263dfc514825fa2b06dc321926c94cdf7222af5aa3605900c999c",
+      "installed": null,
+      "status": "passed",
+      "evidence": "spdx-attribution",
+      "version": null
+    },
+    {
+      "id": "fsfe/reuse-tool",
+      "source_sha256": "8ec2fd18b91a9ab8d5dd7fe8a3562e76770bef2d90c2fe1ca189f71f49c765d6",
+      "installed": true,
+      "status": "passed",
+      "evidence": "spdx-attribution",
+      "version": "6.2.0"
+    },
     {
       "id": "skill:python-wheel-artifact-review",
       "source_sha256": "ed8ce32ef93591e26d4bfde09f91ea0f25724c2b00516d4dc898d06022208a09",
@@ -329,7 +345,7 @@
     },
     {
       "id": "skill:openai-batch-input-preflight",
-      "source_sha256": "1d6b682ae336f1204e4cc8c5b3bd1cf052dbfd53917a26ed3f434656f48b9461",
+      "source_sha256": "ea0b8808782c6f189ceb194469c3d787e33b68fd397346e5ac04417db6319b26",
       "installed": null,
       "status": "passed",
       "evidence": "openai-batch-input",
@@ -337,7 +353,7 @@
     },
     {
       "id": "gaie/openai-batch-input-preflight",
-      "source_sha256": "9ed83c1511f01d8ff16addeeff0337a7143275a43a5b398424a666aac4119803",
+      "source_sha256": "f77f75fd8b72a69907e1d7dbf1491ff6cb9dd2914278e1b27bf2b87362f4ac93",
       "installed": true,
       "status": "passed",
       "evidence": "openai-batch-input",
@@ -361,6 +377,39 @@
     }
   ],
   "proofs": {
+    "spdx-attribution": {
+      "status": "passed",
+      "sources": {
+        "tools/fsfe-reuse-attribution/check.py": "8c0b528b21e933f26583c49c530f69a1e0a3cfee874f4bdf905a14be68f9a9c8",
+        "tools/fsfe-reuse-attribution/README.md": "7bdbb9cb7a8184ae4731d8e4d130dfa67a6ff89b9fc5cfe707f24890762117af",
+        "tools/fsfe-reuse-attribution/dependencies.txt": "1cee2162ce2a28cfb1a56bf8eacae37525a419863fe00a5b38922e6b5b5b5fc5",
+        "scripts/probe_spdx_attribution.py": "e5162726718cb8f2a33ba7b48e6cbb15763bf1aa5c930c5a7b97d5abff25e9bc"
+      },
+      "result": {
+        "status": "passed",
+        "fixture": "two synthetic source files, never executed",
+        "accepted": {
+          "exit": 0,
+          "status": "passed",
+          "version": "6.2.0",
+          "spec": "3.3",
+          "files": 2,
+          "non_compliant": {}
+        },
+        "missing_spdx": {
+          "exit": 1,
+          "status": "failed",
+          "version": "6.2.0",
+          "spec": "3.3",
+          "files": 2,
+          "non_compliant": {
+            "missing_licensing_info": [
+              "/source/candidate.py"
+            ]
+          }
+        }
+      }
+    },
     "python-wheel-artifact": {
       "status": "passed",
       "sources": {
@@ -1200,8 +1249,8 @@
     "openai-batch-input": {
       "status": "passed",
       "sources": {
-        "tools/openai-batch-input-preflight/validate_batch_input.py": "994ece4bb39fc323c589955dd60e1199e6bac5b05780c75d4e3c08e024ecad3c",
-        "tools/openai-batch-input-preflight/acceptance.py": "01836f480a7f2f57eedf3703dec750319b7d28019c36e9bd618ed896d59b23c8",
+        "tools/openai-batch-input-preflight/validate_batch_input.py": "cfd19069d379cbd6e6ea1f5dc2d7d3ffa276916f798f8d4d0fa8639ef2a77784",
+        "tools/openai-batch-input-preflight/acceptance.py": "dcf14833e53233452cae41257be543e02fa4c2b5bf00f23c71b35c7cfc562696",
         "tools/openai-batch-input-preflight/PROVENANCE.md": "a436f0cf847a5db735bfe4e28587a7e05cc8ac2aee9e88ce970bf01370d08a76"
       },
       "result": {
@@ -1222,6 +1271,12 @@
             "exit": 1,
             "line": 2,
             "reason": "mixed-models",
+            "status": "failed"
+          },
+          "pipe.jsonl": {
+            "exit": 1,
+            "line": null,
+            "reason": "regular-file-required",
             "status": "failed"
           },
           "shape.jsonl": {
@@ -1258,7 +1313,7 @@
         "data_echo": false,
         "inputs_unchanged": true,
         "status": "passed",
-        "validator_sha256": "994ece4bb39fc323c589955dd60e1199e6bac5b05780c75d4e3c08e024ecad3c"
+        "validator_sha256": "cfd19069d379cbd6e6ea1f5dc2d7d3ffa276916f798f8d4d0fa8639ef2a77784"
       }
     },
     "npm-sbom-inventory": {
@@ -1306,6 +1361,18 @@
     }
   },
   "local_routes": [
+    {
+      "prompt": "Audit SPDX attribution in this repository",
+      "skill": "spdx-attribution-review",
+      "tool": "fsfe/reuse-tool",
+      "hint_bytes": 212
+    },
+    {
+      "prompt": "افحص ترخيص SPDX في هذا المستودع",
+      "skill": "spdx-attribution-review",
+      "tool": "fsfe/reuse-tool",
+      "hint_bytes": 212
+    },
     {
       "prompt": "Audit the Python wheel RECORD in this repository",
       "skill": "python-wheel-artifact-review",
@@ -1943,6 +2010,35 @@
       }
     },
     {
+      "id": "fsfe/reuse-tool",
+      "name": "FSFE REUSE",
+      "publisher": "Free Software Foundation Europe",
+      "function": "Check static SPDX license and copyright attribution in a source export.",
+      "source": "https://github.com/fsfe/reuse-tool",
+      "revision": "a1bb792acda6fd0724936b4ebbdbc8eceb9c0459",
+      "version": "6.2.0",
+      "license": "Apache-2.0 AND CC0-1.0 AND CC-BY-SA-4.0 AND GPL-3.0-or-later",
+      "released": "2025-10-27T15:31:12Z",
+      "publisher_evidence": "https://github.com/fsfe/reuse-tool/releases/tag/v6.2.0",
+      "publisher_spec_version": "3.3",
+      "release_asset": "https://files.pythonhosted.org/packages/05/35/298d9410b3635107ce586725cdfbca4c219c08d77a3511551f5e479a78db/reuse-6.2.0.tar.gz",
+      "archive_sha256": "4feae057a2334c9a513e6933cdb9be819d8b822f3b5b435a36138bd218897d23",
+      "permissions": {
+        "network": false,
+        "credentials": false,
+        "source_export": "read-only in a restricted process",
+        "execute_examined_sources": false
+      },
+      "external_cost_usd": 0,
+      "audit": {
+        "source": "PyPI exact-version advisory data",
+        "python_packages": 10,
+        "advisory_count": 0,
+        "local_os_library": "Debian 13 libmagic1t64 1:5.46-5",
+        "local_os_advisories": "https://security-tracker.debian.org/tracker/source-package/file"
+      }
+    },
+    {
       "tool": "openai/tiktoken",
       "publisher": "OpenAI and Shantanu Jain",
       "version": "0.14.0",
@@ -2382,7 +2478,11 @@
     },
     {
       "id": "sharkdp/hyperfine",
-      "reason": "The 2.0.0 source lock includes rustix 1.1.5 (RUSTSEC-2026-0486). This test uses the reviewed pyperf runtime instead."
+      "reason": "The 2.0.0 source lock includes rustix 1.1.5 (RUSTSEC-2026-0486). The process-budget skill uses the reviewed pyperf runtime."
+    },
+    {
+      "id": "prometheus/prometheus",
+      "reason": "promtool v3.16.0 passed a fixed rule fixture in isolation. Seven dependency advisories in that release keep it out of this on-demand batch."
     }
   ],
   "evidence_boundary": "Every counted row has an exercised synthetic fixture and exact routing test. Native Codex results use a separate exact-commit receipt."

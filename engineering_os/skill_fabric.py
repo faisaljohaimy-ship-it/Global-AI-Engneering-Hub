@@ -225,7 +225,7 @@ def on_demand_skill(tokens, intent):
 
     policy, root = load()
     candidates = (row for row in policy["skills"] if "triggers" in row)
-    selected = Index(candidates).select(tokens, intent)
+    selected = Index(candidates).select(tokens, intent, require_unique=True)
     if selected and _available(root, selected["id"]):
         return selected
     return None

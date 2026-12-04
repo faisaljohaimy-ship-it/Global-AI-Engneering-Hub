@@ -50,6 +50,20 @@ class AutomaticActivationTests(unittest.TestCase):
             self.classify("افحص ترويسة المهارة في هذا المستودع")
             self.assertEqual(load.call_count, 2)
 
+    def test_ambiguous_on_demand_audit_does_not_expose_general_audit_tools(self):
+        result = self.classify("Audit OpenAPI compatibility with Protobuf wire compatibility in this repository")
+        self.assertEqual(result["status"], "needs-clarification")
+        self.assertIsNone(result.get("skill"))
+        self.assertEqual(result.get("capabilities", []), [])
+
+    def test_qualified_routes_select_only_the_recorded_skill_and_tool(self):
+        evidence = json.loads((ROOT / "docs/evidence/f1-codex-qualification.json").read_text())
+        for route in evidence["local_routes"]:
+            with self.subTest(prompt=route["prompt"]):
+                result = self.classify(route["prompt"])
+                self.assertEqual(result["skill"], route["skill"])
+                self.assertEqual(result["capabilities"], [route["tool"]])
+
     def test_pinned_snapshot_uses_metadata_for_a_thousand_skills(self):
         runtime = self.checkout / "engineering_os" / "automatic_hooks.py"
         runtime.parent.mkdir()

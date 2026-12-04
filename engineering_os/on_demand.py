@@ -3,6 +3,10 @@
 from collections import defaultdict
 
 
+class AmbiguousMatch(ValueError):
+    """The request explicitly matches more than one scoped skill."""
+
+
 class Index:
     """Index literal token groups without loading instructions or tool code."""
 
@@ -20,7 +24,7 @@ class Index:
             for word in groups[0]:
                 self.postings[word].add(identifier)
 
-    def select(self, tokens, intent):
+    def select(self, tokens, intent, *, require_unique=False):
         words = set(tokens)
         candidates = set().union(*(self.postings.get(word, ()) for word in words))
         matched = []
@@ -29,5 +33,7 @@ class Index:
             if intent in row["intents"] and all(group & words for group in groups):
                 matched.append(row)
                 if len(matched) > 1:
+                    if require_unique:
+                        raise AmbiguousMatch("request matches more than one scoped skill")
                     return None
         return matched[0] if matched else None

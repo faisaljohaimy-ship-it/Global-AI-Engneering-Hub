@@ -238,9 +238,14 @@ def _host_route(plan, *, prompt=None):
                        context="The route requires a verified workspace or separate authorization before execution.")
     capabilities = _capabilities(plan)
     if intent == "audit" and prompt is not None:
+        from .on_demand import AmbiguousMatch
         from .skill_fabric import on_demand_skill
 
-        selected = on_demand_skill(gaie_router.normalize(prompt), intent)
+        try:
+            selected = on_demand_skill(gaie_router.normalize(prompt), intent)
+        except AmbiguousMatch:
+            return _record("needs-clarification", intent=intent,
+                           context="Choose one scoped audit before reading a skill or using a tool.")
         if selected:
             skill = selected["id"]
             capabilities = [selected["local_tool"]] if "local_tool" in selected else []
