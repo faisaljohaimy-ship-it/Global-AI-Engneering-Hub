@@ -39,3 +39,20 @@ credentials, guard, tests, and evidence generation out of Codex tasks and CI.
 Exclude historical Context7 changes when delivering independent Codex work.
 After all policy evidence is recorded, Codex may consume the approved capability
 and verify native compatibility. Claude Code retains development ownership.
+
+
+## F1 on every request
+
+In a configured F1 session, route every request starting with the first. Do not
+ask for permission merely to use F1 or to select and invoke an eligible local
+skill or scoped engineering agent for an already authorized task. If the host
+hook already supplied routing context, reuse it rather than rerunning the router.
+Ordinary requests need no skill, agent, or MCP call. Engineering requests load
+only the capabilities they need; parallelize independent work inside the team
+policy and the host's capacity, never from a role count alone.
+
+This standing default does not enlarge authority. It does not override scoped
+writes, independent read-only review, Context7's ownership and egress rules,
+provider or cost limits, or approvals for actions such as releases and external
+data access. If a capability is unavailable, report it rather than bypassing
+the gate or claiming it ran.
