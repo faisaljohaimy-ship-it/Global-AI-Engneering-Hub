@@ -377,12 +377,12 @@ class DependencyTests(unittest.TestCase):
 
     def test_reviewed_adapter_locks_are_validated_in_addition_to_the_ordinary_bound(self):
         files = lock_files(extra=6)
-        adapters = ("integrations/codex_automatic/", "tools/parse5-html-syntax/")
+        adapters = ("integrations/codex_automatic/", "tools/autoprefixer-target-review/", "tools/parse5-html-syntax/")
         for adapter in adapters:
             for name in ("package.json", "package-lock.json"):
                 files[adapter + name] = files["motion-library/verify/" + name]
         scopes = scan.lock_scopes(files)
-        self.assertEqual(len(scopes), 10)
+        self.assertEqual(len(scopes), 11)
         for adapter in adapters:
             with self.subTest(adapter=adapter):
                 lock_path = adapter + "package-lock.json"
