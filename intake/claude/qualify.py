@@ -44,7 +44,7 @@ EVIDENCE = ROOT / "docs/evidence/f1-claude-intake.json"
 SKILLS = HERE / "skills"
 POLICY = ROOT / "governance/policies/skill-fabric.json"
 TIMEOUT = 60
-SECRET_LIKE = "SYNTHETIC-VALUE-NOT-A-SECRET"
+ENV_MARKER = "SYNTHETIC-ENV-VALUE"  # a fixture .env value the docs tool must never print
 PROMPT_MARK = "SYNTHETIC-PROMPT-TEXT"
 OTEL_PACKAGES = ("opentelemetry-api", "opentelemetry-sdk", "opentelemetry-semantic-conventions", "typing-extensions")
 
@@ -137,7 +137,7 @@ def docs_fixture(root):
     (root / "package.json").write_text('{"name": "synthetic", "scripts": {"build": "node build.js"}}\n')
     (root / "build.js").write_text("console.log(1)\n")
     (root / "src/index.js").write_text("const base = process.env.API_BASE;\nmodule.exports = base;\n")
-    (root / ".env.example").write_text(f"API_URL={SECRET_LIKE}\n")
+    (root / ".env.example").write_text(f"API_URL={ENV_MARKER}\n")
     for argv in (["git", "init", "-q"], ["git", "add", "-A"],
                  ["git", "-c", "user.name=fixture", "-c", "user.email=fixture@example.invalid",
                   "-c", "commit.gpgsign=false", "commit", "-q", "-m", "fixture"]):
@@ -155,7 +155,7 @@ def run_docs_drift(repo):
     return {
         "exit": result.returncode,
         "findings": [{"kind": kind, "subject": subject} for kind, subject in findings],
-        "env_value_printed": SECRET_LIKE in result.stdout + result.stderr,
+        "env_value_printed": ENV_MARKER in result.stdout + result.stderr,
     }
 
 
