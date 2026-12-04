@@ -991,6 +991,137 @@
         "tools/fsfe-reuse-attribution/dependencies.txt",
         "scripts/probe_spdx_attribution.py"
       ]
+    },
+    {
+      "id": "python-name-lint-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "python",
+          "بايثون"
+        ],
+        [
+          "lint",
+          "ruff",
+          "unused",
+          "undefined",
+          "غير",
+          "لينت",
+          "f401",
+          "f821"
+        ],
+        [
+          "names",
+          "name",
+          "import",
+          "imports",
+          "ruff",
+          "استيراد",
+          "الاستيراد",
+          "الاسماء",
+          "اسماء",
+          "f401",
+          "f821"
+        ]
+      ],
+      "local_tool": "astral-sh/ruff",
+      "role": "review undefined names and unused Python imports without running source",
+      "reason": "Matches a bounded explicit Python lint request.",
+      "evidence_inputs": [
+        "scripts/probe_python_name_lint.py",
+        "tools/ruff-python-name-lint/README.md",
+        "tools/ruff-python-name-lint/check.py",
+        "tools/ruff-python-name-lint/requirements.lock"
+      ]
+    },
+    {
+      "id": "property-based-integer-contract-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "hypothesis",
+          "property",
+          "توليدي",
+          "الخواص"
+        ],
+        [
+          "integer",
+          "integers",
+          "اعداد",
+          "الاعداد",
+          "صحيحه"
+        ],
+        [
+          "bucket",
+          "buckets",
+          "partition",
+          "partitions",
+          "فيات",
+          "الفيات",
+          "تقسيم"
+        ]
+      ],
+      "local_tool": "hypothesisWorks/hypothesis",
+      "role": "test exact-one ownership of bounded integer buckets using generated data and shrinking",
+      "reason": "An explicit property-testing, integer and bucket match selects the data-only checker.",
+      "evidence_inputs": [
+        "scripts/probe_hypothesis_integer_contract.py",
+        "tools/hypothesis-integer-contract/README.md",
+        "tools/hypothesis-integer-contract/check.py",
+        "tools/hypothesis-integer-contract/requirements.lock"
+      ]
+    },
+    {
+      "id": "rego-decision-table-review",
+      "layers": [
+        "L01",
+        "L09"
+      ],
+      "triggers": [
+        [
+          "opa",
+          "rego",
+          "ريغو"
+        ],
+        [
+          "decision",
+          "decisions",
+          "قرارات",
+          "القرارات",
+          "قرار"
+        ],
+        [
+          "table",
+          "matrix",
+          "جدول",
+          "مصفوفه"
+        ]
+      ],
+      "local_tool": "open-policy-agent/opa",
+      "intents": [
+        "audit"
+      ],
+      "role": "verify expected decisions in a synthetic Rego role and action table",
+      "reason": "Matches an explicit OPA or Rego decision-table request.",
+      "evidence_inputs": [
+        "scripts/probe_opa_decision_table.py",
+        "tools/opa-decision-table/README.md",
+        "tools/opa-decision-table/check.py",
+        "tools/opa-decision-table/policy.rego",
+        "tools/opa-decision-table/policy_test.rego"
+      ]
     }
   ]
 }

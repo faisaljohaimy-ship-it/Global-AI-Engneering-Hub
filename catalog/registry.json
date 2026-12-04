@@ -902,23 +902,37 @@
   },
   {
     "id": "hypothesisWorks/hypothesis",
-    "source": "https://github.com/hypothesisWorks/hypothesis",
+    "source": "https://github.com/HypothesisWorks/hypothesis/tree/9563f0f2fea9c418ea6e20e0c226e5391445fb05",
     "category": "quality",
-    "status": "discovered",
-    "revision": null,
-    "license_review": "pending",
-    "security_review": "pending",
-    "commercial_review": "pending"
+    "status": "reviewed",
+    "revision": "9563f0f2fea9c418ea6e20e0c226e5391445fb05",
+    "license_review": "reviewed",
+    "security_review": "reviewed-local-fixture",
+    "commercial_review": "pending",
+    "version": "6.170.28",
+    "evidence_inputs": [
+      "scripts/probe_hypothesis_integer_contract.py",
+      "tools/hypothesis-integer-contract/README.md",
+      "tools/hypothesis-integer-contract/check.py",
+      "tools/hypothesis-integer-contract/requirements.lock"
+    ]
   },
   {
     "id": "astral-sh/ruff",
-    "source": "https://github.com/astral-sh/ruff",
+    "source": "https://github.com/astral-sh/ruff/tree/a7ba68b4919e56b6af949a42b2da38fe4eec67a9",
     "category": "quality",
-    "status": "discovered",
-    "revision": null,
-    "license_review": "pending",
-    "security_review": "pending",
-    "commercial_review": "pending"
+    "status": "reviewed",
+    "revision": "a7ba68b4919e56b6af949a42b2da38fe4eec67a9",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "version": "0.17.6",
+    "evidence_inputs": [
+      "scripts/probe_python_name_lint.py",
+      "tools/ruff-python-name-lint/README.md",
+      "tools/ruff-python-name-lint/check.py",
+      "tools/ruff-python-name-lint/requirements.lock"
+    ]
   },
   {
     "id": "biomejs/biome",
@@ -1273,13 +1287,21 @@
   },
   {
     "id": "open-policy-agent/opa",
-    "source": "https://github.com/open-policy-agent/opa",
+    "source": "https://github.com/open-policy-agent/opa/tree/7c0ba9de299900febb624e46c8255fdf97847b12",
     "category": "infrastructure",
-    "status": "discovered",
-    "revision": null,
-    "license_review": "pending",
-    "security_review": "pending",
-    "commercial_review": "pending"
+    "status": "reviewed",
+    "revision": "7c0ba9de299900febb624e46c8255fdf97847b12",
+    "license_review": "reviewed",
+    "security_review": "reviewed-local-fixture",
+    "commercial_review": "pending",
+    "version": "1.23.0",
+    "evidence_inputs": [
+      "scripts/probe_opa_decision_table.py",
+      "tools/opa-decision-table/README.md",
+      "tools/opa-decision-table/check.py",
+      "tools/opa-decision-table/policy.rego",
+      "tools/opa-decision-table/policy_test.rego"
+    ]
   },
   {
     "id": "ggml-org/whisper.cpp",
