@@ -206,7 +206,7 @@ def classify(prompt, cwd, *, environ=None):
             if COMPOUND_SCOPE.intersection(gaie_router.normalize(prompt)):
                 return _clarify("audit")
             if not _plain_audit(prompt, project, rules):
-                return _host_route(plan)
+                return _host_route(plan, prompt=prompt)
             if _has_separate_scope(root, scope, slug, project["id"], environ):
                 return _clarify("audit")
             evidence = _audit(root, scope, project["id"], environ)
@@ -225,7 +225,7 @@ def classify(prompt, cwd, *, environ=None):
         return _record("unavailable", context="Automatic routing could not verify this workspace. Use the normal host authorization flow.")
 
 
-def _host_route(plan):
+def _host_route(plan, *, prompt=None):
     intent, skill = plan.get("intent"), plan.get("skill")
     if not isinstance(skill, str) or not SAFE_ID.fullmatch(skill) or not (ROOT / "skills" / skill / "SKILL.md").is_file():
         return _clarify(intent)
@@ -233,6 +233,20 @@ def _host_route(plan):
         return _record("routed", intent=intent, path="approval-required", capabilities=_capabilities(plan),
                        context="The route requires a verified workspace or separate authorization before execution.")
     capabilities = _capabilities(plan)
+    if intent == "audit" and prompt is not None:
+        from .skill_fabric import on_demand_skill
+
+        selected = on_demand_skill(gaie_router.normalize(prompt), intent)
+        if selected:
+            skill = selected["id"]
+            capabilities = [selected["local_tool"]] if "local_tool" in selected else []
+            tool_context = f" Scoped local tool: {capabilities[0]}." if capabilities else ""
+            return _record(
+                "routed", intent=intent, path="host-governed", skill=skill, capabilities=capabilities,
+                staffing=_admission(plan),
+                context=(f"Read only skills/{skill}/SKILL.md for this scoped audit.{tool_context} "
+                         "Stay within the verified checkout and report the evidence. This route grants no additional permissions."),
+            )
     return _record(
         "routed", intent=intent, path="host-governed", skill=skill, capabilities=capabilities, staffing=_admission(plan),
         context=(f"Scoped engineering intent: {intent}. Select only skills/{skill}/SKILL.md as the initial "

@@ -1,5 +1,15 @@
 [
   {
+    "id": "openai/codex-skill-validator",
+    "source": "https://github.com/openai/codex/blob/ee3e35fbdea4dc0a009b2bcf700cbe473d3b3596/codex-rs/skills/src/assets/samples/skill-creator/scripts/quick_validate.py",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "ee3e35fbdea4dc0a009b2bcf700cbe473d3b3596",
+    "license_review": "reviewed",
+    "security_review": "reviewed-local-fixture",
+    "commercial_review": "pending"
+  },
+  {
     "id": "github/spec-kit",
     "source": "https://github.com/github/spec-kit",
     "category": "engineering",

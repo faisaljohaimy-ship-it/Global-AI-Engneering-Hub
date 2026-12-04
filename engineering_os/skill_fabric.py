@@ -120,7 +120,8 @@ def load():
     if not isinstance(focuses, list) or len(focuses) != len(set(focuses)):
         raise SkillFabricError("invalid skill fabric focus values")
     rows, names = [], []
-    allowed = {"id", "layers", "baseline", "intents", "focus_any", "scopes", "comprehensive", "role", "reason"}
+    allowed = {"id", "layers", "baseline", "intents", "focus_any", "scopes", "comprehensive", "role", "reason",
+               "triggers", "local_tool"}
     for row in data["skills"]:
         if not isinstance(row, dict) or not {"id", "layers", "role", "reason"} <= set(row) or not set(row) <= allowed:
             raise SkillFabricError("invalid skill row fields")
@@ -145,6 +146,17 @@ def load():
                 raise SkillFabricError(f"invalid {key} for {name}")
         if not isinstance(row.get("comprehensive", False), bool):
             raise SkillFabricError(f"invalid comprehensive flag for {name}")
+        if "triggers" in row:
+            groups = row["triggers"]
+            if (baseline or not isinstance(groups, list) or not 1 <= len(groups) <= 4
+                    or any(not isinstance(group, list) or not 1 <= len(group) <= 12
+                           or any(not isinstance(token, str) or not token.isalnum() or len(token) > 40
+                                  for token in group) for group in groups)):
+                raise SkillFabricError(f"invalid on-demand trigger groups for {name}")
+        if "local_tool" in row:
+            tool = row["local_tool"]
+            if "triggers" not in row or not isinstance(tool, str) or not re.fullmatch(r"[a-z0-9-]+/[a-z0-9-]+", tool):
+                raise SkillFabricError(f"invalid local tool for {name}")
         names.append(name)
         rows.append(row)
     # A host skill directory is shared with the user and other plugins. Foreign
@@ -158,6 +170,8 @@ def load():
 
 
 def _selected(row, intent, focus, scope):
+    if "triggers" in row:
+        return False, "requires explicit on-demand match"
     if row.get("baseline"):
         return True, "baseline"
     if intent is None or intent not in row.get("intents", []):
@@ -168,6 +182,18 @@ def _selected(row, intent, focus, scope):
     if wanted and not set(wanted).intersection(focus) and not (row.get("comprehensive") and scope == "comprehensive"):
         return False, "request focus does not require this skill"
     return True, "intent-policy"
+
+
+def on_demand_skill(tokens, intent):
+    """Resolve one explicitly matched skill after the router checks scope."""
+    from .on_demand import Index
+
+    policy, root = load()
+    candidates = (row for row in policy["skills"] if "triggers" in row)
+    selected = Index(candidates).select(tokens, intent)
+    if selected and _available(root, selected["id"]):
+        return selected
+    return None
 
 
 def plan(intent=None, focus=None, scope="standard"):

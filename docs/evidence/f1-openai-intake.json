@@ -1,0 +1,259 @@
+{
+  "schema_version": 1,
+  "environment": {
+    "identity_sha256": "41b84da877e14229ff98c04aaee5bf4277b146db27f83e4eb62c5ae135ef2ff0",
+    "kind": "Codex Cloud Linux x86_64"
+  },
+  "scope": "Isolated local qualification and matching source-bound reuse.",
+  "observations": [
+    {
+      "id": "skill:postgres-index-review",
+      "source_sha256": "e930a5b7c3b53abb279fcffa0e13eb01ca765ddd9443fb9815e4666c70b0c730",
+      "installed": null,
+      "status": "passed",
+      "evidence": "postgres-plan",
+      "version": null
+    },
+    {
+      "id": "skill:skill-intake-validation",
+      "source_sha256": "8e92147b4656ed289a12c23fc907815e35117905c3dfa9cc37feae17b5955d27",
+      "installed": null,
+      "status": "passed",
+      "evidence": "validator-cases",
+      "version": null
+    },
+    {
+      "id": "openai/codex-skill-validator",
+      "source_sha256": "3b9092eba0deb56df4952ae094b7d5caf2981b8d83311b1e1add59b82785cd51",
+      "installed": true,
+      "status": "passed",
+      "evidence": "validator-cases",
+      "version": "ee3e35fbdea4dc0a009b2bcf700cbe473d3b3596"
+    },
+    {
+      "id": "promptfoo/promptfoo",
+      "source_sha256": "c5d077bd26623f6ae60246a5ff48768c2faee98e3f4ec4196ed3bd8dc16d64be",
+      "installed": true,
+      "status": "passed",
+      "evidence": "promptfoo-reused",
+      "version": "0.125.1"
+    }
+  ],
+  "proofs": {
+    "postgres-plan": {
+      "status": "passed",
+      "source": "scripts/probe_postgres_index_review.cjs",
+      "fixture": "50,000 synthetic rows; PGlite in a no-network namespace",
+      "runtime": {
+        "version": "0.6.1",
+        "integrity": "sha512-vdKk6mgzw8uqouCyPa20eNhPafF1OI5LXTvdWBj2plJhDHT2j5ohDdVdZUClJrWwU5MZZB018z68qZec/JmjRw=="
+      },
+      "before": [
+        "Sort",
+        "Seq Scan"
+      ],
+      "after": [
+        "Sort",
+        "Bitmap Heap Scan",
+        "Bitmap Index Scan"
+      ],
+      "rows": 10,
+      "version": "0.6.1"
+    },
+    "validator-cases": {
+      "status": "passed",
+      "environment": "read-only, no-network, temporary bounded inputs",
+      "pyyaml": "6.0.3",
+      "cases": {
+        "postgres-index-review": {
+          "exit": 0,
+          "message": "Skill is valid!"
+        },
+        "skill-intake-validation": {
+          "exit": 0,
+          "message": "Skill is valid!"
+        },
+        "broken": {
+          "exit": 1,
+          "message": "Invalid YAML in frontmatter: while parsing a flow sequence"
+        },
+        "todo": {
+          "exit": 1,
+          "message": "Skill instructions contain an unfinished TODO placeholder"
+        },
+        "outside-workspace": {
+          "exit": 2,
+          "message": "candidate directory is outside the authorized workspace"
+        }
+      }
+    },
+    "promptfoo-reused": {
+      "status": "passed",
+      "receipt": "docs/evidence/gaie-20-layers/activation.json",
+      "lock_sha256": "87bda9436d4ca8b71aa923449df0531304672edf84cf6d866df4a34fc51685a7",
+      "result": {
+        "stats": {
+          "successes": 1,
+          "failures": 1,
+          "errors": 0
+        },
+        "expected": {
+          "successes": 1,
+          "failures": 1,
+          "errors": 0
+        }
+      }
+    }
+  },
+  "shared_intake": [
+    {
+      "id": "openai/codex-skill-validator",
+      "kind": "tool",
+      "gap": "Validate manifest YAML and unfinished placeholders before intake.",
+      "publisher": "OpenAI",
+      "source": "https://github.com/openai/codex/blob/ee3e35fbdea4dc0a009b2bcf700cbe473d3b3596/codex-rs/skills/src/assets/samples/skill-creator/scripts/quick_validate.py",
+      "revision": "ee3e35fbdea4dc0a009b2bcf700cbe473d3b3596",
+      "license": "Apache-2.0",
+      "permissions": "Read one bounded file and write a private temporary copy. No network or service credentials.",
+      "cost": "Local CPU; no provider calls.",
+      "publisher_evidence": "Source and license for the helper only.",
+      "installed_provenance": "tools/openai-skill-validator",
+      "sha256": "c00bc75b31db6df63970d320a226bcc5467e71130d9e170826c33337a36e31e7",
+      "disposition": "Reviewed and locally qualified.",
+      "license_sha256": "d17f227e4df5da1600391338865ce0f3055211760a36688f816941d58232d8dc"
+    },
+    {
+      "id": "postgres-index-review",
+      "kind": "skill",
+      "gap": "Narrow PostgreSQL predicate and join index review.",
+      "publisher": "Supabase, distributed in OpenAI Plugins",
+      "source": "https://github.com/openai/plugins/tree/981b02c0c44058b595f3b4180002c3ae3c806d40/plugins/supabase",
+      "revision": "981b02c0c44058b595f3b4180002c3ae3c806d40",
+      "license": "MIT in plugins/supabase",
+      "permissions": "Read authorized query, schema and plans. DDL restricted to synthetic fixture.",
+      "cost": "Local CPU; no database account.",
+      "publisher_evidence": "Example query and index patterns, no runtime or speed measurement reused.",
+      "installed_provenance": "skills/postgres-index-review",
+      "sha256": "91ad8b0ff4365704b4830a7f077c6f140f7140fd5d3ce5cd0b92b160cf9e25f1",
+      "disposition": "One reference imported and tested. Canonical Supabase equivalent is not a second import.",
+      "duplicate_check": "PR #72 describes a prior local patch and ten equal rows. Its patch and raw receipt were unavailable in the checked branch, workspace and attachments."
+    },
+    {
+      "id": "anthropics/skills:skill-creator",
+      "kind": "skill",
+      "gap": "Eval-driven skill iteration",
+      "publisher": "Anthropic",
+      "source": "https://github.com/anthropics/skills/tree/c82f95bc9d46711013adb11f692bcd915f559ce0/skills/skill-creator",
+      "revision": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "license": "Apache-2.0",
+      "permissions": "Can involve Claude and downstream evaluation processes.",
+      "cost": "Model inference may be needed.",
+      "publisher_evidence": "Published workflow and examples.",
+      "disposition": "Defer evaluation work to the separate Claude phase."
+    },
+    {
+      "id": "google-gemini/gemini-cli:review-duplication",
+      "kind": "skill",
+      "gap": "Flag duplicated engineering work",
+      "publisher": "Google",
+      "source": "https://github.com/google-gemini/gemini-cli/blob/d2d10b90a3213704c77c31b58cbb5669cfdadecd/.gemini/skills/review-duplication/SKILL.md",
+      "revision": "d2d10b90a3213704c77c31b58cbb5669cfdadecd",
+      "license": "Apache-2.0",
+      "permissions": "Read-only code triage within the selected checkout.",
+      "cost": "No setup cost assessed; host inference not tested.",
+      "publisher_evidence": "Skill instructions.",
+      "disposition": "Skip the overlap with current verifier responsibilities."
+    },
+    {
+      "id": "huggingface/skills:huggingface-papers",
+      "kind": "skill",
+      "gap": "Trace research to public models and datasets",
+      "publisher": "Hugging Face",
+      "source": "https://github.com/huggingface/skills/blob/b76dfd959d2b2efdd4ccd385df702a962b659cf2/skills/huggingface-papers/SKILL.md",
+      "revision": "b76dfd959d2b2efdd4ccd385df702a962b659cf2",
+      "license": "Apache-2.0",
+      "permissions": "Public HTTP for lookup; write and account operations excluded.",
+      "cost": "Public reads only considered.",
+      "publisher_evidence": "Documented linkage to public papers and artifacts.",
+      "disposition": "Defer until an authorized research task needs it."
+    }
+  ],
+  "selector_benchmark": {
+    "scope": "Prebuilt in-memory selector; no skill bodies, hooks, tools or model calls.",
+    "synthetic_items": {
+      "skill": 1000,
+      "tool": 1000
+    },
+    "index_build": {
+      "median_ms": 3.606264,
+      "p95_ms": 9.367697,
+      "samples": 30
+    },
+    "checks": [
+      {
+        "case": "ordinary",
+        "selected": null,
+        "hint_bytes": 0,
+        "lookup": {
+          "median_ms": 0.001062,
+          "p95_ms": 0.001242,
+          "samples": 1000
+        }
+      },
+      {
+        "case": "arabic",
+        "selected": "skill-55",
+        "hint_bytes": 35,
+        "lookup": {
+          "median_ms": 0.001633,
+          "p95_ms": 0.001754,
+          "samples": 1000
+        }
+      },
+      {
+        "case": "english",
+        "selected": "tool-125",
+        "hint_bytes": 34,
+        "lookup": {
+          "median_ms": 0.001653,
+          "p95_ms": 0.001753,
+          "samples": 1000
+        }
+      }
+    ],
+    "model_calls": 0,
+    "tool_calls": 0
+  },
+  "runtime_evidence_limit": "The two imported skills were qualified locally. Their inclusion in a fresh native Codex or Claude session was not measured.",
+  "local_routes": [
+    {
+      "case": "ordinary",
+      "status": "ignored",
+      "skill": null,
+      "context_bytes": 0,
+      "capabilities": [],
+      "tool_calls": 0,
+      "model_calls": 0
+    },
+    {
+      "case": "arabic",
+      "status": "routed",
+      "skill": "postgres-index-review",
+      "context_bytes": 174,
+      "capabilities": [],
+      "tool_calls": 0,
+      "model_calls": 0
+    },
+    {
+      "case": "english",
+      "status": "routed",
+      "skill": "skill-intake-validation",
+      "context_bytes": 225,
+      "capabilities": [
+        "openai/codex-skill-validator"
+      ],
+      "tool_calls": 0,
+      "model_calls": 0
+    }
+  ]
+}

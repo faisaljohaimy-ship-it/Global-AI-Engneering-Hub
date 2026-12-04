@@ -22,6 +22,24 @@ AUDIT_PROMPTS = ("Audit this repository", "افحص هذا المستودع")
 
 
 class AutomaticActivationTests(unittest.TestCase):
+    def test_explicit_bilingual_index_audit_selects_only_the_review_skill(self):
+        prompts = ("Audit PostgreSQL indexes in this repository", "افحص فهارس بوستغرس في هذا المستودع")
+        for prompt in prompts:
+            with self.subTest(prompt=prompt):
+                result = self.classify(prompt)
+                self.assertEqual((result["status"], result["path"], result["skill"]),
+                                 ("routed", "host-governed", "postgres-index-review"))
+                self.assertIn("skills/postgres-index-review/SKILL.md", result["context"])
+                self.assertNotIn("skills/gaie-audit/SKILL.md", result["context"])
+                self.assertEqual(result["capabilities"], [])
+
+    def test_explicit_manifest_audit_exposes_one_local_tool(self):
+        for prompt in ("Audit skill YAML in this repository", "افحص ترويسة المهارة في هذا المستودع"):
+            with self.subTest(prompt=prompt):
+                result = self.classify(prompt)
+                self.assertEqual(result["skill"], "skill-intake-validation")
+                self.assertEqual(result["capabilities"], ["openai/codex-skill-validator"])
+
     def setUp(self):
         temporary = tempfile.TemporaryDirectory(prefix="gaie-automatic-test-")
         self.addCleanup(temporary.cleanup)

@@ -29,6 +29,16 @@ PROBE_SOURCES = {
     "microsoft/playwright-mcp": "scripts/probe_f1_browser_mcp.py",
     "ChromeDevTools/chrome-devtools-mcp": "scripts/probe_f1_browser_mcp.py",
 }
+INTAKE_SOURCES = {
+    "skill:postgres-index-review": ("scripts/probe_postgres_index_review.cjs",
+                                    "skills/postgres-index-review/references/query-missing-indexes.md",
+                                    "skills/postgres-index-review/LICENSE"),
+    "skill:skill-intake-validation": ("tools/openai-skill-validator/check.py",
+                                      "tools/openai-skill-validator/quick_validate.py"),
+    "openai/codex-skill-validator": ("tools/openai-skill-validator/check.py",
+                                    "tools/openai-skill-validator/quick_validate.py",
+                                    "tools/openai-skill-validator/NOTICE", "tools/openai-skill-validator/LICENSE"),
+}
 
 
 def digest(value):
@@ -71,6 +81,7 @@ def row_from_source(name, view, catalog, skills, activation):
     tool = activation.get(name, {})
     revision = view.get("revision") if external else view["sha256"]
     paths = [PROBE_SOURCES[name]] if name in PROBE_SOURCES else []
+    paths.extend(INTAKE_SOURCES.get(name, ()))
     if tool.get("lock"):
         paths.extend([tool["lock"], tool["test"], "activation/activate.sh"])
     inputs = {path: hashlib.sha256(control.safe_path(path).read_bytes()).hexdigest() for path in paths}

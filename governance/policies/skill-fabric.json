@@ -189,6 +189,23 @@
       "reason": "This is the primary read-only audit engine skill."
     },
     {
+      "id": "postgres-index-review",
+      "layers": ["L07", "L09"],
+      "intents": ["audit"],
+      "triggers": [["postgres", "postgresql", "بوستغرس", "بوستجريس"], ["index", "indexes", "indices", "فهارس", "الفهارس"]],
+      "role": "review PostgreSQL index coverage on a bounded query",
+      "reason": "An explicit database and index match selects the read-only index review."
+    },
+    {
+      "id": "skill-intake-validation",
+      "layers": ["L04", "L09"],
+      "intents": ["audit"],
+      "triggers": [["skill", "skills", "مهاره", "المهاره"], ["yaml", "frontmatter", "manifest", "ترويسه"]],
+      "local_tool": "openai/codex-skill-validator",
+      "role": "validate one candidate skill manifest locally",
+      "reason": "An explicit skill and manifest match selects the bounded format check."
+    },
+    {
       "id": "gaie-release",
       "layers": ["L03", "L11"],
       "intents": ["release"],
