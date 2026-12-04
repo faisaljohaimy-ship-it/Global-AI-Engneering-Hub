@@ -221,6 +221,34 @@ class ToolGateTests(unittest.TestCase):
                 with self.subTest(agent=agent, tool=tool):
                     self.assertIn("Context7", self.decide(tool, {}, agent))
 
+    def test_plugin_scoped_gaie_agents_get_the_same_role(self):
+        # The host reports a plugin's agent as "<plugin>:<name>"; it must not fall to the normal flow.
+        for agent in ("gaie:gaie-verifier", "other:gaie-verifier"):
+            with self.subTest(agent=agent):
+                self.assertIsNone(self.decide("Read", {"file_path": "README.md"}, agent))
+                self.assertIn("read-only", self.decide("Write", {"file_path": "docs/a.md"}, agent))
+        for agent in ("gaie:gaie-specialist", "other:gaie-specialist"):
+            with self.subTest(agent=agent):
+                self.assertIn("no active write grant", self.decide("Write", {"file_path": "docs/a.md"}, agent))
+        hook.write_grant("item-1", ["docs"], [], 600, root=self.root)
+        self.assertIsNone(self.decide("Write", {"file_path": "docs/a.md"}, "gaie:gaie-specialist"))
+        self.assertIn("outside the paths", self.decide("Write", {"file_path": "README.md"}, "gaie:gaie-specialist"))
+        self.assertIsNone(self.decide("Write", {"file_path": "README.md"}, "gaie:helper"), "another plugin agent")
+
+    def test_a_main_session_started_with_an_agent_keeps_the_normal_flow(self):
+        # --agent sets agent_type for the main session; only agent_id marks a subagent.
+        for agent in ("gaie-specialist", "gaie-verifier", "gaie:gaie-specialist"):
+            event = tool_event("Write", {"file_path": "README.md"}, cwd=self.root)
+            for tool, tool_input in (("Write", {"file_path": "README.md"}), ("Bash", {"command": "rm -rf x"}),
+                                     ("mcp__context7__query-docs", {})):
+                with self.subTest(agent=agent, tool=tool):
+                    event = {**tool_event(tool, tool_input, cwd=self.root), "agent_type": agent}
+                    self.assertIsNone(hook.tool_decision(event, root=self.root))
+        code, out, _ = run_hook("prompt", prompt_event("Add a security review of the dependency supply chain",
+                                                         agent_type="gaie-specialist"))
+        self.assertEqual(code, 0)
+        self.assertIn("skills/security-review/SKILL.md", out)
+
     def test_the_verifier_is_read_only(self):
         for tool in ("Read", "Grep", "Glob"):
             self.assertIsNone(self.decide(tool, {"file_path": str(self.root / "README.md")}, "gaie-verifier"))

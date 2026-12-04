@@ -15,7 +15,7 @@ tool gate that the host enforces on subagents.
 |---|---|
 | `SessionStart` → `hook.py start` | Adds the shared start context (`engineering_os.automatic.START_CONTEXT`) plus a short Claude note: answer ordinary questions directly, grant and hand in specialist work, and use Context7 only from the main session. About 730 bytes (726 in the recorded check). |
 | `UserPromptSubmit` → `hook.py prompt` | Owner commands get the shared engine's route context, unchanged. Other prompts get at most three `skills/<id>/SKILL.md` paths from a local lexical index of the catalog. A prompt must match at least two catalog terms. Ordinary questions match nothing and get no output. |
-| `PreToolUse` (`*`) → `hook.py tool` | Main session: no output, so the normal flow applies. `gaie-specialist`: reads are allowed; writes only inside an active grant's paths; Bash only for an exact granted command; every other tool is refused. `gaie-verifier`: Read, Grep and Glob only. Both may call `SubagentHandback` and `StructuredOutput`, which only return their report. Any subagent: Context7 tools are refused. |
+| `PreToolUse` (`*`) → `hook.py tool` | Main session: no output, so the normal flow applies. `gaie-specialist`: reads are allowed; writes only inside an active grant's paths; Bash only for an exact granted command; every other tool is refused. `gaie-verifier`: Read, Grep and Glob only. A plugin's scoped name, such as `gaie:gaie-specialist`, gets the same role. Both may call `SubagentHandback` and `StructuredOutput`, which only return their report. Any subagent: Context7 tools are refused. |
 
 The prompt hooks are advisory. Any error prints nothing, and output never repeats the
 prompt. The tool gate fails closed for subagents: its command ends in `|| exit 2`,
@@ -25,6 +25,8 @@ refused when it carries `"agent_id"` anywhere in its first 256 MiB, when it is l
 than that, or when the scan fails; a main-session event of 32 to 256 MiB keeps the
 normal flow. Because of `|| exit 2`, a missing or broken `hook.py` blocks every tool
 call, the main session's included: replace it only by an atomic rename of a checked copy.
+The hook has a 10-second timeout; whether the host also refuses a call when the hook
+times out is not verified.
 
 The shortlist reads `governance/policies/skill-fabric.json` and each listed `SKILL.md`
 description on every prompt, so it always matches the checkout. Baseline skills and

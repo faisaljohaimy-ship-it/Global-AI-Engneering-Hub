@@ -23,7 +23,9 @@ tool   (PreToolUse):
        gaie-verifier     Read, Grep and Glob only.
        any subagent      Context7 tools are refused; Context7 is for the main
                          session only.
-       Any error refuses when the event came from a subagent.
+       A plugin's scoped name ("gaie:gaie-specialist") gets the same role. Any error
+       refuses when the event came from a subagent. Whether the host also refuses a
+       call when the hook times out (10 s) is not verified.
 
 grant / revoke / hand-in: the orchestrator's commands for the specialist grant.
        The grant lives in the Git directory, outside the tracked tree, at
@@ -659,6 +661,9 @@ def tool_decision(event, root=ROOT, now=None):
     if agent_id is None:
         return None
     agent_type = event.get("agent_type")
+    # A plugin's agent reports a scoped name such as "gaie:gaie-specialist"; a plain
+    # agent name cannot contain ":". Any scope with a GAIE role's name gets that role.
+    role = agent_type.rpartition(":")[2] if isinstance(agent_type, str) else agent_type
     tool = event.get("tool_name")
     tool_input = event.get("tool_input") if isinstance(event.get("tool_input"), dict) else {}
     if not isinstance(tool, str):
@@ -667,9 +672,9 @@ def tool_decision(event, root=ROOT, now=None):
         return "F1: Context7 is used only from the main Claude session, never through an agent."
     if tool in REPORT_TOOLS:
         return None
-    if agent_type == VERIFIER:
+    if role == VERIFIER:
         return None if tool in READ_TOOLS else f"F1: gaie-verifier is read-only; {tool} is refused."
-    if agent_type != SPECIALIST:
+    if role != SPECIALIST:
         return None
     if tool in READ_TOOLS:
         return None
