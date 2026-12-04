@@ -1,0 +1,374 @@
+{
+  "schema_version": 1,
+  "recorded_utc": "2026-12-04T18:45:14+00:00",
+  "base_revision": "9ebacbc766f4628c7820952fae20809161a9ae32",
+  "scope": "Local subprocesses on a Codex Cloud workspace. Each execution used a loopback-only namespace with a synthetic target.",
+  "environment": {
+    "identity_sha256": "41b84da877e14229ff98c04aaee5bf4277b146db27f83e4eb62c5ae135ef2ff0",
+    "kind": "Codex Cloud Linux x86_64"
+  },
+  "browser": {
+    "version": "Chromium 156.0.8078.79",
+    "binary_sha256": "ce1ff960ce428a4a88b1b1c38516bdf1954a57fc24036161b7a0d8d0f8aec511",
+    "scope": "Headless Linux Chromium, Arabic RTL and desktop probes. No physical phone coverage."
+  },
+  "observations": [
+    {
+      "id": "grafana/k6",
+      "source_sha256": "7631ca2c0ca4f5717783b422bdd32420d6eee34c12c5f45a1aaab8a92895fef5",
+      "installed": true,
+      "version": "v2.4.0",
+      "status": "passed",
+      "evidence": "k6",
+      "capabilities": [
+        "load-testing",
+        "http-thresholds"
+      ],
+      "review": {
+        "version": "v2.4.0",
+        "release": "https://github.com/grafana/k6/releases/tag/v2.4.0",
+        "published": "2026-11-12T13:27:33Z",
+        "artifact": "https://github.com/grafana/k6/releases/download/v2.4.0/k6-v2.4.0-linux-amd64.tar.gz",
+        "artifact_digest": "sha256:5a5ecf23529ccf93135bc7e5b0c1cd5126ecf5f2672e22eed1556a0ab74abb87",
+        "binary_sha256": "e24c0e749aa5f72ef9bcbf59d137188bb30e0ccd15d7aa4aeac35bda17ce603e",
+        "license": "AGPL-3.0",
+        "maintenance": "2026-12-01T00:01:44Z",
+        "permissions": "Unprivileged loopback HTTP, single virtual user, usage reporting disabled.",
+        "disposition": "qualified for this isolated test"
+      }
+    },
+    {
+      "id": "open-telemetry/opentelemetry-collector",
+      "source_sha256": "fb977f4a9b7ac1ec57d5e4a83818b437c4295a960ccc88b6a264961ba33fa684",
+      "installed": true,
+      "version": "v0.166.0",
+      "status": "passed",
+      "evidence": "otel",
+      "capabilities": [
+        "otlp",
+        "observability"
+      ],
+      "review": {
+        "version": "v0.166.0",
+        "release": "https://github.com/open-telemetry/opentelemetry-collector-releases/releases/tag/v0.166.0",
+        "published": "2026-11-24T23:51:22Z",
+        "artifact": "https://github.com/open-telemetry/opentelemetry-collector-releases/releases/download/v0.166.0/otelcol_0.166.0_linux_amd64.tar.gz",
+        "artifact_digest": "sha256:b2feb1185c156dc9def40d800afe58977bc2c85b2560274147a4f631f3e0deda",
+        "binary_sha256": "992df5f4a45c1cdabaa2798770014b620f24cd19c2aaca55b7511dc987d9af95",
+        "license": "Apache-2.0",
+        "maintenance": "2026-12-04T02:13:23Z",
+        "permissions": "Loopback OTLP receiver and local debug exporter. No keys or external exporters.",
+        "disposition": "qualified for this isolated test"
+      }
+    },
+    {
+      "id": "dequelabs/axe-core",
+      "source_sha256": "3ad1d97056509c308be134ebe632b8a9ff947b25b514c200dece6904f05587e7",
+      "installed": true,
+      "version": "4.14.1",
+      "status": "passed",
+      "evidence": "axe",
+      "capabilities": [
+        "accessibility",
+        "arabic-rtl"
+      ],
+      "review": {
+        "version": "4.14.1",
+        "source": "https://github.com/dequelabs/axe-core",
+        "license": "MPL-2.0",
+        "artifact": "https://registry.npmjs.org/axe-core/-/axe-core-4.14.1.tgz",
+        "integrity": "sha512-FHfa+lmNjQZfJz1q8wKqIDwC6DExcHt/pkjNQb09a3NPjCKg2rhu5qb2S4r76ASyFNNtuFooJpZe37OgudVGtQ==",
+        "lock_sha256": "7747a0fdaa8a1d7014b076d8afceab620f7be7439b3138c2c93da0df1e775d2d",
+        "npm_audit": {
+          "info": 0,
+          "low": 0,
+          "moderate": 0,
+          "high": 0,
+          "critical": 0,
+          "total": 0
+        },
+        "maintenance": "2026-12-04T15:34:19Z",
+        "permissions": "Injected into a synthetic page in an isolated local Chromium profile.",
+        "disposition": "qualified for this isolated test"
+      }
+    },
+    {
+      "id": "microsoft/playwright",
+      "source_sha256": "0eab25494840be9811bd12ed75d1cdeef8cb632111fee9abe46b5405867fdb7f",
+      "installed": true,
+      "version": "1.65.1",
+      "status": "passed",
+      "evidence": "axe",
+      "capabilities": [
+        "accessibility",
+        "browser-automation",
+        "arabic-rtl"
+      ],
+      "review": {
+        "version": "1.65.1",
+        "source": "https://github.com/microsoft/playwright",
+        "license": "Apache-2.0",
+        "artifact": "https://registry.npmjs.org/playwright/-/playwright-1.65.1.tgz",
+        "integrity": "sha512-vJ1FuoOrNwOKHUIVEvSt3jT1L+wjjDpwhwIstKtfvTh8XIG4FG4bIFuvNdMxi81LGfAhUgUZleVFaOLY4RIUUw==",
+        "lock_sha256": "7747a0fdaa8a1d7014b076d8afceab620f7be7439b3138c2c93da0df1e775d2d",
+        "npm_audit": {
+          "info": 0,
+          "low": 0,
+          "moderate": 0,
+          "high": 0,
+          "critical": 0,
+          "total": 0
+        },
+        "release": "https://github.com/microsoft/playwright/releases/tag/v1.65.1",
+        "permissions": "Only the isolated local Chromium fixture."
+      }
+    },
+    {
+      "id": "microsoft/playwright-mcp",
+      "source_sha256": "f850257e86cd6c66446d77b701cbccbc2e01459d238bfb9f26fca169ca06a00d",
+      "installed": true,
+      "version": "0.0.85",
+      "status": "passed",
+      "evidence": "playwright-mcp-final",
+      "capabilities": [
+        "browser-automation",
+        "mcp"
+      ],
+      "review": {
+        "version": "0.0.85",
+        "source": "https://github.com/microsoft/playwright-mcp",
+        "license": "Apache-2.0",
+        "artifact": "https://registry.npmjs.org/@playwright/mcp/-/mcp-0.0.85.tgz",
+        "integrity": "sha512-bSfECMbLXhJdWkGhLzNMxTZuazG+9IDJ679gflji3yyD94e7ARnGdqmJmG6lTPB+gYX+OiFLmX5myBl62+wZEw==",
+        "lock_sha256": "8e735c8630bdf9149ed2ef1a862e9a2b86d61732f9c388623aea2b1e93f6190d",
+        "npm_audit": {
+          "info": 0,
+          "low": 0,
+          "moderate": 0,
+          "high": 0,
+          "critical": 0,
+          "total": 0
+        },
+        "maintenance": "2026-12-01T22:33:59Z",
+        "permissions": "Isolated profile, stdio MCP, loopback only, no authenticated browser data.",
+        "disposition": "qualified for this isolated test"
+      }
+    },
+    {
+      "id": "ChromeDevTools/chrome-devtools-mcp",
+      "source_sha256": "82760ba8b8efd7d87794e964884af7c36c0099f71433169ca7f2bf86326cae84",
+      "installed": true,
+      "version": "1.13.0",
+      "status": "passed",
+      "evidence": "chrome-devtools-mcp-final",
+      "capabilities": [
+        "browser-diagnostics",
+        "mcp"
+      ],
+      "review": {
+        "version": "1.13.0",
+        "source": "https://github.com/ChromeDevTools/chrome-devtools-mcp",
+        "license": "Apache-2.0",
+        "artifact": "https://registry.npmjs.org/chrome-devtools-mcp/-/chrome-devtools-mcp-1.13.0.tgz",
+        "integrity": "sha512-Yf4qhS0+2oo7c+gOySMDHQt4ZL/yKXG2Mxxzjk0gcArINtcQ3tLiQVzAW6g2nsyQzAGhkcLwWWBAtlx3Bg+Spg==",
+        "lock_sha256": "dec1c9593bec49f979775706583f5078ae5a5cd05ca76ecdc3fc3fa06aa8ddda",
+        "npm_audit": {
+          "info": 0,
+          "low": 0,
+          "moderate": 0,
+          "high": 0,
+          "critical": 0,
+          "total": 0
+        },
+        "maintenance": "2026-12-03T15:55:33Z",
+        "permissions": "Isolated profile, usage reporting off. Screenshot returned inline without workspace write permissions.",
+        "disposition": "qualified for this isolated test"
+      }
+    },
+    {
+      "id": "pydantic/pydantic-ai",
+      "source_sha256": "9110ef2a616be32861947c941693e3d2c8dc9a5659dde4530906cc033ba4a8e8",
+      "installed": null,
+      "status": "blocked",
+      "reason": "The dated record matches the package pin, but there is no matching environment or installed-closure observation."
+    },
+    {
+      "id": "UKGovernmentBEIS/inspect_ai",
+      "source_sha256": "994c7a1ac1feccc03bdb6ac832e2e81adf2ed94c7629232145d9d4224d10e7d9",
+      "installed": null,
+      "status": "blocked",
+      "reason": "The dated record matches the package pin, but there is no matching environment or installed-closure observation."
+    },
+    {
+      "id": "promptfoo/promptfoo",
+      "source_sha256": "568654b84abd802fc765324609e4a50f346842e42b9238ee698459354ba91b26",
+      "installed": null,
+      "status": "blocked",
+      "reason": "Recent evidence on this Cloud host used a different npm lock in the separate dependency branch."
+    }
+  ],
+  "proofs": {
+    "k6": {
+      "status": "passed",
+      "target": "synthetic loopback HTTP",
+      "cases": [
+        {
+          "path": "/ok",
+          "exit": 0,
+          "checks": {
+            "rate": 1,
+            "passes": 3,
+            "fails": 0
+          },
+          "threshold": true
+        },
+        {
+          "path": "/error",
+          "exit": 99,
+          "checks": {
+            "rate": 0,
+            "passes": 0,
+            "fails": 3
+          },
+          "threshold": false
+        }
+      ]
+    },
+    "otel": {
+      "status": "passed",
+      "receiver": "loopback OTLP HTTP",
+      "exporter": "local debug",
+      "cases": [
+        {
+          "path": "/ok",
+          "http_status": 200,
+          "span_status": "ok",
+          "trace_id": "24cba8b9bd57483db13d3a739b14b1d3"
+        },
+        {
+          "path": "/error",
+          "http_status": 500,
+          "span_status": "error",
+          "trace_id": "fcbd781454344f828bc8f65732c70cd4"
+        }
+      ]
+    },
+    "axe": {
+      "status": "passed",
+      "browser": "156.0.8078.79",
+      "axe": "4.14.1",
+      "document": {
+        "language": "ar",
+        "direction": "rtl"
+      },
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "before": [
+        {
+          "id": "button-name",
+          "targets": [
+            [
+              "#refresh"
+            ]
+          ]
+        }
+      ],
+      "after": []
+    },
+    "playwright-mcp-final": {
+      "status": "passed",
+      "server": {
+        "name": "Playwright",
+        "version": "1.66.0-alpha-2026-11-09"
+      },
+      "fixture": "synthetic loopback HTTP",
+      "checks": {
+        "navigation": {
+          "passed": true
+        },
+        "snapshot": {
+          "passed": true
+        },
+        "script_and_console_write": {
+          "passed": true
+        },
+        "console_diagnostics": {
+          "passed": true
+        },
+        "screenshot": {
+          "passed": true,
+          "bytes": 8534,
+          "sha256": "d37c222deeefb7c32b2b8824692057d86c7dab832e053b80caaba8b46d4b1bf8"
+        },
+        "wrong_arguments_rejected": {
+          "passed": true
+        }
+      }
+    },
+    "chrome-devtools-mcp-final": {
+      "status": "passed",
+      "server": {
+        "name": "chrome_devtools",
+        "title": "Chrome DevTools MCP server",
+        "version": "1.13.0"
+      },
+      "fixture": "synthetic loopback HTTP",
+      "checks": {
+        "navigation": {
+          "passed": true
+        },
+        "snapshot": {
+          "passed": true
+        },
+        "script_and_console_write": {
+          "passed": true
+        },
+        "console_diagnostics": {
+          "passed": true
+        },
+        "screenshot": {
+          "passed": true,
+          "bytes": 70233,
+          "sha256": "205f6ced2b7b770d3957536b8a406806683972cb806f52d7b9ccc4fb710ce1dc"
+        },
+        "wrong_arguments_rejected": {
+          "passed": true
+        }
+      }
+    }
+  },
+  "fresh_codex": {
+    "status": "not-verified",
+    "ordinary": "not-verified",
+    "arabic": "not-verified",
+    "english": "not-verified",
+    "reason": "The managed account did not expose a verified included allowance. No new model turn was started.",
+    "account_plan": "unknown",
+    "account_rate_limits_error_code": -32603
+  },
+  "alternatives": [
+    {
+      "name": "OpenTelemetry eBPF Instrumentation",
+      "version": "v1.0.0",
+      "license": "Apache-2.0",
+      "source": "https://github.com/open-telemetry/opentelemetry-ebpf-instrumentation/releases/tag/v1.0.0",
+      "gap": "Zero-code instrumentation on Linux when there is no application SDK access.",
+      "decision": "Defer until a Linux project needs it and approves the required elevated capabilities."
+    },
+    {
+      "name": "Lighthouse",
+      "source": "https://github.com/GoogleChrome/lighthouse",
+      "decision": "Do not add for automated accessibility only. Use the narrower axe rule run already qualified here."
+    }
+  ],
+  "reproduce": [
+    "python3 scripts/probe_f1_candidates.py k6 /path/to/k6",
+    "python3 scripts/probe_f1_candidates.py otel /path/to/otelcol",
+    "node scripts/probe_f1_accessibility.cjs /path/to/playwright-and-axe /path/to/chromium",
+    "python3 scripts/probe_f1_browser_mcp.py playwright-mcp /path/to/locked-tools /path/to/chromium /path/to/fresh-output",
+    "python3 scripts/probe_f1_browser_mcp.py chrome-devtools-mcp /path/to/locked-tools /path/to/chromium /path/to/fresh-output",
+    "python3 hub.py capabilities --index --evidence docs/evidence/f1-qualification.json"
+  ]
+}

@@ -391,6 +391,16 @@
     "commercial_review": "pending"
   },
   {
+    "id": "dequelabs/axe-core",
+    "source": "https://github.com/dequelabs/axe-core",
+    "category": "quality",
+    "status": "discovered",
+    "revision": null,
+    "license_review": "pending",
+    "security_review": "pending",
+    "commercial_review": "pending"
+  },
+  {
     "id": "vitest-dev/vitest",
     "source": "https://github.com/vitest-dev/vitest",
     "category": "quality",
