@@ -27,6 +27,7 @@ MAX_LOCKS = 8
 REQUIRED_LOCKS = frozenset(("motion-library/verify/package-lock.json", "motion-library/chromium-stack/package-lock.json"))
 REVIEWED_ADAPTER_LOCKS = frozenset((
     "integrations/codex_automatic/package-lock.json",
+    "tools/autoprefixer-target-review/package-lock.json",
     "tools/parse5-html-syntax/package-lock.json",
 ))
 EXACT_VERSION = re.compile(r"\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?")

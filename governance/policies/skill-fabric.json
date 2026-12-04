@@ -1580,6 +1580,419 @@
         "tools/reviewed-public-document-snapshot/capture_public_document.py",
         "tools/reviewed-public-document-snapshot/otel-reviewed-source.json"
       ]
+    },
+    {
+      "id": "pdf-page-budget-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "pdf"
+        ],
+        [
+          "page",
+          "pages",
+          "صفحه",
+          "صفحات",
+          "الصفحات"
+        ],
+        [
+          "budget",
+          "limit",
+          "count",
+          "عدد",
+          "حد"
+        ]
+      ],
+      "local_tool": "py-pdf/pypdf",
+      "role": "count pages in an authorized small local unencrypted PDF and compare to its budget",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_pdf_page_budget.py",
+        "tools/pdf-page-budget/check.py"
+      ]
+    },
+    {
+      "id": "markdown-structure-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "markdown",
+          "ماركداون"
+        ],
+        [
+          "heading",
+          "headings",
+          "outline",
+          "links",
+          "عناوين",
+          "العناوين",
+          "روابط",
+          "الروابط"
+        ]
+      ],
+      "local_tool": "executablebooks/markdown-it-py",
+      "role": "inventory top-level headings and source-only links in a local CommonMark document",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_markdown_structure.py",
+        "tools/markdown-structure/check.py"
+      ]
+    },
+    {
+      "id": "css-browser-prefix-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "css"
+        ],
+        [
+          "prefix",
+          "prefixes",
+          "autoprefixer",
+          "بادئه",
+          "بادئات",
+          "باديات"
+        ],
+        [
+          "browser",
+          "safari",
+          "متصفح",
+          "سفاري"
+        ]
+      ],
+      "local_tool": "postcss/autoprefixer",
+      "role": "verify required CSS prefix declarations for an explicitly selected browser target",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_css_browser_prefix.py",
+        "tools/autoprefixer-target-review/README.md",
+        "tools/autoprefixer-target-review/check.py",
+        "tools/autoprefixer-target-review/package-lock.json",
+        "tools/autoprefixer-target-review/package.json",
+        "tools/autoprefixer-target-review/worker.cjs"
+      ]
+    },
+    {
+      "id": "javascript-reducer-contract-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "javascript",
+          "js",
+          "جافاسكربت"
+        ],
+        [
+          "reducer",
+          "ريديوسر"
+        ],
+        [
+          "contract",
+          "transition",
+          "immutability",
+          "عقد",
+          "انتقال"
+        ]
+      ],
+      "local_tool": "nodejs/node",
+      "role": "run a one-module isolated JavaScript reducer transition and immutability contract",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_javascript_reducer_contract.py",
+        "tools/node-reducer-contract/README.md",
+        "tools/node-reducer-contract/check.py",
+        "tools/node-reducer-contract/contract.test.mjs"
+      ]
+    },
+    {
+      "id": "zstd-artifact-verification",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "zstd",
+          "zstandard"
+        ],
+        [
+          "artifact",
+          "frame",
+          "ملف",
+          "اطار"
+        ],
+        [
+          "digest",
+          "sha256",
+          "size",
+          "بصمه",
+          "حجم"
+        ]
+      ],
+      "local_tool": "meta/zstd",
+      "role": "verify size and digest of a bounded compressed Zstandard frame",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_zstd_artifact_verification.py",
+        "tools/zstd-frame-artifact/README.md",
+        "tools/zstd-frame-artifact/check.py"
+      ]
+    },
+    {
+      "id": "elf-build-linkage-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "elf"
+        ],
+        [
+          "linkage",
+          "dependencies",
+          "dependences",
+          "ربط",
+          "الربط",
+          "اعتماديات"
+        ],
+        [
+          "audit",
+          "static",
+          "binary",
+          "build",
+          "ملف",
+          "فحص",
+          "ثابت",
+          "الثابت"
+        ]
+      ],
+      "local_tool": "eliben/pyelftools",
+      "role": "audit declared ELF dependency names and runtime load paths without executing the file",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_elf_build_linkage.py",
+        "tools/python-elf-linkage/README.md",
+        "tools/python-elf-linkage/check.py",
+        "tools/python-elf-linkage/requirements.lock"
+      ]
+    },
+    {
+      "id": "parquet-schema-contract-review",
+      "layers": [
+        "L07",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "parquet",
+          "باركيه"
+        ],
+        [
+          "schema",
+          "contract",
+          "مخطط",
+          "المخطط",
+          "عقد"
+        ]
+      ],
+      "local_tool": "duckdb/duckdb",
+      "role": "verify one authorized local Parquet schema using fixed read-only DuckDB metadata inspection",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_parquet_schema.py",
+        "tools/duckdb-parquet-schema/README.md",
+        "tools/duckdb-parquet-schema/check.py",
+        "tools/duckdb-parquet-schema/inspect_parquet.py",
+        "tools/duckdb-parquet-schema/requirements.lock"
+      ]
+    },
+    {
+      "id": "sql-explicit-join-review",
+      "layers": [
+        "L07",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "sql"
+        ],
+        [
+          "join",
+          "joins",
+          "ربط",
+          "الربط"
+        ],
+        [
+          "predicate",
+          "predicates",
+          "on",
+          "using",
+          "شروط",
+          "شرط"
+        ]
+      ],
+      "local_tool": "tobymao/sqlglot",
+      "role": "audit explicit SQL join predicates using an inert AST",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_sql_join_predicates.py",
+        "tools/sqlglot-join-review/README.md",
+        "tools/sqlglot-join-review/check.py",
+        "tools/sqlglot-join-review/inspect_joins.py"
+      ]
+    },
+    {
+      "id": "offline-citation-rank-review",
+      "layers": [
+        "L02",
+        "L04",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "offline",
+          "local",
+          "محلي",
+          "محليه"
+        ],
+        [
+          "citation",
+          "citations",
+          "استشهاد",
+          "استشهادات"
+        ],
+        [
+          "rank",
+          "ranking",
+          "select",
+          "ترتيب",
+          "اختيار"
+        ]
+      ],
+      "local_tool": "ggml-org/llama.cpp",
+      "role": "select one exact authorized citation with optional local CPU Qwen ranking",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_offline_local_ranker.py",
+        "tools/offline-snapshot-research/README-local-ranker.md",
+        "tools/offline-snapshot-research/local-model-lock.json",
+        "tools/offline-snapshot-research/rank_local.py",
+        "tools/offline-snapshot-research/search.py"
+      ]
+    },
+    {
+      "id": "qwen-gguf-token-budget-review",
+      "layers": [
+        "L02",
+        "L04",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "qwen",
+          "gguf"
+        ],
+        [
+          "token",
+          "tokens",
+          "رمز",
+          "رموز"
+        ],
+        [
+          "cap",
+          "budget",
+          "limit",
+          "حد",
+          "ميزانيه"
+        ]
+      ],
+      "local_tool": "ggml-org/llama.cpp",
+      "role": "verify one local prompt budget with the exact Qwen vocabulary and no model generation",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_qwen_gguf_token_budget.py",
+        "tools/qwen-gguf-token-budget/README.md",
+        "tools/qwen-gguf-token-budget/count.py"
+      ]
+    },
+    {
+      "id": "junit-report-budget-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "junit"
+        ],
+        [
+          "report",
+          "reports",
+          "تقرير",
+          "تقارير"
+        ],
+        [
+          "budget",
+          "minimum",
+          "threshold",
+          "ميزانيه",
+          "حد"
+        ]
+      ],
+      "local_tool": "tiran/defusedxml",
+      "role": "verify one authorized JUnit XML artifact against the expected executed-test and failure budgets",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_junit_report_budget.py",
+        "tools/junit-report-budget/README.md",
+        "tools/junit-report-budget/check.py",
+        "tools/junit-report-budget/requirements.lock"
+      ]
     }
   ]
 }
