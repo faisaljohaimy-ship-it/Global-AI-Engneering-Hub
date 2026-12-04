@@ -1,0 +1,1064 @@
+{
+  "schema_version": 1,
+  "base_revision": "e7d9e278e9aff5fef5e5938712566156677fe1f2",
+  "recorded_at_utc": "2026-12-04T23:15:38.882444+00:00",
+  "scope": "Source-bound local fixture execution in the specified isolated environments. No external inference or protected connectors.",
+  "environment": {
+    "kind": "Codex Cloud Linux x86_64",
+    "identity_sha256": "41b84da877e14229ff98c04aaee5bf4277b146db27f83e4eb62c5ae135ef2ff0"
+  },
+  "coordination": {
+    "claude_intake": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/73",
+    "separate_items": [
+      "github/docs-drift",
+      "anthropic/session-report",
+      "opentelemetry/trace-check"
+    ],
+    "existing_tool_ids_qualified": 4,
+    "new_tool_ids": 2,
+    "new_skills": 6
+  },
+  "proofs": {
+    "offline-citation-index-review": {
+      "skill": "offline-citation-index-review",
+      "tool": "sqlite/sqlite",
+      "version": "3.53.1",
+      "revision": "ccd445d76a9362c63add000354fac84ba9022176",
+      "source": "https://github.com/sqlite/sqlite/tree/ccd445d76a9362c63add000354fac84ba9022176",
+      "license": "Public domain (SQLite)",
+      "license_source": "https://www.sqlite.org/copyright.html",
+      "publisher": "SQLite",
+      "publisher_evidence": "https://www.sqlite.org/fts5.html",
+      "cost_incremental_usd": 0,
+      "preserve_tool_paths": true,
+      "permissions": "Read exact authorized local snapshots and caller-owned private cache only; build writes require explicit cache authorization. No network or model.",
+      "execution": {
+        "status": "passed",
+        "independent_replay": "Read-only source and isolated network; verified exact bilingual citations, scope/identity refusal and fallback.",
+        "f1_architecture_recheck": {
+          "mode": "persistent-local-fts5",
+          "status": "matched",
+          "citations": [
+            {
+              "path": "ARCHITECTURE.md",
+              "line": 94,
+              "source_sha256": "cd2cc48e12fe7b3f45eed373bb4548ba0f3b2c2150e7f37b0554f1b3367727cc",
+              "line_sha256": "4b02c9737f87314acbdf75de2aa33a84ea44ebfef91f43ad2859dcf18d101d03",
+              "quote": "|L20 Independent Engineering Assurance|Source-bound evidence, independent review, release provenance|Source-bound test, scenario and review receipts; a reviewer never reviews its own work or its owned paths; hashes do not authenticate reviewers|"
+            }
+          ]
+        },
+        "schema": "gaie.snapshot-index.probe/1",
+        "net_namespace_differs_from_launcher": true,
+        "sqlite_version": "3.53.1",
+        "index_source_sha256": "177e4e81c0422314ae1887b04085bb13a00d3b34fa314eaa9c23c08f39f66a77",
+        "lexical_source_sha256": "ca5f54f3eec65a7326d95bcffb8bf2a7de7df82187d79ff8b1a5564ecaca637b",
+        "probe_sha256": "6307a66f6c4f8539a73aad7b4555735a4255f3b4e40392fa3ac0b5f76dafd591",
+        "synthetic": {
+          "initial_build": {
+            "status": "indexed",
+            "mode": "persistent-local-fts5",
+            "documents": 16,
+            "bytes_read": 710294,
+            "indexed_lines": 4800,
+            "index_bytes": 839734
+          },
+          "initial_build_ms": 348.878,
+          "queries": {
+            "rollback signed review": {
+              "stateless": {
+                "samples": 9,
+                "p50_ms": 230.893,
+                "p95_ms": 278.233,
+                "samples_ms": [
+                  233.199,
+                  261.862,
+                  269.393,
+                  217.746,
+                  222.679,
+                  220.826,
+                  222.206,
+                  230.893,
+                  278.233
+                ]
+              },
+              "indexed": {
+                "samples": 9,
+                "p50_ms": 56.275,
+                "p95_ms": 67.602,
+                "samples_ms": [
+                  59.794,
+                  67.602,
+                  56.275,
+                  55.82,
+                  52.628,
+                  51.463,
+                  53.0,
+                  56.58,
+                  56.56
+                ]
+              },
+              "example": {
+                "schema": "gaie.offline-snapshot-research/1",
+                "mode": "persistent-local-fts5",
+                "status": "matched",
+                "scope_files_checked": 16,
+                "citation_files_hashed": 1,
+                "matching_lines": 1,
+                "citations": [
+                  {
+                    "path": "source-03.md",
+                    "line": 71,
+                    "source_sha256": "c3f857ce898668a213056c5ee410ddcf830b184ebc4a3725b51271a00ced48ec",
+                    "line_sha256": "fb811120c3c3bec37a5ac2f9b71ad42b3361bd9be91e9ebb033b5d0b76d95e1d",
+                    "quote": "Rollback procedure requires a signed review before production."
+                  }
+                ]
+              }
+            },
+            "فهرسة الفهارس": {
+              "stateless": {
+                "samples": 9,
+                "p50_ms": 227.475,
+                "p95_ms": 248.793,
+                "samples_ms": [
+                  248.793,
+                  233.636,
+                  221.545,
+                  244.046,
+                  219.976,
+                  216.908,
+                  217.257,
+                  230.03,
+                  227.475
+                ]
+              },
+              "indexed": {
+                "samples": 9,
+                "p50_ms": 52.391,
+                "p95_ms": 61.614,
+                "samples_ms": [
+                  53.216,
+                  51.731,
+                  61.614,
+                  53.053,
+                  50.391,
+                  51.557,
+                  52.609,
+                  52.391,
+                  51.332
+                ]
+              },
+              "example": {
+                "schema": "gaie.offline-snapshot-research/1",
+                "mode": "persistent-local-fts5",
+                "status": "matched",
+                "scope_files_checked": 16,
+                "citation_files_hashed": 1,
+                "matching_lines": 1,
+                "citations": [
+                  {
+                    "path": "source-10.md",
+                    "line": 181,
+                    "source_sha256": "1e028b8b097ba06d8c57a81fe61be098760e08abeef09787978246d73946862b",
+                    "line_sha256": "492b37a747d3940fc99e87235a3bdf7278f5f39236f9921d7d2e5d361f3f2eba",
+                    "quote": "تتطلب فَهْرَسَة الفَهارِس قراءة بيانات البديل."
+                  }
+                ]
+              }
+            }
+          },
+          "verified_live_fallback": "index-missing",
+          "untargeted_file_update_with_original_mtime_and_size": "snapshot-stale",
+          "rebuilt_matching_lines": 2,
+          "refreshed_index_bytes": 839734,
+          "scope_mismatch": "snapshot-scope-mismatch",
+          "index_corruption": "index-corrupt",
+          "unrelated_private_file_preserved": true,
+          "no_match_files_hashed": 0,
+          "source_symlink_and_sensitive_path_refused": true
+        },
+        "repository": {
+          "revision": "a1f8943af749dd2645869d73fa21a7b666fbd49a",
+          "paths": [
+            "AGENTS.md",
+            "ARCHITECTURE.md",
+            "tools/offline-snapshot-research/README.md"
+          ],
+          "build": {
+            "status": "indexed",
+            "mode": "persistent-local-fts5",
+            "documents": 3,
+            "bytes_read": 16503,
+            "indexed_lines": 195,
+            "index_bytes": 122934
+          },
+          "query": {
+            "schema": "gaie.offline-snapshot-research/1",
+            "mode": "persistent-local-fts5",
+            "status": "matched",
+            "scope_files_checked": 3,
+            "citation_files_hashed": 3,
+            "matching_lines": 4,
+            "citations": [
+              {
+                "path": "AGENTS.md",
+                "line": 36,
+                "source_sha256": "8dfb6d099d40fa6a9626e82edfcc10853337709dd732faefa43c55bb544d178f",
+                "line_sha256": "d730ad619ba038c17810740d21e2f8adacd0a1cfb3c84edef24dd0c41fe5c06d",
+                "quote": "PR #32, is locked to Claude Code. Codex may read status only. Preserve historical"
+              },
+              {
+                "path": "ARCHITECTURE.md",
+                "line": 30,
+                "source_sha256": "cd2cc48e12fe7b3f45eed373bb4548ba0f3b2c2150e7f37b0554f1b3367727cc",
+                "line_sha256": "9cda1d66d5851db4edaccaac3e3560516ff16d12548c7cd4523051b9392c8e99",
+                "quote": "   G-V (`gaie-verifier`) independently reviews the result with read-only access;"
+              },
+              {
+                "path": "ARCHITECTURE.md",
+                "line": 86,
+                "source_sha256": "cd2cc48e12fe7b3f45eed373bb4548ba0f3b2c2150e7f37b0554f1b3367727cc",
+                "line_sha256": "cd53b9b48d230f242d8496cee971cf1221d797dad8da022cab6570d00ac57170",
+                "quote": "|L12 Continuous Technology Intelligence|Technology/dependency/security/cost/health discovery|Read-only discovery and reviewed update proposals; no automatic execution|"
+              },
+              {
+                "path": "tools/offline-snapshot-research/README.md",
+                "line": 22,
+                "source_sha256": "de215587d4ee311232c3f4c81fe9d82f7e8109a974f065baa382be5a7b8482cf",
+                "line_sha256": "d9fe1100a34c3dcb4c73e97414d32424709f254f8fd0ee5f20446c0210623241",
+                "quote": "Run the qualification from this deliverable directory with a read-only ancestor and no network:"
+              }
+            ]
+          },
+          "indexed_ms": 44.594,
+          "stateless_ms": 40.301
+        }
+      },
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_offline_snapshot_index.py": "6307a66f6c4f8539a73aad7b4555735a4255f3b4e40392fa3ac0b5f76dafd591",
+        "skills/offline-citation-index-review/SKILL.md": "cdcfeffb4e6933380823ca9ee78236d88a046132803ecca63b32dfacb7f6f7dd",
+        "tools/offline-snapshot-research/README-local-index.md": "f8cba211fbf677db9fa1cb01800108a9d5c279ed41d7b86554fc271c5676f670",
+        "tools/offline-snapshot-research/index_local.py": "177e4e81c0422314ae1887b04085bb13a00d3b34fa314eaa9c23c08f39f66a77",
+        "tools/offline-snapshot-research/search.py": "ca5f54f3eec65a7326d95bcffb8bf2a7de7df82187d79ff8b1a5564ecaca637b"
+      }
+    },
+    "minisign-artifact-verification": {
+      "skill": "minisign-artifact-verification",
+      "tool": "jedisct1/minisign",
+      "version": "0.12",
+      "revision": "b85e15d45ac9eab34e44596fd309f5b07db9545c",
+      "source": "https://github.com/jedisct1/minisign/tree/b85e15d45ac9eab34e44596fd309f5b07db9545c",
+      "license": "ISC",
+      "license_source": "https://github.com/jedisct1/minisign/blob/b85e15d45ac9eab34e44596fd309f5b07db9545c/LICENSE",
+      "publisher": "Frank Denis and Minisign contributors",
+      "publisher_evidence": "https://github.com/jedisct1/minisign/blob/b85e15d45ac9eab34e44596fd309f5b07db9545c/src/minisign.c",
+      "cost": "Local CPU/memory/disk, zero provider usage.",
+      "permissions": "Read up to 16 MiB of one approved artifact, a detached signature, a trusted public key and a fixed verified executable. Private temporary snapshots and verification-only argv. No signing keys, network, credentials or publication.",
+      "artifact": {
+        "release": "https://github.com/jedisct1/minisign/releases/tag/0.12",
+        "download": "https://github.com/jedisct1/minisign/releases/download/0.12/minisign-0.12-linux.tar.gz",
+        "archive_sha256": "9a599b48ba6eb7b1e80f12f36b94ceca7c00b7a5173c95c3efc88d9822957e73",
+        "publisher_detached_signature": "https://github.com/jedisct1/minisign/releases/download/0.12/minisign-0.12-linux.tar.gz.minisig",
+        "signature_sha256": "d3344ef3b451db9a3ef00e3e443bf1ce90056ebec7121997f217810ddb104769",
+        "platform": "Linux x86-64",
+        "binary_member": "minisign-linux/x86_64/minisign",
+        "binary_size": 288200,
+        "binary_sha256": "2c74dffcc1c9a5ee55957c60971998ace2b89f22585631594ec2152c588af8db",
+        "publisher_key": "RWQf6LRCGA9i53mlYecO4IzT51TGPpvWucNSCh1CBM0QTaLn73Y7GFO3",
+        "publisher_key_sources": [
+          "https://jedisct1.github.io/minisign/",
+          "https://github.com/jedisct1/minisign/blob/b85e15d45ac9eab34e44596fd309f5b07db9545c/README.md"
+        ],
+        "tag_signature_github_state": "valid",
+        "verification": "OpenSSL 3.5.7 Ed25519 independently verified the signed BLAKE2b-512 archive digest and global signature over signature bytes plus trusted comment before running anything extracted. Then Minisign reproduced both with the same independently sourced publisher key."
+      },
+      "execution": {
+        "artifact_sha256": "b2767dc1d6464d1601a48cf0f420d6a7f82e2d63138ff25f480af5390380126b",
+        "changed_trusted_comment": 1,
+        "generated_private_keys_retained": 0,
+        "outside_workspace": 2,
+        "status": "passed",
+        "tampered_artifact": 1,
+        "valid_signature": 0,
+        "version": "0.12",
+        "wrong_public_key": 1,
+        "publisher_archive_recheck": {
+          "artifact_sha256": "9a599b48ba6eb7b1e80f12f36b94ceca7c00b7a5173c95c3efc88d9822957e73",
+          "bytes": 271043,
+          "public_key_sha256": "8b9c38506fa59539ef0d1d25889cc19d2ea67c36ad402067c0d5bcc866c727cd",
+          "signature_sha256": "d3344ef3b451db9a3ef00e3e443bf1ce90056ebec7121997f217810ddb104769",
+          "verified": true,
+          "version": "0.12"
+        }
+      },
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_minisign_artifact_verification.py": "f71907edc48b1398f82c0822263ed93772244671e5613c2954a393b243ebee03",
+        "skills/minisign-artifact-verification/SKILL.md": "65caeb70237161080e0b7a451a679b7f6f5f2d74348977e853b1b4c4cc22d7e2",
+        "tools/minisign-artifact-verifier/README.md": "366d64b001951eeb99f8e564523950ec765144502d48abddd8e0436c715a9e9e",
+        "tools/minisign-artifact-verifier/check.py": "dace93c0ce235f37d0497537e2d84e17781a56621e946bd14311120dd63f8cc0"
+      }
+    },
+    "python-type-contract-review": {
+      "skill": "python-type-contract-review",
+      "tool": "astral-sh/ty",
+      "version": "1.1.0",
+      "revision": "bcbb5d295b74fca7c79f14bbd8acacd374899a45",
+      "source": "https://github.com/astral-sh/ty/tree/bcbb5d295b74fca7c79f14bbd8acacd374899a45",
+      "license": "MIT",
+      "license_source": "https://github.com/astral-sh/ty/blob/bcbb5d295b74fca7c79f14bbd8acacd374899a45/LICENSE",
+      "publisher": "Astral",
+      "publisher_evidence": "https://docs.astral.sh/ty/reference/cli/",
+      "cost_incremental_usd": 0,
+      "permissions": "Read only one regular local .py or .pyi file up to 64 KiB, without linked components or group/world write. The pinned executable must not be group/world writable and must be on a read-only mount or lack write permission. Hash and execute the same held descriptor. Fixed disposable config and empty third-party package dir. No project code execution, plugin loading, or network.",
+      "artifact_sha256": "097a284d737e32e26cd7eed8b2677516edaa960a91a9dc961356af5cbc7bc4c1",
+      "binary_sha256": "278edcb28c25aac7c4ec940a985cf8cf0845c2c163f8bc8f648f150380366331",
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "valid": {
+            "exit": 0,
+            "report": {
+              "diagnostic_count": 0,
+              "diagnostics": [],
+              "version": "1.1.0"
+            }
+          },
+          "incompatible": {
+            "exit": 1,
+            "report": {
+              "diagnostic_count": 1,
+              "diagnostics": [
+                {
+                  "column": 12,
+                  "line": 2,
+                  "rule": "invalid-explicit-return"
+                }
+              ],
+              "version": "1.1.0"
+            }
+          },
+          "outside": {
+            "exit": 2,
+            "report": null
+          },
+          "invalid_file": {
+            "exit": 2,
+            "report": null
+          },
+          "linked_binary": {
+            "exit": 2,
+            "report": null
+          },
+          "linked_source": {
+            "exit": 2,
+            "report": null
+          },
+          "linked_parent": {
+            "exit": 2,
+            "report": null
+          },
+          "writable_binary": {
+            "exit": 2,
+            "report": null
+          },
+          "writable_source": {
+            "exit": 2,
+            "report": null
+          },
+          "opened_descriptor_survives_rename": {
+            "exit": 0,
+            "report": {
+              "version": "1.1.0",
+              "diagnostic_count": 0,
+              "diagnostics": []
+            }
+          }
+        }
+      },
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_python_type_contract.py": "01599ed2b0569f33e40e458f3f295fcb89eb4eaf593d720ed62eba9c2d22d60b",
+        "skills/python-type-contract-review/SKILL.md": "b52ca02d0be04f2392ad0a42c4dec2ed52c5e5b0aee8e06df55c93fe412a5fe5",
+        "tools/python-type-contract/check.py": "e87d3e2db75569eb64578e96bf3c2119965d2fe5417a314425d038860fd18614"
+      }
+    },
+    "python-offline-resolution-review": {
+      "skill": "python-offline-resolution-review",
+      "tool": "astral-sh/uv",
+      "version": "0.13.13",
+      "revision": "f213d1e48907decaf429002021f5f8a0c282c074",
+      "source": "https://github.com/astral-sh/uv/releases/tag/0.13.13",
+      "license": "MIT OR Apache-2.0",
+      "publisher": "Astral and uv contributors; pinned copyright includes OpenAI",
+      "publisher_evidence": "Official x86_64-linux-musl release, source CLI flags, pinned Cargo.lock and licenses. F1 separately exercised consistent and conflicting dependency trees.",
+      "cost": "Local CPU only",
+      "permissions": "Read 1–32 numeric pins and a bounded pure-wheel collection. Verified executable, read-only wheels and local CPython are mounted in a no-network sandbox. Static stored/deflate ZIP metadata only. No package indexes, builds, execution of candidate wheel code, project configuration, interpreter downloads or source writes. The executable is opened without following links or blocking on a FIFO. A bounded digest-verified snapshot is passed by descriptor to a read-only mount.",
+      "artifact": "https://github.com/astral-sh/uv/releases/download/0.13.13/uv-x86_64-unknown-linux-musl.tar.gz",
+      "artifact_sha256": "926d1122d4033fc7ff0d710d65430d98fdb2fad1fd527ee7fb78ad244910a271",
+      "advisories": {
+        "publisher_advisories": "https://github.com/astral-sh/uv/security/advisories",
+        "cargo_lock_sha256": "584b9d6ded530b10fc11d48fe2fe12de5c97b170feec08044a6614dcd91e4713",
+        "rust_lock_osv": {
+          "queries": 654,
+          "matched_results": 654,
+          "findings": [
+            {
+              "name": "astral-tokio-tar",
+              "version": "0.7.1",
+              "ids": [
+                "RUSTSEC-2026-0440"
+              ]
+            },
+            {
+              "name": "ctutils",
+              "version": "0.4.2",
+              "ids": [
+                "RUSTSEC-2026-0385"
+              ]
+            },
+            {
+              "name": "event-listener",
+              "version": "5.4.1",
+              "ids": [
+                "RUSTSEC-2026-0221"
+              ]
+            },
+            {
+              "name": "memmap2",
+              "version": "0.9.10",
+              "ids": [
+                "RUSTSEC-2026-0186"
+              ]
+            },
+            {
+              "name": "pin-utils",
+              "version": "0.1.0",
+              "ids": [
+                "RUSTSEC-2026-0441"
+              ]
+            },
+            {
+              "name": "proc-macro-error2",
+              "version": "2.0.1",
+              "ids": [
+                "RUSTSEC-2026-0173"
+              ]
+            },
+            {
+              "name": "quinn-proto",
+              "version": "0.11.18",
+              "ids": [
+                "RUSTSEC-2026-0523",
+                "RUSTSEC-2026-0524"
+              ]
+            },
+            {
+              "name": "quinn-udp",
+              "version": "0.5.15",
+              "ids": [
+                "RUSTSEC-2026-0538"
+              ]
+            },
+            {
+              "name": "rsa",
+              "version": "0.9.10",
+              "ids": [
+                "GHSA-c38w-74pg-36hr",
+                "RUSTSEC-2023-0071"
+              ]
+            },
+            {
+              "name": "url",
+              "version": "2.5.8",
+              "ids": [
+                "RUSTSEC-2026-0592"
+              ]
+            },
+            {
+              "name": "zbus_names",
+              "version": "4.3.2",
+              "ids": [
+                "RUSTSEC-2026-0371"
+              ]
+            },
+            {
+              "name": "zstd",
+              "version": "0.13.3",
+              "ids": [
+                "RUSTSEC-2026-0391"
+              ]
+            },
+            {
+              "name": "zstd",
+              "version": "0.14.0",
+              "ids": [
+                "RUSTSEC-2026-0391"
+              ]
+            },
+            {
+              "name": "zstd-safe",
+              "version": "7.2.4",
+              "ids": [
+                "RUSTSEC-2026-0395",
+                "RUSTSEC-2026-0396",
+                "RUSTSEC-2026-0397",
+                "RUSTSEC-2026-0398",
+                "RUSTSEC-2026-0399",
+                "RUSTSEC-2026-0400",
+                "RUSTSEC-2026-0401",
+                "RUSTSEC-2026-0402",
+                "RUSTSEC-2026-0403",
+                "RUSTSEC-2026-0404",
+                "RUSTSEC-2026-0405",
+                "RUSTSEC-2026-0406"
+              ]
+            },
+            {
+              "name": "zstd-safe",
+              "version": "8.0.0",
+              "ids": [
+                "RUSTSEC-2026-0395",
+                "RUSTSEC-2026-0396",
+                "RUSTSEC-2026-0397",
+                "RUSTSEC-2026-0398",
+                "RUSTSEC-2026-0399",
+                "RUSTSEC-2026-0400",
+                "RUSTSEC-2026-0401",
+                "RUSTSEC-2026-0402",
+                "RUSTSEC-2026-0403",
+                "RUSTSEC-2026-0404",
+                "RUSTSEC-2026-0405",
+                "RUSTSEC-2026-0406"
+              ]
+            },
+            {
+              "name": "zstd-sys",
+              "version": "2.1.0+zstd.1.5.7",
+              "ids": [
+                "RUSTSEC-2026-0410"
+              ]
+            },
+            {
+              "name": "zvariant",
+              "version": "5.11.0",
+              "ids": [
+                "RUSTSEC-2026-0370"
+              ]
+            },
+            {
+              "name": "zvariant_derive",
+              "version": "5.11.0",
+              "ids": [
+                "RUSTSEC-2026-0372"
+              ]
+            }
+          ],
+          "git_pins": []
+        },
+        "scope": "The upstream release archive contains a statically linked musl binary. Exact Cargo.lock inventory includes build and target-only crates and is not a compiled SBOM. Findings span boundedness/other archive codecs, concurrency internals, protocol/crypto or package maintenance. This proof is restricted to owned static wheel fixtures and fixed offline compilation. No broader runtime or production approval."
+      },
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "compatible": {
+            "exit": 0,
+            "status": "passed",
+            "version": "0.13.13",
+            "pins": [
+              "f1-addon==1.0.0",
+              "f1-leaf==1.0.0",
+              "f1-root==1.0.0"
+            ]
+          },
+          "repeat-compatible": {
+            "exit": 0,
+            "status": "passed",
+            "version": "0.13.13",
+            "pins": [
+              "f1-addon==1.0.0",
+              "f1-leaf==1.0.0",
+              "f1-root==1.0.0"
+            ]
+          },
+          "other-branch-compatible": {
+            "exit": 0,
+            "status": "passed",
+            "version": "0.13.13",
+            "pins": [
+              "f1-addon==2.0.0",
+              "f1-leaf==2.0.0"
+            ]
+          },
+          "transitive-conflict": {
+            "exit": 1,
+            "status": "no-solution",
+            "version": "0.13.13"
+          },
+          "options-rejected": {
+            "exit": 2,
+            "status": "unavailable",
+            "reason": "requirements must contain 1–32 exact name==numeric-version pins"
+          },
+          "fifo-rejected-within-3s": {
+            "exit": 2,
+            "status": "unavailable",
+            "reason": "uv executable must be a regular file of the reviewed size"
+          },
+          "binary-symlink-rejected": {
+            "exit": 2,
+            "status": "unavailable",
+            "reason": "uv executable must not be a symbolic link"
+          }
+        },
+        "wheel_artifacts_unchanged": true
+      },
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_uv_dependency_resolution.py": "100101ba646779ccc4fdb63ccf66ab9c1e4aa9df71efa59d0fe8fe18a1ae1f98",
+        "skills/python-offline-resolution-review/SKILL.md": "89d3906ecb373bdc6e31d1ba4aed37511295a961640cfc34929fccba9ba73a87",
+        "tools/uv-offline-resolution/README.md": "9da24dabca6cdbb7e67c95fbdc98c9efd2e44b1363639ca705a08ff876c7ca7b",
+        "tools/uv-offline-resolution/check.py": "bced7c1c1b407cfd990a2b27fb4876afc3240713ac7d3e0dc6b98d2af63fd7b7"
+      }
+    },
+    "gettext-placeholder-review": {
+      "skill": "gettext-placeholder-review",
+      "tool": "python-babel/babel",
+      "version": "2.19.0",
+      "revision": "351b14508b0bdeeeb7b0feea92d768a753e1487d",
+      "source": "https://github.com/python-babel/babel/tree/351b14508b0bdeeeb7b0feea92d768a753e1487d",
+      "license": "BSD-3-Clause",
+      "license_source": "https://github.com/python-babel/babel/blob/351b14508b0bdeeeb7b0feea92d768a753e1487d/LICENSE",
+      "publisher": "Babel contributors",
+      "publisher_evidence": "https://github.com/python-babel/babel/blob/351b14508b0bdeeeb7b0feea92d768a753e1487d/babel/messages/pofile.py",
+      "cost_incremental_usd": 0,
+      "permissions": "Read one authorized UTF-8 .po file no larger than 64 KiB. No project source execution, plugin discovery, external translations, render, API keys, accounts or network.",
+      "package_pins": [
+        {
+          "name": "Babel",
+          "version": "2.19.0",
+          "wheel": "babel-2.19.0-py3-none-any.whl",
+          "url": "https://files.pythonhosted.org/packages/71/3b/ddf4b07be846bfa361683729b5948c9c61a87fbdf09e69540d8e586bb7c5/babel-2.19.0-py3-none-any.whl",
+          "sha256": "6d49734aed1d595b2c065d012174df8c83964692f26fc461702281634dd7555b"
+        }
+      ],
+      "advisories": {
+        "provider": "OSV PyPI exact version",
+        "advisories": []
+      },
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "valid": {
+            "exit": 0,
+            "report": {
+              "issues": [],
+              "locale": "ar",
+              "messages": 2,
+              "plural_forms": 6,
+              "version": "2.19.0"
+            }
+          },
+          "renamed": {
+            "exit": 1,
+            "report": {
+              "issues": [
+                {
+                  "form": 0,
+                  "line": 1,
+                  "rule": "named-placeholder-mismatch"
+                }
+              ],
+              "locale": "ar",
+              "messages": 2,
+              "plural_forms": 6,
+              "version": "2.19.0"
+            }
+          },
+          "missing_form": {
+            "exit": 1,
+            "report": {
+              "issues": [
+                {
+                  "line": 4,
+                  "rule": "missing-plural-form"
+                }
+              ],
+              "locale": "ar",
+              "messages": 2,
+              "plural_forms": 6,
+              "version": "2.19.0"
+            }
+          },
+          "duplicate_message": {
+            "exit": 2,
+            "report": null
+          },
+          "duplicate_index": {
+            "exit": 2,
+            "report": null
+          },
+          "percent_trailing": {
+            "exit": 1,
+            "report": {
+              "issues": [
+                {
+                  "form": 0,
+                  "line": 1,
+                  "rule": "invalid-percent-format"
+                }
+              ],
+              "locale": "ar",
+              "messages": 2,
+              "plural_forms": 6,
+              "version": "2.19.0"
+            }
+          },
+          "percent_escaped": {
+            "exit": 0,
+            "report": {
+              "issues": [],
+              "locale": "ar",
+              "messages": 2,
+              "plural_forms": 6,
+              "version": "2.19.0"
+            }
+          },
+          "percent_plain": {
+            "exit": 0,
+            "report": {
+              "issues": [],
+              "locale": "ar",
+              "messages": 3,
+              "plural_forms": 6,
+              "version": "2.19.0"
+            }
+          },
+          "percent_flagged": {
+            "exit": 1,
+            "report": {
+              "issues": [
+                {
+                  "form": 0,
+                  "line": 14,
+                  "rule": "invalid-percent-format"
+                }
+              ],
+              "locale": "ar",
+              "messages": 3,
+              "plural_forms": 6,
+              "version": "2.19.0"
+            }
+          },
+          "skipped_source_scope": {
+            "exit": 2,
+            "report": null
+          }
+        }
+      },
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_gettext_placeholders.py": "8c8168ec63d970bfdeccd2141a11df6e324e556c8c6c1b34e2e0bff98b5a2425",
+        "skills/gettext-placeholder-review/SKILL.md": "b1df503436c51fa1321f403f4be09b6a489e36de72da55b09aaf66e57827e96e",
+        "tools/gettext-placeholder-check/check.py": "f488531c641589f61c93b7fbe31f6e2fb393736cd27f2feab285efa551726d5e"
+      }
+    },
+    "html-snapshot-markdown-conversion": {
+      "skill": "html-snapshot-markdown-conversion",
+      "tool": "microsoft/markitdown",
+      "version": "0.1.10",
+      "revision": "06dd724d5ea980f03a25de87a02f5d25c68addd3",
+      "source": "https://github.com/microsoft/markitdown/tree/06dd724d5ea980f03a25de87a02f5d25c68addd3",
+      "license": "MIT",
+      "license_source": "https://github.com/microsoft/markitdown/blob/06dd724d5ea980f03a25de87a02f5d25c68addd3/LICENSE",
+      "publisher": "Microsoft Corporation",
+      "publisher_evidence": "https://github.com/microsoft/markitdown/releases/tag/v0.1.10",
+      "cost_incremental_usd": 0,
+      "permissions": "Only four reviewed HTML converter modules in a read-only, private, offline sandbox.",
+      "package_pins": {
+        "source": {
+          "filename": "markitdown-0.1.10-py3-none-any.whl",
+          "sha256": "06972598b8181beac613fb4187625516f88f9c541a62db667a53f0b7edba7a1d",
+          "url": "https://files.pythonhosted.org/packages/ef/53/0e0c4f23f99cc0562858e1f66616c56f2e17ed0b77868418d05fa9ad6fce/markitdown-0.1.10-py3-none-any.whl"
+        },
+        "dependencies": [
+          {
+            "filename": "beautifulsoup4-4.15.0-py3-none-any.whl",
+            "sha256": "d6f88de62e1d4e38ecb1077eb9724cd0eff29d2a08ca16a401e9b9e93f117cf9",
+            "url": "https://files.pythonhosted.org/packages/88/c6/92fcd42f1ba33e1184263f25bfabf3d27c383410470f169e4b8163bf9c17/beautifulsoup4-4.15.0-py3-none-any.whl"
+          },
+          {
+            "filename": "markdownify-1.2.4-py3-none-any.whl",
+            "sha256": "e0375484fdd2bb007e86779fe34c59673d0011b14f8299953aaf0bf092269220",
+            "url": "https://files.pythonhosted.org/packages/df/37/9905803c2df99e10c69df1b0ecaad16a559d51cec20e2929006975d1bedc/markdownify-1.2.4-py3-none-any.whl"
+          },
+          {
+            "filename": "soupsieve-4.1.4-py3-none-any.whl",
+            "sha256": "03bbb16915c1e13a4746fdc84a97e5999888aae3208516604d7bfc786aba0aef",
+            "url": "https://files.pythonhosted.org/packages/e6/50/3ff53ec2d16bac3a7b21def7c2773a32a5aebe45d01c6adf96b685cb6504/soupsieve-4.1.4-py3-none-any.whl"
+          },
+          {
+            "filename": "typing_extensions-4.16.0-py3-none-any.whl",
+            "sha256": "481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8",
+            "url": "https://files.pythonhosted.org/packages/49/d3/b8441a820a491ddfc024b0b0cf0393375b75ea13866d9c66727e54c2fc80/typing_extensions-4.16.0-py3-none-any.whl"
+          }
+        ],
+        "license": {
+          "filename": "LICENSE",
+          "sha256": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383",
+          "url": "https://raw.githubusercontent.com/microsoft/markitdown/06dd724d5ea980f03a25de87a02f5d25c68addd3/LICENSE"
+        }
+      },
+      "advisories": [
+        {
+          "name": "beautifulsoup4",
+          "version": "4.15.0",
+          "license": "MIT License",
+          "advisories": []
+        },
+        {
+          "name": "markdownify",
+          "version": "1.2.4",
+          "license": null,
+          "advisories": []
+        },
+        {
+          "name": "soupsieve",
+          "version": "4.1.4",
+          "license": "MIT",
+          "advisories": []
+        },
+        {
+          "name": "typing-extensions",
+          "version": "4.16.0",
+          "license": "PSF-2.0",
+          "advisories": []
+        },
+        {
+          "name": "markitdown",
+          "version": "0.1.10",
+          "license": "MIT",
+          "advisories": []
+        }
+      ],
+      "publisher_source_comparison": {
+        "markitdown/_base_converter.py": "3b9cfbe86bc2af4f7f23042e60eaccf5e8d9df866d8a35a77d00672eab5202e6",
+        "markitdown/_stream_info.py": "7efe98dae5afb2ba87947103139291804c71dfd8d80d53c134dda6bd2f3503ba",
+        "markitdown/converters/_html_converter.py": "07bcb80d3370528ffcb222e8b0ca0032bcbc8205a636980937eb6f9f2a6a448d",
+        "markitdown/converters/_markdownify.py": "6c8662e83b00cbedf850711d628c063d073084ea7223ecd937b1d2a66a8a75b0"
+      },
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "arabic_snapshot": {
+            "exit": 0,
+            "status": "converted",
+            "format": "html-to-markdown",
+            "version": "0.1.10",
+            "markdown": "# دليل التركيب\n\nاقرأ خطوات التركيب.\n\n* شغّل الفحص\n* راجع النتيجة\n\nمرجع تجريبي"
+          },
+          "empty_after_omission": {
+            "exit": 1,
+            "status": "empty",
+            "format": "html-to-markdown",
+            "version": "0.1.10",
+            "markdown": ""
+          },
+          "invalid_utf8": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "HTML source must be UTF-8"
+          },
+          "tampered_dependency_wheel": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "bundle artifact does not match reviewed bytes: beautifulsoup4-4.15.0-py3-none-any.whl"
+          },
+          "extra_pth": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "bundle does not contain exactly the reviewed artifact names"
+          },
+          "dependency_symlink": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "[Errno 40] Too many levels of symbolic links: 'beautifulsoup4-4.15.0-py3-none-any.whl'"
+          }
+        },
+        "runtime": "HTML converter only",
+        "independent_replay": "Six cases replayed in a cleared local environment with the inner network namespace disabled."
+      },
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_markitdown_html_snapshot.py": "1c3d82978cf6b00e55297b740d0973bfed474267e351c6964c8fd51fb308cb0b",
+        "skills/html-snapshot-markdown-conversion/SKILL.md": "5d0a680c842a5636c7568057f10da01cc3f3f3eec1efc76669ec8e53a286fe71",
+        "tools/markitdown-html-snapshot/README.md": "f8ffbe13a5a1a8a432fce62b786ba55f93851b518d331ff52a363cd471d220c0",
+        "tools/markitdown-html-snapshot/check.py": "43482f005beb384d9902e3da00542ddc89a71164cf49b2340c2208ff7eb6fabc",
+        "tools/markitdown-html-snapshot/wheel-pins.json": "e29e81f7aed53a5680301263a7ab84006f851e89e4c913a81ac939b4068d68ba",
+        "tools/markitdown-html-snapshot/worker.py": "38f45706245b4a152d1ea61acb901f98ff57337635d5907820fc8c725ce384fc"
+      }
+    }
+  },
+  "observations": [
+    {
+      "id": "skill:offline-citation-index-review",
+      "source_sha256": "439d5a96850bf0548e5c2c1278219577964e75ce435cc299dde579ae991a4bff",
+      "status": "passed",
+      "evidence": "offline-citation-index-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "sqlite/sqlite",
+      "source_sha256": "8938f02c7eed540191c60b341d3c06db2f00e45dc8b798f116beb47a4dec7573",
+      "status": "passed",
+      "evidence": "offline-citation-index-review",
+      "installed": true,
+      "version": "3.53.1"
+    },
+    {
+      "id": "skill:minisign-artifact-verification",
+      "source_sha256": "f5655312f7041547084ad952fc20875fa4b50e6109df0a3e9e71703187712737",
+      "status": "passed",
+      "evidence": "minisign-artifact-verification",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "jedisct1/minisign",
+      "source_sha256": "4f52bac2ce76658b153437ae9b9be5b5e5eeec2bcf2c1b906c86183f1fb744cc",
+      "status": "passed",
+      "evidence": "minisign-artifact-verification",
+      "installed": true,
+      "version": "0.12"
+    },
+    {
+      "id": "skill:python-type-contract-review",
+      "source_sha256": "8b05c3a1130b39429043419129df7e3abc05637994abbd1c6631c3db7d5ac7a3",
+      "status": "passed",
+      "evidence": "python-type-contract-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "astral-sh/ty",
+      "source_sha256": "2949199e5f6ad2400e394d107e629c1015b7dc923e077989d558a46357a4991c",
+      "status": "passed",
+      "evidence": "python-type-contract-review",
+      "installed": true,
+      "version": "1.1.0"
+    },
+    {
+      "id": "skill:python-offline-resolution-review",
+      "source_sha256": "c2e453deaeb23e59186b9b01b305d8c16ff41f23e1c65e01e0f5a84626e38ac8",
+      "status": "passed",
+      "evidence": "python-offline-resolution-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "astral-sh/uv",
+      "source_sha256": "d20ed09d9d414d1729518e06caaf2a4dd3142e17b097f8c146e0bcf18c6a31a5",
+      "status": "passed",
+      "evidence": "python-offline-resolution-review",
+      "installed": true,
+      "version": "0.13.13"
+    },
+    {
+      "id": "skill:gettext-placeholder-review",
+      "source_sha256": "aca421198548bb4dc67079d7223b4438332300961ef0acb1397c8ca7ebcca8e9",
+      "status": "passed",
+      "evidence": "gettext-placeholder-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "python-babel/babel",
+      "source_sha256": "61dc09c84d3ef1d2c9b4311a8653de8b7f318406b781659801f2ad06df3e0433",
+      "status": "passed",
+      "evidence": "gettext-placeholder-review",
+      "installed": true,
+      "version": "2.19.0"
+    },
+    {
+      "id": "skill:html-snapshot-markdown-conversion",
+      "source_sha256": "195dbc94f11797493cd0c916ce2f545688393234e124e13ee09e64b91878fcff",
+      "status": "passed",
+      "evidence": "html-snapshot-markdown-conversion",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "microsoft/markitdown",
+      "source_sha256": "1edc8220ed819f0dd5c2926df78a6b644f90f72eeabc09bce0db41abd38fa06d",
+      "status": "passed",
+      "evidence": "html-snapshot-markdown-conversion",
+      "installed": true,
+      "version": "0.1.10"
+    }
+  ],
+  "local_routes": [
+    {
+      "prompt": "Audit the FTS5 citation cache in this repository",
+      "skill": "offline-citation-index-review",
+      "tool": "sqlite/sqlite"
+    },
+    {
+      "prompt": "افحص فهرس اقتباسات FTS5 في هذا المستودع",
+      "skill": "offline-citation-index-review",
+      "tool": "sqlite/sqlite"
+    },
+    {
+      "prompt": "Audit the Minisign artifact signature in this repository",
+      "skill": "minisign-artifact-verification",
+      "tool": "jedisct1/minisign"
+    },
+    {
+      "prompt": "افحص توقيع ملف Minisign في هذا المستودع",
+      "skill": "minisign-artifact-verification",
+      "tool": "jedisct1/minisign"
+    },
+    {
+      "prompt": "Audit Python type annotations in this repository",
+      "skill": "python-type-contract-review",
+      "tool": "astral-sh/ty"
+    },
+    {
+      "prompt": "افحص توافق أنواع بايثون في هذا المستودع",
+      "skill": "python-type-contract-review",
+      "tool": "astral-sh/ty"
+    },
+    {
+      "prompt": "Audit offline Python dependency resolution in this repository",
+      "skill": "python-offline-resolution-review",
+      "tool": "astral-sh/uv"
+    },
+    {
+      "prompt": "افحص حل تبعيات بايثون محليا في هذا المستودع",
+      "skill": "python-offline-resolution-review",
+      "tool": "astral-sh/uv"
+    },
+    {
+      "prompt": "Audit gettext translation placeholders in this repository",
+      "skill": "gettext-placeholder-review",
+      "tool": "python-babel/babel"
+    },
+    {
+      "prompt": "افحص متغيرات ترجمة gettext في هذا المستودع",
+      "skill": "gettext-placeholder-review",
+      "tool": "python-babel/babel"
+    },
+    {
+      "prompt": "Audit HTML to Markdown conversion in this repository",
+      "skill": "html-snapshot-markdown-conversion",
+      "tool": "microsoft/markitdown"
+    },
+    {
+      "prompt": "افحص تحويل HTML إلى ماركداون في هذا المستودع",
+      "skill": "html-snapshot-markdown-conversion",
+      "tool": "microsoft/markitdown"
+    }
+  ]
+}

@@ -1993,6 +1993,235 @@
         "tools/junit-report-budget/check.py",
         "tools/junit-report-budget/requirements.lock"
       ]
+    },
+    {
+      "id": "offline-citation-index-review",
+      "layers": [
+        "L02",
+        "L04",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "fts5"
+        ],
+        [
+          "citation",
+          "citations",
+          "اقتباس",
+          "اقتباسات"
+        ],
+        [
+          "cache",
+          "index",
+          "فهرس",
+          "الفهرس"
+        ]
+      ],
+      "local_tool": "sqlite/sqlite",
+      "role": "verify exact local citations over a repeated, explicitly authorized snapshot corpus",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_offline_snapshot_index.py",
+        "tools/offline-snapshot-research/README-local-index.md",
+        "tools/offline-snapshot-research/index_local.py",
+        "tools/offline-snapshot-research/search.py"
+      ]
+    },
+    {
+      "id": "minisign-artifact-verification",
+      "layers": [
+        "L09",
+        "L11"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "minisign"
+        ],
+        [
+          "artifact",
+          "file",
+          "ملف",
+          "حزمه",
+          "الحزمه"
+        ],
+        [
+          "signature",
+          "signatures",
+          "توقيع",
+          "التوقيع"
+        ]
+      ],
+      "local_tool": "jedisct1/minisign",
+      "role": "verify a single artifact using an independently trusted public key and an optional exact signed comment",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_minisign_artifact_verification.py",
+        "tools/minisign-artifact-verifier/README.md",
+        "tools/minisign-artifact-verifier/check.py"
+      ]
+    },
+    {
+      "id": "python-type-contract-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "python",
+          "بايثون"
+        ],
+        [
+          "type",
+          "types",
+          "typing",
+          "انواع",
+          "الانواع"
+        ],
+        [
+          "contract",
+          "annotation",
+          "annotations",
+          "compatibility",
+          "توافق",
+          "تلميحات"
+        ]
+      ],
+      "local_tool": "astral-sh/ty",
+      "role": "check static type compatibility in one authorized pure Python file",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_python_type_contract.py",
+        "tools/python-type-contract/check.py"
+      ]
+    },
+    {
+      "id": "python-offline-resolution-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "python",
+          "بايثون",
+          "uv"
+        ],
+        [
+          "dependency",
+          "dependencies",
+          "تبعيه",
+          "تبعيات",
+          "التبعيات"
+        ],
+        [
+          "resolution",
+          "resolver",
+          "resolve",
+          "حل"
+        ],
+        [
+          "offline",
+          "local",
+          "محلي",
+          "محليا",
+          "شبكه",
+          "uv"
+        ]
+      ],
+      "local_tool": "astral-sh/uv",
+      "role": "resolve exact pins from stable, independently reviewed local wheels without installation or source builds",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_uv_dependency_resolution.py",
+        "tools/uv-offline-resolution/README.md",
+        "tools/uv-offline-resolution/check.py"
+      ]
+    },
+    {
+      "id": "gettext-placeholder-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "gettext",
+          "po"
+        ],
+        [
+          "translation",
+          "translations",
+          "ترجمه",
+          "الترجمه"
+        ],
+        [
+          "placeholder",
+          "placeholders",
+          "plural",
+          "متغيرات",
+          "جمع"
+        ]
+      ],
+      "local_tool": "python-babel/babel",
+      "role": "check preservation of named placeholders and plural slots in one authorized local PO catalog",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_gettext_placeholders.py",
+        "tools/gettext-placeholder-check/check.py"
+      ]
+    },
+    {
+      "id": "html-snapshot-markdown-conversion",
+      "layers": [
+        "L04",
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "html",
+          "هتمل"
+        ],
+        [
+          "markdown",
+          "ماركداون"
+        ],
+        [
+          "convert",
+          "conversion",
+          "تحويل"
+        ]
+      ],
+      "local_tool": "microsoft/markitdown",
+      "role": "convert one authorized inert local HTML snapshot to Markdown without fetching external resources",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_markitdown_html_snapshot.py",
+        "tools/markitdown-html-snapshot/README.md",
+        "tools/markitdown-html-snapshot/check.py",
+        "tools/markitdown-html-snapshot/wheel-pins.json",
+        "tools/markitdown-html-snapshot/worker.py"
+      ]
     }
   ]
 }
