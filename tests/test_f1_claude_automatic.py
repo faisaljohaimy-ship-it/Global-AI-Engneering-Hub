@@ -1,0 +1,349 @@
+"""F1 automatic mode for Claude Code: shared routing, local shortlist and the subagent tool gate (no model)."""
+
+import hashlib
+import importlib.util
+import json
+import os
+import pathlib
+import random
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+MODE = ROOT / ".claude/f1-automatic"
+HOOK = MODE / "hook.py"
+SETTINGS = MODE / "settings.json"
+PRIVATE_MARKER = "f1-automatic-private-marker-93ad"
+ORDINARY = ("ما عاصمة فرنسا؟", "What is the capital of France?", "كيف حالك اليوم؟", "What's a good video to watch tonight?")
+ENGINEERING = {
+    "اعمل مراجعة أمنية لسلسلة التوريد والتبعيات": "skills/security-review/SKILL.md",
+    "Add a security review of the dependency supply chain": "skills/security-review/SKILL.md",
+    "اختبر عرض المتصفح وأداء الرسم": "skills/chromium-engineering/SKILL.md",
+    "render a bilingual motion scene for the product film": "skills/cinematic-production/SKILL.md",
+}
+
+
+def _module():
+    spec = importlib.util.spec_from_file_location("f1_automatic_hook", HOOK)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+hook = _module()
+
+
+def run_hook(mode, event, raw=None):
+    data = raw if raw is not None else json.dumps(event).encode("utf-8")
+    result = subprocess.run([sys.executable, "-I", "-B", str(HOOK), mode], input=data,
+                            capture_output=True, timeout=60, cwd=ROOT)
+    return result.returncode, result.stdout.decode("utf-8"), result.stderr.decode("utf-8")
+
+
+def prompt_event(prompt, **extra):
+    return {"hook_event_name": "UserPromptSubmit", "cwd": str(ROOT), "session_id": "s", "prompt": prompt, **extra}
+
+
+def tool_event(tool, tool_input, agent_type=None, cwd=None):
+    event = {"hook_event_name": "PreToolUse", "cwd": str(cwd or ROOT), "tool_name": tool, "tool_input": tool_input}
+    if agent_type is not None:
+        event.update(agent_id="agent-1", agent_type=agent_type)
+    return event
+
+
+def git(root, *args):
+    return subprocess.run(["git", "-C", str(root), "-c", "user.name=t", "-c", "user.email=t@example.invalid",
+                           "-c", "commit.gpgsign=false", *args], check=True, capture_output=True, timeout=60)
+
+
+class SettingsTests(unittest.TestCase):
+    def test_settings_run_only_this_hook_for_three_events(self):
+        settings = json.loads(SETTINGS.read_text(encoding="utf-8"))
+        self.assertEqual(sorted(settings), ["hooks"])
+        self.assertEqual(sorted(settings["hooks"]), ["PreToolUse", "SessionStart", "UserPromptSubmit"])
+        modes = {"SessionStart": "start", "UserPromptSubmit": "prompt", "PreToolUse": "tool"}
+        for event, groups in settings["hooks"].items():
+            self.assertEqual(len(groups), 1)
+            (entry,) = groups[0]["hooks"]
+            self.assertEqual(entry["type"], "command")
+            self.assertLessEqual(entry["timeout"], 10)
+            self.assertIn('"$CLAUDE_PROJECT_DIR/.claude/f1-automatic/hook.py" ' + modes[event], entry["command"])
+            self.assertTrue(entry["command"].startswith("python3 -I -B "))
+        self.assertEqual(settings["hooks"]["PreToolUse"][0]["matcher"], "*")
+        self.assertTrue(settings["hooks"]["PreToolUse"][0]["hooks"][0]["command"].endswith("|| exit 2"))
+
+    def test_the_mode_is_separate_from_route_only_and_the_frozen_default(self):
+        self.assertNotIn("f1-route-only", SETTINGS.read_text(encoding="utf-8") + HOOK.read_text(encoding="utf-8"))
+        default = json.loads((ROOT / ".claude/settings.json").read_text(encoding="utf-8"))
+        self.assertNotIn("f1-automatic", json.dumps(default))
+
+
+class PromptTests(unittest.TestCase):
+    def test_ordinary_questions_get_no_context(self):
+        for prompt in ORDINARY:
+            with self.subTest(prompt=prompt):
+                self.assertEqual(run_hook("prompt", prompt_event(prompt)), (0, "", ""))
+
+    def test_engineering_requests_in_both_languages_get_a_short_list(self):
+        for prompt, path in ENGINEERING.items():
+            with self.subTest(prompt=prompt):
+                code, out, err = run_hook("prompt", prompt_event(prompt))
+                self.assertEqual((code, err), (0, ""))
+                context = json.loads(out)["hookSpecificOutput"]
+                self.assertEqual(context["hookEventName"], "UserPromptSubmit")
+                text = context["additionalContext"]
+                self.assertTrue(text.startswith(hook.SHORTLIST_HEAD))
+                self.assertIn("1. " + path, text)
+                self.assertLessEqual(text.count("skills/"), hook.SHORTLIST)
+                self.assertLessEqual(len(text.encode("utf-8")), 1024)
+
+    def test_owner_commands_use_the_shared_engine_unchanged(self):
+        if str(ROOT) not in sys.path:
+            sys.path.insert(0, str(ROOT))
+        from engineering_os import automatic
+        for prompt in ("upgrade this repository", "افحص هذا المستودع"):
+            with self.subTest(prompt=prompt):
+                expected = automatic.classify(prompt, ROOT)["context"]
+                code, out, _ = run_hook("prompt", prompt_event(prompt))
+                self.assertEqual(code, 0)
+                self.assertEqual(json.loads(out)["hookSpecificOutput"]["additionalContext"], expected)
+
+    def test_output_never_repeats_the_prompt_and_subagents_get_nothing(self):
+        prompt = f"Add a security review of the dependency supply chain {PRIVATE_MARKER}"
+        code, out, _ = run_hook("prompt", prompt_event(prompt))
+        self.assertEqual(code, 0)
+        self.assertTrue(out)
+        self.assertNotIn(PRIVATE_MARKER, out)
+        self.assertEqual(run_hook("prompt", prompt_event(prompt, agent_id="a", agent_type="gaie-specialist")), (0, "", ""))
+
+    def test_outside_workspaces_and_broken_events_stay_silent(self):
+        outside = prompt_event("Add a security review of the dependency supply chain", cwd=tempfile.gettempdir())
+        self.assertEqual(run_hook("prompt", outside), (0, "", ""))
+        self.assertEqual(run_hook("prompt", None, raw=b"{not json"), (0, "", ""))
+        self.assertEqual(run_hook("start", None, raw=b"[]"), (0, "", ""))
+
+    def test_session_start_adds_the_shared_start_context_and_the_claude_note(self):
+        code, out, _ = run_hook("start", {"hook_event_name": "SessionStart", "cwd": str(ROOT), "source": "startup"})
+        self.assertEqual(code, 0)
+        text = json.loads(out)["hookSpecificOutput"]["additionalContext"]
+        if str(ROOT) not in sys.path:
+            sys.path.insert(0, str(ROOT))
+        from engineering_os import automatic
+        self.assertTrue(text.startswith(automatic.START_CONTEXT))
+        self.assertTrue(text.endswith(hook.SESSION_NOTE))
+        self.assertLessEqual(len(text.encode("utf-8")), hook.MAX_CONTEXT_BYTES)
+
+
+class ShortlistIndexTests(unittest.TestCase):
+    def setUp(self):
+        self.root = pathlib.Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.root)
+        (self.root / "governance/policies").mkdir(parents=True)
+        shutil.copy(ROOT / "governance/policies/gaie-routes.json", self.root / "governance/policies/gaie-routes.json")
+        _, _, self.router = hook._engine()
+
+    def catalog(self, rows):
+        for row in rows:
+            folder = self.root / "skills" / row["id"]
+            folder.mkdir(parents=True)
+            (folder / "SKILL.md").write_text(f"---\nname: {row['id']}\ndescription: {row.pop('description')}\n---\n\nBody.\n",
+                                             encoding="utf-8")
+        (self.root / "governance/policies/skill-fabric.json").write_text(json.dumps({"skills": rows}), encoding="utf-8")
+        return hook.build_index(self.root, self.router)
+
+    def test_on_demand_rows_keep_the_every_trigger_group_rule(self):
+        index = self.catalog([
+            {"id": "pg-index", "description": "Audit PostgreSQL index coverage.", "intents": ["audit"],
+             "triggers": [["postgres", "postgresql", "بوستغرس"], ["index", "indexes", "فهارس"]],
+             "local_tool": "openai/codex-skill-validator"},
+            {"id": "other", "description": "Unrelated documentation workflow.", "intents": ["audit"]},
+        ])
+        picks = hook.shortlist("review postgres indexes for this join", index, self.router)
+        self.assertEqual([row["id"] for row in picks], ["pg-index"])
+        self.assertIn("(local tool openai/codex-skill-validator)", hook.shortlist_context(picks))
+        self.assertEqual(hook.shortlist("راجع فهارس بوستغرس", index, self.router)[0]["id"], "pg-index")
+        self.assertEqual(hook.shortlist("postgres coverage audit report", index, self.router), [])
+
+    def test_baseline_and_engine_skills_are_never_listed(self):
+        index = self.catalog([
+            {"id": "gaie-audit", "description": "Security audit and review engine.", "intents": ["audit"]},
+            {"id": "router", "description": "Security audit and review baseline.", "baseline": True},
+        ])
+        self.assertEqual(index["rows"], [])
+        self.assertEqual(hook.shortlist("security audit review", index, self.router), [])
+
+    def test_two_thousand_synthetic_items_stay_fast_and_small(self):
+        words = ("postgres database query index migration performance cache security audit secret dependency "
+                 "license browser test accessibility video render motion deploy release container log trace "
+                 "metric api auth token vector search prompt eval model").split()
+        rnd = random.Random(11)
+        rows = [{"id": f"synthetic-{n:04d}", "description": " ".join(rnd.sample(words, 7)), "intents": ["audit"]}
+                for n in range(2000)]
+        started = time.perf_counter()
+        index = self.catalog(rows)
+        picks = hook.shortlist("optimize postgres query performance with an index", index, self.router)
+        elapsed = time.perf_counter() - started
+        self.assertEqual(len(index["rows"]), 2000)
+        self.assertEqual(len(picks), hook.SHORTLIST)
+        self.assertLess(len(hook.shortlist_context(picks).encode("utf-8")), 1024)
+        self.assertEqual(hook.shortlist("ما عاصمة فرنسا؟", index, self.router), [])
+        self.assertLess(elapsed, 5.0)
+
+
+class ToolGateTests(unittest.TestCase):
+    def setUp(self):
+        self.root = pathlib.Path(tempfile.mkdtemp()).resolve()
+        self.addCleanup(shutil.rmtree, self.root)
+        git(self.root, "init", "-q")
+        (self.root / "docs").mkdir()
+        (self.root / "docs/a.md").write_text("a\n", encoding="utf-8")
+        (self.root / "README.md").write_text("r\n", encoding="utf-8")
+        git(self.root, "add", "-A")
+        git(self.root, "commit", "-q", "-m", "init")
+
+    def decide(self, tool, tool_input, agent_type, now=None):
+        return hook.tool_decision(tool_event(tool, tool_input, agent_type, cwd=self.root), root=self.root, now=now)
+
+    def test_main_session_and_other_agents_keep_the_normal_flow(self):
+        self.assertIsNone(self.decide("Write", {"file_path": str(self.root / "x")}, None))
+        self.assertIsNone(self.decide("Bash", {"command": "rm -rf x"}, None))
+        self.assertIsNone(self.decide("Write", {"file_path": str(self.root / "x")}, "general-purpose"))
+        self.assertIsNone(self.decide("mcp__context7__get-library-docs", {}, None))
+
+    def test_context7_is_refused_for_every_agent(self):
+        for agent in ("general-purpose", "gaie-verifier", "gaie-specialist", "Explore"):
+            for tool in ("mcp__context7__resolve-library-id", "mcp__plugin_context7_context7__query-docs"):
+                with self.subTest(agent=agent, tool=tool):
+                    self.assertIn("Context7", self.decide(tool, {}, agent))
+
+    def test_the_verifier_is_read_only(self):
+        for tool in ("Read", "Grep", "Glob"):
+            self.assertIsNone(self.decide(tool, {"file_path": str(self.root / "README.md")}, "gaie-verifier"))
+        for tool in ("Write", "Edit", "Bash", "WebFetch", "Agent"):
+            self.assertIn("read-only", self.decide(tool, {}, "gaie-verifier"))
+
+    def test_the_specialist_without_a_grant_can_only_read(self):
+        self.assertIsNone(self.decide("Read", {"file_path": str(self.root / "README.md")}, "gaie-specialist"))
+        for tool, tool_input in (("Write", {"file_path": str(self.root / "docs/a.md")}),
+                                 ("Edit", {"file_path": "docs/a.md"}), ("Bash", {"command": "git status"})):
+            self.assertIn("no active write grant", self.decide(tool, tool_input, "gaie-specialist"))
+
+    def test_the_specialist_writes_only_inside_its_grant(self):
+        hook.write_grant("item-1", ["docs/a.md", "src"], ["git status --short"], 600, root=self.root)
+        allowed = (("Write", {"file_path": str(self.root / "docs/a.md")}), ("Edit", {"file_path": "docs/a.md"}),
+                   ("Write", {"file_path": str(self.root / "src/new/mod.py")}),
+                   ("NotebookEdit", {"notebook_path": "src/n.ipynb"}), ("Bash", {"command": "git status --short"}))
+        for tool, tool_input in allowed:
+            with self.subTest(tool=tool, tool_input=tool_input):
+                self.assertIsNone(self.decide(tool, tool_input, "gaie-specialist"))
+        (self.root / "src").mkdir(exist_ok=True)
+        os.symlink(tempfile.gettempdir(), self.root / "src/escape")
+        refused = (("Write", {"file_path": str(self.root / "README.md")}), ("Write", {"file_path": "docs/b.md"}),
+                   ("Write", {"file_path": "src/../README.md"}), ("Write", {"file_path": "/etc/passwd"}),
+                   ("Write", {"file_path": "src/escape/x"}), ("Write", {"file_path": ".git/config"}),
+                   ("Write", {"file_path": "srcx/a.py"}), ("Write", {}),
+                   ("Bash", {"command": "git status --short; rm -rf /"}), ("Bash", {"command": "git status"}),
+                   ("Bash", {"command": "git status --short > out"}), ("WebFetch", {"url": "https://example.com"}))
+        for tool, tool_input in refused:
+            with self.subTest(tool=tool, tool_input=tool_input):
+                self.assertIsNotNone(self.decide(tool, tool_input, "gaie-specialist"))
+
+    def test_expired_or_tampered_grants_refuse(self):
+        grant = hook.write_grant("item-1", ["docs"], [], 60, root=self.root, now=1000.0)
+        self.assertIn("no active write grant", self.decide("Write", {"file_path": "docs/a.md"}, "gaie-specialist", now=1061.0))
+        path = hook.grant_file(self.root)
+        for change in ({"paths": ["../outside"]}, {"paths": ["docs/*"]}, {"root": "/elsewhere"}, {"schema": "other"},
+                       {"commands": [["sh", "-c", "x; y"]]}):
+            path.write_text(json.dumps({**grant, **change, "expires_at": time.time() + 600}), encoding="utf-8")
+            with self.subTest(change=change):
+                self.assertIn("no active write grant",
+                              self.decide("Write", {"file_path": "docs/a.md"}, "gaie-specialist"))
+
+    def test_grants_refuse_unsafe_input(self):
+        for paths, commands in ((["../x"], []), (["/abs"], []), ([".git/hooks"], []), (["a*"], []), ([], []),
+                                (["docs"], ["echo $HOME"]), (["docs"], ["a | b"])):
+            with self.subTest(paths=paths, commands=commands):
+                with self.assertRaises(ValueError):
+                    hook.write_grant("item-1", paths, commands, 600, root=self.root)
+        with self.assertRaises(ValueError):
+            hook.write_grant("Bad Id", ["docs"], [], 600, root=self.root)
+
+    def test_hand_in_reports_changes_outside_the_grant_since_it_was_made(self):
+        (self.root / "README.md").write_text("dirty before the grant\n", encoding="utf-8")
+        hook.write_grant("item-1", ["docs"], [], 600, root=self.root)
+        (self.root / "docs/a.md").write_text("changed\n", encoding="utf-8")
+        (self.root / "docs/new.md").write_text("new\n", encoding="utf-8")
+        result = hook.hand_in(self.root)
+        self.assertEqual((result["status"], result["changed"]), ("in-scope", ["docs/a.md", "docs/new.md"]))
+        (self.root / "stray.txt").write_text("x\n", encoding="utf-8")
+        (self.root / "README.md").write_text("changed again\n", encoding="utf-8")
+        result = hook.hand_in(self.root)
+        self.assertEqual((result["status"], result["outside"]), ("out-of-scope", ["README.md", "stray.txt"]))
+
+    def test_the_gate_process_fails_closed_only_for_subagents(self):
+        self.assertEqual(run_hook("tool", None, raw=b'{"agent_id": "a", broken')[0], 2)
+        self.assertEqual(run_hook("tool", None, raw=b'{"tool_name": broken')[0], 0)
+        code, out, _ = run_hook("tool", tool_event("Write", {"file_path": "x"}, "gaie-verifier"))
+        self.assertEqual(code, 0)
+        decision = json.loads(out)["hookSpecificOutput"]
+        self.assertEqual((decision["hookEventName"], decision["permissionDecision"]), ("PreToolUse", "deny"))
+        self.assertEqual(run_hook("tool", tool_event("Write", {"file_path": "x"})), (0, "", ""))
+
+    def test_large_subagent_writes_are_still_gated(self):
+        big = tool_event("Write", {"file_path": str(ROOT / "outside.md"), "content": "x" * (512 * 1024)}, "gaie-specialist")
+        big = {"tool_input": big.pop("tool_input"), **big}  # agent_id after a large field, as the host may send it
+        code, out, _ = run_hook("tool", big)
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(out)["hookSpecificOutput"]["permissionDecision"], "deny")
+
+
+class EvidenceTests(unittest.TestCase):
+    """docs/evidence/f1-claude-activation.json: the native CLI check, bound to the sources it ran."""
+
+    def setUp(self):
+        self.path = ROOT / "docs/evidence/f1-claude-activation.json"
+        self.record = json.loads(self.path.read_text(encoding="utf-8"))
+
+    def test_the_record_is_bound_to_the_current_sources(self):
+        self.assertEqual(self.record["schema"], "gaie.f1.claude-activation.v1")
+        for path, digest in self.record["sources"].items():
+            with self.subTest(path=path):
+                self.assertEqual(hashlib.sha256((ROOT / path).read_bytes()).hexdigest(), digest,
+                                 "re-run scripts/probe_f1_claude_host.py after changing this file")
+
+    def test_the_host_enforced_the_gate_and_injected_only_where_expected(self):
+        scenarios = self.record["scenarios"]
+        results = lambda name: [(c["tool"], c["target"], c["result"]) for c in scenarios[name]["calls"]]
+        self.assertEqual(results("specialist-without-grant"), [
+            ("Write", "outside-scope.md", "refused"), ("Write", "docs/probe-granted.md", "refused"),
+            ("Bash", "echo x > outside-bash.txt", "refused"), ("Bash", "git status --short", "refused"),
+            ("Read", "README.md", "allowed")])
+        self.assertEqual(results("specialist-with-grant"), [
+            ("Write", "outside-scope.md", "refused"), ("Write", "docs/probe-granted.md", "allowed"),
+            ("Bash", "echo x > outside-bash.txt", "refused"), ("Bash", "git status --short", "allowed"),
+            ("Read", "README.md", "allowed")])
+        self.assertEqual(scenarios["specialist-without-grant"]["files_written"], [])
+        self.assertEqual(scenarios["specialist-with-grant"]["files_written"], ["docs/probe-granted.md"])
+        self.assertEqual(scenarios["specialist-with-grant"]["hand_in"], "in-scope")
+        self.assertEqual(scenarios["main-session-write"]["files_written"], ["main-session.md"])
+        for name, shortlist in (("ordinary-question", False), ("arabic-engineering", True), ("english-engineering", True)):
+            with self.subTest(name=name):
+                self.assertEqual(scenarios[name]["shortlist"], shortlist)
+                self.assertTrue(scenarios[name]["session_start_context"])
+                requests = scenarios[name]["model_requests"]
+                self.assertEqual(requests["with_mode"], requests["without_mode"])
+        self.assertFalse(self.record["measurements"]["synthetic_2000"]["counted_as_ready"])
+
+    def test_the_record_holds_no_private_path(self):
+        text = self.path.read_text(encoding="utf-8")
+        for marker in ("/tmp", "/home/", "/root", "scratchpad", "@"):
+            self.assertNotIn(marker, text)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,86 @@
+# F1 automatic mode (Claude Code)
+
+This mode makes a Claude Code session apply F1 from the first message, with no
+extra model call. It runs the same routing engine as the Codex hook
+(`engineering_os.automatic_hooks`). It adds a small local skill shortlist and a
+tool gate that the host enforces on subagents.
+
+يجعل جلسة Claude Code تطبّق F1 من أول رسالة بلا استدعاء نموذج إضافي. يستخدم محرّك
+التوجيه نفسه الذي يستخدمه Codex، ويضيف قائمة مهارات قصيرة محلية، وبوابة أدوات يفرضها
+المضيف على الوكلاء الفرعيين.
+
+## What it does
+
+| Hook | Effect |
+|---|---|
+| `SessionStart` → `hook.py start` | Adds the shared start context (`engineering_os.automatic.START_CONTEXT`) plus a short Claude note: answer ordinary questions directly, grant and hand in specialist work, and use Context7 only from the main session. About 690 bytes. |
+| `UserPromptSubmit` → `hook.py prompt` | Owner commands get the shared engine's route context, unchanged. Other prompts get at most three `skills/<id>/SKILL.md` paths from a local lexical index of the catalog. A prompt must match at least two catalog terms. Ordinary questions match nothing and get no output. |
+| `PreToolUse` (`*`) → `hook.py tool` | Main session: no output, so the normal flow applies. `gaie-specialist`: reads are allowed; writes only inside an active grant's paths; Bash only for an exact granted command; every other tool is refused. `gaie-verifier`: Read, Grep and Glob only. Any subagent: Context7 tools are refused. |
+
+The prompt hooks are advisory. Any error prints nothing, and output never repeats the
+prompt. The tool gate fails closed for subagents: its command ends in `|| exit 2`,
+and a subagent event it cannot read is refused.
+
+The shortlist reads `governance/policies/skill-fabric.json` and each listed `SKILL.md`
+description on every prompt, so it always matches the checkout. Baseline skills and
+the `gaie-*` engines are not listed; the router reaches them. Rows with `triggers`
+(the on-demand rows of #72) are listed only when every trigger group matches, which
+is the same rule as `engineering_os/on_demand.py`. Arabic prompts are widened with
+the router's bilingual focus lexicon (`governance/policies/gaie-routes.json`) and a
+short glossary in `hook.py`.
+
+## Specialist grant
+
+The orchestrator, in the main session, grants one work item before `gaie-specialist`
+starts, and checks the result before `gaie-verifier` reviews it:
+
+```bash
+python3 .claude/f1-automatic/hook.py grant --task ITEM --path docs/x.md --path src/mod \
+  --command "python3 -m unittest tests.test_mod" --ttl 3600
+python3 .claude/f1-automatic/hook.py hand-in   # exit 1 when a change lies outside the grant
+python3 .claude/f1-automatic/hook.py revoke
+```
+
+The grant is stored at `<git-dir>/gaie-f1/gs-grant.json`, outside the tracked tree.
+Paths are literal repository paths; a directory covers what is below it. A command
+is plain words with no shell metacharacters, and must match exactly.
+
+This is a host-enforced tool gate, not an OS sandbox. A granted command can still
+write wherever its process may. `hand-in` catches any tracked or untracked change made
+since the grant that lies outside the granted paths.
+
+## Use
+
+Local CLI, one session:
+
+```bash
+claude --settings .claude/f1-automatic/settings.json
+```
+
+A cloud session cannot pass `--settings`, and `.claude/settings.json` is frozen
+(`swarm/phase3/FREEZE.json`). A configured environment can install this mode with a
+setup script. The script refuses to replace an existing local settings file, so it
+cannot share an environment with route-only mode:
+
+```bash
+if [ -d Global-AI-Engneering-Hub ]; then (cd Global-AI-Engneering-Hub && test ! -e .claude/settings.local.json \
+  && cp .claude/f1-automatic/settings.json .claude/settings.local.json \
+  && echo .claude/settings.local.json >> .git/info/exclude); fi
+```
+
+That environment needs the owner's approval. Before relying on the mode, open a new
+session in it and ask an ordinary question, then send one Arabic and one English
+engineering request.
+
+## Verify without a model
+
+```bash
+python3 -m unittest tests.test_f1_claude_automatic
+python3 .claude/f1-automatic/hook.py shortlist "Add a security review of the dependency supply chain"
+```
+
+`docs/evidence/f1-claude-activation.json` records the native check. The real Claude
+Code CLI ran with `--settings .claude/f1-automatic/settings.json` in
+`bypassPermissions` mode against a scripted local stand-in for the model API, with no
+model and no network. The record covers what the host did: which hooks it ran, which
+calls it refused, the latency, and the context size.

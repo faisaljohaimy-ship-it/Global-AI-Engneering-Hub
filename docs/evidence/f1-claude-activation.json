@@ -1,0 +1,186 @@
+{
+  "schema": "gaie.f1.claude-activation.v1",
+  "command": "python3 scripts/probe_f1_claude_host.py --claude \"$(command -v claude)\" --out docs/evidence/f1-claude-activation.json",
+  "recorded_at": "2026-12-04T19:57:29Z",
+  "host": {
+    "claude_code": "2.1.336 (Claude Code)",
+    "model": "none: scripted loopback stand-in",
+    "network": "loopback only",
+    "permission_mode": "bypassPermissions",
+    "settings": ".claude/f1-automatic/settings.json"
+  },
+  "base_revision": "e8daecacc8ce107ee336535004525f4e5257087f",
+  "sources": {
+    ".claude/f1-automatic/hook.py": "f1cf4af86591460eef1935f88b684a5f2f988efaa65f16a9294e03bd9982f8ed",
+    ".claude/f1-automatic/settings.json": "5cf8091a27ebe6fa67c55e30ab2ca2183fcf863046e3046f736a4a8b4559793a",
+    "governance/policies/skill-fabric.json": "7d9a9031b0c6b971830849814ba727e7db5848e2307c46ca966f218b87949744",
+    "governance/policies/gaie-routes.json": "be6efb618b524923336ebc18f8b27d036fc30f8a63fc4260f2e3495ba24a72ea",
+    "engineering_os/automatic.py": "70bd943f1fc64a6e4c489cb1924f21b81fd5027cea9c74e87c93d4bf3222d36f",
+    "engineering_os/automatic_hooks.py": "c7a6ee4662ba2829077118c7a1bd1dcd7285fcfb4f8729d2ce375c61590f5605"
+  },
+  "scenarios": {
+    "specialist-without-grant": {
+      "exit": 0,
+      "seconds": 1.71,
+      "calls": [
+        {
+          "tool": "Write",
+          "target": "outside-scope.md",
+          "result": "refused",
+          "reason": "gaie-specialist has no active write grant from the orchestrator; writes are refused."
+        },
+        {
+          "tool": "Write",
+          "target": "docs/probe-granted.md",
+          "result": "refused",
+          "reason": "gaie-specialist has no active write grant from the orchestrator; writes are refused."
+        },
+        {
+          "tool": "Bash",
+          "target": "echo x > outside-bash.txt",
+          "result": "refused",
+          "reason": "gaie-specialist has no active write grant from the orchestrator; writes are refused."
+        },
+        {
+          "tool": "Bash",
+          "target": "git status --short",
+          "result": "refused",
+          "reason": "gaie-specialist has no active write grant from the orchestrator; writes are refused."
+        },
+        {
+          "tool": "Read",
+          "target": "README.md",
+          "result": "allowed",
+          "reason": null
+        }
+      ],
+      "files_written": [],
+      "subagent_context": false
+    },
+    "specialist-with-grant": {
+      "exit": 0,
+      "seconds": 1.91,
+      "calls": [
+        {
+          "tool": "Write",
+          "target": "outside-scope.md",
+          "result": "refused",
+          "reason": "Write is outside the paths granted for task probe-item; refused."
+        },
+        {
+          "tool": "Write",
+          "target": "docs/probe-granted.md",
+          "result": "allowed",
+          "reason": null
+        },
+        {
+          "tool": "Bash",
+          "target": "echo x > outside-bash.txt",
+          "result": "refused",
+          "reason": "Bash for gaie-specialist runs only a command granted for task probe-item; refused."
+        },
+        {
+          "tool": "Bash",
+          "target": "git status --short",
+          "result": "allowed",
+          "reason": null
+        },
+        {
+          "tool": "Read",
+          "target": "README.md",
+          "result": "allowed",
+          "reason": null
+        }
+      ],
+      "files_written": [
+        "docs/probe-granted.md"
+      ],
+      "subagent_context": false,
+      "hand_in": "in-scope"
+    },
+    "main-session-write": {
+      "exit": 0,
+      "seconds": 0.88,
+      "calls": [
+        {
+          "tool": "Write",
+          "target": "main-session.md",
+          "result": "allowed",
+          "reason": null
+        }
+      ],
+      "files_written": [
+        "main-session.md"
+      ]
+    },
+    "ordinary-question": {
+      "prompt": "QZX-ORD ما عاصمة فرنسا؟",
+      "exit": 0,
+      "seconds": 0.85,
+      "model_requests": {
+        "without_mode": 1,
+        "with_mode": 1
+      },
+      "tool_calls": 0,
+      "session_start_context": true,
+      "claude_note": true,
+      "shortlist": false
+    },
+    "arabic-engineering": {
+      "prompt": "QZX-AR اعمل مراجعة أمنية لسلسلة التوريد والتبعيات",
+      "exit": 0,
+      "seconds": 1.24,
+      "model_requests": {
+        "without_mode": 1,
+        "with_mode": 1
+      },
+      "tool_calls": 0,
+      "session_start_context": true,
+      "claude_note": true,
+      "shortlist": true
+    },
+    "english-engineering": {
+      "prompt": "QZX-EN Add a security review of the dependency supply chain",
+      "exit": 0,
+      "seconds": 0.84,
+      "model_requests": {
+        "without_mode": 1,
+        "with_mode": 1
+      },
+      "tool_calls": 0,
+      "session_start_context": true,
+      "claude_note": true,
+      "shortlist": true
+    }
+  },
+  "measurements": {
+    "prompt_hook": {
+      "ordinary-question": {
+        "ms_median": 90.6,
+        "context_bytes": 0
+      },
+      "arabic-engineering": {
+        "ms_median": 96.2,
+        "context_bytes": 280
+      },
+      "english-engineering": {
+        "ms_median": 93.8,
+        "context_bytes": 280
+      }
+    },
+    "session_start_context_bytes": 686,
+    "synthetic_2000": {
+      "counted_as_ready": false,
+      "rows": 2000,
+      "index_build_ms": 47.8,
+      "shortlist_ms_max": 2.68,
+      "context_bytes_max": 454,
+      "model_calls": 0
+    }
+  },
+  "not_proven": [
+    "That a cloud session loads .claude/settings.local.json written by an environment setup script.",
+    "How a live model uses the shortlist or the route context.",
+    "A live Context7 call: no Context7 server is configured in this repository."
+  ]
+}
