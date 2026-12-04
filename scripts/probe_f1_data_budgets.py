@@ -46,7 +46,8 @@ def probe_git_sizer(root, binary):
 
     def git(*args):
         subprocess.run(
-            ["git", "-C", str(checkout), *args], capture_output=True, check=True, timeout=10,
+            ["git", "-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null", "-C", str(checkout), *args],
+            capture_output=True, check=True, timeout=10,
             env={"PATH": "/usr/bin:/bin", "HOME": str(root), "GIT_CONFIG_NOSYSTEM": "1"},
         )
 

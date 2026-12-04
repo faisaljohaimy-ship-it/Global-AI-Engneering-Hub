@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "base_revision": "f08dd4fb4c3e7d6cde46d9b3f78e269cfc058ee7",
-  "recorded_at_utc": "2026-12-04T22:50:58.952300+00:00",
+  "recorded_at_utc": "2026-12-04T23:05:23.417304+00:00",
   "scope": "Source-bound local fixture execution in the specified isolated environments. No external inference or protected connectors.",
   "environment": {
     "kind": "Codex Cloud Linux x86_64",
@@ -83,7 +83,7 @@
       },
       "status": "passed",
       "tracked_sources": {
-        "scripts/probe_f1_data_budgets.py": "8ec7c400482880d7152610807142324e1e8835aa93c6e66eaaa6bda7d24811c0",
+        "scripts/probe_f1_data_budgets.py": "36bbceccc1b00dcf2cf0ce5269a7cef3ac8eb4b27a78cb06c639dae9b6b10253",
         "skills/csv-row-budget-review/SKILL.md": "db06c3789f31f12ab8153c9fc327ca824deec6b6dffa71aaa8be560208a3e0f5",
         "tools/miller-csv-row-budget/README.md": "0023a80ef65cbed5397fe60f00dcf9f4d54faabe7da8c64609f39a8d1eac6b9f",
         "tools/miller-csv-row-budget/check.py": "ea272de3c96aa352861b399b7ec4532767c920b23f82a594dd80385acd34be34"
@@ -142,7 +142,7 @@
       },
       "status": "passed",
       "tracked_sources": {
-        "scripts/probe_f1_data_budgets.py": "8ec7c400482880d7152610807142324e1e8835aa93c6e66eaaa6bda7d24811c0",
+        "scripts/probe_f1_data_budgets.py": "36bbceccc1b00dcf2cf0ce5269a7cef3ac8eb4b27a78cb06c639dae9b6b10253",
         "skills/git-object-budget-review/SKILL.md": "5e65f812446d811d8772a06fce8427889a7897d37d4fbaf413b85d02c728646a",
         "tools/git-sizer-object-budget/README.md": "bd2eabb9f7b2a557a757341e2e9b8ea6d1b3ae49c7840d39b6d0ac2645a069d5",
         "tools/git-sizer-object-budget/check.py": "ec12e4228a6cf69f7c6761e41ea4bc3bf8845f1f19614ba76e3f549d26118a7f"
@@ -892,7 +892,7 @@
   "observations": [
     {
       "id": "skill:csv-row-budget-review",
-      "source_sha256": "0cda53a16ea3ed9b8c342ae8ede89a674d87fd80a1c3dc8f3a2609c7aaca9941",
+      "source_sha256": "3fc51a54b7308ac13388808594cc422f4234e6c0a91353eac8ae5f4328d3ade6",
       "status": "passed",
       "evidence": "csv-row-budget-review",
       "installed": null,
@@ -900,7 +900,7 @@
     },
     {
       "id": "johnkerl/miller",
-      "source_sha256": "67503afefe08f0012c6fe62f0d4f54f3ddb922a5a0b1728151246073945ea78a",
+      "source_sha256": "db5a1aa374b5aecc7070f99ee2d393709d412700f3fa8c5ff043c03087a22164",
       "status": "passed",
       "evidence": "csv-row-budget-review",
       "installed": true,
@@ -908,7 +908,7 @@
     },
     {
       "id": "skill:git-object-budget-review",
-      "source_sha256": "a18008a3939448f27095d02c4489d00eb3d95af685ff783871bbc79a968262c3",
+      "source_sha256": "41d6647a841c9338d4895b237f8cd61c18eeb119f26beb62866e60c0a45c33f1",
       "status": "passed",
       "evidence": "git-object-budget-review",
       "installed": null,
@@ -916,7 +916,7 @@
     },
     {
       "id": "github/git-sizer",
-      "source_sha256": "676cbf68f2508005d98e50b1f13236d1b32e8b96ad6bdce9c968c7d1e30d1304",
+      "source_sha256": "60149d2cbc5ce82150492fc65370602c764628927657c2fa6b3062b85a72dc9f",
       "status": "passed",
       "evidence": "git-object-budget-review",
       "installed": true,
