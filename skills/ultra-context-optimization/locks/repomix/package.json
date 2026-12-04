@@ -1,1 +1,12 @@
-{"name":"repomix-isolated","private":true,"dependencies":{"repomix":"1.19.0"}}
+{
+  "name": "repomix-isolated",
+  "private": true,
+  "dependencies": {
+    "repomix": "1.19.0"
+  },
+  "overrides": {
+    "repomix": {
+      "tar": "8.1.2"
+    }
+  }
+}
