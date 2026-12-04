@@ -367,3 +367,38 @@ class CapabilityIndexTests(unittest.TestCase):
         index.apply_observation(row, {"source_sha256": row["source_sha256"], "installed": True}, False)
         self.assertIsNone(row["installed"])
         self.assertEqual(row["test"]["status"], "not-verified")
+
+    def test_declared_probe_changes_invalidate_observation_inputs(self):
+        name = "openai/tiktoken"
+        catalog, skills, activation, views = index.sources()
+        baseline = index.row_from_source(name, views[name], catalog, skills, activation)
+        with tempfile.TemporaryDirectory() as folder:
+            probe = pathlib.Path(folder) / "probe.py"
+            probe.write_text("# changed probe\n")
+            with mock.patch.object(control, "safe_path", return_value=probe):
+                updated = index.row_from_source(name, views[name], catalog, skills, activation)
+        self.assertNotEqual(updated["source_sha256"], baseline["source_sha256"])
+        index.apply_observation(updated, {"source_sha256": baseline["source_sha256"],
+                                          "installed": True, "status": "passed"}, True)
+        self.assertFalse(updated["tested"])
+        self.assertIsNone(updated["installed"])
+
+    def test_qualification_observations_bind_their_sources_and_bilingual_routes(self):
+        path = control.ROOT / "docs/evidence/f1-codex-qualification.json"
+        evidence = control.read(path)
+        with mock.patch.object(index, "environment_identity", return_value=evidence["environment"]["identity_sha256"]):
+            rows = index.by_id(index.build(evidence_path=path)["entries"])
+        for observation in evidence["observations"]:
+            with self.subTest(capability=observation["id"]):
+                self.assertTrue(rows[observation["id"]]["tested"])
+                self.assertEqual(rows[observation["id"]]["source_sha256"], observation["source_sha256"])
+                self.assertTrue(control.source_matches(evidence["proofs"][observation["evidence"]]["sources"]))
+        _, skills, _, _ = index.sources()
+        language_counts = {}
+        for route in evidence["local_routes"]:
+            with self.subTest(prompt=route["prompt"]):
+                self.assertEqual(skills[route["skill"]]["local_tool"], route["tool"])
+                language_counts.setdefault(route["skill"], set()).add(route["prompt"].isascii())
+        self.assertEqual(set(language_counts), {row["id"].split(":", 1)[1] for row in evidence["observations"]
+                                                if row["id"].startswith("skill:")})
+        self.assertTrue(all(languages == {True, False} for languages in language_counts.values()))

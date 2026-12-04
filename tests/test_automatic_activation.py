@@ -12,7 +12,7 @@ import tempfile
 import unittest
 from unittest import mock
 
-from engineering_os import automatic, gaie_memory, orchestration, project_registry
+from engineering_os import automatic, gaie_memory, orchestration, project_registry, skill_fabric
 
 
 ROOT = pathlib.Path(automatic.__file__).resolve().parents[1]
@@ -40,6 +40,15 @@ class AutomaticActivationTests(unittest.TestCase):
                 result = self.classify(prompt)
                 self.assertEqual(result["skill"], "skill-intake-validation")
                 self.assertEqual(result["capabilities"], ["openai/codex-skill-validator"])
+
+    def test_a_prompt_reuses_policy_validation_and_the_next_prompt_reads_it_again(self):
+        with mock.patch.object(skill_fabric, "_load_policy", wraps=skill_fabric._load_policy) as load:
+            self.assertEqual(self.classify("What is the capital of Oman?")["status"], "ignored")
+            load.assert_not_called()
+            self.classify("Audit PostgreSQL indexes in this repository")
+            self.assertEqual(load.call_count, 1)
+            self.classify("افحص ترويسة المهارة في هذا المستودع")
+            self.assertEqual(load.call_count, 2)
 
     def test_pinned_snapshot_uses_metadata_for_a_thousand_skills(self):
         runtime = self.checkout / "engineering_os" / "automatic_hooks.py"

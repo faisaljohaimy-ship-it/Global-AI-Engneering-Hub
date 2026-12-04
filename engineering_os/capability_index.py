@@ -72,6 +72,8 @@ def sources():
     expected = set(catalog) | {f"skill:{name}" for name in skills}
     if set(views) != expected or not activation.keys() <= catalog.keys():
         raise ValueError("catalogue, skill policy and capability view disagree")
+    if any(row.get("local_tool") not in catalog for row in skills.values() if "local_tool" in row):
+        raise ValueError("skill policy references a tool outside the catalogue")
     return catalog, skills, activation, views
 
 
@@ -82,6 +84,12 @@ def row_from_source(name, view, catalog, skills, activation):
     revision = view.get("revision") if external else view["sha256"]
     paths = [PROBE_SOURCES[name]] if name in PROBE_SOURCES else []
     paths.extend(INTAKE_SOURCES.get(name, ()))
+    evidence_inputs = definition.get("evidence_inputs", [])
+    if not isinstance(evidence_inputs, list) or any(not isinstance(path, str) for path in evidence_inputs):
+        raise ValueError(f"invalid evidence inputs for {name}")
+    if len(set(evidence_inputs)) != len(evidence_inputs):
+        raise ValueError(f"duplicate evidence input for {name}")
+    paths.extend(evidence_inputs)
     if tool.get("lock"):
         paths.extend([tool["lock"], tool["test"], "activation/activate.sh"])
     inputs = {path: hashlib.sha256(control.safe_path(path).read_bytes()).hexdigest() for path in paths}
@@ -99,7 +107,8 @@ def row_from_source(name, view, catalog, skills, activation):
         }
     return {
         "id": name, "kind": view["kind"], "source": view["source"], "revision": revision,
-        "version": tool.get("version"), "state": view["state"], "capabilities": sorted(set(tags)),
+        "version": tool.get("version") or definition.get("version"),
+        "state": view["state"], "capabilities": sorted(set(tags)),
         "indexed": True, "approved": external and external_approved(definition), "installed": None, "tested": False,
         "review": view.get("review", {"instructions": "classified by the skill policy"}),
         "source_sha256": digest([definition, revision, tool, inputs]),

@@ -12,6 +12,27 @@ GAIE skills. It is written by `scripts/activation_receipt.py`; the command that 
 is at the top of that script. `tests/test_activation_receipt.py` binds it to the generator,
 the locks and its schema.
 
+## F1 Codex qualification
+
+`f1-codex-qualification.json` records the synthetic acceptance cases for the
+Codex expansion batch, the source and runtime pins, and the Arabic and English
+prompts that select each new skill and its scoped tool. Each case lists the
+inputs that bind its result. The private environment's identity is hashed before
+publication. Local qualification and recorded native host invocations have
+separate scope.
+
+To view observations for the matching environment and unchanged source inputs:
+
+```sh
+python3 hub.py capabilities --index --evidence docs/evidence/f1-codex-qualification.json
+```
+
+Each skill lists its allowed input and reproduction command. The corresponding
+tool directory or receipt supplies immutable installation inputs. Prepare only
+the approved isolated runtime for the selected task. Node runtime documents list
+integrities and the digest of the private lock used with lifecycle scripts
+disabled. The repository dependency audit continues to use its tracked locks.
+
 ## Dated history
 
 These two files are kept exactly as they were measured. They are history, not current state:

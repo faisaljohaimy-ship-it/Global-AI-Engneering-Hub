@@ -12,6 +12,7 @@ import sys
 import time
 
 from . import gaie_inventory, gaie_memory, gaie_router, orchestration, workspace_policy
+from .skill_fabric import reuse_policy
 
 ROOT = Path(__file__).resolve().parents[1]
 CURRENT = (
@@ -169,6 +170,7 @@ def _audit(root, scope, project, environ):
     return evidence
 
 
+@reuse_policy()
 def classify(prompt, cwd, *, environ=None):
     """Return bounded instructions and optional local evidence for an ordinary engineering prompt."""
     if not isinstance(prompt, str) or not prompt.strip() or len(prompt) > gaie_router.MAX_TEXT:

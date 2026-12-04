@@ -5,6 +5,9 @@ permissions or treats selection as execution evidence. Standard library only so 
 can be vendored with the router. SPDX-License-Identifier: MIT.
 """
 
+from contextlib import contextmanager
+from contextvars import ContextVar
+from functools import cache
 import json
 import pathlib
 import re
@@ -15,6 +18,7 @@ ROOT = HERE.parent
 _ID = re.compile(r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*")
 _LAYER = re.compile(r"L(?:0[1-9]|1[0-2])")
 _PINNED_SKILLS = None
+_POLICY_LOADER = ContextVar("gaie_skill_policy_loader", default=None)
 _DISCOVERY_FILES = {
     "hub-capabilities": ("registry.json",),
     "priority-capability-selection": ("priority-capability-packs.json", "registry.json"),
@@ -123,7 +127,22 @@ def _portable_support(name):
     return None, False
 
 
+@contextmanager
+def reuse_policy():
+    """Reuse one lazy, validated policy read only for the current routing request."""
+    token = _POLICY_LOADER.set(cache(_load_policy))
+    try:
+        yield
+    finally:
+        _POLICY_LOADER.reset(token)
+
+
 def load():
+    loader = _POLICY_LOADER.get()
+    return (loader or _load_policy)()
+
+
+def _load_policy():
     """Load and validate the closed policy against the actual skill catalog."""
     policy_path, skill_root = _paths()
     if not policy_path.is_file() or policy_path.is_symlink():
@@ -136,9 +155,9 @@ def load():
         raise SkillFabricError("invalid skill fabric intents")
     if not isinstance(focuses, list) or len(focuses) != len(set(focuses)):
         raise SkillFabricError("invalid skill fabric focus values")
-    rows, names = [], []
+    names = set()
     allowed = {"id", "layers", "baseline", "intents", "focus_any", "scopes", "comprehensive", "role", "reason",
-               "triggers", "local_tool"}
+               "triggers", "local_tool", "evidence_inputs"}
     for row in data["skills"]:
         if not isinstance(row, dict) or not {"id", "layers", "role", "reason"} <= set(row) or not set(row) <= allowed:
             raise SkillFabricError("invalid skill row fields")
@@ -174,13 +193,12 @@ def load():
             tool = row["local_tool"]
             if "triggers" not in row or not isinstance(tool, str) or not re.fullmatch(r"[a-z0-9-]+/[a-z0-9-]+", tool):
                 raise SkillFabricError(f"invalid local tool for {name}")
-        names.append(name)
-        rows.append(row)
+        names.add(name)
     # A host skill directory is shared with the user and other plugins. Foreign
     # skills coexist there and are outside this policy. The canonical hub catalog,
     # however, is closed: a newly added local skill must be classified explicitly.
     if HERE.name not in {"engine", "gaie"}:
-        unclassified = sorted(set(_skill_ids(skill_root)) - set(names))
+        unclassified = sorted(set(_skill_ids(skill_root)) - names)
         if unclassified:
             raise SkillFabricError(f"unclassified canonical skills: {unclassified}")
     return data, skill_root

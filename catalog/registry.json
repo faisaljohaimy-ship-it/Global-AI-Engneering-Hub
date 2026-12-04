@@ -1410,5 +1410,308 @@
     "license_review": "pending",
     "security_review": "pending",
     "commercial_review": "pending"
+  },
+  {
+    "id": "ajv-validator/ajv",
+    "source": "https://github.com/ajv-validator/ajv/tree/0fba0b8e649909613cfce0999b149cd08f4a4987",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "0fba0b8e649909613cfce0999b149cd08f4a4987",
+    "license_review": "reviewed",
+    "security_review": "reviewed-local-fixture",
+    "commercial_review": "pending",
+    "version": "8.20.0",
+    "evidence_inputs": [
+      "tools/ajv-json-contract/validate.cjs",
+      "scripts/probe_json_contract_review.cjs",
+      "tools/ajv-json-contract/npm-runtime.json"
+    ]
+  },
+  {
+    "id": "oasdiff/oasdiff",
+    "source": "https://github.com/oasdiff/oasdiff/tree/33c3366e92be502a27bb412638dbbeab6db7ccf6",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "33c3366e92be502a27bb412638dbbeab6db7ccf6",
+    "license_review": "reviewed",
+    "security_review": "reviewed-local-fixture",
+    "commercial_review": "pending",
+    "version": "1.41.0",
+    "evidence_inputs": [
+      "tools/oasdiff-contract/check.py",
+      "scripts/probe_openapi_compatibility.py"
+    ]
+  },
+  {
+    "id": "openapi-ts/openapi-typescript",
+    "source": "https://github.com/openapi-ts/openapi-typescript/tree/5709d33a5977c4908b9e331f01cd0f9e181b1c37/packages/openapi-typescript",
+    "category": "engineering",
+    "status": "reviewed",
+    "revision": "5709d33a5977c4908b9e331f01cd0f9e181b1c37",
+    "license_review": "reviewed",
+    "security_review": "reviewed-local-fixture",
+    "commercial_review": "pending",
+    "version": "7.13.0",
+    "evidence_inputs": [
+      "tools/openapi-types/generate.mjs",
+      "scripts/probe_openapi_types.mjs",
+      "tools/openapi-types/npm-runtime.json"
+    ]
+  },
+  {
+    "id": "bufbuild/buf",
+    "source": "https://github.com/bufbuild/buf/tree/494aebd61a97f37ecc89458445b1a659d9d23633",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "494aebd61a97f37ecc89458445b1a659d9d23633",
+    "license_review": "reviewed",
+    "security_review": "reviewed-local-fixture",
+    "commercial_review": "pending",
+    "version": "1.76.0",
+    "evidence_inputs": [
+      "tools/buf-wire/check.py",
+      "scripts/probe_protobuf_wire.py"
+    ]
+  },
+  {
+    "id": "openai/openai-node",
+    "source": "https://github.com/openai/openai-node/tree/2609a51c1d663468619248d7e0b6d372939bd29f",
+    "category": "engineering",
+    "status": "reviewed",
+    "revision": "2609a51c1d663468619248d7e0b6d372939bd29f",
+    "license_review": "reviewed",
+    "security_review": "reviewed-local-fixture",
+    "commercial_review": "pending",
+    "version": "7.69.0",
+    "evidence_inputs": [
+      "tools/openai-webhook/verify-fixture.cjs",
+      "tools/openai-webhook/npm-runtime.json"
+    ]
+  },
+  {
+    "id": "mapbox/pixelmatch",
+    "source": "https://github.com/mapbox/pixelmatch/tree/bddb61314b2db3ad7e6f1ec57b38bf2dbae81184",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "bddb61314b2db3ad7e6f1ec57b38bf2dbae81184",
+    "version": "8.0.0",
+    "license_review": "reviewed",
+    "security_review": "reviewed-local-fixture",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "tools/pixelmatch/npm-runtime.json",
+      "tools/pixelmatch/diff.mjs",
+      "scripts/probe_screenshot_drift.cjs"
+    ]
+  },
+  {
+    "id": "evanw/esbuild",
+    "source": "https://github.com/evanw/esbuild/tree/609683d892977362a0f99026cb74b96263d728a9",
+    "category": "engineering",
+    "status": "reviewed",
+    "revision": "609683d892977362a0f99026cb74b96263d728a9",
+    "version": "0.28.2",
+    "license_review": "reviewed",
+    "security_review": "reviewed-local-fixture",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "tools/esbuild-bundle-budget/npm-runtime.json",
+      "tools/esbuild-bundle-budget/check.py",
+      "scripts/probe_frontend_bundle_budget.py"
+    ]
+  },
+  {
+    "id": "publint/publint",
+    "source": "https://github.com/publint/publint/tree/b994a0309546495255242d0d047293d3d2f08a13",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "b994a0309546495255242d0d047293d3d2f08a13",
+    "version": "0.3.25",
+    "license_review": "reviewed",
+    "security_review": "reviewed-local-fixture",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "tools/publint-package-exports/npm-runtime.json",
+      "tools/publint-package-exports/README.md",
+      "scripts/probe_npm_package_exports.py"
+    ]
+  },
+  {
+    "id": "openai/tiktoken",
+    "source": "https://github.com/openai/tiktoken/tree/4e71bbe0c078468e00fefbf94b39849389f346e5",
+    "category": "ai",
+    "status": "reviewed",
+    "revision": "4e71bbe0c078468e00fefbf94b39849389f346e5",
+    "version": "0.14.0",
+    "license_review": "reviewed",
+    "security_review": "reviewed-local-fixture",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "tools/openai-token-budget/README.md",
+      "tools/openai-token-budget/count.py",
+      "scripts/probe_prompt_token_budget.py"
+    ]
+  },
+  {
+    "id": "openai/cookbook-notebook-serialization-validator",
+    "source": "https://github.com/openai/openai-cookbook/tree/dfd760b4de0bd175b51ad05b9b5260c36dfea09c",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "dfd760b4de0bd175b51ad05b9b5260c36dfea09c",
+    "version": "dfd760b4de0bd175b51ad05b9b5260c36dfea09c",
+    "license_review": "reviewed",
+    "security_review": "reviewed-local-fixture",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "tools/openai-cookbook-notebook-validator/validate_notebooks.py",
+      "tools/openai-cookbook-notebook-validator/requirements.lock",
+      "tools/openai-cookbook-notebook-validator/acceptance.py",
+      "tools/openai-cookbook-notebook-validator/LICENSE",
+      "tools/openai-cookbook-notebook-validator/PROVENANCE.md"
+    ]
+  },
+  {
+    "id": "import-linter/import-linter",
+    "source": "https://github.com/import-linter/import-linter/tree/a07f6b72690f4d6d039ce7b7b77e1b994882ea4f",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "a07f6b72690f4d6d039ce7b7b77e1b994882ea4f",
+    "version": "2.17",
+    "license_review": "reviewed",
+    "security_review": "reviewed-local-fixture",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "tools/python-import-boundary/check.py",
+      "tools/python-import-boundary/requirements.lock",
+      "scripts/probe_python_import_boundary.py"
+    ]
+  },
+  {
+    "id": "gaie/codex-plugin-manifest-preflight",
+    "source": "https://github.com/openai/codex/tree/ee3e35fbdea4dc0a009b2bcf700cbe473d3b3596",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "ee3e35fbdea4dc0a009b2bcf700cbe473d3b3596",
+    "version": "ee3e35fbdea4dc0a009b2bcf700cbe473d3b3596",
+    "license_review": "reviewed",
+    "security_review": "reviewed-local-fixture",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "tools/openai-codex-plugin-manifest-preflight/validate_plugin_manifest.py",
+      "tools/openai-codex-plugin-manifest-preflight/acceptance.py",
+      "tools/openai-codex-plugin-manifest-preflight/PROVENANCE.md"
+    ]
+  },
+  {
+    "id": "mkdocstrings/griffe",
+    "source": "https://github.com/mkdocstrings/griffe/tree/a74c9d048ba5b105008ab3857826647c78087c29",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "a74c9d048ba5b105008ab3857826647c78087c29",
+    "version": "2.4.1",
+    "license_review": "reviewed",
+    "security_review": "reviewed-local-fixture",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "tools/griffe-api-compatibility/check.py",
+      "tools/griffe-api-compatibility/requirements.lock",
+      "scripts/probe_python_public_api.py"
+    ]
+  },
+  {
+    "id": "psf/pyperf",
+    "source": "https://github.com/psf/pyperf/tree/bb4d86e667d207d3236765a4009e7c11dd428508",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "bb4d86e667d207d3236765a4009e7c11dd428508",
+    "version": "2.11.0",
+    "license_review": "reviewed",
+    "security_review": "reviewed-local-fixture",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "tools/pyperf-startup-budget/check.py",
+      "tools/pyperf-startup-budget/README.md",
+      "scripts/probe_python_cli_budget.py"
+    ]
+  },
+  {
+    "id": "koalaman/shellcheck",
+    "source": "https://github.com/koalaman/shellcheck/tree/5e068a5700cfc7e21db525029ec393626d36fbd4",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "5e068a5700cfc7e21db525029ec393626d36fbd4",
+    "version": "0.12.0",
+    "license_review": "reviewed",
+    "security_review": "reviewed-local-fixture",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "tools/shellcheck-bash-lint/check.py",
+      "tools/shellcheck-bash-lint/README.md",
+      "scripts/probe_bash_script_lint.py"
+    ]
+  },
+  {
+    "id": "gaie/openai-batch-input-preflight",
+    "source": "https://github.com/openai/openai-python/tree/7adbcba5279589f3b23028510ac37b1467634ae9",
+    "category": "ai",
+    "status": "reviewed",
+    "revision": "7adbcba5279589f3b23028510ac37b1467634ae9",
+    "version": "7adbcba5279589f3b23028510ac37b1467634ae9",
+    "license_review": "reviewed",
+    "security_review": "reviewed-local-fixture",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "tools/openai-batch-input-preflight/validate_batch_input.py",
+      "tools/openai-batch-input-preflight/acceptance.py",
+      "tools/openai-batch-input-preflight/PROVENANCE.md"
+    ]
+  },
+  {
+    "id": "cyclonedx/cyclonedx-node-npm",
+    "source": "https://github.com/CycloneDX/cyclonedx-node-npm/tree/40ef5b7fc5f7de7e5573fd6304632f131f13efe4",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "40ef5b7fc5f7de7e5573fd6304632f131f13efe4",
+    "version": "7.0.1",
+    "license_review": "reviewed",
+    "security_review": "reviewed-local-fixture",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "tools/cyclonedx-npm-inventory/check.py",
+      "tools/cyclonedx-npm-inventory/README.md",
+      "tools/cyclonedx-npm-inventory/npm-runtime.json",
+      "scripts/probe_npm_sbom_inventory.py"
+    ]
+  },
+  {
+    "id": "pypa/wheel",
+    "source": "https://github.com/pypa/wheel/tree/21c4da4c54c3b354cc22dc7f6f6374ffcd560e84",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "21c4da4c54c3b354cc22dc7f6f6374ffcd560e84",
+    "version": "0.48.0",
+    "license_review": "reviewed",
+    "security_review": "reviewed-local-fixture",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "tools/python-wheel-artifact/check.py",
+      "tools/python-wheel-artifact/README.md",
+      "scripts/probe_python_wheel_artifact.py"
+    ]
+  },
+  {
+    "id": "sqlite/sqlite",
+    "source": "https://github.com/sqlite/sqlite/tree/ccd445d76a9362c63add000354fac84ba9022176",
+    "category": "engineering",
+    "status": "reviewed",
+    "revision": "ccd445d76a9362c63add000354fac84ba9022176",
+    "version": "3.53.1",
+    "license_review": "reviewed",
+    "security_review": "reviewed-local-fixture",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "tools/sqlite-migration-integrity/check.py",
+      "scripts/probe_sqlite_migration_integrity.py"
+    ]
   }
 ]

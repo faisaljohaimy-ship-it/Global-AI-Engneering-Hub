@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "package_lock_sha256": "8a38dc7669abd7106f5dffab51b72993558f18e49d9e25679c67884caedb98a9",
+  "package_lock_scope": "Private, install-script-disabled audited qualification only",
+  "packages": [
+    {
+      "path": "node_modules/@esbuild/linux-x64",
+      "version": "0.28.2",
+      "integrity": "sha512-4xTZr1FUmSoQW4XIWmit3tzQrUTZM+N3P0XV8xROKYF50XfI7xeO90+1bZvNwxIufQ9hDQVRJH5YhgPVF8A/HQ=="
+    }
+  ]
+}

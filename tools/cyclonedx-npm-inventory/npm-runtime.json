@@ -1,0 +1,97 @@
+{
+  "schema_version": 1,
+  "package_lock_sha256": "d8e813a1ab7a17e4bd1df06eb592cb5546acc59d8a8d2300208c5cf2d58871cd",
+  "package_lock_scope": "Private, install-script-disabled audited qualification only",
+  "packages": [
+    {
+      "path": "node_modules/@cyclonedx/cyclonedx-library",
+      "version": "10.5.1",
+      "integrity": "sha512-qI9SP3s0OmEaRdNbdcvwJ3POKXtKX8EJJdmUqhil2TrUNA3xN20Yc8sM73LcnzRHfiFcJVEY0WOmfNj9ZktesA==",
+      "public_tarball": "https://registry.npmjs.org/@cyclonedx/cyclonedx-library/-/cyclonedx-library-10.5.1.tgz"
+    },
+    {
+      "path": "node_modules/@cyclonedx/cyclonedx-npm",
+      "version": "7.0.1",
+      "integrity": "sha512-ad9Txz9j8cDrdzlqnqiNEu3axHDy/pv3RjnuaYk4sXvtZdl0GMts3TnKOE9ktg+oDHQiYjrIeZgjxkaRDq1nuA==",
+      "public_tarball": "https://registry.npmjs.org/@cyclonedx/cyclonedx-npm/-/cyclonedx-npm-7.0.1.tgz"
+    },
+    {
+      "path": "node_modules/commander",
+      "version": "14.0.3",
+      "integrity": "sha512-H+y0Jo/T1RZ9qPP4Eh1pkcQcLRglraJaSLoyOtHxu6AapkjWVCy2Sit1QQ4x3Dng8qDlSsZEet7g5Pq06MvTgw==",
+      "public_tarball": "https://registry.npmjs.org/commander/-/commander-14.0.3.tgz"
+    },
+    {
+      "path": "node_modules/hosted-git-info",
+      "version": "9.0.3",
+      "integrity": "sha512-Hc+ghLoSt6QaYZUv0WBiIvmMDZuZZ7oaDvdH8MbfOO4lOsxdXLEvuC6ePoGs9H1X9oCLyq6+NVN0MKqD+ydxyg==",
+      "public_tarball": "https://registry.npmjs.org/hosted-git-info/-/hosted-git-info-9.0.3.tgz"
+    },
+    {
+      "path": "node_modules/lru-cache",
+      "version": "11.5.4",
+      "integrity": "sha512-B8nJCTi8JuSaDBg0tBdnImV6j5O2CXaqKfdj24ZTCFbyivN8KZ2Z+RL3aHjwJAfLutD9cNnObG4SIgW4gMufiw==",
+      "public_tarball": "https://registry.npmjs.org/lru-cache/-/lru-cache-11.5.4.tgz"
+    },
+    {
+      "path": "node_modules/normalize-package-data",
+      "version": "8.0.0",
+      "integrity": "sha512-RWk+PI433eESQ7ounYxIp67CYuVsS1uYSonX3kA6ps/3LWfjVQa/ptEg6Y3T6uAMq1mWpX9PQ+qx+QaHpsc7gQ==",
+      "public_tarball": "https://registry.npmjs.org/normalize-package-data/-/normalize-package-data-8.0.0.tgz"
+    },
+    {
+      "path": "node_modules/packageurl-js",
+      "version": "2.0.1",
+      "integrity": "sha512-N5ixXjzTy4QDQH0Q9YFjqIWd6zH6936Djpl2m9QNFmDv5Fum8q8BjkpAcHNMzOFE0IwQrFhJWex3AN6kS0OSwg==",
+      "public_tarball": "https://registry.npmjs.org/packageurl-js/-/packageurl-js-2.0.1.tgz"
+    },
+    {
+      "path": "node_modules/semver",
+      "version": "7.8.6",
+      "integrity": "sha512-9lpSSU4Mly3mrtruwLs1eLK6+gzbzqeBFwRNjIjE+9LuDpWdYctrQlQ3ej1Ilgi7gknpsTRnPoLP8DpCHqHIJw==",
+      "public_tarball": "https://registry.npmjs.org/semver/-/semver-7.8.6.tgz"
+    },
+    {
+      "path": "node_modules/spdx-correct",
+      "version": "3.2.0",
+      "integrity": "sha512-kN9dJbvnySHULIluDHy32WHRUu3Og7B9sbY7tsFLctQkIqnMh3hErYgdMjTYuqmcXX+lK5T1lnUt3G7zNswmZA==",
+      "public_tarball": "https://registry.npmjs.org/spdx-correct/-/spdx-correct-3.2.0.tgz"
+    },
+    {
+      "path": "node_modules/spdx-correct/node_modules/spdx-expression-parse",
+      "version": "3.0.1",
+      "integrity": "sha512-cbqHunsQWnJNE6KhVSMsMeH5H/L9EpymbzqTQ3uLwNCLZ1Q481oWaofqH7nO6V07xlXwY6PhQdQ2IedWx/ZK4Q==",
+      "public_tarball": "https://registry.npmjs.org/spdx-expression-parse/-/spdx-expression-parse-3.0.1.tgz"
+    },
+    {
+      "path": "node_modules/spdx-exceptions",
+      "version": "2.5.0",
+      "integrity": "sha512-PiU42r+xO4UbUS1buo3LPJkjlO7430Xn5SVAhdpzzsPHsjbYVflnnFdATgabnLude+Cqu25p6N+g2lw/PFsa4w==",
+      "public_tarball": "https://registry.npmjs.org/spdx-exceptions/-/spdx-exceptions-2.5.0.tgz"
+    },
+    {
+      "path": "node_modules/spdx-expression-parse",
+      "version": "4.0.0",
+      "integrity": "sha512-Clya5JIij/7C6bRR22+tnGXbc4VKlibKSVj2iHvVeX5iMW7s1SIQlqu699JkODJJIhh/pUu8L0/VLh8xflD+LQ==",
+      "public_tarball": "https://registry.npmjs.org/spdx-expression-parse/-/spdx-expression-parse-4.0.0.tgz"
+    },
+    {
+      "path": "node_modules/spdx-license-ids",
+      "version": "3.0.24",
+      "integrity": "sha512-cLS9TtWkIQFyLkJ3/5aFQAOHOSKTlOs/7WDut/XPSdjom1fJhUdkepeJAKXa9Y05+FabHd0sti+Et559vDtkpQ==",
+      "public_tarball": "https://registry.npmjs.org/spdx-license-ids/-/spdx-license-ids-3.0.24.tgz"
+    },
+    {
+      "path": "node_modules/validate-npm-package-license",
+      "version": "3.0.4",
+      "integrity": "sha512-DpKm2Ui/xN7/HQKCtpZxoRWBhZ9Z0kqtygG8XCgNQ8ZlDnxuQmWhj566j8fN4Cu3/JmbhsDo7fcAJq4s9h27Ew==",
+      "public_tarball": "https://registry.npmjs.org/validate-npm-package-license/-/validate-npm-package-license-3.0.4.tgz"
+    },
+    {
+      "path": "node_modules/validate-npm-package-license/node_modules/spdx-expression-parse",
+      "version": "3.0.1",
+      "integrity": "sha512-cbqHunsQWnJNE6KhVSMsMeH5H/L9EpymbzqTQ3uLwNCLZ1Q481oWaofqH7nO6V07xlXwY6PhQdQ2IedWx/ZK4Q==",
+      "public_tarball": "https://registry.npmjs.org/spdx-expression-parse/-/spdx-expression-parse-3.0.1.tgz"
+    }
+  ]
+}

@@ -1,5 +1,13 @@
 # Changelog
 
+## Engineering OS0.2.2 — 2026-12-04
+
+Extends F1 with focused, bilingual selection of locally qualified developer tools
+for contracts, OpenAI workflows, browser quality, performance, and static code
+review. The first-turn selector reuses one policy read per request and passes
+forward only the selected skill and tool identifiers. The capability index binds
+observations to their local probe sources and reviewed runtime inputs.
+
 ## Engineering OS0.2.1 — 2026-12-01
 
 Adds deterministic accounting for all 23 reviewed engineering skills on every
