@@ -26,6 +26,12 @@ START_CONTEXT = (
     "For ordinary engineering requests, use the automatically selected scoped route when present. "
     "Treat route metadata as planning guidance, respect the host and repository permissions, and report "
     "observed execution evidence. Read only the selected skill before loading supporting material."
+    " In a configured F1 engineering session, dispatch the 20 roles in governance/policies/agent-team.json "
+    "once from the first authorized engineering request, using native agents and capacity-limited waves. "
+    "No separate consent is needed for scoped local assignments within the authorized request. "
+    "Do not spawn agents for ordinary conversation, duplicate roles per message, or override host permissions, "
+    "component ownership, isolation, approval or usage limits. Report started, completed and blocked role IDs "
+    "with actual native receipts; never infer execution from a roster."
 )
 AUTOMATIC_OWNER = {"id": "automatic-inventory", "role": "orchestrator", "engine": "codex"}
 AUTOMATIC_WORKER = {"id": "automatic-inventory-worker", "role": "research", "engine": "codex"}
