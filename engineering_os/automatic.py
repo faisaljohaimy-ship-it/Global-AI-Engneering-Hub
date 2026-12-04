@@ -12,6 +12,7 @@ import sys
 import time
 
 from . import gaie_inventory, gaie_memory, gaie_router, orchestration, workspace_policy
+from .skill_fabric import reuse_policy
 
 ROOT = Path(__file__).resolve().parents[1]
 CURRENT = (
@@ -169,6 +170,7 @@ def _audit(root, scope, project, environ):
     return evidence
 
 
+@reuse_policy()
 def classify(prompt, cwd, *, environ=None):
     """Return bounded instructions and optional local evidence for an ordinary engineering prompt."""
     if not isinstance(prompt, str) or not prompt.strip() or len(prompt) > gaie_router.MAX_TEXT:
@@ -206,7 +208,7 @@ def classify(prompt, cwd, *, environ=None):
             if COMPOUND_SCOPE.intersection(gaie_router.normalize(prompt)):
                 return _clarify("audit")
             if not _plain_audit(prompt, project, rules):
-                return _host_route(plan)
+                return _host_route(plan, prompt=prompt)
             if _has_separate_scope(root, scope, slug, project["id"], environ):
                 return _clarify("audit")
             evidence = _audit(root, scope, project["id"], environ)
@@ -225,14 +227,35 @@ def classify(prompt, cwd, *, environ=None):
         return _record("unavailable", context="Automatic routing could not verify this workspace. Use the normal host authorization flow.")
 
 
-def _host_route(plan):
+def _host_route(plan, *, prompt=None):
+    from .skill_fabric import instructions_available
+
     intent, skill = plan.get("intent"), plan.get("skill")
-    if not isinstance(skill, str) or not SAFE_ID.fullmatch(skill) or not (ROOT / "skills" / skill / "SKILL.md").is_file():
+    if not isinstance(skill, str) or not SAFE_ID.fullmatch(skill) or not instructions_available(skill):
         return _clarify(intent)
     if plan.get("status") != "routed" or plan.get("blockers") or intent == "release":
         return _record("routed", intent=intent, path="approval-required", capabilities=_capabilities(plan),
                        context="The route requires a verified workspace or separate authorization before execution.")
     capabilities = _capabilities(plan)
+    if intent == "audit" and prompt is not None:
+        from .on_demand import AmbiguousMatch
+        from .skill_fabric import on_demand_skill
+
+        try:
+            selected = on_demand_skill(gaie_router.normalize(prompt), intent)
+        except AmbiguousMatch:
+            return _record("needs-clarification", intent=intent,
+                           context="Choose one scoped audit before reading a skill or using a tool.")
+        if selected:
+            skill = selected["id"]
+            capabilities = [selected["local_tool"]] if "local_tool" in selected else []
+            tool_context = f" Scoped local tool: {capabilities[0]}." if capabilities else ""
+            return _record(
+                "routed", intent=intent, path="host-governed", skill=skill, capabilities=capabilities,
+                staffing=_admission(plan),
+                context=(f"Read only skills/{skill}/SKILL.md for this scoped audit.{tool_context} "
+                         "Stay within the verified checkout and report the evidence. This route grants no additional permissions."),
+            )
     return _record(
         "routed", intent=intent, path="host-governed", skill=skill, capabilities=capabilities, staffing=_admission(plan),
         context=(f"Scoped engineering intent: {intent}. Select only skills/{skill}/SKILL.md as the initial "

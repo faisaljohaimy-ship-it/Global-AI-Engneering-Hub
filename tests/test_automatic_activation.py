@@ -1,6 +1,7 @@
 """Verify automatic routing and discover trusted-state boundaries in a real Codex host."""
 
 import json
+import importlib.util
 import os
 import pathlib
 import selectors
@@ -11,7 +12,7 @@ import tempfile
 import unittest
 from unittest import mock
 
-from engineering_os import automatic, gaie_memory, orchestration, project_registry
+from engineering_os import automatic, gaie_memory, orchestration, project_registry, skill_fabric
 
 
 ROOT = pathlib.Path(automatic.__file__).resolve().parents[1]
@@ -22,6 +23,73 @@ AUDIT_PROMPTS = ("Audit this repository", "افحص هذا المستودع")
 
 
 class AutomaticActivationTests(unittest.TestCase):
+    def test_explicit_bilingual_index_audit_selects_only_the_review_skill(self):
+        prompts = ("Audit PostgreSQL indexes in this repository", "افحص فهارس بوستغرس في هذا المستودع")
+        for prompt in prompts:
+            with self.subTest(prompt=prompt):
+                result = self.classify(prompt)
+                self.assertEqual((result["status"], result["path"], result["skill"]),
+                                 ("routed", "host-governed", "postgres-index-review"))
+                self.assertIn("skills/postgres-index-review/SKILL.md", result["context"])
+                self.assertNotIn("skills/gaie-audit/SKILL.md", result["context"])
+                self.assertEqual(result["capabilities"], [])
+
+    def test_explicit_manifest_audit_exposes_one_local_tool(self):
+        for prompt in ("Audit skill YAML in this repository", "افحص ترويسة المهارة في هذا المستودع"):
+            with self.subTest(prompt=prompt):
+                result = self.classify(prompt)
+                self.assertEqual(result["skill"], "skill-intake-validation")
+                self.assertEqual(result["capabilities"], ["openai/codex-skill-validator"])
+
+    def test_a_prompt_reuses_policy_validation_and_the_next_prompt_reads_it_again(self):
+        with mock.patch.object(skill_fabric, "_load_policy", wraps=skill_fabric._load_policy) as load:
+            self.assertEqual(self.classify("What is the capital of Oman?")["status"], "ignored")
+            load.assert_not_called()
+            self.classify("Audit PostgreSQL indexes in this repository")
+            self.assertEqual(load.call_count, 1)
+            self.classify("افحص ترويسة المهارة في هذا المستودع")
+            self.assertEqual(load.call_count, 2)
+
+    def test_ambiguous_on_demand_audit_does_not_expose_general_audit_tools(self):
+        result = self.classify("Audit OpenAPI compatibility with Protobuf wire compatibility in this repository")
+        self.assertEqual(result["status"], "needs-clarification")
+        self.assertIsNone(result.get("skill"))
+        self.assertEqual(result.get("capabilities", []), [])
+
+    def test_qualified_routes_select_only_the_recorded_skill_and_tool(self):
+        evidence = json.loads((ROOT / "docs/evidence/f1-codex-qualification.json").read_text())
+        for route in evidence["local_routes"]:
+            with self.subTest(prompt=route["prompt"]):
+                result = self.classify(route["prompt"])
+                self.assertEqual(result["skill"], route["skill"])
+                self.assertEqual(result["capabilities"], [route["tool"]])
+
+    def test_pinned_snapshot_uses_metadata_for_a_thousand_skills(self):
+        runtime = self.checkout / "engineering_os" / "automatic_hooks.py"
+        runtime.parent.mkdir()
+        runtime.write_text("# pinned runtime fixture\n")
+        for number in range(1000):
+            path = self.checkout / "skills" / f"fixture-{number}" / "SKILL.md"
+            path.parent.mkdir(parents=True)
+            path.write_text("instruction body must stay in the Git object")
+        self.git("add", "engineering_os", "skills")
+        self.git("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "commit", "-qm", "skills")
+        revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=self.checkout, text=True).strip()
+        spec = importlib.util.spec_from_file_location("pinned_dispatch", ROOT / "plugins/gaie-universal/hooks/dispatch.py")
+        dispatcher = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(dispatcher)
+        snapshot = self.root / "snapshot"
+        snapshot.mkdir()
+        with mock.patch.object(dispatcher, "_git", wraps=dispatcher._git) as git:
+            result = dispatcher._snapshot(self.checkout, revision, snapshot)
+        self.assertEqual(len(result), 1000)
+        self.assertIn("fixture-999", result)
+        self.assertFalse((snapshot / "skills").exists())
+        self.assertEqual((snapshot / runtime.relative_to(self.checkout)).read_bytes(), runtime.read_bytes())
+        requests = [call.kwargs.get("stdin") for call in git.call_args_list if call.args[1] == "cat-file"]
+        expected_blob = subprocess.check_output(["git", "hash-object", str(runtime)])
+        self.assertEqual(requests, [expected_blob])
+
     def setUp(self):
         temporary = tempfile.TemporaryDirectory(prefix="gaie-automatic-test-")
         self.addCleanup(temporary.cleanup)

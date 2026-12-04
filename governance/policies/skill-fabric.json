@@ -189,6 +189,23 @@
       "reason": "This is the primary read-only audit engine skill."
     },
     {
+      "id": "postgres-index-review",
+      "layers": ["L07", "L09"],
+      "intents": ["audit"],
+      "triggers": [["postgres", "postgresql", "بوستغرس", "بوستجريس"], ["index", "indexes", "indices", "فهارس", "الفهارس"]],
+      "role": "review PostgreSQL index coverage on a bounded query",
+      "reason": "An explicit database and index match selects the read-only index review."
+    },
+    {
+      "id": "skill-intake-validation",
+      "layers": ["L04", "L09"],
+      "intents": ["audit"],
+      "triggers": [["skill", "skills", "مهاره", "المهاره"], ["yaml", "frontmatter", "manifest", "ترويسه"]],
+      "local_tool": "openai/codex-skill-validator",
+      "role": "validate one candidate skill manifest locally",
+      "reason": "An explicit skill and manifest match selects the bounded format check."
+    },
+    {
       "id": "gaie-release",
       "layers": ["L03", "L11"],
       "intents": ["release"],
@@ -201,7 +218,779 @@
       "intents": ["release"],
       "role": "verify checks, identity and rollback before release",
       "reason": "A release requires explicit quality, deployment identity and rollback evidence."
+    },
+    {
+      "id": "json-payload-contract-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "json",
+          "جيسون"
+        ],
+        [
+          "schema",
+          "مخطط"
+        ],
+        [
+          "payload",
+          "حموله"
+        ]
+      ],
+      "local_tool": "ajv-validator/ajv",
+      "role": "validate a JSON sample against its local schema",
+      "reason": "An explicit JSON, payload and schema match selects draft-07 validation.",
+      "evidence_inputs": [
+        "tools/ajv-json-contract/validate.cjs",
+        "scripts/probe_json_contract_review.cjs",
+        "tools/ajv-json-contract/npm-runtime.json"
+      ]
+    },
+    {
+      "id": "openapi-compatibility-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "openapi"
+        ],
+        [
+          "compatibility",
+          "breaking",
+          "توافق",
+          "التوافق",
+          "كسر"
+        ]
+      ],
+      "local_tool": "oasdiff/oasdiff",
+      "role": "compare two OpenAPI specifications for consumer compatibility",
+      "reason": "An explicit OpenAPI and compatibility match selects a contract comparison.",
+      "evidence_inputs": [
+        "tools/oasdiff-contract/check.py",
+        "scripts/probe_openapi_compatibility.py"
+      ]
+    },
+    {
+      "id": "openapi-typescript-generation",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "openapi"
+        ],
+        [
+          "typescript",
+          "تايبسكريبت"
+        ],
+        [
+          "types",
+          "generation",
+          "generated",
+          "توليد"
+        ]
+      ],
+      "local_tool": "openapi-ts/openapi-typescript",
+      "role": "generate TypeScript declarations and compile a local typed consumer",
+      "reason": "An explicit OpenAPI, TypeScript and generation match selects compile-time consumer validation.",
+      "evidence_inputs": [
+        "tools/openapi-types/generate.mjs",
+        "scripts/probe_openapi_types.mjs",
+        "tools/openapi-types/npm-runtime.json"
+      ]
+    },
+    {
+      "id": "protobuf-wire-compatibility",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "proto",
+          "protobuf",
+          "بروتوبف"
+        ],
+        [
+          "compatibility",
+          "wire",
+          "breaking",
+          "توافق",
+          "التوافق"
+        ]
+      ],
+      "local_tool": "bufbuild/buf",
+      "role": "check binary wire compatibility between local standalone Protobuf files",
+      "reason": "An explicit Protobuf and compatibility match selects a bounded WIRE comparison.",
+      "evidence_inputs": [
+        "tools/buf-wire/check.py",
+        "scripts/probe_protobuf_wire.py"
+      ]
+    },
+    {
+      "id": "openai-webhook-validation",
+      "layers": [
+        "L05",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "openai"
+        ],
+        [
+          "webhook",
+          "webhooks",
+          "ويبهوك"
+        ],
+        [
+          "verification",
+          "verify",
+          "signature",
+          "توقيع",
+          "التحقق"
+        ]
+      ],
+      "local_tool": "openai/openai-node",
+      "role": "verify the raw body of a synthetic OpenAI webhook using the official local SDK",
+      "reason": "An explicit OpenAI, webhook and verification match selects offline SDK validation.",
+      "evidence_inputs": [
+        "tools/openai-webhook/verify-fixture.cjs",
+        "tools/openai-webhook/npm-runtime.json"
+      ]
+    },
+    {
+      "id": "dialog-keyboard-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "dialog",
+          "حوار",
+          "الحوار"
+        ],
+        [
+          "focus",
+          "keyboard",
+          "تركيز",
+          "التركيز",
+          "لوحه"
+        ]
+      ],
+      "local_tool": "microsoft/playwright",
+      "role": "audit keyboard focus behavior in one modal dialog",
+      "reason": "Explicitly matched bounded, on-demand audit.",
+      "evidence_inputs": [
+        "scripts/probe_dialog_keyboard.cjs"
+      ]
+    },
+    {
+      "id": "screenshot-drift-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "screenshot",
+          "visual",
+          "لقطه",
+          "اللقطه"
+        ],
+        [
+          "drift",
+          "regression",
+          "انحراف",
+          "مقارنه"
+        ]
+      ],
+      "local_tool": "mapbox/pixelmatch",
+      "role": "measure approved visual drift between two stable captures",
+      "reason": "Explicitly matched bounded, on-demand audit.",
+      "evidence_inputs": [
+        "tools/pixelmatch/npm-runtime.json",
+        "tools/pixelmatch/diff.mjs",
+        "scripts/probe_screenshot_drift.cjs"
+      ]
+    },
+    {
+      "id": "http-latency-budget-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "http"
+        ],
+        [
+          "latency",
+          "الاستجابه"
+        ],
+        [
+          "budget",
+          "ميزانيه"
+        ]
+      ],
+      "local_tool": "grafana/k6",
+      "role": "measure an approved loopback HTTP response-time budget",
+      "reason": "Explicitly matched bounded, on-demand audit.",
+      "evidence_inputs": [
+        "skills/http-latency-budget-review/latency.js",
+        "scripts/probe_http_latency_budget.py"
+      ]
+    },
+    {
+      "id": "frontend-bundle-budget-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "bundle",
+          "الحزمه",
+          "حزمه"
+        ],
+        [
+          "budget",
+          "ميزانيه"
+        ]
+      ],
+      "local_tool": "evanw/esbuild",
+      "role": "measure an offline JavaScript entrypoint bundle against its byte budget",
+      "reason": "Explicitly matched bounded, on-demand audit.",
+      "evidence_inputs": [
+        "tools/esbuild-bundle-budget/npm-runtime.json",
+        "tools/esbuild-bundle-budget/check.py",
+        "scripts/probe_frontend_bundle_budget.py"
+      ]
+    },
+    {
+      "id": "npm-package-exports-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "npm"
+        ],
+        [
+          "exports",
+          "تصدير",
+          "صادرات"
+        ]
+      ],
+      "local_tool": "publint/publint",
+      "role": "verify that Node package exports point to packed files",
+      "reason": "Explicitly matched bounded, on-demand audit.",
+      "evidence_inputs": [
+        "tools/publint-package-exports/npm-runtime.json",
+        "tools/publint-package-exports/README.md",
+        "scripts/probe_npm_package_exports.py"
+      ]
+    },
+    {
+      "id": "prompt-token-budget-review",
+      "layers": [
+        "L02",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "prompt",
+          "prompts",
+          "الموجه",
+          "موجه",
+          "التلقين"
+        ],
+        [
+          "token",
+          "tokens",
+          "رموز",
+          "رمز"
+        ],
+        [
+          "budget",
+          "ميزانيه"
+        ]
+      ],
+      "local_tool": "openai/tiktoken",
+      "role": "measure exact raw text tokens for one approved prompt against a cap",
+      "reason": "Explicitly matched bounded, on-demand audit.",
+      "evidence_inputs": [
+        "tools/openai-token-budget/README.md",
+        "tools/openai-token-budget/count.py",
+        "scripts/probe_prompt_token_budget.py"
+      ]
+    },
+    {
+      "id": "notebook-serialization-review",
+      "layers": [
+        "L07",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "notebook",
+          "notebooks",
+          "جوبيتر",
+          "دفتر",
+          "دفاتر"
+        ],
+        [
+          "serialization",
+          "schema",
+          "structure",
+          "تسلسل",
+          "بنيه",
+          "بنيه",
+          "مخطط"
+        ]
+      ],
+      "local_tool": "openai/cookbook-notebook-serialization-validator",
+      "role": "validate the structure of authorized Jupyter notebooks without running cells",
+      "reason": "Explicitly matched bounded, on-demand audit.",
+      "evidence_inputs": [
+        "tools/openai-cookbook-notebook-validator/validate_notebooks.py",
+        "tools/openai-cookbook-notebook-validator/requirements.lock",
+        "tools/openai-cookbook-notebook-validator/acceptance.py",
+        "tools/openai-cookbook-notebook-validator/LICENSE",
+        "tools/openai-cookbook-notebook-validator/PROVENANCE.md"
+      ]
+    },
+    {
+      "id": "python-import-boundary-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "python",
+          "بايثون"
+        ],
+        [
+          "import",
+          "imports",
+          "استيراد",
+          "الاستيراد"
+        ],
+        [
+          "layer",
+          "layers",
+          "boundary",
+          "boundaries",
+          "طبقات",
+          "الطبقات",
+          "حدود"
+        ]
+      ],
+      "local_tool": "import-linter/import-linter",
+      "role": "audit the directions of static Python imports across prescribed architecture layers",
+      "reason": "Explicitly matched, bounded on-demand audit.",
+      "evidence_inputs": [
+        "tools/python-import-boundary/check.py",
+        "tools/python-import-boundary/requirements.lock",
+        "scripts/probe_python_import_boundary.py"
+      ]
+    },
+    {
+      "id": "rtl-viewport-overflow-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "rtl",
+          "horizontal",
+          "افقي",
+          "عربي",
+          "العربي"
+        ],
+        [
+          "overflow",
+          "تجاوز",
+          "تمدد"
+        ]
+      ],
+      "local_tool": "microsoft/playwright",
+      "role": "verify horizontal bounds at selected viewport sizes against an RTL layout contract",
+      "reason": "Explicitly matched, bounded on-demand audit.",
+      "evidence_inputs": [
+        "scripts/probe_rtl_viewport_overflow.cjs"
+      ]
+    },
+    {
+      "id": "client-navigation-history-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "navigation",
+          "تنقل",
+          "متصفح",
+          "spa"
+        ],
+        [
+          "history",
+          "تاريخ",
+          "رجوع"
+        ]
+      ],
+      "local_tool": "microsoft/playwright",
+      "role": "audit client navigation history and document state across browser traversals",
+      "reason": "Explicitly matched, bounded on-demand audit.",
+      "evidence_inputs": [
+        "scripts/probe_client_navigation_history.cjs"
+      ]
+    },
+    {
+      "id": "codex-plugin-manifest-review",
+      "layers": [
+        "L04",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "plugin",
+          "plugins",
+          "اضافه",
+          "الاضافه"
+        ],
+        [
+          "manifest",
+          "metadata",
+          "تعريف",
+          "التعريف"
+        ]
+      ],
+      "local_tool": "gaie/codex-plugin-manifest-preflight",
+      "role": "validate explicitly authorized Codex plugin metadata and local resource paths",
+      "reason": "Explicitly matched, bounded on-demand audit.",
+      "evidence_inputs": [
+        "tools/openai-codex-plugin-manifest-preflight/validate_plugin_manifest.py",
+        "tools/openai-codex-plugin-manifest-preflight/acceptance.py",
+        "tools/openai-codex-plugin-manifest-preflight/PROVENANCE.md"
+      ]
+    },
+    {
+      "id": "python-public-api-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "python",
+          "بايثون"
+        ],
+        [
+          "api",
+          "واجهه",
+          "الواجهه"
+        ],
+        [
+          "compatibility",
+          "breaking",
+          "توافق",
+          "التوافق"
+        ]
+      ],
+      "local_tool": "mkdocstrings/griffe",
+      "role": "audit the public Python API for consumer-breaking changes without importing target code",
+      "reason": "Explicitly matched, bounded on-demand audit.",
+      "evidence_inputs": [
+        "tools/griffe-api-compatibility/check.py",
+        "tools/griffe-api-compatibility/requirements.lock",
+        "scripts/probe_python_public_api.py"
+      ]
+    },
+    {
+      "id": "python-startup-budget-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "python",
+          "بايثون"
+        ],
+        [
+          "startup",
+          "الاقلاع",
+          "اقلاع"
+        ],
+        [
+          "budget",
+          "ميزانيه"
+        ]
+      ],
+      "local_tool": "psf/pyperf",
+      "role": "verify startup time against an explicit local Python CLI budget",
+      "reason": "Explicitly matched, bounded on-demand audit.",
+      "evidence_inputs": [
+        "tools/pyperf-startup-budget/check.py",
+        "tools/pyperf-startup-budget/README.md",
+        "scripts/probe_python_cli_budget.py"
+      ]
+    },
+    {
+      "id": "bash-script-lint-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "bash",
+          "باش"
+        ],
+        [
+          "lint",
+          "quoting",
+          "اقتباس"
+        ]
+      ],
+      "local_tool": "koalaman/shellcheck",
+      "role": "statically review Bash input for actionable shell diagnostics",
+      "reason": "Explicitly matched, bounded on-demand audit.",
+      "evidence_inputs": [
+        "tools/shellcheck-bash-lint/check.py",
+        "tools/shellcheck-bash-lint/README.md",
+        "scripts/probe_bash_script_lint.py"
+      ]
+    },
+    {
+      "id": "openai-batch-input-preflight",
+      "layers": [
+        "L04",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "openai"
+        ],
+        [
+          "batch",
+          "دفعات",
+          "دفعه"
+        ],
+        [
+          "jsonl",
+          "مدخلات",
+          "input",
+          "envelope"
+        ]
+      ],
+      "local_tool": "gaie/openai-batch-input-preflight",
+      "role": "preflight an explicitly synthetic OpenAI Batch request stream offline",
+      "reason": "Explicitly matched, bounded on-demand audit.",
+      "evidence_inputs": [
+        "tools/openai-batch-input-preflight/validate_batch_input.py",
+        "tools/openai-batch-input-preflight/acceptance.py",
+        "tools/openai-batch-input-preflight/PROVENANCE.md"
+      ]
+    },
+    {
+      "id": "npm-sbom-inventory-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "npm"
+        ],
+        [
+          "sbom",
+          "cyclonedx",
+          "جرد"
+        ]
+      ],
+      "local_tool": "cyclonedx/cyclonedx-node-npm",
+      "role": "verify expected package identities within a local npm bill of materials",
+      "reason": "Explicitly matched, bounded on-demand audit.",
+      "evidence_inputs": [
+        "tools/cyclonedx-npm-inventory/check.py",
+        "tools/cyclonedx-npm-inventory/README.md",
+        "tools/cyclonedx-npm-inventory/npm-runtime.json",
+        "scripts/probe_npm_sbom_inventory.py"
+      ]
+    },
+    {
+      "id": "python-wheel-artifact-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "python",
+          "بايثون"
+        ],
+        [
+          "wheel",
+          "ويل",
+          "whl"
+        ],
+        [
+          "artifact",
+          "record",
+          "حزمه",
+          "سلامه"
+        ]
+      ],
+      "local_tool": "pypa/wheel",
+      "role": "validate the integrity and metadata of one authorized Python wheel artifact",
+      "reason": "Explicitly matched, bounded on-demand audit.",
+      "evidence_inputs": [
+        "tools/python-wheel-artifact/check.py",
+        "tools/python-wheel-artifact/README.md",
+        "scripts/probe_python_wheel_artifact.py"
+      ]
+    },
+    {
+      "id": "sqlite-migration-integrity-review",
+      "layers": [
+        "L07",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "sqlite",
+          "سكلايت"
+        ],
+        [
+          "migration",
+          "ترحيل",
+          "الترحيل"
+        ],
+        [
+          "integrity",
+          "rollback",
+          "سلامه",
+          "تراجع"
+        ]
+      ],
+      "local_tool": "sqlite/sqlite",
+      "role": "audit SQLite integrity and identity preservation around a synthetic migration",
+      "reason": "Explicitly matched, bounded on-demand audit.",
+      "evidence_inputs": [
+        "tools/sqlite-migration-integrity/check.py",
+        "scripts/probe_sqlite_migration_integrity.py"
+      ]
+    },
+    {
+      "id": "spdx-attribution-review",
+      "layers": [
+        "L04",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "spdx",
+          "reuse"
+        ],
+        [
+          "attribution",
+          "license",
+          "ترخيص",
+          "الترخيص"
+        ]
+      ],
+      "local_tool": "fsfe/reuse-tool",
+      "role": "verify static SPDX license and copyright attribution in an authorized source export",
+      "reason": "Explicitly matched, bounded on-demand audit.",
+      "evidence_inputs": [
+        "tools/fsfe-reuse-attribution/check.py",
+        "tools/fsfe-reuse-attribution/README.md",
+        "tools/fsfe-reuse-attribution/dependencies.txt",
+        "scripts/probe_spdx_attribution.py"
+      ]
     }
   ]
 }
-
