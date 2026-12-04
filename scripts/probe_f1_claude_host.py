@@ -148,6 +148,13 @@ def _head(root):
                           timeout=120).stdout.decode().strip()
 
 
+def _uncommitted(root, paths):
+    """Bound sources whose working-tree state differs from HEAD; a clean record names none."""
+    out = subprocess.run(["git", "-C", str(root), "status", "--porcelain", "--untracked-files=all", "--", *paths],
+                         check=True, capture_output=True, timeout=120).stdout.decode()
+    return sorted(line[3:] for line in out.splitlines() if line.strip())
+
+
 def _clone(work):
     repo = work / "repo"
     _head(ROOT)  # the source must be a Git checkout
@@ -329,6 +336,9 @@ def main(argv=None):
         "host": {"claude_code": version, "model": "none: scripted loopback stand-in", "network": "loopback only",
                  "permission_mode": "bypassPermissions", "settings": f"{MODE}/settings.json"},
         "base_revision": _head(ROOT),
+        # The host runs the working-tree hook and settings, and the sources are hashed
+        # from the working tree: base_revision names what ran only when this is empty.
+        "uncommitted_sources": _uncommitted(ROOT, SOURCES),
         "sources": {path: _sha(ROOT / path) for path in SOURCES},
         "scenarios": scenarios,
         "measurements": measure(),

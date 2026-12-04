@@ -676,6 +676,9 @@ class EvidenceTests(unittest.TestCase):
 
     def test_the_record_is_bound_to_the_current_sources(self):
         self.assertEqual(self.record["schema"], "gaie.f1.claude-activation.v1")
+        self.assertEqual(self.record["uncommitted_sources"], [],
+                         "commit the sources first, then run the probe, so base_revision names what ran")
+        self.assertRegex(self.record["base_revision"], r"^[0-9a-f]{40}$")
         for path, digest in self.record["sources"].items():
             with self.subTest(path=path):
                 self.assertEqual(hashlib.sha256((ROOT / path).read_bytes()).hexdigest(), digest,
