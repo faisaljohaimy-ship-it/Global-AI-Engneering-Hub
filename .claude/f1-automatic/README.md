@@ -114,7 +114,7 @@ S=$HOME/.gaie-orchestration                  # private, outside Git
 python3 -m engineering_os.orchestration --state-dir "$S" create --spec item.json --revision N \
   --actor lead --engine claude-code --role orchestrator
 python3 -m engineering_os.orchestration --state-dir "$S" claim --task ITEM --version 1 \
-  --actor dev-1 --engine codex --role development            # prints the lease id
+  --actor dev-1 --engine codex --role development            # prints the task; its lease.id is LEASE
 python3 -I -B .claude/f1-automatic/hook.py grant --task ITEM --state-dir "$S" --lease LEASE \
   --path docs/x.md --path src/mod --command "python3 -m engineering_os.agent_team role development --json" \
   --command "python3 -m unittest tests.test_mod"   # prints sha256 and a receipt
@@ -219,7 +219,12 @@ as `out-of-scope`, and a large tracked file of unchanged size is read in full.
 
 A tool not in the map (`Agent`, `spawn_agent`, `WebFetch`, `update_plan`, `mcp__*`, ...)
 is refused for both GAIE roles. Context7 is refused for every subagent by name, in
-`hook.py` itself, whatever the map says.
+`hook.py` itself, whatever the map says: a tool name with `context7`, `context-7`,
+`resolve-library-id` or `query-docs` (the markers of
+`governance/policies/component-ownership.json`), and an MCP resource tool
+(`ListMcpResourcesTool`, `ReadMcpResourceTool`, `ReadMcpResourceDirTool`) whose `server`
+or `uri` carries one. A GAIE role's call that names another machine (`_host`) is refused:
+the grant and hand-in vouch for this checkout only.
 
 ## What hand-in proves, and what it does not
 
@@ -242,10 +247,13 @@ through the gate, which refuses every path the hooks would run as code (above), 
 hand-in checks the state at the moment it runs; a process still running afterwards
 can write again. Git-ignored files other than the gate files are not checked.
 
-Two further limits. Context7 is refused by tool name: a server registered under a name
-without "context7" is not recognised. A subagent event without a string `agent_type`
-gets no GAIE role, so only the Context7 rule applies to it; Claude Code sends one, and
-whether Codex does is not verified.
+Further limits. Context7 is recognised by those names and markers only: a server
+registered under another name, with tools under other names, is not. A subagent event
+without a string `agent_type`, such as a tool call Claude Code serves here for another
+session, can be given no role, so it may only read (and return its report); whether
+Codex sends an agent type is not verified. Other project agents, such as the frozen
+`swarm-*` experiment agents, are not GAIE roles: the gate leaves them to the normal flow
+and to their own definitions, apart from the Context7 rule.
 
 ## Use
 

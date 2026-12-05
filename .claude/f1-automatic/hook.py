@@ -109,7 +109,9 @@ LEASE_ID = re.compile(r"[a-f0-9]{32}")
 SAFE_PATH = re.compile(r"[A-Za-z0-9._/-]{1,240}")
 SHELL_META = re.compile(r"[;&|<>$`\\(){}\[\]*?~!#'\"\n\r\t]")
 PATCH_TARGET = re.compile(r"\*\*\* (?:Add File|Update File|Delete File|Move to): ([^\n]*)")
-CONTEXT7 = re.compile(r"context7", re.IGNORECASE)
+# Context7 and the names its tools go by; the markers of governance/policies/component-ownership.json.
+CONTEXT7 = re.compile(r"context-?7|resolve-library-id|query-docs", re.IGNORECASE)
+MCP_RESOURCE_TOOLS = ("ListMcpResourcesTool", "ReadMcpResourceTool", "ReadMcpResourceDirTool")
 AGENT_KEY = b'"agent_id"'  # how the gate tells a subagent event it cannot parse
 MAX_GRANT_SECONDS = 3600
 CLOCK_SKEW_SECONDS = 60
@@ -1050,7 +1052,8 @@ def tool_decision(event, root=ROOT, now=None, tool_map=None):
     tool_input = event.get("tool_input") if isinstance(event.get("tool_input"), dict) else {}
     if not isinstance(tool, str):
         return "F1: a subagent tool call without a tool name is refused."
-    if CONTEXT7.search(tool):
+    resource = (tool_input.get("server"), tool_input.get("uri")) if tool in MCP_RESOURCE_TOOLS else ()
+    if CONTEXT7.search(tool) or any(isinstance(value, str) and CONTEXT7.search(value) for value in resource):
         return "F1: Context7 is used only from the main session, never through an agent."
     try:
         policy = tool_map if tool_map is not None else load_tool_map()
@@ -1062,8 +1065,15 @@ def tool_decision(event, root=ROOT, now=None, tool_map=None):
     role = policy["roles"].get(name)
     entry = policy["tools"].get(tool)
     kind = entry["class"] if entry else None
+    if role and tool_input.get("_host") is not None:
+        # The gate and hand-in vouch for this machine's checkout only; `_host` runs the call elsewhere.
+        return f"F1: {name} works only in this checkout; {tool} on another machine (_host) is refused."
     if kind == "report":
         return None
+    if not isinstance(agent_type, str) and kind != "read":
+        # A served call (a tool call run here for another session) carries an agent id but no agent
+        # type, so no role can be checked: it may read, nothing more.
+        return f"F1: a subagent call with no agent type may only read; {tool} is refused."
     if role == "verifier":
         return None if kind == "read" else f"F1: {name} is read-only; {tool} is refused."
     if role != "specialist" or kind == "read":

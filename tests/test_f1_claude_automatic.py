@@ -492,6 +492,52 @@ class ToolGateTests(unittest.TestCase):
                 with self.subTest(agent=agent, tool=tool):
                     self.assertIn("Context7", self.decide(tool, {}, agent))
 
+    def test_context7_aliases_and_resource_reads_are_refused_for_every_agent(self):
+        """Review L3-04: the other names Context7's tools go by, and MCP resource tools aimed at it."""
+        calls = (("mcp__context-7__query-docs", {}), ("mcp__upstash__resolve-library-id", {}),
+                 ("mcp__docs__query-docs", {}), ("ListMcpResourcesTool", {"server": "Context7"}),
+                 ("ReadMcpResourceTool", {"server": "docs", "uri": "context7://vercel/next.js"}),
+                 ("ReadMcpResourceDirTool", {"server": "context-7", "uri": "x://y"}))
+        for agent in ("general-purpose", "gaie-verifier", "gaie-specialist"):
+            for tool, tool_input in calls:
+                with self.subTest(agent=agent, tool=tool):
+                    self.assertIn("Context7", self.decide(tool, tool_input, agent))
+        self.assertIsNone(self.decide("ListMcpResourcesTool", {"server": "github"}, "general-purpose"))
+        for tool, tool_input in calls:
+            self.assertIsNone(self.decide(tool, tool_input, None), "the main session keeps the normal flow")
+
+    def test_the_context7_pattern_covers_the_ownership_policy_markers(self):
+        policy = json.loads((ROOT / "governance/policies/component-ownership.json").read_text(encoding="utf-8"))
+        context7 = policy["components"]["Context7"]
+        for marker in (*context7["protected_path_markers"], *context7["shared_change_markers"]):
+            with self.subTest(marker=marker):
+                self.assertRegex(marker, hook.CONTEXT7)
+
+    def test_gaie_agents_may_not_run_a_call_on_another_machine(self):
+        """Review L2-03: `_host` runs a call elsewhere, where neither the grant nor hand-in looks."""
+        hook.write_grant("item-1", ["docs"], ["git status --short"], 600, root=self.root)
+        self.assertIsNone(self.decide("Write", {"file_path": "docs/a.md"}, "gaie-specialist"))
+        for agent, tool, tool_input in (("gaie-specialist", "Write", {"file_path": "docs/a.md"}),
+                                        ("gaie-specialist", "Bash", {"command": "git status --short"}),
+                                        ("gaie-verifier", "Read", {"file_path": "README.md"})):
+            with self.subTest(agent=agent, tool=tool):
+                self.assertIn("another machine", self.decide(tool, {**tool_input, "_host": "laptop"}, agent))
+        self.assertIsNone(self.decide("Read", {"file_path": "README.md", "_host": "laptop"}, "general-purpose"))
+        self.assertIsNone(self.decide("Write", {"file_path": "x", "_host": "laptop"}, None))
+
+    def test_a_served_call_without_an_agent_type_may_only_read(self):
+        """Review L2-04: the host drops agent_type for a tool call served for another session."""
+        def served(tool, tool_input):
+            event = {"hook_event_name": "PreToolUse", "cwd": str(self.root), "tool_name": tool,
+                     "tool_input": tool_input, "agent_id": "served-1"}
+            return hook.tool_decision(event, root=self.root)
+        self.assertIsNone(served("Read", {"file_path": "README.md"}))
+        self.assertIsNone(served("Grep", {"pattern": "x"}))
+        for tool, tool_input in (("Write", {"file_path": "docs/a.md"}), ("Bash", {"command": "ls"}),
+                                 ("Edit", {"file_path": "docs/a.md"}), ("mcp__github__create_issue", {})):
+            with self.subTest(tool=tool):
+                self.assertIn("no agent type", served(tool, tool_input))
+
     def test_plugin_scoped_gaie_agents_get_the_same_role(self):
         # The host reports a plugin's agent as "<plugin>:<name>"; it must not fall to the normal flow.
         for agent in ("gaie:gaie-verifier", "other:gaie-verifier"):
@@ -954,9 +1000,14 @@ class ToolGateTests(unittest.TestCase):
         # Valid JSON the gate cannot use: refused when it names a subagent, otherwise left alone.
         self.assert_denied(run_hook("tool", None, raw=b'["agent_id"]'))
         self.assertEqual(run_hook("tool", None, raw=b"[1]"), ALLOW)
-        # A subagent with no GAIE agent_type keeps the normal flow, even with a malformed tool_input.
-        self.assertEqual(run_hook("tool", None, raw=b'{"agent_id": "a", "tool_name": "Write", "tool_input": "x"}'),
-                         ALLOW)
+        # A subagent with another agent_type keeps the normal flow, even with a malformed tool_input.
+        self.assertEqual(run_hook("tool", None, raw=b'{"agent_id": "a", "agent_type": "helper", "tool_name": "Write", '
+                                                    b'"tool_input": "x"}'), ALLOW)
+        # One with no agent_type at all (a served call) can be given no role, so it may only read.
+        self.assert_denied(run_hook("tool", None, raw=b'{"agent_id": "a", "tool_name": "Write", "tool_input": "x"}'),
+                           "no agent type")
+        self.assertEqual(run_hook("tool", None, raw=b'{"agent_id": "a", "tool_name": "Read", '
+                                                    b'"tool_input": {"file_path": "README.md"}}'), ALLOW)
         # An empty event cannot be told apart, so it is refused for every session.
         self.assert_denied(run_hook("tool", None, raw=b""))
 
