@@ -123,8 +123,10 @@ def made_here(root, data):
     blob = _git(root, "hash-object", "--stdin", data=data)
     if blob.returncode != 0:
         return False
-    history = _git(root, "log", "--all", "--reflog", f"-n{HISTORY}", "--format=", "--raw", "--no-abbrev",
-                   "--no-renames", "--diff-merges=separate", "--", SOURCE)
+    # `-m` with log.diffMerges=separate shows a merge against each parent on every Git release
+    # (`--diff-merges` needs Git 2.31), whatever the user's own log.diffMerges says.
+    history = _git(root, "-c", "log.diffMerges=separate", "log", "--all", "--reflog", f"-n{HISTORY}", "--format=",
+                   "--raw", "--no-abbrev", "--no-renames", "-m", "--", SOURCE)
     if history.returncode != 0:
         return False
     # ":<mode> <mode> <old blob> <new blob> <status>\t<path>"; a merge is shown against each parent.
@@ -261,7 +263,18 @@ def _kept(target, aside, payload, exc):
 
 def _put(target, payload, current):
     with _signals_held():
-        _put_held(target, payload, current)
+        try:
+            _put_held(target, payload, current)
+        except StateError as exc:
+            # Said while signals are still held: a held SIGTERM ends the process as soon as they are released.
+            print(f"F1 settings: {exc}", file=sys.stderr, flush=True)
+            exc.reported = True
+            raise
+
+
+def _left_behind(target):
+    """A local settings file an earlier, killed or failed run moved aside and did not put back."""
+    return sorted(path for path in target.parent.glob(".f1-install-*/previous.json") if os.path.lexists(path))
 
 
 def _put_held(target, payload, current):
@@ -335,6 +348,9 @@ def _put_held(target, payload, current):
 def install(root, *, check=False, remove=False):
     root = Path(root)
     target = _target_checks(root)
+    for path in _left_behind(target):
+        raise ValueError(f"an earlier run kept a copy of the local settings in {path}; restore or delete it "
+                         "by hand, then run the installer again")
     present = target.exists()
     current = target.read_bytes() if present else None
     if remove:
@@ -364,13 +380,15 @@ def main(argv=None):
     try:
         result = install(Path(__file__).resolve().parents[1], check=args.check, remove=args.remove)
     except StateError as exc:
-        print(f"F1 settings: {exc}", file=sys.stderr)
+        if not getattr(exc, "reported", False):
+            print(f"F1 settings: {exc}", file=sys.stderr)
         return 2
     except KeyboardInterrupt as exc:
         # A held interrupt is delivered once the end state is settled, on top of any error raised then.
         state = exc.__context__
         if isinstance(state, StateError):
-            print(f"F1 settings: {state}", file=sys.stderr)
+            if not getattr(state, "reported", False):
+                print(f"F1 settings: {state}", file=sys.stderr)
         elif isinstance(state, (OSError, ValueError, subprocess.SubprocessError)):
             print(f"F1 settings unchanged: {state}", file=sys.stderr)
         else:

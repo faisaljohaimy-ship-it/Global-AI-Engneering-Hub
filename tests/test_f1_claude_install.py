@@ -237,17 +237,29 @@ class Installer(unittest.TestCase):
 
         def failing(source, target):
             raise OSError(errno.EIO, "Input/output error")
-        with mock.patch.object(installer, "_create", failing):
+        said = io.StringIO()
+        with mock.patch.object(installer, "_create", failing), contextlib.redirect_stderr(said):
             with self.assertRaisesRegex(installer.StateError, "could not be put back") as caught:
                 self.run_install()
         self.assertFalse(self.target.exists())
         [staging] = self._staging()
         self.assertEqual((staging / "previous.json").read_bytes(), SETTINGS)
         self.assertIn(str(staging / "previous.json"), str(caught.exception))
+        self.assertEqual(said.getvalue(), f"F1 settings: {caught.exception}\n")  # said while signals are held
         err = io.StringIO()
         with mock.patch.object(installer, "install", side_effect=caught.exception), contextlib.redirect_stderr(err):
             self.assertEqual(installer.main([]), 2)
-        self.assertTrue(err.getvalue().startswith("F1 settings: "), err.getvalue())
+        self.assertEqual(err.getvalue(), "")  # not said twice
+        with mock.patch.object(installer, "install", side_effect=installer.StateError("x")), \
+                contextlib.redirect_stderr(err):
+            self.assertEqual(installer.main([]), 2)
+        self.assertEqual(err.getvalue(), "F1 settings: x\n")
+        # The next run names the kept copy before it does anything else.
+        for kw in ({}, {"check": True}, {"remove": True}):
+            with self.subTest(**kw), self.assertRaisesRegex(ValueError, "kept a copy of the local settings in"):
+                self.run_install(**kw)
+        shutil.rmtree(staging)
+        self.assertEqual(self.run_install(), "enabled")
 
     def test_a_file_changed_and_then_replaced_meanwhile_keeps_both(self):
         """The moved file differs and a new file took its place: both are kept, the moved one named."""
@@ -347,6 +359,79 @@ class Installer(unittest.TestCase):
         self.assertEqual(self.target.read_bytes(), b'{"permissions": {}}\n')
         [staging] = self._staging()
         self.assertEqual((staging / "previous.json").read_bytes(), SETTINGS)
+
+    def test_a_held_termination_signal_ends_the_run_only_after_the_state_is_said(self):
+        """Review of 27cef7a: SIGTERM has no Python handler, so the message must come before signals are released."""
+        self._stale_copy()
+        script = pathlib.Path(self.temp.name) / "term.py"
+        script.write_text(
+            "import errno, importlib.util, os, pathlib, signal, sys\n"
+            "spec = importlib.util.spec_from_file_location('inst', sys.argv[1])\n"
+            "inst = importlib.util.module_from_spec(spec); spec.loader.exec_module(inst)\n"
+            "def failing(source, target):\n"
+            "    os.kill(os.getpid(), signal.SIGTERM)  # held until the end state is settled\n"
+            "    raise OSError(errno.EIO, 'Input/output error')\n"
+            "inst._create = failing\n"
+            "try:\n"
+            "    inst.install(pathlib.Path(sys.argv[2]))\n"
+            "except inst.StateError:\n"
+            "    pass\n"
+            "print('not reached', flush=True)\n")
+        done = subprocess.run([sys.executable, "-I", str(script), str(SCRIPT), str(self.repo)], capture_output=True,
+                              text=True, timeout=60)
+        self.assertEqual(done.returncode, -15, done)
+        self.assertNotIn("not reached", done.stdout)
+        [staging] = self._staging()
+        self.assertIn(f"F1 settings: ", done.stderr)
+        self.assertIn(str(staging / "previous.json"), done.stderr)
+        self.assertEqual((staging / "previous.json").read_bytes(), SETTINGS)
+
+    def test_a_version_made_only_by_a_merge_is_recognised_on_any_git(self):
+        """Review of 27cef7a: a merge's own version counts, whatever log.diffMerges the user set."""
+        _git(self.repo, "checkout", "-q", "-b", "side")
+        self._newer(9)
+        _git(self.repo, "commit", "-q", "-am", "side")
+        _git(self.repo, "checkout", "-q", "-")
+        self._newer(8)
+        _git(self.repo, "commit", "-q", "-am", "main")
+        _git(self.repo, "checkout", "-q", "-b", "merged")
+        _git(self.repo, "merge", "-q", "-s", "ours", "--no-edit", "side")
+        merged = self._newer(7)
+        # The merge commit holds a version of its own, and no later commit starts from it.
+        _git(self.repo, "commit", "-q", "-a", "--amend", "--no-edit")
+        _git(self.repo, "checkout", "-q", "-")
+        self._newer(6)
+        _git(self.repo, "commit", "-q", "-am", "later")
+        for setting in ("separate", "first-parent", "off"):
+            _git(self.repo, "config", "log.diffMerges", setting)
+            with self.subTest(diff_merges=setting):
+                self.assertTrue(installer.made_here(self.repo, merged))
+        self.target.write_bytes(merged)
+        self.assertEqual(self.run_install(check=True), "stale")
+        self.assertEqual(self.run_install(), "updated")
+
+    def test_no_signature_program_of_the_checkout_runs(self):
+        """Review of 27cef7a: with log.showSignature set, `git log` would run the checkout's gpg.program."""
+        ran = pathlib.Path(self.temp.name) / "ran"
+        fake = pathlib.Path(self.temp.name) / "fakegpg"
+        fake.write_text(
+            f"#!/bin/sh\ntouch {ran}\nsign=\n"
+            "for a in \"$@\"; do case \"$a\" in -bsau|--detach-sign) sign=1;; esac; done\n"
+            "if [ -n \"$sign\" ]; then\n  cat >/dev/null\n"
+            "  printf '\\n[GNUPG:] SIG_CREATED D 1 8 00 0 X\\n' >&2\n"
+            "  printf -- '-----BEGIN PGP SIGNATURE-----\\n\\nZmFrZQ==\\n-----END PGP SIGNATURE-----\\n'\nfi\nexit 0\n")
+        fake.chmod(0o755)
+        newer = self._newer(9)
+        _git(self.repo, "-c", "user.signingkey=X", "-c", "gpg.format=openpgp", "-c", f"gpg.program={fake}",
+             "commit", "-q", "-S", "-am", "signed")
+        self.assertIn(b"gpgsig -----BEGIN PGP SIGNATURE", _git(self.repo, "cat-file", "commit", "HEAD").stdout)
+        _git(self.repo, "config", "gpg.program", str(fake))
+        _git(self.repo, "config", "log.showSignature", "true")
+        ran.unlink(missing_ok=True)
+        self.assertTrue(installer.made_here(self.repo, newer))
+        self.assertEqual(self.run_install(), "enabled")
+        self.assertEqual(self.run_install(remove=True), "removed")
+        self.assertFalse(ran.exists(), "the checkout's signature program ran")
 
     def test_an_interrupt_reports_the_settled_state(self):
         err = io.StringIO()
