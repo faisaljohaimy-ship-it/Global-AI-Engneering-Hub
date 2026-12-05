@@ -15,7 +15,7 @@ import math
 import random
 
 from engineering_os.fiqr.qubo import Formulation
-from engineering_os.fiqr.solvers import _result
+from engineering_os.fiqr.solvers import NOT_ONE_HOT, _result
 
 MAX_QUBITS = 16
 DEFAULT_QUBITS = 12
@@ -169,7 +169,10 @@ def solve_qaoa(problem, seed=0, depth=1, shots=1024, restarts=3, cvar=None, max_
             best_point, best_value = point, value
     probabilities = sim.state(best_point[:depth], best_point[depth:])
     ground = min(energies)
-    ground_probability = math.fsum(p for p, e in zip(probabilities, energies) if e <= ground + 1e-9)
+    ground_states = [k for k, e in enumerate(energies) if e <= ground + 1e-9]
+    ground_probability = math.fsum(probabilities[k] for k in ground_states)
+    # The budget is not in the QUBO, so its minimum can break the budget: say whether it does.
+    ground_feasible = all(form.judge([(k >> q) & 1 for q in range(n)])["feasible"] for k in ground_states)
     draws = rng.choices(range(1 << n), weights=probabilities, k=shots)
     counts = {}
     for draw in draws:
@@ -178,7 +181,7 @@ def solve_qaoa(problem, seed=0, depth=1, shots=1024, restarts=3, cvar=None, max_
     for k, count in sorted(counts.items()):
         bits = [(k >> q) & 1 for q in range(n)]
         judged = form.judge(bits)
-        candidates.append(judged["assignment"] if judged["feasible"] else None)
+        candidates.append(NOT_ONE_HOT if judged["assignment"] is None else judged["assignment"])
         if judged["feasible"]:
             feasible_shots += count
     result = _result("qaoa-simulated", "quantum-simulation", problem, candidates, seed, params, {
@@ -190,6 +193,7 @@ def solve_qaoa(problem, seed=0, depth=1, shots=1024, restarts=3, cvar=None, max_
         "evaluations": evaluations,
         "restartTrace": trace,
         "groundStateProbability": ground_probability,
+        "groundStateFeasible": ground_feasible,
         "feasibleShotFraction": feasible_shots / shots,
         "distinctBitstrings": len(counts),
         "note": "Building the cost diagonal evaluated all 2**n bit strings; no speedup is implied.",

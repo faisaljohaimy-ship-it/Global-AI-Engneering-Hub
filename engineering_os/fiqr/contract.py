@@ -9,12 +9,19 @@ Every transition takes the caller's fencing token and an explicit clock in
 milliseconds. A claim, and every expiry of a stale lease, issues a new token, so
 a holder whose lease was taken away can no longer move the task. The functions
 return a new record and never change their input. Persisting a record, and
-serialising writers, is the store's job, not this module's.
+serialising writers, is the store's job, not this module's. The clock is the
+caller's: these functions cannot tell a wrong clock from a right one, so a store
+must pass one trusted, monotonic clock to every call.
+
+Evidence belongs to one attempt. A queued task carries none, a claim starts
+with none, and completion needs receipts recorded during the attempt that
+completes.
 """
 
 import copy
 import pathlib
 import re
+import unicodedata
 
 from engineering_os import orchestration as _store
 
@@ -89,13 +96,26 @@ def _repository(value):
     return text
 
 
+def _is_git(part):
+    """`.git` as a case-insensitive file system, or Windows, would read the name (`.GIT`, `.git.`, `.git::$DATA`)."""
+    return part.split(":", 1)[0].rstrip(" .").casefold() == ".git"
+
+
+def _scope(value):
+    paths = _call(_store._scope, value)
+    for path in paths:
+        if any(_is_git(part) for part in path.split("/")):
+            raise ContractError("allowedPaths must not name a .git folder in any spelling")
+    return paths
+
+
 def _worktree(value, roots):
     _call(_store._text, value, 1024)
     path = pathlib.PurePosixPath(value)
     if not path.is_absolute() or ".." in path.parts or "//" in value or value != str(path) or path == pathlib.PurePosixPath("/"):
         raise ContractError("worktree must be a normalised absolute path other than /")
-    if ".git" in path.parts:
-        raise ContractError("worktree must not be inside a .git folder")
+    if any(_is_git(part) for part in path.parts[1:]):
+        raise ContractError("worktree must not be inside a .git folder in any spelling")
     if roots is not None and not any(path == root or root in path.parents for root in roots):
         raise ContractError("worktree is outside every allowed root")
     return value
@@ -182,7 +202,7 @@ def validate_task(record, allowed_roots=None):
         "baseSha": record["baseSha"],
         "branch": branch,
         "worktree": _worktree(record["worktree"], _roots(allowed_roots)),
-        "allowedPaths": _call(_store._scope, record["allowedPaths"]),
+        "allowedPaths": _scope(record["allowedPaths"]),
         "dependencies": sorted(dependencies),
         "objective": _call(_store._text, record["objective"], 2000),
         "engine": engine,
@@ -200,6 +220,8 @@ def validate_task(record, allowed_roots=None):
         task["lease"] = lease
     if task["state"] == "completed" and not task["evidence"]:
         raise ContractError("a completed task carries its evidence receipts")
+    if task["state"] in ("queued", "claimed", "retry_wait") and task["evidence"]:
+        raise ContractError(f"a {task['state']} task carries no evidence: receipts belong to a running attempt")
     return task
 
 
@@ -220,7 +242,8 @@ def transition(record, to_state, *, token, now_ms, holder=None, lease_ms=None,
       `token + 1`.
     - Leaving a leased state needs the lease holder and an unexpired lease. A stale
       lease is only cleared by `expire`.
-    - Completion needs evidence receipts, either already on the task or given here.
+    - Evidence is recorded while running or verifying, and cleared whenever an attempt
+      ends without completing, so completion needs receipts from the attempt that completes.
     """
     task = validate_task(record)
     now_ms = _integer(now_ms, "now", 0, 2**53 - 1)
@@ -252,7 +275,11 @@ def transition(record, to_state, *, token, now_ms, holder=None, lease_ms=None,
             raise ContractError("no attempts left: fail the task instead")
         result["attempt"] = task["attempt"] + 1
     if evidence is not None:
+        if to_state not in ("running", "verifying", "completed", "blocked", "failed"):
+            raise ContractError("evidence is recorded while an attempt runs, verifies or ends")
         result["evidence"] = _evidence(evidence)
+    if to_state in ("queued", "claimed", "retry_wait"):
+        result["evidence"] = []
     if to_state == "completed" and not result["evidence"]:
         raise ContractError("completion needs evidence receipts")
     result["state"] = to_state
@@ -288,15 +315,21 @@ def expire(record, *, now_ms):
     if task["attempt"] + 1 < task["maxAttempts"]:
         result["state"] = "retry_wait"
         result["attempt"] = task["attempt"] + 1
+        result["evidence"] = []
     else:
         result["state"] = "failed"
     return validate_task(result)
 
 
+def _fold(path):
+    """One spelling per file on case- or normalisation-insensitive file systems (APFS, NTFS)."""
+    return pathlib.PurePosixPath(unicodedata.normalize("NFC", path).casefold())
+
+
 def _overlap(left, right):
     for a in left:
         for b in right:
-            pa, pb = pathlib.PurePosixPath(a), pathlib.PurePosixPath(b)
+            pa, pb = _fold(a), _fold(b)
             if pa == pb or pa in pb.parents or pb in pa.parents:
                 return True
     return False
@@ -306,9 +339,12 @@ def validate_graph(records):
     """Check a set of tasks as one plan.
 
     Returns `{"order": [...], "conflicts": [[a, b], ...]}`: a topological order
-    (ties broken by task id) and the pairs whose file scopes overlap in the same
-    repository, which must never run at the same time. Raises on duplicate ids,
-    unknown dependencies or a cycle.
+    (ties broken by task id) and the pairs that must never run at the same time:
+    tasks in one repository whose file scopes overlap (compared without case or
+    Unicode-form differences) or that share a branch, and tasks that share a
+    worktree. One worktree holds one checkout, and the coordination store lets
+    one active task own a branch. Raises on duplicate ids, unknown dependencies
+    or a cycle.
     """
     if not isinstance(records, list) or not records:
         raise ContractError("a plan needs at least one task")
@@ -345,6 +381,8 @@ def validate_graph(records):
     for index, left in enumerate(ids):
         for right in ids[index + 1:]:
             a, b = by_id[left], by_id[right]
-            if a["repository"].lower() == b["repository"].lower() and _overlap(a["allowedPaths"], b["allowedPaths"]):
+            same_repository = a["repository"].lower() == b["repository"].lower()
+            if (same_repository and (a["branch"] == b["branch"] or _overlap(a["allowedPaths"], b["allowedPaths"]))) \
+                    or _fold(a["worktree"]) == _fold(b["worktree"]):
                 conflicts.append([left, right])
     return {"order": order, "conflicts": conflicts}

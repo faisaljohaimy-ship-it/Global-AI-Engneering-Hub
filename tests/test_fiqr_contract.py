@@ -148,6 +148,14 @@ class TransitionTests(unittest.TestCase):
             with self.assertRaises(ContractError):
                 contract.transition(record, state, token=record["fencingToken"], now_ms=300)
 
+    def test_a_released_claim_never_hands_its_token_out_again(self):
+        first = self.claim(task())
+        released = self.move(first, "queued")
+        second = self.claim(released, now=300, holder="codex-1")
+        self.assertGreater(second["fencingToken"], first["fencingToken"])
+        with self.assertRaises(ContractError):
+            contract.transition(second, "running", token=first["fencingToken"], now_ms=400, holder="codex-1")
+
     def test_a_stale_token_or_another_holder_is_refused(self):
         record = self.claim(task())
         with self.assertRaises(ContractError):
@@ -192,6 +200,23 @@ class TransitionTests(unittest.TestCase):
             self.move(record, "retry_wait")
         self.assertEqual(contract.expire(record, now_ms=5000)["state"], "failed")
 
+    def test_evidence_belongs_to_the_attempt_that_completes(self):
+        """Review of #87: a later attempt could complete on an earlier attempt's receipts."""
+        receipt = [{"kind": "tests", "sha256": DIGEST}]
+        with self.assertRaises(ContractError):
+            contract.validate_task(task(evidence=receipt))
+        with self.assertRaises(ContractError):
+            contract.transition(task(), "claimed", token=0, now_ms=100, holder="claude-1", lease_ms=1000,
+                                evidence=receipt)
+        record = self.move(self.move(self.claim(task()), "running", evidence=receipt), "retry_wait")
+        self.assertEqual(record["evidence"], [])
+        record = self.move(self.move(self.claim(contract.transition(record, "queued", token=1, now_ms=300),
+                                                now=400), "running", now=500), "verifying", now=500)
+        with self.assertRaises(ContractError):
+            self.move(record, "completed", now=500)
+        expired = contract.expire(self.move(self.claim(task()), "running", evidence=receipt), now_ms=5000)
+        self.assertEqual((expired["state"], expired["evidence"]), ("retry_wait", []))
+
     def test_renew_extends_a_live_lease_only(self):
         record = self.claim(task())
         renewed = contract.renew(record, token=1, now_ms=500, holder="claude-1", lease_ms=2000)
@@ -207,18 +232,50 @@ class TransitionTests(unittest.TestCase):
             contract.renew(task(), token=0, now_ms=1, holder="x", lease_ms=10)
 
 
+def own(task_id, **changes):
+    """A task on its own branch and in its own worktree."""
+    return task(**{"taskId": task_id, "branch": f"claude/{task_id}", "worktree": f"/srv/work/{task_id}", **changes})
+
+
 class GraphTests(unittest.TestCase):
     def test_order_and_conflicts(self):
         records = [
-            task(taskId="c", dependencies=["a", "b"], allowedPaths=["docs"]),
-            task(taskId="b", allowedPaths=["engineering_os/fiqr/qubo.py"]),
-            task(taskId="a", allowedPaths=["engineering_os/fiqr"]),
-            task(taskId="d", repository="Example-Org/example-repo", allowedPaths=["docs/fiqr/README.md"]),
-            task(taskId="e", repository="other/repo", allowedPaths=["engineering_os/fiqr"]),
+            own("c", dependencies=["a", "b"], allowedPaths=["docs"]),
+            own("b", allowedPaths=["engineering_os/fiqr/qubo.py"]),
+            own("a", allowedPaths=["engineering_os/fiqr"]),
+            own("d", repository="Example-Org/example-repo", allowedPaths=["docs/fiqr/README.md"]),
+            own("e", repository="other/repo", allowedPaths=["engineering_os/fiqr"]),
         ]
         graph = contract.validate_graph(records)
         self.assertEqual(graph["order"], ["a", "b", "c", "d", "e"])  # smallest id first among ready tasks
         self.assertEqual(graph["conflicts"], [["a", "b"], ["c", "d"]])
+
+    def test_a_shared_branch_worktree_or_file_spelling_conflicts(self):
+        """Review of #87: disjoint scopes on one branch or in one worktree cannot run at once, and
+        case- or Unicode-form variants name one file on APFS and NTFS."""
+        cases = {
+            "same branch": (own("a", allowedPaths=["docs"]), own("b", allowedPaths=["src"], branch="claude/a")),
+            "same worktree": (own("a", allowedPaths=["docs"]),
+                              own("b", allowedPaths=["src"], repository="other/repo", worktree="/srv/work/a")),
+            "case": (own("a", allowedPaths=["Docs/Guide.md"]), own("b", allowedPaths=["docs/guide.md"])),
+            "unicode form": (own("a", allowedPaths=["docs/caf\u00e9.md"]), own("b", allowedPaths=["docs/cafe\u0301.md"])),
+        }
+        for name, records in cases.items():
+            with self.subTest(name):
+                self.assertEqual(contract.validate_graph(list(records))["conflicts"], [["a", "b"]])
+        apart = [own("a", allowedPaths=["docs"]), own("b", allowedPaths=["src"])]
+        self.assertEqual(contract.validate_graph(apart)["conflicts"], [])
+
+    def test_a_git_folder_is_refused_in_any_spelling(self):
+        """Review of #87: `.GIT`, `.git.` or `.git::$DATA` are the repository's .git folder on some file systems."""
+        for paths in ([".GIT/hooks"], ["src/.Git/config"], [".git./hooks"], ["a/.git /x"], [".git::$DATA"]):
+            with self.subTest(paths=paths), self.assertRaises(ContractError):
+                contract.validate_task(task(allowedPaths=paths))
+        for worktree in ("/srv/work/.GIT/x", "/srv/.git./w"):
+            with self.subTest(worktree=worktree), self.assertRaises(ContractError):
+                contract.validate_task(task(worktree=worktree))
+        self.assertEqual(contract.validate_task(task(allowedPaths=[".github/workflows", ".gitignore"]))["allowedPaths"],
+                         [".github/workflows", ".gitignore"])
 
     def test_cycles_unknown_and_duplicate_ids_are_refused(self):
         with self.assertRaisesRegex(ContractError, "cycle"):
@@ -229,6 +286,47 @@ class GraphTests(unittest.TestCase):
             contract.validate_graph([task(taskId="a"), task(taskId="a")])
         with self.assertRaises(ContractError):
             contract.validate_graph([])
+
+
+class PlanTests(unittest.TestCase):
+    """Review of #87: `check` only knows the conflicts `from_tasks` hands it, so the translation needs its own tests."""
+
+    def plan(self, records, capacity):
+        from engineering_os.fiqr import schedule
+        problem = schedule.from_tasks(records, capacity)
+        return problem, schedule.solve_greedy(problem)
+
+    def test_conflicting_tasks_never_overlap_even_with_free_capacity(self):
+        from engineering_os.fiqr import schedule
+        cases = {
+            "nested paths": [own("a", allowedPaths=["engineering_os/fiqr"]),
+                             own("b", allowedPaths=["engineering_os/fiqr/qubo.py"])],
+            "one branch": [own("a", allowedPaths=["docs"]), own("b", allowedPaths=["src"], branch="claude/a")],
+            "one worktree": [own("a", allowedPaths=["docs"]), own("b", allowedPaths=["src"], worktree="/srv/work/a")],
+        }
+        for name, records in cases.items():
+            with self.subTest(name):
+                problem, result = self.plan(records, {"claude-code": 2})
+                self.assertEqual(result["status"], "feasible")
+                first, second = sorted(result["plan"].values(), key=lambda row: row["start"])
+                self.assertGreaterEqual(second["start"], first["start"] + 10)
+                together = {"a": {"engine": "claude-code", "start": 0}, "b": {"engine": "claude-code", "start": 0}}
+                self.assertFalse(schedule.check(problem, together)["feasible"])
+        apart = [own("a", allowedPaths=["docs"]), own("b", allowedPaths=["src"])]
+        _, result = self.plan(apart, {"claude-code": 2})
+        self.assertEqual({row["start"] for row in result["plan"].values()}, {0})
+
+    def test_a_dependency_on_work_that_will_not_complete_is_refused(self):
+        from engineering_os.fiqr import schedule
+        for state, extra in (("failed", {"attempt": 1}), ("cancelled", {})):
+            with self.subTest(state):
+                records = [own("c", state=state, **extra), own("d", dependencies=["c"], allowedPaths=["docs"])]
+                with self.assertRaisesRegex(schedule.ScheduleError, "will not complete"):
+                    schedule.from_tasks(records, {"claude-code": 1})
+        done = [own("c", state="completed", attempt=1, evidence=[{"kind": "tests", "sha256": "b" * 64}]),
+                own("d", dependencies=["c"], allowedPaths=["docs"])]
+        _, result = self.plan(done, {"claude-code": 1})
+        self.assertEqual(set(result["plan"]), {"d"})
 
 
 class CommandLineTests(unittest.TestCase):

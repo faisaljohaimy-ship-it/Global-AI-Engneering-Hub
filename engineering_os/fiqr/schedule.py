@@ -10,19 +10,35 @@ Hard constraints, never traded against the objective:
 - budget: the summed cost of the chosen engines stays within `budget`.
 
 The objective is makespan + tardiness_weight * total tardiness + cost_weight * cost.
-Times are integers (for example minutes). `check` is the one validator. Every
+Times are integers (for example minutes). Money (costs, the budget) and the two
+weights are counted in whole micro-units (one millionth): a value off that grid,
+or above MAX_MONEY, is refused, so the budget test and the objective are exact
+integer arithmetic for every solver. `check` is the one validator. Every
 solver's plan, CP-SAT's included, is judged by it.
 """
 
 import heapq
 import math
-import pathlib
 import random
 from dataclasses import dataclass
 
 from engineering_os.fiqr import contract
 
 MAX_JOBS = 256
+MICRO = 1_000_000
+MAX_MONEY = 1e9  # times MICRO stays far below 2**53, where floats still hold every integer
+
+
+def _units(name, value):
+    """`value` in whole micro-units, refusing what is off the grid, negative, non-finite or too large."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) \
+            or value < 0 or value > MAX_MONEY:
+        raise ScheduleError(f"{name} must be a finite number from 0 to {MAX_MONEY:g}")
+    scaled = value * MICRO
+    units = round(scaled)
+    if abs(scaled - units) > 1e-3:
+        raise ScheduleError(f"{name} must be a whole number of micro-units (at most 6 decimals)")
+    return units
 
 
 class ScheduleError(ValueError):
@@ -40,16 +56,11 @@ class Job:
 
 
 def _overlap(left, right):
-    for a in left:
-        for b in right:
-            pa, pb = pathlib.PurePosixPath(a), pathlib.PurePosixPath(b)
-            if pa == pb or pa in pb.parents or pb in pa.parents:
-                return True
-    return False
+    return contract._overlap(left, right)
 
 
 class ScheduleProblem:
-    def __init__(self, jobs, capacity, budget=None, tardiness_weight=1.0, cost_weight=0.0):
+    def __init__(self, jobs, capacity, budget=None, tardiness_weight=1.0, cost_weight=0.0, exclusive=()):
         if not jobs or len(jobs) > MAX_JOBS:
             raise ScheduleError(f"a schedule needs 1 to {MAX_JOBS} jobs")
         if not isinstance(capacity, dict) or not capacity:
@@ -68,8 +79,7 @@ class ScheduleProblem:
             for engine, cost in job.engines:
                 if engine not in capacity:
                     raise ScheduleError(f"{job.id}: unknown engine {engine}")
-                if isinstance(cost, bool) or not isinstance(cost, (int, float)) or not math.isfinite(cost) or cost < 0:
-                    raise ScheduleError(f"{job.id}: cost must be a finite non-negative number")
+                _units(f"{job.id}: cost", cost)
             if len({engine for engine, _ in job.engines}) != len(job.engines):
                 raise ScheduleError(f"{job.id}: an engine is listed twice")
             if job.deadline is not None and (type(job.deadline) is not int or job.deadline < 0):
@@ -79,10 +89,9 @@ class ScheduleProblem:
             for dep in job.deps:
                 if dep not in self.jobs or dep == job.id:
                     raise ScheduleError(f"{job.id}: unknown dependency {dep}")
-        for name, value in (("budget", budget), ("tardiness_weight", tardiness_weight), ("cost_weight", cost_weight)):
-            if value is not None and (isinstance(value, bool) or not isinstance(value, (int, float))
-                                      or not math.isfinite(value) or value < 0):
-                raise ScheduleError(f"{name} must be a finite non-negative number")
+        self.units = {(job.id, engine): _units(f"{job.id}: cost", cost) for job in jobs for engine, cost in job.engines}
+        self.budget_units = None if budget is None else _units("budget", budget)
+        self.weight_units = (_units("tardiness_weight", tardiness_weight), _units("cost_weight", cost_weight))
         self.capacity = dict(capacity)
         self.budget = budget
         self.tardiness_weight = float(tardiness_weight)
@@ -95,6 +104,12 @@ class ScheduleProblem:
                 if _overlap(self.jobs[left].paths, self.jobs[right].paths):
                     self.conflicts[left].add(right)
                     self.conflicts[right].add(left)
+        for pair in exclusive:
+            left, right = pair
+            if left not in self.jobs or right not in self.jobs or left == right:
+                raise ScheduleError(f"an exclusive pair names unknown or identical jobs: {pair}")
+            self.conflicts[left].add(right)
+            self.conflicts[right].add(left)
         self.tail = self._tails()
 
     def _topological(self):
@@ -130,6 +145,9 @@ class ScheduleProblem:
 
     def cost(self, job_id, engine):
         return dict(self.jobs[job_id].engines)[engine]
+
+    def cost_units(self, job_id, engine):
+        return self.units[(job_id, engine)]
 
     def lower_bound(self):
         """Critical path length: no plan finishes sooner. It ignores capacity and exclusion."""
@@ -181,9 +199,10 @@ def check(problem, plan):
                 a, b = rows[job_id], rows[other]
                 if a[1] < b[2] and b[1] < a[2]:
                     violations.append(f"{job_id} and {other} share files and overlap in time")
-    spend = math.fsum(problem.cost(job_id, rows[job_id][0]) for job_id in rows)
-    if problem.budget is not None and spend > problem.budget + 1e-9:
-        violations.append(f"cost {spend:.6g} exceeds budget {problem.budget:.6g}")
+    spent = sum(problem.cost_units(job_id, rows[job_id][0]) for job_id in rows)
+    spend = spent / MICRO
+    if problem.budget_units is not None and spent > problem.budget_units:
+        violations.append(f"cost {spend:.6f} exceeds budget {problem.budget_units / MICRO:.6f}")
     makespan = max(end for _, _, end in rows.values())
     tardiness = sum(max(0, rows[j][2] - job.deadline) for j, job in problem.jobs.items() if job.deadline is not None)
     value = makespan + problem.tardiness_weight * tardiness + problem.cost_weight * spend
@@ -216,20 +235,20 @@ def decode(problem, priority, engines=None):
     Returns the plan, or None when the budget cannot be met this way.
     """
     rank = {job_id: index for index, job_id in enumerate(priority)}
-    cheapest = {j: min(c for _, c in job.engines) for j, job in problem.jobs.items()}
-    placed, plan, spend = {}, {}, 0.0
+    cheapest = {j: min(problem.cost_units(j, e) for e, _ in job.engines) for j, job in problem.jobs.items()}
+    placed, plan, spend = {}, {}, 0
     waiting = set(problem.jobs)
     while waiting:
         ready_jobs = [j for j in waiting if all(d in placed for d in problem.jobs[j].deps)]
         job_id = min(ready_jobs, key=lambda j: (rank[j], j))
         job = problem.jobs[job_id]
         ready = max((placed[d][2] for d in job.deps), default=0)
-        rest = math.fsum(cheapest[j] for j in waiting if j != job_id)
+        rest = sum(cheapest[j] for j in waiting if j != job_id)
         options = []
         choices = [engines[job_id]] if engines else [engine for engine, _ in job.engines]
         for engine in choices:
-            cost = problem.cost(job_id, engine)
-            if problem.budget is not None and spend + cost + rest > problem.budget + 1e-9:
+            cost = problem.cost_units(job_id, engine)
+            if problem.budget_units is not None and spend + cost + rest > problem.budget_units:
                 continue
             start = _earliest(problem, job_id, engine, ready, placed)
             options.append((start + job.duration, cost, engine, start))
@@ -298,18 +317,30 @@ def solve_annealing(problem, seed=0, iterations=2000):
 def solve_cpsat(problem, seed=0, time_limit=10.0, workers=1):
     """CP-SAT with optional intervals per engine. Needs OR-Tools; without it the result is `unavailable`.
 
-    Costs are scaled to integer micro-units for the solver. The returned plan is
-    still judged by `check` with the original numbers.
+    The model uses the problem's integer micro-units, so its budget test is the one
+    `check` applies. Its objective is the true objective times 10**12 (divided by the
+    common factor of its coefficients): an exact multiple, so OPTIMAL is a proof for
+    the true objective. A problem whose scaled objective could pass 2**62 is refused
+    rather than rounded. The returned plan is still judged by `check`.
     """
+    def refused(status, reason, extra=None):
+        return {"solver": "cp-sat", "family": "classical-exact", "status": status, "plan": None,
+                "objective": None, "makespan": None, "violations": [], "seed": seed,
+                "params": {"timeLimit": time_limit, **(extra or {})}, "details": {"reason": reason}}
+    scale = MICRO * MICRO
+    tardiness_units, cost_weight_units = problem.weight_units
+    horizon = sum(job.duration for job in problem.jobs.values())
+    deadlines = sum(1 for job in problem.jobs.values() if job.deadline is not None)
+    largest = (scale * horizon + MICRO * tardiness_units * horizon * deadlines
+               + cost_weight_units * sum(max(problem.cost_units(j, e) for e, _ in job.engines)
+                                         for j, job in problem.jobs.items()))
+    if largest > 2 ** 62:
+        return refused("refused", "the exact integer objective could exceed 2**62", {"workers": workers})
     try:
         from ortools.sat.python import cp_model
     except ImportError:
-        return {"solver": "cp-sat", "family": "classical-exact", "status": "unavailable", "plan": None,
-                "objective": None, "makespan": None, "violations": [], "seed": seed,
-                "params": {"timeLimit": time_limit}, "details": {"reason": "ortools is not installed"}}
-    scale = 1_000_000
+        return refused("unavailable", "ortools is not installed", {"workers": workers})
     model = cp_model.CpModel()
-    horizon = sum(job.duration for job in problem.jobs.values())
     start, end, interval, presence, spend_terms = {}, {}, {}, {}, []
     per_engine = {engine: [] for engine in problem.capacity}
     for job_id, job in sorted(problem.jobs.items()):
@@ -323,7 +354,8 @@ def solve_cpsat(problem, seed=0, time_limit=10.0, workers=1):
             flags.append(flag)
             per_engine[engine].append(model.new_optional_interval_var(
                 start[job_id], job.duration, end[job_id], flag, f"o_{job_id}_{engine}"))
-            spend_terms.append((round(cost * scale), round(problem.cost_weight * cost * scale), flag))
+            units = problem.cost_units(job_id, engine)
+            spend_terms.append((units, cost_weight_units * units, flag))
         model.add_exactly_one(flags)
         for dep in job.deps:
             model.add(start[job_id] >= end[dep])
@@ -335,8 +367,8 @@ def solve_cpsat(problem, seed=0, time_limit=10.0, workers=1):
             if job_id < other:
                 model.add_no_overlap([interval[job_id], interval[other]])
     spend = sum(value * flag for value, _, flag in spend_terms)
-    if problem.budget is not None:
-        model.add(spend <= math.floor(problem.budget * scale + 1e-6))
+    if problem.budget_units is not None:
+        model.add(spend <= problem.budget_units)
     makespan = model.new_int_var(0, horizon, "makespan")
     model.add_max_equality(makespan, [end[j] for j in problem.jobs])
     tardiness = []
@@ -345,8 +377,10 @@ def solve_cpsat(problem, seed=0, time_limit=10.0, workers=1):
             late = model.new_int_var(0, horizon, f"t_{job_id}")
             model.add(late >= end[job_id] - job.deadline)
             tardiness.append(late)
-    objective = (scale * makespan + round(problem.tardiness_weight * scale) * sum(tardiness)
-                 + sum(weighted * flag for _, weighted, flag in spend_terms))
+    coefficients = [scale, MICRO * tardiness_units] + [weighted for _, weighted, _ in spend_terms]
+    common = math.gcd(*coefficients)
+    objective = (scale // common * makespan + MICRO * tardiness_units // common * sum(tardiness)
+                 + sum(weighted // common * flag for _, weighted, flag in spend_terms))
     model.minimize(objective)
     solver = cp_model.CpSolver()
     solver.parameters.max_time_in_seconds = float(time_limit)
@@ -374,8 +408,9 @@ SOLVERS = {"critical-path-sgs": solve_greedy, "sgs-annealing": solve_annealing, 
 
 def from_tasks(records, capacity, unit_ms=60_000, budget=None):
     """Build a schedule from F1QuantumTasks: duration is maxRuntimeMs in `unit_ms` units (rounded up),
-    the only authorised engine is the task's engine, the cost is maxCostUsd, and overlapping file scopes
-    in one repository exclude each other. Terminal tasks are left out; a dependency on one is met."""
+    the only authorised engine is the task's engine, the cost is maxCostUsd, and every pair that
+    `contract.validate_graph` reports (overlapping files, a shared branch, a shared worktree) excludes
+    each other. Terminal tasks are left out; a dependency on one is met."""
     graph = contract.validate_graph(records)
     tasks = {task["taskId"]: task for task in (contract.validate_task(r) for r in records)}
     live = {task_id for task_id, task in tasks.items() if task["state"] not in contract.TERMINAL}
@@ -394,7 +429,8 @@ def from_tasks(records, capacity, unit_ms=60_000, budget=None):
                         deps=tuple(dep for dep in task["dependencies"] if dep in live), paths=paths))
     if not jobs:
         raise ScheduleError("no live task to schedule")
-    return ScheduleProblem(jobs, capacity, budget=budget)
+    exclusive = [pair for pair in graph["conflicts"] if pair[0] in live and pair[1] in live]
+    return ScheduleProblem(jobs, capacity, budget=budget, exclusive=exclusive)
 
 
 def random_schedule(seed, jobs=12, engines=2, slots=2, density=0.2, shared_paths=4, budget_ratio=None):

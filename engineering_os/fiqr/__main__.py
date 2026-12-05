@@ -1,9 +1,15 @@
-"""Command line for FIQR. Every command is offline and only reads its inputs, except `bench --out`."""
+"""Command line for FIQR. Every command is offline and only reads its inputs, except `bench --out`.
+
+Exit codes: 0 done; 1 the solver ran and found no feasible plan or answer, or no
+solver was admitted; 2 the input was refused, including a problem a solver declines
+for its size; 3 the chosen solver is not installed on this host.
+"""
 
 import argparse
 import hashlib
 import json
-import pathlib
+import os
+import stat
 import sys
 
 from engineering_os import orchestration
@@ -11,14 +17,28 @@ from engineering_os.fiqr import bench, contract, portfolio, qaoa, schedule, solv
 from engineering_os.fiqr.problem import AssignmentProblem, ProblemError
 
 MAX_INPUT = 4 * 1024 * 1024
+MAX_SLOTS = 1024
 ASSIGNMENT = dict(solvers.SOLVERS, **{"qaoa-simulated": qaoa.solve_qaoa})
 
 
 def _load(path):
-    data = pathlib.Path(path).read_bytes()
+    """Read at most MAX_INPUT bytes of a regular file: a device, a pipe or a larger file is refused unread."""
+    with open(path, "rb") as handle:
+        if not stat.S_ISREG(os.fstat(handle.fileno()).st_mode):
+            raise ValueError(f"{path} is not a regular file")
+        data = handle.read(MAX_INPUT + 1)
     if len(data) > MAX_INPUT:
         raise ValueError(f"{path} is larger than {MAX_INPUT} bytes")
     return orchestration.load_json(data.decode("utf-8")), data
+
+
+def _exit(result, answer):
+    """0 for an answer; 3 when the solver is not installed; 2 when it declined the problem; else 1."""
+    if result[answer] is not None:
+        return 0
+    if result.get("status") == "unavailable":
+        return 3
+    return 2 if result.get("status") == "refused" else 1
 
 
 def _print(value):
@@ -29,8 +49,8 @@ def _capacity(values):
     capacity = {}
     for value in values:
         engine, _, slots = value.partition("=")
-        if not engine or not slots.isdigit() or engine in capacity:
-            raise ValueError("--capacity takes ENGINE=SLOTS once per engine")
+        if not engine or not slots.isdigit() or engine in capacity or not 1 <= int(slots) <= MAX_SLOTS:
+            raise ValueError(f"--capacity takes ENGINE=SLOTS (1 to {MAX_SLOTS}) once per engine")
         capacity[engine] = int(slots)
     return capacity
 
@@ -61,6 +81,8 @@ def main(argv=None):
     select.add_argument("--max-cost-usd", type=float, default=0.0)
     select.add_argument("--min-feasibility", type=float, default=0.9)
     select.add_argument("--min-trials", type=int, default=10)
+    report = commands.add_parser("report", help="print the Markdown result tables of a benchmark record")
+    report.add_argument("--evidence", required=True)
     args = parser.parse_args(argv)
     try:
         if args.command == "validate-task":
@@ -78,12 +100,12 @@ def main(argv=None):
             result = schedule.SOLVERS[args.solver](problem)
             result["note"] = "a proposal only: no agent was started and no repository was changed"
             _print(result)
-            return 0 if result["plan"] is not None else 1
+            return _exit(result, "plan")
         elif args.command == "solve":
             value, _ = _load(args.path)
             result = ASSIGNMENT[args.solver](AssignmentProblem.from_json(value), seed=args.seed)
             _print(result)
-            return 0 if result["assignment"] is not None else 1
+            return _exit(result, "assignment")
         elif args.command == "bench":
             record = bench.run(quick=args.quick, seed=args.seed)
             if args.out:
@@ -93,11 +115,18 @@ def main(argv=None):
                 _print(record)
         elif args.command == "select":
             record, raw = _load(args.evidence)
-            candidates = portfolio.candidates_from_evidence(record, hashlib.sha256(raw).hexdigest(), args.suite)
-            _print(portfolio.select_solver(candidates, max_ms=args.max_ms, max_cost_usd=args.max_cost_usd,
-                                           min_feasibility=args.min_feasibility, min_trials=args.min_trials))
+            digest = hashlib.sha256(raw).hexdigest()
+            candidates = portfolio.candidates_from_evidence(record, digest, args.suite)
+            result = portfolio.select_solver(candidates, max_ms=args.max_ms, max_cost_usd=args.max_cost_usd,
+                                             min_feasibility=args.min_feasibility, min_trials=args.min_trials)
+            result["evidence"] = {"sha256": digest, "suite": args.suite}
+            _print(result)
+            return 0 if result["selected"] is not None else 1
+        elif args.command == "report":
+            record, _ = _load(args.evidence)
+            print(bench.markdown(record), end="")
     except (contract.ContractError, ProblemError, schedule.ScheduleError, portfolio.PortfolioError,
-            orchestration.CoordinationError, ValueError, OSError) as exc:
+            orchestration.CoordinationError, ValueError, OSError, RecursionError) as exc:
         print(f"fiqr: {exc}", file=sys.stderr)
         return 2
     return 0

@@ -52,18 +52,18 @@ class ProblemTests(unittest.TestCase):
             "unauthorised": ({"a": "x", "b": "y", "c": "x"}, "not authorised"),
             "quota": ({"a": "x", "b": "x", "c": "y"}, "quota"),
             "separation": ({"a": "y", "b": "y", "c": "y"}, "share"),
-            "budget": ({"a": "x", "b": "y", "c": "y"}, None),
             "unknown": ({"a": "x", "b": "y", "c": "y", "zz": "x"}, "unknown"),
         }
         for name, (assignment, word) in cases.items():
             with self.subTest(name):
                 verdict = P.evaluate(problem, assignment)
-                if word:
-                    self.assertFalse(verdict["feasible"])
-                    self.assertTrue(any(word in v for v in verdict["violations"]), verdict)
+                self.assertFalse(verdict["feasible"])
+                self.assertTrue(any(word in v for v in verdict["violations"]), verdict)
         self.assertTrue(P.evaluate(problem, {"a": "x", "b": "y", "c": "y"})["feasible"])
-        tight = self.small(budget=0.5)
-        self.assertIn("budget", " ".join(P.evaluate(tight, {"a": "x", "b": "y", "c": "y"})["violations"]))
+        # Review of #87: the budget case used to sit in the table above with no expected word, so it asserted nothing.
+        over = P.evaluate(self.small(budget=0.5), {"a": "x", "b": "y", "c": "y"})  # spend 0.7
+        self.assertFalse(over["feasible"])
+        self.assertEqual(over["violations"], [v for v in over["violations"] if "budget" in v])
         self.assertFalse(P.evaluate(problem, None)["feasible"])
 
     def test_json_round_trip(self):
@@ -149,6 +149,24 @@ class SolverTests(unittest.TestCase):
                     if name == "exhaustive":
                         self.assertEqual(result["status"], "optimal")
 
+    def test_every_heuristic_solves_easy_problems(self):
+        """Review of #87: a solver that never answered, or climbed instead of descending, passed every test."""
+        from engineering_os.fiqr import bench
+        size = bench.ASSIGNMENT_SUITES["assignment-small"]
+        hits = {name: 0 for name in solvers.SOLVERS}
+        for seed in range(10):
+            problem = P.random_problem(seed, **size)
+            _, optimum, _ = P.exhaustive(problem)
+            for name, function in solvers.SOLVERS.items():
+                with self.subTest(seed=seed, solver=name):
+                    result = function(problem, seed=seed)
+                    self.assertIn(result["status"], ("optimal", "feasible"))
+                    self.assertTrue(P.evaluate(problem, result["assignment"])["feasible"])
+                    hits[name] += abs(result["objective"] - optimum) <= 1e-9
+        for name, count in hits.items():
+            with self.subTest(solver=name):
+                self.assertGreaterEqual(count, 9, "optimum reached on fewer than 9 of 10 easy instances")
+
     def test_seeds_make_runs_repeatable(self):
         problem = P.random_problem(8, items=5, engines=3)
         for name in ("simulated-annealing", "parallel-tempering", "simulated-quantum-annealing"):
@@ -162,6 +180,17 @@ class SolverTests(unittest.TestCase):
         for name, function in solvers.SOLVERS.items():
             with self.subTest(name):
                 self.assertIsNone(function(problem, seed=1)["assignment"])
+
+    def test_the_trotter_coupling_reproduces_one_free_spin_exactly(self):
+        """Review of #87: the slices were P times too stiff. One spin with no classical field must give
+        Tr exp((gamma/T) sigma_x) = 2 cosh(gamma/T) for any number of slices P."""
+        for gamma, temperature, slices in ((0.7, 0.5, 8), (3.0, 0.02, 16), (0.05, 0.3, 4), (1e-3, 0.02, 16)):
+            with self.subTest(gamma=gamma, temperature=temperature, slices=slices):
+                a = gamma / (slices * temperature)
+                k = solvers.trotter_coupling(gamma, temperature, slices) / temperature
+                weight = 0.5 * math.sinh(2 * a)
+                chain = weight ** (slices / 2) * ((2 * math.cosh(k)) ** slices + (2 * math.sinh(k)) ** slices)
+                self.assertAlmostEqual(chain / (2 * math.cosh(gamma / temperature)), 1.0, places=9)
 
     def test_a_solver_verdict_is_never_trusted(self):
         problem = P.AssignmentProblem(items=("a",), engines=("x", "y"), cost={("a", "x"): 1.0})
@@ -180,6 +209,36 @@ class QaoaTests(unittest.TestCase):
         self.assertAlmostEqual(sum(sim.state([0.7, 0.2], [0.3, 0.9])), 1.0, places=12)
         cvar = sim.expectation(sim.state([0.7], [0.3]), 0.25)
         self.assertLessEqual(cvar, sim.expectation(sim.state([0.7], [0.3]), None) + 1e-12)
+
+    def test_one_qubit_follows_the_closed_form(self):
+        """Review of #87: without Qiskit nothing checked the dynamics. For one qubit with energies (0, c),
+        the cost phase exp(-i gamma C) and the mixer exp(-i beta X) give P(1) = (1 + sin 2beta sin gamma c) / 2.
+        The simulator's sign conventions are the ones `test_the_simulator_agrees_with_qiskit` checks."""
+        for c, gamma, beta in ((1.0, 0.7, 0.3), (-2.5, 1.1, 0.9), (0.4, -0.6, 2.0)):
+            with self.subTest(c=c, gamma=gamma, beta=beta):
+                p0, p1 = qaoa._Simulator([0.0, c], 1.0).state([gamma], [beta])
+                self.assertAlmostEqual(p1, (1 + math.sin(2 * beta) * math.sin(gamma * c)) / 2, places=12)
+                self.assertAlmostEqual(p0 + p1, 1.0, places=12)
+
+    def test_separate_qubits_evolve_independently(self):
+        """With energy sum(c_q x_q) the state stays a product, so P(x) is the product of one-qubit closed forms.
+        This checks each qubit's bit position in the simulator."""
+        weights, gammas, betas = (0.7, -1.3, 2.1), (0.4, 0.9), (0.8, 0.25)
+        energies = [sum(c for q, c in enumerate(weights) if k >> q & 1) for k in range(8)]
+        probabilities = qaoa._Simulator(energies, 1.0).state(list(gammas), list(betas))
+        for k, probability in enumerate(probabilities):
+            expected = 1.0
+            for q, c in enumerate(weights):
+                one = qaoa._Simulator([0.0, c], 1.0).state(list(gammas), list(betas))[1]
+                expected *= one if k >> q & 1 else 1 - one
+            self.assertAlmostEqual(probability, expected, places=12)
+
+    def test_optimised_angles_beat_uniform_sampling(self):
+        for seed in range(5):
+            with self.subTest(seed=seed):
+                problem = P.random_problem(seed, items=3, engines=2, separations=1)
+                details = qaoa.solve_qaoa(problem, seed=seed, depth=1, shots=256, restarts=1, max_evals=60)["details"]
+                self.assertGreater(details["groundStateProbability"], 2 / 2 ** details["circuit"]["qubits"])
 
     def test_qaoa_answers_are_judged_and_reported(self):
         problem = P.random_problem(7, items=3, engines=2, separations=1)
@@ -252,16 +311,51 @@ class ScheduleTests(unittest.TestCase):
             with self.subTest(job=job), self.assertRaises(schedule.ScheduleError):
                 schedule.ScheduleProblem([job], {"x": 1})
 
+    def test_money_is_counted_in_exact_micro_units(self):
+        """Review of #87: CP-SAT rounded each cost and floored the budget while `check` summed floats,
+        so a proof of infeasibility could be false. Money is now whole micro-units for every solver."""
+        jobs = [schedule.Job("a", 1, (("x", 0.1),)), schedule.Job("b", 1, (("x", 0.2),))]
+        plan = {"a": {"engine": "x", "start": 0}, "b": {"engine": "x", "start": 1}}
+        self.assertTrue(schedule.check(schedule.ScheduleProblem(jobs, {"x": 1}, budget=0.3), plan)["feasible"])
+        tight = schedule.check(schedule.ScheduleProblem(jobs, {"x": 1}, budget=0.299999), plan)
+        self.assertFalse(tight["feasible"])
+        self.assertEqual(tight["cost"], 0.3)
+        for bad in ({"cost": 1.0000006}, {"budget": 3.0000018}, {"budget": 1e10}, {"cost_weight": 1e-7},
+                    {"tardiness_weight": -1.0}, {"cost": True}):
+            with self.subTest(bad=bad), self.assertRaises(schedule.ScheduleError):
+                schedule.ScheduleProblem([schedule.Job("a", 1, (("x", bad.get("cost", 1.0)),))], {"x": 1},
+                                         **{k: v for k, v in bad.items() if k != "cost"})
+
+    def test_cp_sat_refuses_an_objective_it_cannot_hold_exactly(self):
+        problem = schedule.ScheduleProblem([schedule.Job("a", 1, (("x", 1e9),))], {"x": 1}, cost_weight=1e9)
+        result = schedule.solve_cpsat(problem)
+        self.assertEqual((result["status"], result["plan"]), ("refused", None))
+
     def test_heuristic_plans_are_valid_and_never_beat_the_lower_bound(self):
         for seed in range(5):
             problem = schedule.random_schedule(seed, jobs=14, budget_ratio=1.5 if seed % 2 else None)
             for name in ("critical-path-sgs", "sgs-annealing"):
                 with self.subTest(seed=seed, solver=name):
                     result = schedule.SOLVERS[name](problem, seed=seed)
+                    # Review of #87: an invalid plan becomes plan None, so skipping None hid every broken rule.
+                    self.assertNotEqual(result["status"], "infeasible-answer", result["violations"])
+                    if problem.budget is None:
+                        self.assertEqual(result["status"], "feasible")
                     if result["plan"] is None:
                         continue
                     self.assertTrue(schedule.check(problem, result["plan"])["feasible"])
                     self.assertGreaterEqual(result["makespan"], problem.lower_bound())
+
+    def test_annealing_starts_from_the_critical_path_plan_and_improves_on_it(self):
+        worse = 0
+        for seed in range(5):
+            problem = schedule.random_schedule(seed, jobs=14)
+            greedy = schedule.solve_greedy(problem, seed=seed)["objective"]
+            annealed = schedule.solve_annealing(problem, seed=seed)["objective"]
+            with self.subTest(seed=seed):
+                self.assertLessEqual(annealed, greedy + 1e-9)
+            worse += annealed < greedy - 1e-9
+        self.assertGreaterEqual(worse, 3, "annealing improved on the critical-path plan in fewer than 3 of 5")
 
     def test_without_ortools_cp_sat_is_unavailable_not_skipped(self):
         problem = schedule.random_schedule(1, jobs=4)
@@ -270,12 +364,21 @@ class ScheduleTests(unittest.TestCase):
         self.assertEqual((result["status"], result["plan"]), ("unavailable", None))
 
     @unittest.skipUnless(HAS_ORTOOLS, "OR-Tools is optional")
+    def test_a_cp_sat_optimum_counts_every_micro_unit(self):
+        """Only cost terms of 1e-12 separate the engines here; rounding them away made every plan look optimal."""
+        jobs = [schedule.Job(f"j{i}", 2, (("x", 0.000002), ("y", 0.000001))) for i in range(6)]
+        problem = schedule.ScheduleProblem(jobs, {"x": 6, "y": 6}, cost_weight=0.000001)
+        result = schedule.solve_cpsat(problem, seed=1)
+        self.assertEqual(result["status"], "optimal")
+        self.assertEqual({row["engine"] for row in result["plan"].values()}, {"y"})
+
+    @unittest.skipUnless(HAS_ORTOOLS, "OR-Tools is optional")
     def test_cp_sat_optimum_is_never_beaten_by_a_heuristic(self):
         for seed in range(4):
             problem = schedule.random_schedule(seed, jobs=10, budget_ratio=1.4)
             exact = schedule.solve_cpsat(problem, seed=1)
-            if exact["status"] != "optimal":
-                continue
+            # Review of #87: a model that drops a rule still reports OPTIMAL; its plan then fails `check`.
+            self.assertEqual((exact["details"]["solverStatus"], exact["status"]), ("OPTIMAL", "optimal"), exact["violations"])
             self.assertTrue(schedule.check(problem, exact["plan"])["feasible"])
             for name in ("critical-path-sgs", "sgs-annealing"):
                 heuristic = schedule.SOLVERS[name](problem, seed=1)
@@ -289,6 +392,24 @@ class PortfolioTests(unittest.TestCase):
                       mean_gap=0.05, p95_ms=1.0, cost_usd=0.0, evidence="c" * 64)
         values.update(changes)
         return portfolio.SolverCandidate(**values)
+
+    def test_only_solvers_this_host_can_run_are_available(self):
+        """Review of #87: `select` trusted the recording host's packages and picked CP-SAT where OR-Tools is absent."""
+        stats = {"status": "measured", "family": "classical-exact", "runs": 10, "feasible": 10, "gap": None,
+                 "wallMs": {"p50": 1.0, "p95": 2.0}, "costUsd": 0.0}
+        record = {"schema": portfolio.RECORD_SCHEMA,
+                  "suites": [{"suite": "s", "solvers": {"cp-sat": stats, "critical-path-sgs": dict(stats)}}]}
+        with mock.patch.dict(portfolio.NEEDS, {"cp-sat": "fiqr_no_such_module"}):
+            found = {c.name: c.available for c in portfolio.candidates_from_evidence(record, "c" * 64, "s")}
+            self.assertEqual(found, {"cp-sat": False, "critical-path-sgs": True})
+            chosen = portfolio.select_solver(portfolio.candidates_from_evidence(record, "c" * 64, "s"), max_ms=10.0,
+                                             min_feasibility=0.5)
+            self.assertEqual(chosen["selected"], "critical-path-sgs")
+            self.assertEqual(chosen["rejected"], {"cp-sat": "not available on this host"})
+        named = portfolio.candidates_from_evidence(record, "c" * 64, "s", available={"critical-path-sgs"})
+        self.assertEqual({c.name: c.available for c in named}, {"cp-sat": False, "critical-path-sgs": True})
+        self.assertEqual(portfolio.runs_here("cp-sat"), HAS_ORTOOLS)
+        self.assertTrue(portfolio.runs_here("greedy"))
 
     def test_wilson_bounds(self):
         self.assertAlmostEqual(portfolio.wilson_lower(9, 10), 0.5958, places=3)

@@ -6,13 +6,29 @@ ranked on a guess. The policy is deterministic: one input always gives one
 answer. Adaptive (bandit or Bayesian) selection is not implemented here.
 """
 
+import importlib
 import math
 import re
 from dataclasses import dataclass
 
 POLICY = "fiqr.portfolio/1.0.0"
+RECORD_SCHEMA = "fiqr.bench/1.1.0"
 DIGEST = re.compile(r"[0-9a-f]{64}")
 FAMILIES = ("classical-exact", "classical-heuristic", "quantum-inspired", "quantum-simulation", "quantum-hardware")
+# Solvers that need an optional package, and the module that must import for them to run.
+NEEDS = {"cp-sat": "ortools.sat.python.cp_model"}
+
+
+def runs_here(name):
+    """Whether solver `name` can run on this host: its optional package, if it needs one, imports."""
+    module = NEEDS.get(name)
+    if module is None:
+        return True
+    try:
+        importlib.import_module(module)
+    except ImportError:
+        return False
+    return True
 
 
 class PortfolioError(ValueError):
@@ -116,19 +132,27 @@ def select_solver(candidates, *, max_ms, max_cost_usd=0.0, min_feasibility=0.9, 
 def candidates_from_evidence(record, digest, suite, available=None):
     """Candidates from one suite of a benchmark record (see `bench.run`).
 
-    `digest` is the SHA-256 of the record's bytes. `available` optionally names the
-    solvers usable on this host; the default trusts the record's own availability.
+    `digest` is the SHA-256 of the record's bytes. A solver is available when the
+    record measured it and it can run here: by default, when `runs_here` says so; or,
+    when `available` is given, when it names the solver. The recording host's own
+    packages say nothing about this one.
     """
-    if not isinstance(record, dict) or record.get("schema") != "fiqr.bench/1.0.0":
-        raise PortfolioError("not a FIQR benchmark record")
-    rows = [row for row in record.get("suites", []) if row.get("suite") == suite]
-    if len(rows) != 1:
+    if not isinstance(record, dict) or record.get("schema") != RECORD_SCHEMA:
+        raise PortfolioError(f"not a FIQR benchmark record of schema {RECORD_SCHEMA}")
+    suites = record.get("suites")
+    rows = [row for row in suites if isinstance(row, dict) and row.get("suite") == suite] \
+        if isinstance(suites, list) else []
+    if len(rows) != 1 or not isinstance(rows[0].get("solvers"), dict):
         raise PortfolioError(f"the record has no single suite {suite!r}")
     result = []
     for name, stats in sorted(rows[0]["solvers"].items()):
-        usable = stats["status"] != "unavailable" if available is None else name in available
-        result.append(SolverCandidate(
-            name=name, family=stats["family"], available=usable, trials=stats["runs"],
-            feasible=stats["feasible"], mean_gap=stats["gap"]["mean"] if stats.get("gap") else None,
-            p95_ms=stats["wallMs"]["p95"] if stats.get("wallMs") else 0.0, cost_usd=0.0, evidence=digest))
+        try:
+            usable = stats["status"] != "unavailable" and (runs_here(name) if available is None else name in available)
+            gap, wall = stats.get("gap"), stats.get("wallMs")
+            result.append(SolverCandidate(
+                name=name, family=stats["family"], available=usable, trials=stats["runs"],
+                feasible=stats["feasible"], mean_gap=gap["mean"] if gap else None,
+                p95_ms=wall["p95"] if wall else 0.0, cost_usd=stats["costUsd"], evidence=digest))
+        except (KeyError, TypeError, AttributeError) as exc:
+            raise PortfolioError(f"suite {suite!r}, solver {name!r}: malformed statistics ({exc!r})") from None
     return result

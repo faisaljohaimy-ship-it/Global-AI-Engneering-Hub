@@ -1,3 +1,4 @@
+import importlib.util
 import json
 import pathlib
 import re
@@ -10,6 +11,9 @@ from engineering_os.fiqr import bench, portfolio
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 EVIDENCE = ROOT / "docs/evidence/fiqr-benchmarks.json"
+README = ROOT / "docs/fiqr/README.md"
+HAS_ORTOOLS = importlib.util.find_spec("ortools") is not None
+TIMING = {"wallMs", "cpuMsMean", "peakKiBFirstInstance"}
 ASSIGNMENT_SOLVERS = {"exhaustive", "greedy", "greedy+local-search", "simulated-annealing", "parallel-tempering",
                       "simulated-quantum-annealing"}
 SCHEDULE_SOLVERS = {"critical-path-sgs", "sgs-annealing", "cp-sat"}
@@ -47,6 +51,10 @@ class RecordedEvidence(unittest.TestCase):
                         self.assertLessEqual(low, high)
                     if stats["status"] == "unavailable":
                         self.assertEqual(stats["runs"], 0)
+                    self.assertEqual((stats["costUsd"], stats["costBasis"]), (bench.COST["costUsd"], bench.COST["costBasis"]))
+                    self.assertIsInstance(stats["params"], dict)
+                    if stats["family"] != "quantum-simulation":
+                        self.assertNotIn("qubits", stats.get("means", {}), "a classical method uses no qubits")
         self.assertTrue(any(s.startswith("qaoa-simulated") for s in suites["assignment-small"]["solvers"]))
         self.assertEqual(suites["assignment-medium"]["solvers"]["qaoa-simulated-p1"]["status"], "refused")
         exhaustive = suites["assignment-small"]["solvers"]["exhaustive"]
@@ -59,6 +67,7 @@ class RecordedEvidence(unittest.TestCase):
             self.assertIsNone(optional["qiskit"])
         else:
             self.assertTrue(check["agrees"])
+            self.assertLess(check["maxProbabilityDifference"], 1e-9)
             self.assertEqual(check["qiskit"], optional["qiskit"])
         cp_sat = [suite["solvers"]["cp-sat"]["status"] for suite in self.record["suites"] if suite["kind"] == "schedule"]
         self.assertEqual(set(cp_sat), {"unavailable"} if optional["ortools"] is None else {"measured"})
@@ -68,6 +77,67 @@ class RecordedEvidence(unittest.TestCase):
         for pattern in (r"/(?:home|root|tmp|Users)/", r"[\w.+-]+@[\w-]+\.[\w.]+", r"claude-(?:opus|sonnet|haiku|fable)"):
             self.assertIsNone(re.search(pattern, text), pattern)
 
+    def test_a_rerun_reproduces_every_recorded_number_but_time(self):
+        """Review of #87: the digest test bound the sources, but nothing tied the results to them."""
+        recorded = {suite["suite"]: suite for suite in self.record["suites"]}["assignment-small"]
+        again = bench._assignment_suite("assignment-small", recorded["size"], recorded["instanceSeeds"],
+                                        bench.assignment_table("assignment-small"), self.record["seed"])
+        self.assertEqual(again["size"], bench.ASSIGNMENT_SUITES["assignment-small"])
+        self.assertEqual(set(again["solvers"]), set(recorded["solvers"]))
+        for name, stats in again["solvers"].items():
+            with self.subTest(solver=name):
+                want = {key: value for key, value in recorded["solvers"][name].items() if key not in TIMING}
+                got = json.loads(json.dumps({key: value for key, value in stats.items() if key not in TIMING}))
+                self.assertEqual(got, want)
+
+    def test_the_readme_tables_are_generated_from_the_record(self):
+        """Review of #87: a hand-copied figure drifted (0.469 for 0.468)."""
+        text = README.read_text(encoding="utf-8")
+        start, end = "<!-- fiqr-report:start -->\n", "<!-- fiqr-report:end -->"
+        self.assertIn(start, text)
+        block = text[text.index(start) + len(start):text.index(end)]
+        self.assertEqual(block, bench.markdown(self.record))
+
+    def test_the_record_supports_the_readme_conclusions(self):
+        """Review of #87: after a re-record, a record in which every heuristic failed still passed every test,
+        while the README kept its old conclusions. Each figure the conclusions state is checked here."""
+        text = README.read_text(encoding="utf-8")
+        said = text[text.index("**What the numbers support.**"):text.index("## Algorithms in the directive")]
+        suites = {suite["suite"]: suite for suite in self.record["suites"]}
+        small, medium = suites["assignment-small"]["solvers"], suites["assignment-medium"]["solvers"]
+        s12, s30 = suites["schedule-12"]["solvers"], suites["schedule-30"]["solvers"]
+        self.assertIsNotNone(self.record["optional"]["ortools"])
+        self.assertTrue(self.record["crossCheck"]["agrees"])
+        for name, suite in suites.items():
+            with self.subTest(suite=name):
+                self.assertEqual(suite["instances"], 10)
+                exact = suite["solvers"]["cp-sat" if suite["kind"] == "schedule" else "exhaustive"]
+                self.assertEqual((exact["status"], exact["optimalHits"]), ("measured", suite["optimumKnown"]))
+        self.assertEqual((suites["schedule-30"]["optimumKnown"], s30["cp-sat"]["params"]["timeLimit"]), (9, 10.0))
+        self.assertIn("hit its 10 s limit on one instance", said)
+        missed = {name for name, stats in small.items() if stats["optimalHits"] < stats["runs"]}
+        self.assertEqual((missed, small["simulated-quantum-annealing"]["optimalHits"]), ({"simulated-quantum-annealing"}, 9))
+        self.assertIn("except simulated quantum annealing, which missed it once", said)
+        probability = {name: small[name]["means"]["groundStateProbability"] for name in ("qaoa-simulated-p1", "qaoa-simulated-p2")}
+        self.assertIn(f"{probability['qaoa-simulated-p1']:.3f} at p=1 and {probability['qaoa-simulated-p2']:.3f} at p=2", said)
+        fastest_qaoa = min(stats["wallMs"]["p50"] for name, stats in small.items() if name.startswith("qaoa"))
+        self.assertLess(small["exhaustive"]["wallMs"]["p95"], fastest_qaoa)
+        counts = [medium[name]["feasible"] for name in ("simulated-annealing", "simulated-quantum-annealing", "parallel-tempering")]
+        self.assertIn("Simulated annealing was feasible on {} of 10 instances, simulated quantum annealing on {} and "
+                      "parallel tempering on {}".format(*counts), said)
+        for name in ("simulated-annealing", "simulated-quantum-annealing", "parallel-tempering"):
+            broke = medium[name]["failedRunsBreaking"]
+            self.assertGreater(2 * broke.get("budget", 0), medium[name]["runs"] - medium[name]["feasible"], name)
+        self.assertEqual(medium["greedy"]["failedRunsBreaking"], {"no assignment": 9})
+        self.assertIn("Greedy found no assignment on 9 of 10", said)
+        gaps = [stats["gap"]["mean"] for stats in (s12["sgs-annealing"], s12["critical-path-sgs"],
+                                                  s30["sgs-annealing"], s30["critical-path-sgs"])]
+        self.assertIn("mean gap {:.3f} against {:.3f} at 12 jobs, {:.3f} against {:.3f} at 30".format(*gaps), said)
+        for stats in (s12, s30):
+            self.assertGreater(stats["sgs-annealing"]["wallMs"]["p50"], 100 * stats["critical-path-sgs"]["wallMs"]["p50"])
+            self.assertEqual([stats[n]["feasible"] for n in ("critical-path-sgs", "sgs-annealing")], [10, 10])
+        self.assertIn("ran hundreds of times longer", said)
+
     def test_selection_reads_the_record(self):
         digest = __import__("hashlib").sha256(self.raw).hexdigest()
         candidates = portfolio.candidates_from_evidence(self.record, digest, "schedule-30")
@@ -76,9 +146,20 @@ class RecordedEvidence(unittest.TestCase):
         self.assertEqual(result["policy"], portfolio.POLICY)
         with self.assertRaises(portfolio.PortfolioError):
             portfolio.candidates_from_evidence(self.record, digest, "no-such-suite")
+        broken = json.loads(self.raw)
+        del broken["suites"][0]["solvers"]["greedy"]["costUsd"]
+        with self.assertRaisesRegex(portfolio.PortfolioError, "malformed"):
+            portfolio.candidates_from_evidence(broken, digest, broken["suites"][0]["suite"])
 
 
 class LabTests(unittest.TestCase):
+    def test_a_gap_below_a_proven_optimum_stops_the_run(self):
+        self.assertAlmostEqual(bench.relative_gap(11.0, 10.0), 0.1, places=12)
+        self.assertEqual(bench.relative_gap(-5.0, -5.0), 0.0)
+        for objective, optimum in ((9.0, 10.0), (-6.0, -5.0)):
+            with self.subTest(objective=objective), self.assertRaisesRegex(AssertionError, "beats the proven optimum"):
+                bench.relative_gap(objective, optimum)
+
     def test_statistics_helpers(self):
         self.assertEqual(bench._percentile([3, 1, 2], 0.5), 2)
         self.assertAlmostEqual(bench._percentile([1, 2, 3, 4], 0.95), 3.85, places=12)
@@ -104,12 +185,25 @@ class LabTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 bench.write({"a": float("nan")}, path)
 
+    def fiqr(self, *args):
+        return subprocess.run([sys.executable, "-B", "-m", "engineering_os.fiqr", *args], cwd=ROOT,
+                              capture_output=True, text=True, timeout=120)
+
     def test_the_command_line_selects_and_solves(self):
-        done = subprocess.run([sys.executable, "-B", "-m", "engineering_os.fiqr", "select", "--evidence", str(EVIDENCE),
-                               "--suite", "assignment-small", "--max-ms", "1000", "--min-trials", "5",
-                               "--min-feasibility", "0.5"], cwd=ROOT, capture_output=True, text=True, timeout=60)
+        done = self.fiqr("select", "--evidence", str(EVIDENCE), "--suite", "assignment-small", "--max-ms", "1000",
+                         "--min-trials", "5", "--min-feasibility", "0.5")
         self.assertEqual(done.returncode, 0, done.stderr)
-        self.assertEqual(json.loads(done.stdout)["policy"], portfolio.POLICY)
+        result = json.loads(done.stdout)
+        self.assertEqual(result["policy"], portfolio.POLICY)
+        digest = __import__("hashlib").sha256(EVIDENCE.read_bytes()).hexdigest()
+        self.assertEqual(result["evidence"], {"sha256": digest, "suite": "assignment-small"})
+        # Review of #87: at 10 trials the Wilson bound is at most 0.722, so the default 0.9 admits nothing.
+        strict = self.fiqr("select", "--evidence", str(EVIDENCE), "--suite", "assignment-small", "--max-ms", "1000")
+        self.assertEqual(strict.returncode, 1, strict.stderr)
+        self.assertIsNone(json.loads(strict.stdout)["selected"])
+        report = self.fiqr("report", "--evidence", str(EVIDENCE))
+        self.assertEqual(report.returncode, 0, report.stderr)
+        self.assertEqual(report.stdout, bench.markdown(json.loads(EVIDENCE.read_bytes())))
         with tempfile.TemporaryDirectory() as folder:
             path = pathlib.Path(folder) / "p.json"
             path.write_text(json.dumps({"items": ["a", "b"], "engines": ["x", "y"],
@@ -119,6 +213,30 @@ class LabTests(unittest.TestCase):
                                      "exhaustive"], cwd=ROOT, capture_output=True, text=True, timeout=60)
             self.assertEqual(solved.returncode, 0, solved.stderr)
             self.assertEqual(json.loads(solved.stdout)["assignment"], {"a": "x", "b": "y"})
+
+    def test_exit_codes_tell_refusal_from_no_answer(self):
+        """Review of #87: a declined or unreadable input exited 1 ('no answer') or with a traceback."""
+        with tempfile.TemporaryDirectory() as folder:
+            big = pathlib.Path(folder) / "big.json"
+            items = [f"i{k}" for k in range(9)]
+            big.write_text(json.dumps({"items": items, "engines": ["x", "y", "z"],
+                                       "cost": [[i, e, 1] for i in items for e in ("x", "y", "z")]}))
+            self.assertEqual(self.fiqr("solve", str(big), "--solver", "qaoa-simulated").returncode, 2)
+            deep = pathlib.Path(folder) / "deep.json"
+            deep.write_text("[" * 100_000 + "]" * 100_000)
+            done = self.fiqr("validate-task", str(deep))
+            self.assertEqual(done.returncode, 2, done.stderr)
+            self.assertNotIn("Traceback", done.stderr)
+            done = self.fiqr("validate-task", "/dev/zero")
+            self.assertEqual(done.returncode, 2, done.stderr)
+            self.assertIn("not a regular file", done.stderr)
+            tasks = pathlib.Path(folder) / "tasks.json"
+            sys.path.insert(0, str(ROOT / "tests"))
+            from test_fiqr_contract import task
+            tasks.write_text(json.dumps([task()]))
+            self.assertEqual(self.fiqr("plan", str(tasks), "--capacity", "claude-code=99999999").returncode, 2)
+            planned = self.fiqr("plan", str(tasks), "--capacity", "claude-code=1", "--solver", "cp-sat")
+            self.assertEqual(planned.returncode, 0 if HAS_ORTOOLS else 3, planned.stderr)
 
 
 if __name__ == "__main__":

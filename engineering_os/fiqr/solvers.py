@@ -21,26 +21,54 @@ from engineering_os.fiqr.qubo import Formulation
 FAMILIES = ("classical-exact", "classical-heuristic", "quantum-inspired", "quantum-simulation", "quantum-hardware")
 
 
+NOT_ONE_HOT = "not one-hot"  # a QUBO sample with an item on no engine or on several
+
+
+def _decoded(form, bits):
+    assignment, _ = form.decode(bits)
+    return NOT_ONE_HOT if assignment is None else assignment
+
+
+REJECTIONS = (("unassigned", "unassigned"), ("unauthorised", "not authorised"),
+              ("quota", "quota"), ("separation", " share "), ("budget", "budget"))
+
+
+def _rejections(verdict):
+    """The kinds of rule a rejected sample broke, once each."""
+    kinds = {kind for kind, word in REJECTIONS for text in verdict["violations"] if word in text}
+    return kinds or {"other"}
+
+
 def _result(name, family, problem, candidates, seed, params, details=None, proved=False):
-    """Pick the best feasible candidate assignment; never trust a solver's own verdict."""
+    """Pick the best feasible candidate assignment; never trust a solver's own verdict.
+
+    A candidate is an assignment, NOT_ONE_HOT for a QUBO sample that did not decode
+    to one, or `None` when a method found no assignment. `rejected` counts the
+    samples that broke each kind of rule; a sample can break several.
+    """
     best, best_value, feasible, judged = None, None, 0, 0
+    rejected = {}
     for assignment in candidates:
-        if assignment is None:
-            judged += 1
-            continue
-        verdict = evaluate(problem, assignment)
         judged += 1
-        if verdict["feasible"]:
-            feasible += 1
-            if best_value is None or verdict["objective"] < best_value - 1e-12:
-                best, best_value = dict(assignment), verdict["objective"]
+        if assignment is None or assignment == NOT_ONE_HOT:
+            kinds = set() if proved else {"no assignment" if assignment is None else NOT_ONE_HOT}
+        else:
+            verdict = evaluate(problem, assignment)
+            if verdict["feasible"]:
+                feasible += 1
+                if best_value is None or verdict["objective"] < best_value - 1e-12:
+                    best, best_value = dict(assignment), verdict["objective"]
+                continue
+            kinds = _rejections(verdict)
+        for kind in kinds:
+            rejected[kind] = rejected.get(kind, 0) + 1
     if best is None:
         status = "infeasible" if proved else "no-feasible-sample"
     else:
         status = "optimal" if proved else "feasible"
     return {"solver": name, "family": family, "status": status, "assignment": best,
             "objective": best_value, "samples": judged, "feasibleSamples": feasible,
-            "seed": seed, "params": params, "details": details or {}}
+            "rejected": dict(sorted(rejected.items())), "seed": seed, "params": params, "details": details or {}}
 
 
 def solve_exhaustive(problem, seed=None, limit=None):
@@ -184,7 +212,7 @@ def solve_annealing(problem, seed=0, sweeps=300, restarts=8, penalty=None):
             chain.sweep(hot * (cold / hot) ** fraction)
         chain.quench()
         best_energy = min(best_energy, chain.energy)
-        candidates.append(form.decode(chain.bits)[0])
+        candidates.append(_decoded(form, chain.bits))
     return _result("simulated-annealing", "quantum-inspired", problem, candidates, seed,
                    {"sweeps": sweeps, "restarts": restarts, "hot": hot, "cold": cold, "schedule": "geometric"},
                    {"qubo": form.describe(), "bestEnergy": best_energy})
@@ -214,12 +242,24 @@ def solve_tempering(problem, seed=0, sweeps=300, replicas=8, penalty=None):
     candidates = []
     for chain in chains:
         chain.quench()
-        candidates.append(form.decode(chain.bits)[0])
-    candidates.append(form.decode(best_bits)[0])
+        candidates.append(_decoded(form, chain.bits))
+    candidates.append(_decoded(form, best_bits))
     return _result("parallel-tempering", "quantum-inspired", problem, candidates, seed,
                    {"sweeps": sweeps, "replicas": replicas, "hot": hot, "cold": cold},
                    {"qubo": form.describe(), "swapAcceptance": accepted / swaps if swaps else None,
                     "bestEnergy": min(best_energy, *(c.energy for c in chains))})
+
+
+def trotter_coupling(gamma, temperature, slices):
+    """Coupling between neighbouring Trotter slices when each slice carries H/P at `temperature`.
+
+    With P slices, exp(-H/T + (gamma/T) sum sigma_x) becomes P classical copies coupled by
+    J = -(T/2) ln tanh(gamma / (P T)). Martonak, Santoro and Tosatti (2002) write the same
+    chain as the full H at temperature P T, where the coupling is P times larger; mixing
+    the two conventions makes the slices P times too stiff. For one free spin the chain
+    reproduces Tr exp((gamma/T) sigma_x) = 2 cosh(gamma/T) exactly, for any P.
+    """
+    return -0.5 * temperature * math.log(math.tanh(gamma / (slices * temperature)))
 
 
 def solve_sqa(problem, seed=0, sweeps=300, slices=16, temperature=0.02, gamma_start=3.0,
@@ -240,11 +280,10 @@ def solve_sqa(problem, seed=0, sweeps=300, slices=16, temperature=0.02, gamma_st
         links[i].append((j, value / norm))
         links[j].append((i, value / norm))
     spins = [[rng.choice((-1, 1)) for _ in range(n)] for _ in range(slices)]
-    pt = slices * temperature
     for step in range(sweeps):
         fraction = step / max(1, sweeps - 1)
         gamma = gamma_start * (gamma_end / gamma_start) ** fraction
-        coupling = -0.5 * pt * math.log(math.tanh(gamma / pt))
+        coupling = trotter_coupling(gamma, temperature, slices)
         for k in range(slices):
             row, before, after = spins[k], spins[k - 1], spins[(k + 1) % slices]
             for i in rng.sample(range(n), n):
@@ -259,7 +298,7 @@ def solve_sqa(problem, seed=0, sweeps=300, slices=16, temperature=0.02, gamma_st
         chain = _Chain(form.qubo, neighbours, rng, bits=[1 if s < 0 else 0 for s in row])
         chain.quench()
         energies.append(chain.energy)
-        candidates.append(form.decode(chain.bits)[0])
+        candidates.append(_decoded(form, chain.bits))
     return _result("simulated-quantum-annealing", "quantum-inspired", problem, candidates, seed,
                    {"sweeps": sweeps, "slices": slices, "temperature": temperature,
                     "gammaStart": gamma_start, "gammaEnd": gamma_end, "readout": "every slice, quenched"},
