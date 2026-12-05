@@ -29,7 +29,9 @@ ORDINARY = ("ما عاصمة فرنسا؟", "What is the capital of France?", "�
             # A trigger group named only by an everyday word adds nothing (second review, M5).
             "هل تجاوز المنتج العربي التوقعات؟",
             # One prompt word behind its own unit and two glossary groups counts once (third review).
-            "هل تحب الأسلوب السينمائي؟")
+            "هل تحب الأسلوب السينمائي؟",
+            # An everyday word inside a glossary phrase («حركة متاحة») stands behind nothing (fourth review).
+            "هل حركة المرور متاحة اليوم؟", "هل حركة القطار متاحة غدا؟")
 ENGINEERING = {
     "اعمل مراجعة أمنية لسلسلة التوريد والتبعيات": "skills/security-review/SKILL.md",
     "Add a security review of the dependency supply chain": "skills/security-review/SKILL.md",
@@ -114,10 +116,11 @@ class SettingsTests(unittest.TestCase):
         for name in ("hook.py", "settings.json", "fallback.py", "tool-map.json"):
             self.assertIn(f".claude/f1-automatic/{name}", hook.GATE_FILES)
             self.assertTrue((MODE / name).is_file())
-        # The fallback is standard library only and imports nothing from the checkout.
+        # The fallback is standard library only and imports nothing from the checkout; it
+        # runs as python3 -I, so its own folder is not on the import path either.
         source = (MODE / "fallback.py").read_text(encoding="utf-8")
         self.assertEqual([line for line in source.splitlines() if line.startswith(("import ", "from "))],
-                         ["import sys"])
+                         ["import json", "import sys"])
         self.assertLessEqual(len(source.splitlines()), 50)
 
     def test_the_mode_is_separate_from_route_only_and_the_frozen_default(self):
@@ -292,6 +295,24 @@ class FailureModeTests(unittest.TestCase):
                 raise OSError("read failed")
 
         self.assertEqual(fallback.main(Broken()), fallback.UNREAD)
+        # Fourth review: the rest of an event whose start hook.py read is not an event.
+        for data in (self.main[10:], self.sub[-40:],
+                     b"[1]", b'{"tool_name": "Read"}', b"x" * 100):
+            with self.subTest(data=data[:40]):
+                self.assertEqual(fallback.main(io.BytesIO(data)), fallback.UNREAD)
+
+    def test_a_hook_py_that_read_part_of_the_event_never_lets_a_subagent_through(self):
+        # Fourth review: a hook.py from before 8cb2220 read 32 MiB of a larger event and
+        # exited 2; the fallback then saw only the rest, without "agent_id", and passed it.
+        data = ('{"agent_id": "a", "agent_type": "gaie-specialist", "hook_event_name": "PreToolUse", '
+                '"tool_name": "Write", "tool_input": {"file_path": "x.md", "content": "' + "y" * 4000 + '"}}').encode()
+        hook_path = self.project / ".claude/f1-automatic/hook.py"
+        for size in (16, 64, 1000):
+            with self.subTest(size=size):
+                hook_path.write_text(f"import sys; sys.stdin.buffer.read({size}); sys.exit(2)\n", encoding="utf-8")
+                code, out, err = self.gate(data)
+                self.assertEqual((code, out), (2, ""))
+                self.assertIn("F1: hook.py read the event and gave no decision", err)
 
 
 class PromptTests(unittest.TestCase):
@@ -874,11 +895,10 @@ class ToolGateTests(unittest.TestCase):
         receipt = result.pop("receipt")
         self.assertEqual(receipt, {"kind": "f1-hand-in", "sha256": hook._canonical_sha(result)})
         self.assertTrue(hook.grant_file(self.root).exists(), "an in-scope hand-in keeps the grant")
-        for argv in (("hand-in",), ("hand-in", "--expect", "abc"), ("hand-in", "--expect", "0" * 40)):
-            with self.subTest(argv=argv), contextlib.redirect_stderr(io.StringIO()), \
-                    self.assertRaises(SystemExit) as caught:
-                cli(*argv)
-            self.assertEqual(caught.exception.code, 2, "hand-in needs the 64-character digest")
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as caught:
+            cli("hand-in")
+        self.assertEqual(caught.exception.code, 2, "hand-in needs --expect; a malformed one ends the grant")
+        self.assertTrue(hook.grant_file(self.root).exists())
         code, out = cli("hand-in", "--expect", "0" * 64)
         self.assertEqual((code, json.loads(out)["status"], json.loads(out)["revoked"]), (1, "grant-changed", True))
         self.assertFalse(hook.grant_file(self.root).exists(), "a failed hand-in ends the grant")
@@ -1087,21 +1107,30 @@ print(json.dumps({"inside": inside, "off_path": root not in sys.path and "" not 
     def test_the_checkout_finder_serves_only_the_hub_packages(self):
         # Third review: with the checkout appended to sys.path, a file at its top level
         # stood in for an optional standard module this interpreter lacks (_uuid, _ctypes).
+        # Fourth review: behind the standard finders, another scripts/ folder on sys.path
+        # (a site-packages namespace portion) took the place of the checkout's own.
         fake = pathlib.Path(tempfile.mkdtemp()).resolve()
+        other = pathlib.Path(tempfile.mkdtemp()).resolve()
         self.addCleanup(shutil.rmtree, fake)
-        for name in ("engineering_os", "scripts"):
-            (fake / name).mkdir()
-            (fake / name / "__init__.py").write_text("", encoding="utf-8")
+        self.addCleanup(shutil.rmtree, other)
+        for base in (fake, other):
+            (base / "engineering_os").mkdir()
+            (base / "engineering_os/__init__.py").write_text("", encoding="utf-8")
+            (base / "scripts").mkdir()  # a namespace package, as in this repository
+            (base / "scripts/security_scan.py").write_text("", encoding="utf-8")
         for name in ("zz_f1_probe.py", "_uuid.py", "json.py"):
             (fake / name).write_text("raise SystemExit('checkout module imported')\n", encoding="utf-8")
         snippet = r"""
 import importlib.util, json, runpy, sys
+sys.path.append(sys.argv[3])
 space = runpy.run_path(sys.argv[1], run_name="f1_hook")
 space["_import_checkout"](sys.argv[2])
 space["_import_checkout"](sys.argv[2])
-import engineering_os, scripts, json as stdlib_json
+import engineering_os, scripts.security_scan, json as stdlib_json
 report = {"finders": sum(type(f).__name__ == "_CheckoutFinder" for f in sys.meta_path),
-          "hub": [engineering_os.__file__, scripts.__file__], "json": stdlib_json.__file__,
+          "first": type(sys.meta_path[0]).__name__,
+          "hub": [engineering_os.__file__, scripts.security_scan.__file__], "portions": list(scripts.__path__),
+          "json": stdlib_json.__file__,
           "zz": importlib.util.find_spec("zz_f1_probe") is not None, "on_path": sys.argv[2] in sys.path}
 try:
     import _uuid
@@ -1110,12 +1139,14 @@ except ImportError:
     report["uuid"] = None
 print(json.dumps(report))
 """
-        result = subprocess.run([sys.executable, "-I", "-B", "-c", snippet, str(HOOK), str(fake)],
+        result = subprocess.run([sys.executable, "-I", "-B", "-c", snippet, str(HOOK), str(fake), str(other)],
                                 capture_output=True, timeout=60, cwd=fake)
         self.assertEqual(result.returncode, 0, result.stderr.decode()[-2000:])
         report = json.loads(result.stdout.decode().strip().splitlines()[-1])
-        self.assertEqual(report["finders"], 1, "added once")
-        self.assertEqual(report["hub"], [str(fake / "engineering_os/__init__.py"), str(fake / "scripts/__init__.py")])
+        self.assertEqual((report["finders"], report["first"]), (1, "_CheckoutFinder"), "added once, ahead")
+        self.assertEqual(report["hub"], [str(fake / "engineering_os/__init__.py"),
+                                         str(fake / "scripts/security_scan.py")])
+        self.assertEqual(report["portions"], [str(fake / "scripts")], "no other scripts/ portion")
         self.assertFalse(report["json"].startswith(str(fake)))
         self.assertFalse(report["zz"], "no other top-level name is served from the checkout")
         self.assertFalse(report["on_path"])
@@ -1183,6 +1214,26 @@ print(json.dumps(report))
         folder.symlink_to(elsewhere)
         with self.assertRaises(ValueError):
             hook.revoke(self.root)
+
+    def test_a_malformed_digest_still_ends_the_grant(self):
+        # Fourth review: a digest in capitals or with a prefix made the CLI exit 2 before
+        # it revoked anything, so the grant stayed active.
+        import contextlib
+        import io
+        self.addCleanup(setattr, hook, "ROOT", hook.ROOT)
+        hook.ROOT = self.root
+        for action in ("revoke", "hand-in"):
+            for make in (str.upper, lambda digest: "sha256:" + digest, lambda digest: digest[:-1]):
+                record, digest = self.grant()
+                with self.subTest(action=action, expect=make(digest)[:12]):
+                    out = io.StringIO()
+                    with contextlib.redirect_stdout(out):
+                        code = hook.main([action, "--expect", make(digest)])
+                    printed = json.loads(out.getvalue())
+                    expected = "malformed-expect" if action == "revoke" else "hand-in-error"
+                    self.assertEqual((code, printed["status"], printed["revoked"]), (1, expected, True))
+                    self.assertIn("64-character sha256", printed["reason"])
+                    self.assertFalse(hook.grant_file(self.root).exists())
 
     def test_git_names_are_compared_without_case(self):
         # Second review, L3: a case-insensitive file system aliases .GIT and .GitIgnore.

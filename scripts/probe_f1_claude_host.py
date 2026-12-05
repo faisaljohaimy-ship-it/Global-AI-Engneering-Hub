@@ -431,7 +431,7 @@ def main(argv=None):
             "That fallback.py is never itself broken: if it cannot run or prints nothing, every call is refused, "
             "the main session's included (unit tests run that case).",
             "Through the host, a hook.py and a settings.json from different commits: unit tests run a hook.py "
-            "that reads the event and decides nothing, which refuses every call with its own message.",
+            "that reads all or part of the event and decides nothing, which refuses every call with its own message.",
             "That the lease still holds while a grant is in use: the lease is checked when the grant is written.",
             "Through the host, a tool event larger than 32 MiB: tests run hook.py as a process with such events.",
         ],

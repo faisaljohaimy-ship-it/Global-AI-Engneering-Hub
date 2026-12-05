@@ -38,24 +38,30 @@ run to the end: it is missing, has a syntax error, or was cut short. A file empt
 between truncate and write, or cut at a line boundary before its entry point, still
 loads and exits 0 but prints nothing. In each case the event is still unread on stdin,
 and `fallback.py` (47 lines of standard library) decides. It refuses (exit 2) an event
-that names `"agent_id"` anywhere, so a broken `hook.py` never lets a subagent through,
-and prints `main-session` for any other event. The command lets a call take the normal
-flow only on that word, so a `fallback.py` that is missing or cut short refuses every
-call, the main session's included. It also refuses an empty or unreadable stdin, with
-its own message ("hook.py read the event and gave no decision"): `hook.py` read the
+that names `"agent_id"` anywhere, so a broken `hook.py` never lets a subagent through.
+It prints `main-session` only for one whole JSON event object with a
+`hook_event_name`, the main session's. The command lets a call take the normal flow
+only on that word, so a `fallback.py` that is missing or cut short refuses every call,
+the main session's included. Stdin that is empty, unreadable, or not one whole event
+(the rest of an event whose start `hook.py` read) is refused with its own message
+("hook.py read the event and gave no decision"): `hook.py` read all or part of the
 event and printed no decision, so nothing shows whose call it was.
 
 `settings.json` and `hook.py` must come from the same commit. A `hook.py` from before
-36016a2 prints nothing for an allowed call; under the current `settings.json` every
-call, the main session's included, is then refused with that message. The host reads
-`settings.json` when the session starts, so restore the matching `hook.py` (an atomic
-rename, as below), or restore both files and start a new session.
+36016a2 prints nothing for an allowed call, and one from before 8cb2220 reads only the
+first 32 MiB of a larger event before it refuses by exit code. Under the current
+`settings.json` every call, the main session's included, is then refused with that
+message. The host reads `settings.json` when the session starts, so restore the
+matching `hook.py` (an atomic rename, as below), or restore both files and start a
+new session.
 
 Never edit `fallback.py` in a live session; edit `hook.py` in a copy, check it with
 `python3 -I -B`, and move it in with an atomic rename. While `hook.py` is broken, a
-main-session call whose tool input has a key, or a string value, that is exactly
-`agent_id` (some MCP tools take an `agent_id` argument) is refused as well. Text that
-only contains the word is escaped inside a JSON string and is not refused.
+main-session call is refused as well when its event holds the bytes `"agent_id"`: a
+key or a string value that is exactly `agent_id` (some MCP tools take an `agent_id`
+argument), or a string that ends in `"agent_id` (a search for `"agent_id`). The message
+then says "a call whose event names agent_id is refused". Other text that contains the
+word is escaped inside its JSON string and is not refused.
 
 Inside `hook.py`, a subagent event it cannot read is refused. An empty event cannot be
 told apart, so it is refused for every session. An event larger than 32 MiB is not
@@ -82,10 +88,12 @@ Everyday words («عربي», «متاحة», «منتج», «ترجمة», "ara
 skills a prompt reaches, but never count toward the two terms. The two terms are two
 distinct prompt words that are not everyday words and that match the skill's terms or
 one of its trigger groups. A trigger group named only by an everyday word adds
-nothing, and a word counts once however many units it stands behind: «السينمائي» is
-its own unit and names two glossary groups, and still counts once. So
-«ما أفضل منتج عربي؟», «هل تجاوز المنتج العربي التوقعات؟» and «هل تحب الأسلوب السينمائي؟»
-get nothing.
+nothing, and an everyday word inside a glossary phrase stands behind nothing: in
+«حركة متاحة» only «حركة» counts. A word counts once however many units it stands
+behind: «السينمائي» is its own unit, a glossary group (`cinematic`) and part of the
+router's `media` focus group, and still counts once. So «ما أفضل منتج عربي؟»,
+«هل تجاوز المنتج العربي التوقعات؟», «هل تحب الأسلوب السينمائي؟» and
+«هل حركة المرور متاحة اليوم؟» get nothing.
 
 ## One protocol for both engines
 
@@ -94,8 +102,9 @@ Claude Code and Codex follow the same steps. The coordination state is the priva
 command runs isolated, as `python3 -I -B`: the script's folder and the working
 directory stay off the import path. The prompt hooks, `shortlist` and `grant --lease`
 then import the shared engine from this checkout on purpose (`engineering_os`, and
-`scripts/security_scan.py` through it). They do it through a finder placed after
-every standard one that serves only the packages `engineering_os` and `scripts`; the
+`scripts/security_scan.py` through it). They do it through a finder that serves only
+the packages `engineering_os` and `scripts`, from the checkout alone and ahead of the
+standard finders, so no other `scripts` folder on `sys.path` takes their place. The
 checkout never goes on `sys.path`, so no other file in it can stand in for a module
 the engine imports. The tool gate imports nothing from the checkout.
 
@@ -154,7 +163,9 @@ file, not a link, of at most 256 KiB, in a plain folder.
 Every failing status but `no-grant` also removes the grant, so the specialist cannot
 keep writing; grant again for a new attempt. After an `in-scope` hand-in, run
 `revoke --expect SHA256`. It removes the grant; when the grant there has another
-digest it removes that one too, reports `grant-changed` and exits 1. Without
+digest it removes that one too, reports `grant-changed` and exits 1. A malformed
+`--expect` (not 64 lowercase hex digits) also removes the grant: `revoke` reports
+`malformed-expect` and `hand-in` reports `hand-in-error`, both with exit 1. Without
 `--expect`, it removes whatever grant is there. A directory left at the grant path is
 removed when empty and never read as a grant.
 

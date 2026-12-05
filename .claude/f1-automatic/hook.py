@@ -17,8 +17,8 @@ start  (SessionStart) and prompt (UserPromptSubmit), main session only:
        `|| exit 0` so even a hook.py that cannot load never blocks a prompt. Both
        import the shared engine from this checkout (engineering_os and
        scripts/security_scan.py) through a finder that serves only those two
-       packages, after the standard library; the checkout never goes on sys.path,
-       and no grant may name those files (IMPORTED, SHADOWED).
+       packages, from the checkout and nowhere else; the checkout never goes on
+       sys.path, and no grant may name those files (IMPORTED, SHADOWED).
 
 tool   (PreToolUse), one policy for Claude Code and Codex tool names (tool-map.json):
        main session      `{}`: no decision, the normal permission flow applies.
@@ -166,11 +166,13 @@ _STOPWORDS = (
 # --------------------------------------------------------------------- shared helpers
 
 class _CheckoutFinder:
-    """Find only the hub's own packages in the checkout, after every standard finder.
+    """Find the hub's two packages in the checkout, ahead of the standard finders.
 
-    The checkout never goes on sys.path, so no other file in it can stand in for a
-    module the engine imports, not even an optional one this interpreter lacks
-    (_uuid, _ctypes). SHADOWED keeps grants away from the names these two resolve to.
+    It serves no other name, and the checkout never goes on sys.path, so no other file
+    in it can stand in for a module the engine imports, not even an optional one this
+    interpreter lacks (_uuid, _ctypes). It goes first so that no other portion on
+    sys.path (a site-packages scripts/ folder) takes the place of the checkout's own.
+    SHADOWED keeps grants away from the names these two resolve to.
     """
 
     def __init__(self, root):
@@ -185,7 +187,7 @@ class _CheckoutFinder:
 
 def _import_checkout(root):
     if not any(isinstance(finder, _CheckoutFinder) and finder.root == str(root) for finder in sys.meta_path):
-        sys.meta_path.append(_CheckoutFinder(root))
+        sys.meta_path.insert(0, _CheckoutFinder(root))
 
 
 def _engine():
@@ -428,8 +430,10 @@ def _units(prompt, index, router):
     for alternatives, latin, everyday in index["lexicon"]:
         named = [alt for alt in alternatives if all(word & query for word in alt)]
         if named:
+            # An everyday word of the phrase («متاحة» in «حركة متاحة») stands behind nothing.
             behind = frozenset(number for number, forms in enumerate(words)
-                               for alt in named for word in alt if word & forms)
+                               for alt in named for word in alt
+                               if word & forms and not forms & index["everyday"])
             add(frozenset(latin), everyday, behind)
     units = sorted(kinds, key=sorted)
     return query, units, {unit for unit in units if kinds[unit]}, origin
@@ -464,10 +468,10 @@ def shortlist(prompt, index, router, limit=SHORTLIST):
             hits += [group & (query | every) for group in row["triggers"]]
             pool = pool.union(*row["triggers"])
             bonus = 100.0
-        # Each counted term needs a prompt word of its own: a trigger group named only by
-        # an everyday word («العربي») adds nothing, a word behind several units
-        # («السينمائي»: its own and two glossary groups) counts once, and a phrase of two
-        # words («الذكاء الاصطناعي») is still one term.
+        # Each counted term needs a prompt word of its own that is not an everyday word:
+        # a group named only by an everyday word («العربي») adds nothing, a word behind
+        # several units («السينمائي»: its own, a glossary group and a focus group) counts
+        # once, and a phrase of two words («الذكاء الاصطناعي») alone is one term.
         if _distinct_terms([origin[unit] for unit in units if unit & pool and unit not in everyday],
                            MIN_MATCHED_TERMS) < MIN_MATCHED_TERMS:
             continue
@@ -1141,9 +1145,11 @@ def _hook(mode):
     return 0
 
 
-def _digest_argument(parser, value):
-    if value is not None and (not COMMIT_ID.fullmatch(value) or len(value) != 64):
-        parser.error("--expect takes the 64-character sha256 that grant printed")
+EXPECT_HELP = "--expect takes the 64-character sha256 that grant printed"
+
+
+def _well_formed(value):
+    return value is None or bool(COMMIT_ID.fullmatch(value)) and len(value) == 64
 
 
 def main(argv):
@@ -1182,22 +1188,27 @@ def main(argv):
                           "receipt": {"kind": "f1-grant", "sha256": digest}}))
         return 0
     if args.action == "revoke":
-        _digest_argument(parser, args.expect)
+        # A digest that cannot match, malformed or not, ends the grant all the same.
+        well_formed = _well_formed(args.expect)
         try:
-            matched = revoke(ROOT, args.expect)
+            matched = revoke(ROOT, args.expect if well_formed else None) and well_formed
         except (OSError, ValueError) as error:
             print(json.dumps({"status": "unsafe-grant-folder", "revoked": False, "reason": str(error)}))
             return 1
         if not matched:
-            print(json.dumps({"status": "grant-changed", "revoked": True}))
+            print(json.dumps({"status": "grant-changed", "revoked": True} if well_formed else
+                             {"status": "malformed-expect", "revoked": True, "reason": EXPECT_HELP}))
             return 1
         return 0
     if args.action == "hand-in":
-        _digest_argument(parser, args.expect)
         try:
+            if not _well_formed(args.expect):
+                raise ValueError(EXPECT_HELP)
             result = hand_in(ROOT, args.expect)
         except Exception as error:  # never leave the grant in place behind a traceback
             result = {"status": "hand-in-error", "error": type(error).__name__, "outside": [], "changed": []}
+            if str(error) == EXPECT_HELP:
+                result["reason"] = EXPECT_HELP
         if result["status"] not in ("in-scope", "no-grant"):
             try:
                 revoke(ROOT)  # a failed hand-in ends the grant: the specialist cannot keep writing
