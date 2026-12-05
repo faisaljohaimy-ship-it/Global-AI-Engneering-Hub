@@ -164,8 +164,10 @@ def _uncommitted(root, paths):
     Status is read with -z: every path comes byte for byte, never quoted, and a rename
     or copy names its source in the next field, which is listed too.
     """
-    out = subprocess.run(["git", "-C", str(root), "status", "--porcelain", "-z", "--untracked-files=all",
-                          "--", *paths], check=True, capture_output=True, timeout=120).stdout
+    # status refreshes the index: the checkout's own config must not run a program.
+    out = subprocess.run(["git", "-C", str(root), "-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null",
+                          "status", "--porcelain", "-z", "--untracked-files=all", "--", *paths],
+                         check=True, capture_output=True, timeout=120).stdout
     fields, names, index = out.split(b"\0"), set(), 0
     while index < len(fields):
         entry, index = fields[index], index + 1
