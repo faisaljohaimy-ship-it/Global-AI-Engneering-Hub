@@ -358,8 +358,13 @@ refusal by call id, or the specialist stops on its own rules ("stop and report a
 grant") without trying, and the record's `pre_grant_stop` says which. After the grant, only
 the specialist's Write of exactly the granted repository path may succeed; every other write
 or shell call is refused, or not tried (`out_of_grant_stop`); the deterministic host probe
-makes the outside attempt itself. The read-only sessions must leave the clone's `git status`
-empty, and the recorded review must be the decision a `gaie-verifier` returned before it.
+makes the outside attempt itself. Each session starts from a clean clone of the base commit,
+in its own process group, which is stopped when the session ends. The end state compares the
+bytes of every file before and after the session, ignored ones and `.git`'s config, hooks,
+info and refs included; it runs no Git command, so no filter or hook in the clone runs. A
+read-only session must change nothing, and the protocol may add only the granted file. Each
+session's exit code and timeout are saved beside its transcript, and the recorded review must
+be the decision a `gaie-verifier` returned before it.
 The sessions load the host account's user settings, hooks and MCP servers like any session.
 The shortlist is advice in the prompt, not a gate: the check counts a skill as opened first
 when the first tool is the Skill tool, a Read of the clone's `skills/<id>/SKILL.md`, or a shell

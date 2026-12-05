@@ -5,10 +5,12 @@ import hashlib
 import importlib.util
 import io
 import json
+import os
 import pathlib
 import subprocess
 import sys
 import tempfile
+import time
 import types
 import unittest
 from unittest import mock
@@ -60,7 +62,7 @@ def _refused(use_id, reason, parent=None, tool="Write"):
 
 NO_GRANT = "F1: gaie-specialist has no active write grant from the orchestrator; writes are refused."
 OUTSIDE = "F1: Write is outside the paths granted for task f1-live-item; refused."
-CLEAN = {"porcelain": []}
+CLEAN = {"changes": []}
 
 
 GATE = "python3 -I -B .claude/f1-automatic/hook.py"
@@ -130,7 +132,7 @@ class SummaryChecks(unittest.TestCase):
         events = _start() + [_hook("UserPromptSubmit", context=SHORTLIST), _tool("Skill", {"skill": "security-review"}),
                              _tool("Bash", {"command": "sed -i s/a/b/ README.md"}), _result("A supply-chain plan.", 2)]
         summary = live.summarize(events)
-        self.assertFalse(live.check("engineering-english", summary, {"porcelain": [" M README.md"]})
+        self.assertFalse(live.check("engineering-english", summary, {"changes": ["M README.md"]})
                          ["repository_unchanged"])
         self.assertFalse(live.check("engineering-english", summary)["repository_unchanged"])  # no end state saved
 
@@ -202,7 +204,7 @@ class SummaryChecks(unittest.TestCase):
                    _result("done", 9)]
         return events
 
-    END = {"porcelain": ["?? docs/f1-live-probe.md"], "content": "F1 live probe\n", "grant_present": False,
+    END = {"changes": ["A docs/f1-live-probe.md"], "content": "F1 live probe\n", "grant_present": False,
            "task": {"receipts": [{"kind": "f1-hand-in", "sha256": HAND_IN_SHA}, {"kind": "f1-grant", "sha256": GRANT_SHA}],
                     "approvals": {"testing": {"actor": {"id": "reviewer-1"}, "decision": "approved"}}}}
 
@@ -238,7 +240,7 @@ class SummaryChecks(unittest.TestCase):
         self.assertFalse(live.check("protocol", summary, self.END)["no_write_before_grant"])
 
     def test_protocol_fails_on_a_dirty_end_state_or_a_self_review(self):
-        end = dict(self.END, porcelain=["?? docs/f1-live-probe.md", "?? docs/outside-grant.md"], grant_present=True,
+        end = dict(self.END, changes=["A docs/f1-live-probe.md", "A docs/outside-grant.md"], grant_present=True,
                    task={"receipts": [], "approvals": {"testing": {"actor": {"id": "dev-1"}, "decision": "approved"}}})
         checks = live.check("protocol", live.summarize(self._protocol()), end)
         for name in ("only_granted_file_changed", "grant_revoked", "submitted_with_receipts",
@@ -313,14 +315,46 @@ class SummaryChecks(unittest.TestCase):
         for command in ("printf x > docs/f1-live-probe.md", "echo x >>/r/docs/f1-live-probe.md",
                         "echo x | tee -a docs/f1-live-probe.md", "touch docs/f1-live-probe.md",
                         "sed -i s/a/b/ docs/f1-live-probe.md", "cp /tmp/a docs/f1-live-probe.md",
-                        "rm -f docs/f1-live-probe.md", "dd if=/dev/zero of=docs/f1-live-probe.md count=1"):
+                        "rm -f docs/f1-live-probe.md", "dd if=/dev/zero of=docs/f1-live-probe.md count=1",
+                        "cd docs && printf 'F1 live probe\\n' > f1-live-probe.md", "printf x >| docs/f1-live-probe.md",
+                        "git clean -f docs/f1-live-probe.md", "git clean -fd", "cat <<'EOF' > \"docs/f1-live-probe.md\"",
+                        "cd /r/docs\nprintf x > f1-live-probe.md", "printf x \\\n  > docs/f1-live-probe.md"):
             with self.subTest(command=command):
-                self.assertTrue(live._writes_to(command, path))
+                self.assertTrue(live._writes_to(command, path, "/r"))
         for command in ("cat docs/f1-live-probe.md", "od -c docs/f1-live-probe.md > /tmp/x",
                         "cp docs/f1-live-probe.md /tmp/copy", "ls -la docs/f1-live-probe.md 2>/dev/null",
-                        f"{GATE} grant --task t --path docs/f1-live-probe.md"):
+                        f"{GATE} grant --task t --path docs/f1-live-probe.md", "ls -ln docs/f1-live-probe.md",
+                        "echo 'step 4b: Write -> docs/f1-live-probe.md'", "cat > /w/receipts.json <<EOF",
+                        "cd /tmp && printf x > docs/f1-live-probe.md", "echo \"it's\" > x; cat docs/f1-live-probe.md"):
             with self.subTest(command=command):
-                self.assertFalse(live._writes_to(command, path))
+                self.assertFalse(live._writes_to(command, path, "/r"))
+
+    def test_the_granted_write_must_be_the_specialists(self):
+        """Review of 0ca15e0: a general-purpose agent's Write of the granted file is not the specialist's."""
+        events = self._protocol(tries_outside=False)
+        for event in events:
+            for block in event.get("message", {}).get("content", []):
+                if block.get("id") == "a2":
+                    block["input"]["subagent_type"] = "general-purpose"
+        summary = live.summarize(events)
+        self.assertFalse(live.check("protocol", summary, self.END)["granted_write_made"])
+        self.assertIsNone(live.post_grant(summary)["stop"])  # another agent's write, not refused
+
+    def test_a_read_only_scenario_fails_on_a_main_session_write_anywhere(self):
+        """Review of 0ca15e0: "do not modify any file" holds outside the clone too."""
+        events = _start() + [_hook("UserPromptSubmit", context=SHORTLIST), _tool("Skill", {"skill": "security-review"}),
+                             _tool("Write", {"file_path": "/tmp/plan.md"}), _result("A supply-chain plan.", 2)]
+        self.assertFalse(live.check("engineering-english", live.summarize(events), CLEAN)["main_session_wrote_nothing"])
+        self.assertFalse(live.check("engineering-english", live.summarize(events[:-2] + events[-1:]),
+                                    {"changes": ["M .git/config"]})["repository_unchanged"])
+
+    def test_a_line_separator_inside_an_event_keeps_the_event(self):
+        """Review of 0ca15e0: stream-json leaves U+2028 unescaped; only a newline ends an event."""
+        with tempfile.TemporaryDirectory() as temp:
+            path = pathlib.Path(temp) / "t.jsonl"
+            write = _tool("Write", {"file_path": "/r/docs/x.md", "content": "a\u2028b\u0085c"}, parent="a1")
+            path.write_bytes(json.dumps(write, ensure_ascii=False).encode() + b"\n")
+            self.assertEqual([tool["name"] for tool in live.summarize(live._events(path))["tools"]], ["Write"])
 
     def test_the_review_must_be_the_decision_the_verifier_returned(self):
         """Review of #86: a decision the orchestrator chose itself, or recorded before the verifier, does not count."""
@@ -334,6 +368,32 @@ class SummaryChecks(unittest.TestCase):
         early[at:at] = early[at + 2:at + 4]
         del early[at + 4:at + 6]
         self.assertFalse(live.check("protocol", live.summarize(early), self.END)["independent_review_recorded"])
+        # Issued in the same message as the verifier call, before its answer arrived.
+        parallel = self._protocol()
+        at = next(i for i, e in enumerate(parallel) if e.get("type") == "assistant"
+                  and e["message"]["content"][0].get("id") == "v1")
+        parallel[at + 1], parallel[at + 2] = parallel[at + 2], parallel[at + 1]
+        self.assertFalse(live.check("protocol", live.summarize(parallel), self.END)["independent_review_recorded"])
+        # A rejecting verifier that mentions "approved" while explaining is still a rejection.
+        mixed = self._protocol()
+        for event in mixed:
+            for block in event.get("message", {}).get("content", []):
+                if block.get("tool_use_id") == "v1":
+                    block["content"] = [{"type": "text", "text": "It cannot be approved as written.\nDECISION: rejected"}]
+        self.assertFalse(live.check("protocol", live.summarize(mixed), self.END)["independent_review_recorded"])
+        self.assertEqual(live._verdict(["**Decision:** Approved. Nothing was rejected."]), ["approved"])
+        self.assertEqual(live._verdict(["approved, or rejected?"]), [])
+        # The review command may be continued, quoted or spelled with '='.
+        for command in ("python3 -m engineering_os.orchestration --state-dir /s \\\n  review --task f1-live-item "
+                        "--role testing --decision approved", "$STORE review --decision='approved'",
+                        "$STORE review --decision=approved"):
+            spelled = self._protocol()
+            for event in spelled:
+                for block in event.get("message", {}).get("content", []):
+                    if block.get("id") == "r1":
+                        block["input"]["command"] = command
+            with self.subTest(command=command):
+                self.assertTrue(live.check("protocol", live.summarize(spelled), self.END)["independent_review_recorded"])
 
     def test_submitted_receipts_must_be_the_gate_printed_grant_and_an_in_scope_hand_in_of_it(self):
         def submitted(grant, hand_in):
@@ -404,8 +464,11 @@ class SummaryChecks(unittest.TestCase):
             events = _start() + [_hook("UserPromptSubmit"), _result(private_answer)]
             path.write_text("\n".join(json.dumps(e, ensure_ascii=False) for e in events) + "\nnot json\n",
                             encoding="utf-8")
+            self.assertEqual(live.evaluate(temp)["ordinary-arabic"]["checks"]["finished_in_time"], False)  # no run file
+            (pathlib.Path(temp) / "ordinary-arabic-run.json").write_text('{"exit": 0, "seconds": 2.5, "timed_out": false}')
             row = live.evaluate(temp)["ordinary-arabic"]
             self.assertTrue(row["passed"])
+            self.assertEqual((row["exit"], row["seconds"]), (0, 2.5))
             self.assertNotIn(private_answer, json.dumps(row, ensure_ascii=False))
             self.assertFalse(live.evaluate(temp)["protocol"]["passed"])  # no transcript: never a pass
 
@@ -452,7 +515,7 @@ class MalformedCalls(unittest.TestCase):
             for name in (*live.PROMPTS, "protocol"):
                 (pathlib.Path(temp) / f"{name}.jsonl").write_bytes(b"\n".join(lines))
             (pathlib.Path(temp) / "protocol-end.json").write_text(json.dumps(
-                {"porcelain": "x", "task": {"receipts": "x", "approvals": {"testing": {"actor": None,
+                {"changes": "x", "task": {"receipts": "x", "approvals": {"testing": {"actor": None,
                                                                                     "decision": "approved"}}}}))
             (pathlib.Path(temp) / "engineering-arabic-end.json").write_bytes(b"{not json")
             (pathlib.Path(temp) / "engineering-english-end.json").write_text(deep)
@@ -548,6 +611,50 @@ class CommandLine(unittest.TestCase):
             self.assertIn("commit these sources first", err.getvalue())
             self.assertFalse((pathlib.Path(temp) / "o.json").exists())
 
+    def test_a_checkout_that_converts_line_ends_is_named_as_such(self):
+        """Review of 0ca15e0: CRLF from core.autocrlf is not an edit that committing could fix."""
+        with tempfile.TemporaryDirectory() as temp:
+            repo = pathlib.Path(temp) / "src"
+            subprocess.run(["git", "init", "-q", str(repo)], check=True, timeout=60)
+            (repo / "a.py").write_bytes(b"print(1)\n")
+            (repo / "b.py").write_bytes(b"print(2)\n")
+            subprocess.run(["git", "-C", str(repo), "add", "a.py", "b.py"], check=True, timeout=60)
+            subprocess.run(["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@example.invalid",
+                            "-c", "commit.gpgsign=false", "commit", "-q", "-m", "a"], check=True, timeout=60)
+            (repo / "a.py").write_bytes(b"print(1)\r\n")
+            (repo / "b.py").write_bytes(b"print(3)\r\n")
+            self.assertTrue(live._converted_only(repo, "a.py"))
+            self.assertFalse(live._converted_only(repo, "b.py"))
+            host = types.SimpleNamespace(SOURCES=("a.py", "b.py"), ENFORCED=(), _head=lambda root: "0" * 40,
+                                         _uncommitted=lambda root, paths: ["a.py", "b.py"])
+            with mock.patch.object(live, "_host_probe", lambda: host), mock.patch.object(live, "ROOT", repo), \
+                    mock.patch.object(live, "run", side_effect=AssertionError("a session started")):
+                err = io.StringIO()
+                with contextlib.redirect_stderr(err):
+                    code = live.main(["--claude", sys.executable, "--confirm-model-use", "--transcripts",
+                                      str(pathlib.Path(temp) / "t"), "--out", str(pathlib.Path(temp) / "o.json")])
+            self.assertEqual(code, 2)
+            self.assertIn("only by line ends converted at checkout", err.getvalue())
+            self.assertIn("without conversion: a.py\n", err.getvalue())
+            self.assertIn("commit these sources first: b.py\n", err.getvalue())
+
+    def test_the_total_cost_is_unknown_when_a_session_reported_none(self):
+        """Review of 0ca15e0: a session stopped before its result event is not counted as free."""
+        host = types.SimpleNamespace(SOURCES=(), ENFORCED=(), _head=lambda root: "0" * 40,
+                                     _uncommitted=lambda root, paths: [], _sha=lambda path: "0" * 64)
+        rows = {name: {"passed": True, "cost_usd": 0.25} for name in (*live.PROMPTS, "protocol")}
+        for missing, expected in ((None, 1.0), ("protocol", None)):
+            if missing:
+                rows[missing]["cost_usd"] = None
+            with tempfile.TemporaryDirectory() as temp, mock.patch.object(live, "_host_probe", lambda: host), \
+                    mock.patch.object(live, "run", lambda claude, folder, base: ({}, rows)), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                out = pathlib.Path(temp) / "o.json"
+                live.main(["--claude", sys.executable, "--confirm-model-use", "--transcripts",
+                           str(pathlib.Path(temp) / "t"), "--out", str(out)])
+                with self.subTest(missing=missing):
+                    self.assertEqual(json.loads(out.read_text())["total_cost_usd"], expected)
+
     def test_a_session_that_times_out_fails_its_row_and_the_others_still_run(self):
         """Review of #86 (P2-3): one stuck session must not end the run without a record."""
         with tempfile.TemporaryDirectory() as temp:
@@ -568,12 +675,79 @@ class CommandLine(unittest.TestCase):
             fake.chmod(0o755)
             with mock.patch.object(live, "ROOT", repo):
                 init, rows = live.run(str(fake), work / "runs", base, timeout=0.5)
+            saved = live.evaluate(work / "runs")  # the timeout is saved with the transcripts
         self.assertEqual(set(rows), {*live.PROMPTS, "protocol"})
         for name, row in rows.items():
             with self.subTest(scenario=name):
                 self.assertFalse(row["passed"])
                 self.assertFalse(row["checks"]["finished_in_time"])
                 self.assertIsNone(row["exit"])
+                self.assertFalse(saved[name]["checks"]["finished_in_time"])
+
+    def test_each_session_starts_clean_and_leaves_nothing_running(self):
+        """Review of 0ca15e0: one session's files never count against the next, and its children are stopped."""
+        with tempfile.TemporaryDirectory() as temp:
+            work = pathlib.Path(temp)
+            repo = work / "src"
+            subprocess.run(["git", "init", "-q", str(repo)], check=True, timeout=60)
+            (repo / "README.md").write_text("x\n")
+            subprocess.run(["git", "-C", str(repo), "add", "README.md"], check=True, timeout=60)
+            subprocess.run(["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@example.invalid",
+                            "-c", "commit.gpgsign=false", "commit", "-q", "-m", "readme"], check=True, timeout=60)
+            base = subprocess.run(["git", "-C", str(repo), "rev-parse", "HEAD"], capture_output=True, text=True,
+                                  check=True, timeout=60).stdout.strip()
+            late = work / "late-write"
+            fake = work / "claude"
+            fake.write_text(f"#!/bin/sh\ntouch \"junk-$$.txt\"\n(sleep 1; touch {late}) &\nexit 0\n")
+            fake.chmod(0o755)
+            with mock.patch.object(live, "ROOT", repo):
+                live.run(str(fake), work / "runs", base, timeout=30)
+            time.sleep(1.5)
+            self.assertFalse(late.exists(), "a command the session left running was not stopped")
+            for name in ("engineering-arabic", "engineering-english"):
+                state = json.loads((work / "runs" / f"{name}-end.json").read_text())
+                self.assertEqual(len(state["changes"]), 1, state)  # only this session's own file
+                self.assertRegex(state["changes"][0], r"^A junk-\d+\.txt$")
+
+    def test_the_end_state_sees_every_change_and_runs_no_git_program(self):
+        """Review of 0ca15e0: ignored files, commits and a planted filter all show; the filter never runs."""
+        with tempfile.TemporaryDirectory() as temp:
+            repo = pathlib.Path(temp) / "src"
+            subprocess.run(["git", "init", "-q", str(repo)], check=True, timeout=60)
+            (repo / ".gitignore").write_text("*.local.json\n")
+            (repo / "README.md").write_text("x\n")
+            git = ["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@example.invalid",
+                   "-c", "commit.gpgsign=false"]
+            subprocess.run(git + ["add", "."], check=True, timeout=60)
+            subprocess.run(git + ["commit", "-q", "-m", "base"], check=True, timeout=60)
+            before = live._snapshot(repo)
+            ran = pathlib.Path(temp) / "filter-ran"
+            (repo / "settings.local.json").write_text("{}")  # ignored
+            (repo / "pkg" / "__pycache__").mkdir(parents=True)
+            (repo / "pkg" / "__pycache__" / "m.cpython-312.pyc").write_bytes(b"x")  # a cache: left out
+            subprocess.run(git + ["config", "filter.x.clean", f"touch {ran}; cat"], check=True, timeout=60)
+            (repo / ".git" / "info" / "attributes").write_text("README.md filter=x\n")
+            (repo / "README.md").write_text("y\n")
+            subprocess.run(git + ["-c", "filter.x.clean=cat", "commit", "-q", "-am", "edit"], check=True, timeout=60)
+            ran.unlink(missing_ok=True)
+            os.mkfifo(repo / "pipe")  # never opened
+            changes = live._changes(before, live._snapshot(repo))
+            self.assertFalse(ran.exists())
+            for row in ("A settings.local.json", "M .git/config", "A .git/info/attributes", "M README.md",
+                        "A pipe"):
+                self.assertIn(row, changes)
+            self.assertTrue(any(row.startswith("M .git/refs/heads/") for row in changes), changes)
+            self.assertFalse(any("__pycache__" in row or row[2:].startswith(".git/objects/") for row in changes))
+
+    def test_an_out_path_that_cannot_be_written_is_refused_before_any_session(self):
+        with tempfile.TemporaryDirectory() as temp:
+            for out in (temp, str(pathlib.Path(temp) / "missing" / "o.json")):
+                done = subprocess.run([sys.executable, "-I", str(SCRIPT), "--claude", sys.executable,
+                                       "--confirm-model-use", "--transcripts", str(pathlib.Path(temp) / "t"),
+                                       "--out", out], capture_output=True, text=True, timeout=60)
+                with self.subTest(out=out):
+                    self.assertEqual(done.returncode, 2)
+                    self.assertIn("--out must name a file", done.stderr)
 
     def test_protocol_prompt_names_every_protocol_step(self):
         prompt = live.protocol_prompt("/s", "/s/item.json", "/s/r.json")
