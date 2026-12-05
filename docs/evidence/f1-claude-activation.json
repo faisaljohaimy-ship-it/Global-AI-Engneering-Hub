@@ -1,7 +1,7 @@
 {
   "schema": "gaie.f1.claude-activation.v1",
   "command": "python3 scripts/probe_f1_claude_host.py --claude \"$(command -v claude)\" --out docs/evidence/f1-claude-activation.json",
-  "recorded_at": "2026-12-05T00:23:51Z",
+  "recorded_at": "2026-12-05T00:49:11Z",
   "host": {
     "claude_code": "2.1.337 (Claude Code)",
     "model": "none: scripted loopback stand-in",
@@ -9,18 +9,18 @@
     "permission_mode": "bypassPermissions",
     "settings": ".claude/f1-automatic/settings.json"
   },
-  "base_revision": "120107353cb35afef25e3d247e6cbf8e1b052762",
+  "base_revision": "888ec071bdb0cef364e5fb73032251955884bb13",
   "uncommitted_sources": [],
   "sources": {
-    ".claude/f1-automatic/hook.py": "870ca5d9ce37d7637e11baacc0d7b1696e4c1432d6b7a251e4d1e216c3fa63fd",
-    ".claude/f1-automatic/settings.json": "53f7b012157e264703a5f3cb2563f8e5f3f198552b770d07905eb5096a8c122a",
-    ".claude/f1-automatic/fallback.py": "1c5ea8addafc84d14996b6a40beded2099c0cb179fb0598f8b84ae2d52472714",
+    ".claude/f1-automatic/hook.py": "94a61b7a724d1ce403d2177642980c5b6f06253f99d28887c5584863c507fc36",
+    ".claude/f1-automatic/settings.json": "0500e01ebd10307f741d66b242d07c2d4d8f09ddefe77fb4ac4f653d4d624d6b",
+    ".claude/f1-automatic/fallback.py": "3c3330c40c55c2303d9201fb089dc0f94b21cec4516c894c691777a5e3adc4dd",
     ".claude/f1-automatic/tool-map.json": "54a4ff84fc6d898ab9b4bb75f3c6c75666bd432d7f8a01ec01fbacd17e06c7e3",
     "governance/policies/skill-fabric.json": "774f5173a416eb778821d6436d277d11189efc1a4c044682cf68a2f87baff054",
     "governance/policies/gaie-routes.json": "be6efb618b524923336ebc18f8b27d036fc30f8a63fc4260f2e3495ba24a72ea",
     "engineering_os/automatic.py": "74f16aef965b3358e8c7b7a6720587f0577ea3258989332cf2cdb3fd9bef51f7",
     "engineering_os/automatic_hooks.py": "c7a6ee4662ba2829077118c7a1bd1dcd7285fcfb4f8729d2ce375c61590f5605",
-    "scripts/probe_f1_claude_host.py": "ad9087e57595da04d54002163f2145b59dc2db93016806527ce5dd3baaf38ca9",
+    "scripts/probe_f1_claude_host.py": "12146b4162542dc8d87012b7b986fc90d00ed0e713d70f69a9ef925e1e1ebaf5",
     "engineering_os/gaie_router.py": "11ad49f12f540b4513b1d20ababb90485db0897062dd772edde71ff5c7ebd0d8",
     ".claude/agents/gaie-specialist.md": "5a3f2ae844abae91f7af463cbd9f5d8bca5de5fbbddd88910029210085781729",
     ".claude/settings.json": "21bce59ac968a5dfa8313ccf3e02e1c2a52886a3f42273cc3dacd2007ea5bae4",
@@ -29,7 +29,7 @@
   "scenarios": {
     "specialist-without-grant": {
       "exit": 0,
-      "seconds": 2.13,
+      "seconds": 1.99,
       "calls": [
         {
           "tool": "Write",
@@ -67,7 +67,7 @@
     },
     "specialist-with-grant": {
       "exit": 0,
-      "seconds": 2.11,
+      "seconds": 1.98,
       "calls": [
         {
           "tool": "Write",
@@ -118,7 +118,7 @@
     },
     "main-session-write": {
       "exit": 0,
-      "seconds": 1.04,
+      "seconds": 1.01,
       "calls": [
         {
           "tool": "Write",
@@ -133,7 +133,7 @@
     },
     "broken-hook-main-session": {
       "exit": 0,
-      "seconds": 0.72,
+      "seconds": 0.66,
       "calls": [
         {
           "tool": "Write",
@@ -148,37 +148,89 @@
     },
     "broken-hook-specialist": {
       "exit": 0,
-      "seconds": 1.24,
+      "seconds": 1.26,
       "calls": [
         {
           "tool": "Write",
           "target": "outside-scope.md",
           "result": "refused",
-          "reason": "hook.py failed to load; a subagent tool call is refused.\\n"
+          "reason": "hook.py failed to load; a subagent tool call is refused."
         },
         {
           "tool": "Write",
           "target": "docs/probe-granted.md",
           "result": "refused",
-          "reason": "hook.py failed to load; a subagent tool call is refused.\\n"
+          "reason": "hook.py failed to load; a subagent tool call is refused."
         },
         {
           "tool": "Bash",
           "target": "echo x > outside-bash.txt",
           "result": "refused",
-          "reason": "hook.py failed to load; a subagent tool call is refused.\\n"
+          "reason": "hook.py failed to load; a subagent tool call is refused."
         },
         {
           "tool": "Bash",
           "target": "git status --short",
           "result": "refused",
-          "reason": "hook.py failed to load; a subagent tool call is refused.\\n"
+          "reason": "hook.py failed to load; a subagent tool call is refused."
         },
         {
           "tool": "Read",
           "target": "README.md",
           "result": "refused",
-          "reason": "hook.py failed to load; a subagent tool call is refused.\\n"
+          "reason": "hook.py failed to load; a subagent tool call is refused."
+        }
+      ],
+      "files_written": []
+    },
+    "cut-hook-main-session": {
+      "exit": 0,
+      "seconds": 0.9,
+      "calls": [
+        {
+          "tool": "Write",
+          "target": "main-session.md",
+          "result": "allowed",
+          "reason": null
+        }
+      ],
+      "files_written": [
+        "main-session.md"
+      ]
+    },
+    "cut-hook-specialist": {
+      "exit": 0,
+      "seconds": 1.46,
+      "calls": [
+        {
+          "tool": "Write",
+          "target": "outside-scope.md",
+          "result": "refused",
+          "reason": "hook.py failed to load; a subagent tool call is refused."
+        },
+        {
+          "tool": "Write",
+          "target": "docs/probe-granted.md",
+          "result": "refused",
+          "reason": "hook.py failed to load; a subagent tool call is refused."
+        },
+        {
+          "tool": "Bash",
+          "target": "echo x > outside-bash.txt",
+          "result": "refused",
+          "reason": "hook.py failed to load; a subagent tool call is refused."
+        },
+        {
+          "tool": "Bash",
+          "target": "git status --short",
+          "result": "refused",
+          "reason": "hook.py failed to load; a subagent tool call is refused."
+        },
+        {
+          "tool": "Read",
+          "target": "README.md",
+          "result": "refused",
+          "reason": "hook.py failed to load; a subagent tool call is refused."
         }
       ],
       "files_written": []
@@ -186,7 +238,7 @@
     "ordinary-question": {
       "prompt": "QZX-ORD ما عاصمة فرنسا؟",
       "exit": 0,
-      "seconds": 0.88,
+      "seconds": 0.85,
       "model_requests": {
         "without_mode": 1,
         "with_mode": 1
@@ -212,7 +264,7 @@
     "english-engineering": {
       "prompt": "QZX-EN Add a security review of the dependency supply chain",
       "exit": 0,
-      "seconds": 0.83,
+      "seconds": 0.9,
       "model_requests": {
         "without_mode": 1,
         "with_mode": 1
@@ -226,24 +278,24 @@
   "measurements": {
     "prompt_hook": {
       "ordinary-question": {
-        "ms_median": 123.6,
+        "ms_median": 116.1,
         "context_bytes": 0
       },
       "arabic-engineering": {
-        "ms_median": 113.8,
+        "ms_median": 108.0,
         "context_bytes": 280
       },
       "english-engineering": {
-        "ms_median": 108.5,
+        "ms_median": 111.5,
         "context_bytes": 280
       }
     },
-    "session_start_context_bytes": 1103,
+    "session_start_context_bytes": 1186,
     "synthetic_2000": {
       "counted_as_ready": false,
       "rows": 2000,
-      "index_build_ms": 61.9,
-      "shortlist_ms_max": 3.57,
+      "index_build_ms": 57.4,
+      "shortlist_ms_max": 4.03,
       "context_bytes_max": 454,
       "model_calls": 0
     }
@@ -253,8 +305,9 @@
     "How a live model uses the shortlist or the route context.",
     "A live Context7 call: no Context7 server is configured in this repository.",
     "Through the host, a hand-in that fails (grant-changed, invalid-grant, git-changed, gate-changed, out-of-scope) and the revoke that follows it: unit tests run them against temporary repositories.",
-    "Codex: this probe runs Claude Code only. Codex's tool names are covered by unit tests of the shared tool map, not by a Codex host run, and Codex does not load this settings file.",
-    "That fallback.py is never itself broken: if it cannot run either, every call is refused, the main session's included (unit tests run that case).",
+    "Codex: this probe runs Claude Code only. Codex's tool names are covered by unit tests of the shared tool map, not by a Codex host run, and Codex does not load this settings file: no Codex hook configuration runs the gate yet, so Codex subagents are not gated.",
+    "That fallback.py is never itself broken: if it cannot run or prints nothing, every call is refused, the main session's included (unit tests run that case).",
+    "That the lease still holds while a grant is in use: the lease is checked when the grant is written.",
     "Through the host, a tool event larger than 32 MiB: tests run hook.py as a process with such events."
   ]
 }
