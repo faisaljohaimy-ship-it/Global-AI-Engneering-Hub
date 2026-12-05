@@ -408,6 +408,53 @@ class Installer(unittest.TestCase):
         self.assertEqual(self.target.read_bytes(), self._newer(9))
         self.assertEqual(self._staging(), [])
 
+    def test_a_result_that_cannot_be_printed_never_says_unchanged(self):
+        """Review of 4c1872d (P3-D): stdout gone (a closed pipe, a full disk) after the change must not be reported
+        as no change."""
+
+        class Gone(io.StringIO):
+            def write(self, text):
+                raise BrokenPipeError(errno.EPIPE, "Broken pipe")
+
+        self._stale_copy()
+        err, real = io.StringIO(), installer.install
+        with mock.patch.object(installer, "install", lambda root, **kw: real(self.repo, **kw)), \
+                contextlib.redirect_stdout(Gone()), contextlib.redirect_stderr(err):
+            code = installer.main([])
+        self.assertEqual(code, 2)
+        self.assertNotIn("unchanged", err.getvalue())
+        self.assertIn("updated", err.getvalue())
+        self.assertEqual(self.target.read_bytes(), self._newer(9))
+        self.assertEqual(self._staging(), [])
+
+    def test_a_failure_put_back_is_said_before_a_held_termination(self):
+        """Review of 4c1872d (P3-D): a step that fails after the move puts the file back; that is said before a
+        held SIGTERM ends the run."""
+        self._stale_copy()
+        script = pathlib.Path(self.temp.name) / "term-back.py"
+        script.write_text(
+            "import errno, importlib.util, os, pathlib, signal, sys\n"
+            "spec = importlib.util.spec_from_file_location('inst', sys.argv[1])\n"
+            "inst = importlib.util.module_from_spec(spec); spec.loader.exec_module(inst)\n"
+            "real, calls = inst._create, []\n"
+            "def failing(source, target):\n"
+            "    calls.append(source)\n"
+            "    if len(calls) == 1:\n"
+            "        os.kill(os.getpid(), signal.SIGTERM)  # held until the end state is settled\n"
+            "        raise OSError(errno.ENOSPC, 'No space left on device')\n"
+            "    return real(source, target)\n"
+            "inst._create = failing\n"
+            "install = inst.install\n"
+            "inst.install = lambda root, **kw: install(pathlib.Path(sys.argv[2]), **kw)\n"
+            "sys.exit(inst.main([]))\n")
+        done = subprocess.run([sys.executable, "-I", str(script), str(SCRIPT), str(self.repo)], capture_output=True,
+                              text=True, timeout=60)
+        self.assertEqual(done.returncode, -15, done)
+        self.assertIn("F1 settings unchanged: ", done.stderr)
+        self.assertIn("No space left on device", done.stderr)
+        self.assertEqual(self.target.read_bytes(), SETTINGS)
+        self.assertEqual(self._staging(), [])
+
     def test_the_command_line_prints_each_result_once(self):
         for result, printed in ((installer.Said("enabled"), ""), ("already-enabled", "already-enabled\n")):
             out = io.StringIO()
@@ -416,18 +463,23 @@ class Installer(unittest.TestCase):
             with self.subTest(result=result):
                 self.assertEqual(out.getvalue(), printed)
 
+    def _old_git(self):
+        """PATH with a git that rejects --diff-merges, as Git before 2.31 does."""
+        shim = pathlib.Path(self.temp.name) / "oldgit"
+        if not shim.exists():
+            shim.mkdir()
+            (shim / "git").write_text(
+                "#!/bin/sh\nfor a in \"$@\"; do case \"$a\" in --diff-merges*) "
+                "echo \"error: unknown option $a\" >&2; exit 129;; esac; done\n"
+                f"exec {shutil.which('git')} \"$@\"\n")
+            (shim / "git").chmod(0o755)
+        return {"PATH": f"{shim}{os.pathsep}{os.environ.get('PATH', '')}"}
+
     def test_a_git_without_the_diff_merges_option_still_recognises_a_copy(self):
         """Review of 7df04e8 (P3-4): Git before 2.31 rejects --diff-merges; the installer must not need it."""
-        shim = pathlib.Path(self.temp.name) / "oldgit"
-        shim.mkdir()
-        (shim / "git").write_text(
-            "#!/bin/sh\nfor a in \"$@\"; do case \"$a\" in --diff-merges*) "
-            "echo \"error: unknown option $a\" >&2; exit 129;; esac; done\n"
-            f"exec {shutil.which('git')} \"$@\"\n")
-        (shim / "git").chmod(0o755)
         self._stale_copy()
         stale = self.target.read_bytes()
-        with mock.patch.dict(os.environ, {"PATH": f"{shim}{os.pathsep}{os.environ.get('PATH', '')}"}):
+        with mock.patch.dict(os.environ, self._old_git()):
             self.assertTrue(installer.made_here(self.repo, stale))
             self.assertEqual(self.run_install(check=True), "stale")
             self.assertEqual(self.run_install(), "updated")
@@ -451,6 +503,9 @@ class Installer(unittest.TestCase):
         for setting in ("separate", "first-parent", "off"):
             _git(self.repo, "config", "log.diffMerges", setting)
             with self.subTest(diff_merges=setting):
+                self.assertTrue(installer.made_here(self.repo, merged))
+            # Review of 4c1872d (P3-E): the merge's own version without the --diff-merges option.
+            with self.subTest(diff_merges=setting, git="before 2.31"), mock.patch.dict(os.environ, self._old_git()):
                 self.assertTrue(installer.made_here(self.repo, merged))
         self.target.write_bytes(merged)
         self.assertEqual(self.run_install(check=True), "stale")

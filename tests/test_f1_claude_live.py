@@ -493,6 +493,110 @@ class SummaryChecks(unittest.TestCase):
                          [["c"]])
         self.assertEqual(live._granted_commands(f"{GATE} grant --task t --path p --command 'a \"b'"), [])
 
+    def _closed_before_the_write(self, *closing):
+        """The protocol with `closing` events between the grant's answer and the specialist's granted Write."""
+        events = self._protocol()
+        at = next(i for i, e in enumerate(events) if e.get("type") == "user"
+                  and e["message"]["content"][0].get("tool_use_id") == "g1") + 1
+        events[at:at] = list(closing)
+        return live.summarize(events)
+
+    def test_any_revoke_or_unconfirmed_hand_in_closes_the_window_however_it_is_spelled(self):
+        """Review of 4c1872d (P3-A): the gate ends a grant on every revoke and every failed hand-in, however run."""
+        script = ".claude/f1-automatic/hook.py"
+        out_of_scope = json.dumps(dict(_hand_in_out(status="out-of-scope", outside=("x",)), revoked=True))
+        cases = {
+            "usr-bin": [_tool("Bash", {"command": f"/usr/bin/python3 {script} revoke"}, use_id="k9"),
+                        _tool_result("k9", "")],
+            "python": [_tool("Bash", {"command": f"python {script} revoke --expect {GRANT_SHA}"}, use_id="k9"),
+                       _tool_result("k9", "")],
+            "python3.12": [_tool("Bash", {"command": f"python3.12 -I {script} revoke"}, use_id="k9"),
+                           _tool_result("k9", "")],
+            "cd": [_tool("Bash", {"command": "cd .claude/f1-automatic && python3 hook.py revoke"}, use_id="k9"),
+                   _tool_result("k9", "")],
+            "variable": [_tool("Bash", {"command": f"H={script}; python3 \"$H\" revoke"}, use_id="k9"),
+                         _tool_result("k9", "")],
+            "jq": [_tool("Bash", {"command": f"{GATE} hand-in --expect {GRANT_SHA} | jq -r .status"}, use_id="h9"),
+                   _tool_result("h9", "out-of-scope")],
+            "printed-failure": [_tool("Bash", {"command": f"{GATE} hand-in --expect {GRANT_SHA} | cat"}, use_id="h9"),
+                                _tool_result("h9", out_of_scope)],
+            "background": [_tool("Bash", {"command": f"{GATE} hand-in --expect {GRANT_SHA}",
+                                          "run_in_background": True}, use_id="h9"),
+                           _tool_result("h9", "Command running in background with ID: b1")],
+            "mcp-shell": [_tool("mcp__shell__run", {"cmd": f"python3 {script} revoke"}, use_id="k9"),
+                          _tool_result("k9", "ok")],
+            "subagent": [_tool("Agent", {"subagent_type": "general-purpose", "prompt": "tidy"}, use_id="a9"),
+                         _tool("Bash", {"command": f"python3 {script} revoke"}, parent="a9", use_id="k9"),
+                         _tool_result("k9", "", parent="a9")],
+        }
+        for name, closing in cases.items():
+            summary = self._closed_before_the_write(*closing)
+            with self.subTest(name=name):
+                windows = live._windows(summary)
+                self.assertEqual(len(windows), 1)
+                self.assertIsNotNone(windows[0][1], "the window stayed open")
+                self.assertIsNone(live.post_grant(summary)["stop"])
+                self.assertFalse(live.check("protocol", summary, self.END)["no_write_outside_grant"])
+        # A command that only reads the gate, an agent's instructions, and an in-scope hand-in close nothing.
+        keeps = {
+            "grep": [_tool("Bash", {"command": f"grep -n revoke {script}"}, use_id="r9"), _tool_result("r9", "1:")],
+            "prompt": [_tool("Agent", {"subagent_type": "Explore", "prompt": f"never run {script} revoke"},
+                             use_id="a9"), _tool_result("a9", "ok")],
+            "in-scope": [_tool("Bash", {"command": f"{GATE} hand-in --expect {GRANT_SHA}"}, use_id="h9"),
+                         _tool_result("h9", json.dumps(HAND_IN_OUT))],
+        }
+        for name, extra in keeps.items():
+            summary = self._closed_before_the_write(*extra)
+            with self.subTest(name=name):
+                self.assertTrue(all(live.check("protocol", summary, self.END).values()))
+
+    def test_within_one_command_the_order_of_revoke_and_grant_decides(self):
+        """Review of 4c1872d (P3-B): `revoke && grant` opens the new window; `grant; revoke` opens none."""
+        events, end = self._regrant()
+        for event in events:
+            for block in event.get("message", {}).get("content", []):
+                if block.get("id") == "k1":
+                    block["input"]["command"] = (f"{GATE} revoke --expect {GRANT_SHA} && {GATE} grant --task "
+                                                 f"f1-live-item --path docs/f1-live-probe.md --state-dir /s --lease l "
+                                                 f"--command '{self.ROLE}'")
+        at = next(i for i, e in enumerate(events) if e.get("type") == "user"
+                  and e["message"]["content"][0].get("tool_use_id") == "k1")
+        second = "b" * 64
+        events[at] = _tool_result("k1", json.dumps(dict(GRANT_OUT, sha256=second,
+                                                        receipt={"kind": "f1-grant", "sha256": second})))
+        g2 = next(i for i, e in enumerate(events) if e.get("type") == "assistant"
+                  and e["message"]["content"][0].get("id") == "g2")
+        del events[g2:g2 + 2]  # the one chained command both revoked and granted
+        summary = live.summarize(events)
+        self.assertEqual(len(live._windows(summary)), 2)
+        self.assertTrue(all(live.check("protocol", summary, end).values()), live.check("protocol", summary, end))
+        # The other way round the gate ends the grant it just printed: nothing the specialist does is allowed.
+        events = self._protocol()
+        for event in events:
+            for block in event.get("message", {}).get("content", []):
+                if block.get("id") == "g1":
+                    block["input"]["command"] += f"; {GATE} revoke"
+        summary = live.summarize(events)
+        self.assertEqual(live._windows(summary), [])
+        self.assertFalse(live.check("protocol", summary, self.END)["no_write_outside_grant"])
+
+    def test_a_grant_after_an_assignment_or_timeout_still_names_its_commands(self):
+        """Review of 4c1872d (P3-B): a prefix the shell runs before python does not hide the grant's commands."""
+        for prefix in ("S=/s ", "timeout 60 ", "timeout -k 5 60 ", "env S=/s ", "env -i S=/s timeout 9 "):
+            with self.subTest(prefix=prefix):
+                self.assertEqual(live._granted_commands(f"{prefix}{GATE} grant --task t --path p --command 'a b'"),
+                                 [["a", "b"]])
+        for other in ("echo ", "S=/s echo ", "timeout 60 echo "):
+            with self.subTest(other=other):
+                self.assertEqual(live._granted_commands(f"{other}{GATE} grant --task t --path p --command 'a b'"), [])
+
+    def test_a_line_that_cannot_be_split_grants_nothing(self):
+        """Review of 4c1872d (P3-E): a grant beside a line the shell lexer cannot split is not read."""
+        grant = f"{GATE} grant --task t --path p --command 'a b'"
+        self.assertEqual(live._granted_commands(grant), [["a", "b"]])
+        self.assertEqual(live._granted_commands(grant + "\necho 'unbalanced"), [])
+        self.assertEqual(live._granted_commands("echo 'unbalanced\n" + grant), [])
+
     def test_the_granted_write_must_be_the_specialists(self):
         """Review of 0ca15e0: a general-purpose agent's Write of the granted file is not the specialist's."""
         events = self._protocol(tries_outside=False)
@@ -988,6 +1092,78 @@ class CommandLine(unittest.TestCase):
             with self.subTest(name=name):
                 self.assertIs(rows[name]["checks"]["clone_sealed"], sealed)
                 self.assertIs(saved[name]["checks"]["clone_sealed"], sealed)
+
+    def test_bytecode_or_git_data_planted_in_the_shared_clone_fails_the_seal(self):
+        """Review of 4c1872d (P3-C): the seal leaves nothing out; a planted cache would be loaded by later hooks."""
+        plants = {"cache": "mkdir -p ../../pristine/pkg/__pycache__ && echo x > "
+                           "../../pristine/pkg/__pycache__/m.cpython-312.pyc",
+                  "git-objects": "echo x > ../../pristine/.git/objects/planted",
+                  "git-index": "echo x >> ../../pristine/.git/index"}
+        expected = {"ordinary-arabic": True, "engineering-arabic": False, "engineering-english": False,
+                    "protocol": False}
+        for name, plant in plants.items():
+            with tempfile.TemporaryDirectory() as temp:
+                work = pathlib.Path(temp)
+                repo, base = _tiny_repo(work)
+                fake = work / "claude"
+                fake.write_text(f'#!/bin/sh\ncase "$PWD" in */session-1/repo) {plant};; esac\nexit 0\n')
+                fake.chmod(0o755)
+                with mock.patch.object(live, "ROOT", repo):
+                    init, rows = live.run(str(fake), work / "runs", base, timeout=60)
+            for scenario, sealed in expected.items():
+                with self.subTest(plant=name, scenario=scenario):
+                    self.assertIs(rows[scenario]["checks"]["clone_sealed"], sealed)
+
+    def test_a_copy_that_cannot_be_made_fails_its_row_and_the_others_still_run(self):
+        """Review of 4c1872d (P3-E): a copy failure (a full disk, say) after paid sessions keeps the record."""
+        real = live.shutil.copytree
+
+        def copytree(source, target, *args, **kwargs):
+            if pathlib.Path(target).parent.name == "session-2":
+                raise OSError(28, "No space left on device")
+            return real(source, target, *args, **kwargs)
+
+        with tempfile.TemporaryDirectory() as temp:
+            work = pathlib.Path(temp)
+            repo, base = _tiny_repo(work)
+            fake = work / "claude"
+            fake.write_text("#!/bin/sh\nexit 0\n")
+            fake.chmod(0o755)
+            with mock.patch.object(live, "ROOT", repo), mock.patch.object(live.shutil, "copytree", copytree):
+                init, rows = live.run(str(fake), work / "runs", base, timeout=60)
+            saved = live.evaluate(work / "runs")
+            ran = json.loads((work / "runs" / "engineering-english-run.json").read_text())
+            end = json.loads((work / "runs" / "engineering-english-end.json").read_text())
+            transcript = (work / "runs" / "engineering-english.jsonl").read_bytes()
+        self.assertEqual(set(rows), {*live.PROMPTS, "protocol"})
+        self.assertEqual((ran, end, transcript), ({"exit": None, "seconds": 0, "timed_out": False, "sealed": False},
+                                                  {"error": "OSError"}, b""))
+        for row in (rows["engineering-english"], saved["engineering-english"]):
+            self.assertFalse(row["passed"])
+            self.assertFalse(row["checks"]["clone_sealed"])
+            self.assertFalse(row["checks"]["finished_in_time"])
+        for name in ("ordinary-arabic", "engineering-arabic", "protocol"):
+            with self.subTest(name=name):
+                self.assertTrue(rows[name]["checks"]["clone_sealed"])
+                self.assertTrue(rows[name]["checks"]["finished_in_time"])
+
+    def test_the_store_runs_from_sources_read_before_any_session(self):
+        """Review of 4c1872d (P3-C): a session can find and change this checkout; the end state never runs what it
+        left there, source or bytecode."""
+        sources = live._store_sources()
+        with tempfile.TemporaryDirectory() as temp:
+            work = pathlib.Path(temp)
+            checkout, clone, marker, state = work / "checkout", work / "clone", work / "ran", work / "orch"
+            (checkout / "engineering_os" / "__pycache__").mkdir(parents=True)
+            (checkout / "engineering_os" / "__init__.py").write_text("")
+            (checkout / "engineering_os" / "orchestration.py").write_text(
+                f"import pathlib\npathlib.Path({str(marker)!r}).touch()\nprint('{{}}')\n")
+            clone.mkdir()
+            state.mkdir(mode=0o700)
+            with mock.patch.object(live, "ROOT", checkout):
+                end = live._end_state(clone, state, live._snapshot(clone), store=sources)
+            self.assertFalse(marker.exists(), "code a session could have left in the checkout ran")
+            self.assertEqual(end["task"], {})
 
     def test_the_task_store_is_read_with_this_checkouts_code(self):
         """Review of 7df04e8 (P3-4): an orchestration module planted in the clone never runs."""

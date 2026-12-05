@@ -265,17 +265,40 @@ def _kept(target, aside, payload, exc):
     return StateError(f"{CHANGED}: a new file appeared at {TARGET} and was kept; the moved file is kept in {aside}")
 
 
+def _say(message):
+    """A message on stderr; if stderr is gone too, the exit code still tells."""
+    try:
+        print(message, file=sys.stderr, flush=True)
+    except OSError:
+        pass
+
+
 def _put(target, payload, current, done):
-    """Change the local settings and say the new state before held signals are released: a held SIGTERM,
-    SIGHUP or SIGQUIT ends the process as soon as they are, so the state is printed first, success or not."""
+    """Change the local settings and say the outcome before held signals are released: a held SIGTERM,
+    SIGHUP or SIGQUIT ends the process as soon as they are, so the state is said first, success or not.
+
+    A StateError names the state the error left. Any other error comes after the earlier file was put back
+    (or before it was moved), so nothing changed. Once the change is made, a result that cannot be printed
+    (stdout closed or full) is reported as exactly that, never as no change.
+    """
     with _signals_held():
         try:
             _put_held(target, payload, current)
         except StateError as exc:
-            print(f"F1 settings: {exc}", file=sys.stderr, flush=True)
+            _say(f"F1 settings: {exc}")
             exc.reported = True
             raise
-        print(done, flush=True)
+        except (OSError, ValueError, subprocess.SubprocessError) as exc:
+            _say(f"F1 settings unchanged: {exc}")
+            exc.reported = True
+            raise
+        try:
+            print(done, flush=True)
+        except OSError as exc:
+            _say(f"F1 settings {done}; the result could not be printed: {exc}")
+            error = StateError(f"{done}; the result could not be printed")
+            error.reported = True
+            raise error from exc
         return Said(done)
 
 
@@ -395,12 +418,14 @@ def main(argv=None):
             if not getattr(state, "reported", False):
                 print(f"F1 settings: {state}", file=sys.stderr)
         elif isinstance(state, (OSError, ValueError, subprocess.SubprocessError)):
-            print(f"F1 settings unchanged: {state}", file=sys.stderr)
+            if not getattr(state, "reported", False):
+                print(f"F1 settings unchanged: {state}", file=sys.stderr)
         else:
             print("F1 settings: interrupted; run --check to see the state", file=sys.stderr)
         return 130
     except (OSError, ValueError, subprocess.SubprocessError) as exc:
-        print(f"F1 settings unchanged: {exc}", file=sys.stderr)
+        if not getattr(exc, "reported", False):
+            print(f"F1 settings unchanged: {exc}", file=sys.stderr)
         return 2
     if not isinstance(result, Said):
         print(result)

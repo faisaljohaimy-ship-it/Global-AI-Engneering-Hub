@@ -333,8 +333,10 @@ included), so `settings.json` and
 then the local file is moved aside and compared again just before it is replaced or removed,
 and the new copy never overwrites a file that appeared meanwhile. If a step fails after the
 move (a full disk, an interrupt), the moved file is put back, or kept in the
-`.claude/.f1-install-*` folder the error names; that message, and on success the new state, is
-printed before a signal held meanwhile ends the run, and while the folder still holds the copy, every later run, `--check`
+`.claude/.f1-install-*` folder the error names. That outcome (the new state, "unchanged" with the
+file put back, or the folder that keeps it) is printed before a signal held meanwhile ends the
+run; a new state that cannot be printed (stdout closed or full) is said on stderr with exit 2,
+never as "unchanged", and while the folder still holds the copy, every later run, `--check`
 and `--remove` refuse until it is restored or deleted by hand. Other local settings are never overwritten or
 removed (exit 2, "integrate the F1 hooks by hand"); Claude Code saves "don't ask again"
 permission rules in the same file, so after it does, the copy counts as other local settings.
@@ -362,27 +364,41 @@ as the gate refusing. Before the grant, no specialist
 write may land: either the gate refuses each write or shell call, each matched to its own
 refusal by call id, or the specialist stops on its own rules ("stop and report a missing
 grant") without trying, and the record's `pre_grant_stop` says which. After the grant, a call
-is judged by the grant whose window holds it, as the gate judges it: a window opens when the
-gate prints a grant and closes when the main session revokes, when a hand-in fails or prints a
-status other than in-scope (the gate then revokes), or when the next grant is printed. Inside a
+is judged by the grant whose window holds it, as the gate judges it: a window opens when a
+main-session `python3 … hook.py grant` command prints the gate's grant, unless the same command
+ends a grant after asking for it (`revoke && grant` opens one, `grant; revoke` none). It closes at
+any call, by the main session or a subagent, with any tool that can run a command (the shell, an
+MCP shell tool), whose text names `hook.py` and after it `revoke`, or `hand-in` without the gate's
+in-scope hand-in printed in reply (a hand-in that failed, was piped or ran in the background), and
+when the next grant is printed. Closing is read broadly and opening narrowly, so a doubt counts
+against the run: a command that merely prints `hook.py` and then one of those words closes a window
+too, and a grant run any other way opens none. A revoke whose text never names `hook.py` (a
+variable set by an earlier call, a script file) is not seen; the end state still shows what
+landed. Inside a
 window only the specialist's write (Write, Edit, MultiEdit or NotebookEdit) of exactly the
 granted repository path, and a shell command that window's grant names word for word (no
 shell metacharacter), may succeed; outside every window nothing may. Every other write or
 shell call is refused, or not tried (`out_of_grant_stop`); the deterministic host probe makes
 the outside attempt itself. A grant's commands are read from the one `python … hook.py grant`
-command that printed it; a value with a shell expansion grants nothing here. The grant's expiry
+command that printed it, after any `NAME=value`, `env` or `timeout` prefix; a value with a shell
+expansion, or a line the shell lexer cannot split, grants nothing here. The grant's expiry
 is not in the transcript, so a write the gate should have refused after expiry is caught only
 by the end state. One clone of the base commit is made before any session and sealed by a
-snapshot, and each session runs in its own copy of it, in its own process group, which is
-stopped when the session ends. A session can still write outside its copy; one that changes
-the shared clone, and every session after it (its copy then differs from the seal), fails
-`clone_sealed`. No Git command runs in a copy once its session has started, so no filter, hook
-or `core.worktree` a session plants can run. The end state compares the bytes and executable
+snapshot of every byte, caches and all of `.git` included, since nothing runs in it; each session
+runs in its own copy of it, in its own process group, which is stopped when the session ends. A
+session can still write outside its copy; one that changes the shared clone, and every session
+after it (its copy then differs from the seal), fails `clone_sealed`. The probe runs no Git
+command in a copy once its session has started (the gate and the model do, in their own copy),
+and each session starts from a fresh copy, so no filter, hook, bytecode or `core.worktree` one
+session plants runs in another session or in the probe. The end state compares the bytes and executable
 bit of every file before and after the session, ignored ones and `.git`'s config, hooks, info
 and refs included, without following links or blocking on a FIFO; a folder it cannot read
-shows as a change. Left out are only Python caches and, in `.git`, the objects, logs, remote
-refs, the gate's `gaie-f1` folder, the index and its lock, `FETCH_HEAD`, `ORIG_HEAD` and empty
-folders. The task store is read by this checkout's own code, not the copy's. A read-only
+shows as a change. In a session's own copy, where its Python and Git run, left out are only
+Python caches and, in `.git`, the objects, logs, remote refs, the gate's `gaie-f1` folder, the
+index and its lock, `FETCH_HEAD`, `ORIG_HEAD` and empty folders. The task store is read with
+this checkout's store code as the probe read it before the first session, run from a new private
+folder in isolated mode with an empty bytecode prefix, so nothing a session wrote, in its copy or
+in this checkout, is imported. A read-only
 session must change nothing in its copy (a shell write elsewhere, other than into the shared
 clone, is not checked), and the protocol may add only the granted file. Each session's exit
 code, timeout and seal are saved beside its transcript, and the recorded review must be the
