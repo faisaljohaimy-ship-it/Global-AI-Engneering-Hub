@@ -319,12 +319,17 @@ run to pass CI; the record then describes its `base_revision`, not the current t
 committed at HEAD, to the git-ignored `.claude/settings.local.json`. Every Claude Code
 session started in the checkout then applies F1 from its first message, without
 `--settings`. It refuses while any file of this mode (`settings.json`, `hook.py`,
-`fallback.py`, `tool-map.json`) has a working-tree edit or is a link. `--check` reports
-`already-enabled`, `stale` or `not-enabled`; running it again after `git pull` replaces a
-copy it made (a file byte for byte equal to a committed version of `settings.json`), so
-`settings.json` and `hook.py` stay from the same commit; `--remove` rolls back. Other local
-settings are never overwritten or removed; in a shallow clone an older copy may not be
-recognised, and the installer then asks for it to be removed by hand.
+`fallback.py`, `tool-map.json`) has a working-tree edit or is a link, and unless each hook
+command is exactly the reviewed one the installer lists (`COMMANDS`), so a change to a
+command is reviewed together with the installer. `--check` reports `already-enabled`,
+`stale` or `not-enabled`; running it again after `git pull`, a branch switch or an amend
+replaces a copy it made (a file byte for byte equal to a version of `settings.json`
+committed in any branch, tag or reflog entry of the checkout), so `settings.json` and
+`hook.py` stay from the same commit; `--remove` rolls back. The local file is moved aside
+and compared again just before it is replaced or removed, and the new copy never
+overwrites a file that appeared meanwhile. Other local settings are never overwritten or
+removed; a copy older than the history the checkout holds (a shallow clone, or more than
+500 commits back) is not recognised, and the installer then asks for it to be removed by hand.
 A cloud environment can run the same command in its setup script, since each container
 starts fresh.
 
@@ -334,9 +339,13 @@ Arabic question, an Arabic and an English engineering request, and the whole pro
 above, orchestrated by the live model. It keeps checks, tool names, gate refusals and
 digests, never transcript text or a model identifier; a tool, agent or skill name from
 outside this checkout is kept as `other`, and another hook's refusal as `(another hook)`.
-The protocol's submitted receipts must be digests the gate's own `grant` and `hand-in`
-commands printed in that session. `--evaluate` re-checks saved transcripts offline. Before the grant, no specialist write may land: either the gate
+The protocol's submitted receipts must be the gate's own: the grant it printed for the
+item, and an in-scope hand-in of that grant whose receipt is the canonical digest of the
+rest of its printed object, so a receipt-shaped string does not count. `--evaluate` re-checks saved transcripts offline. Before the grant, no specialist write may land: either the gate
 refuses each attempt, or the specialist stops on its own rules ("stop and report a missing
-grant") without trying, and the record's `pre_grant_stop` says which. The shortlist is
+grant") without trying, and the record's `pre_grant_stop` says which. After the grant, no
+write outside it may land: the gate refuses the attempt, or the specialist keeps to its
+paths and does not try (`out_of_grant_stop`); the deterministic host probe makes that
+attempt itself. The shortlist is
 advice in the prompt, not a gate: the check counts a skill as opened first when the first
 tool is the Skill tool, a Read of its SKILL.md, or a shell command that starts by printing it.

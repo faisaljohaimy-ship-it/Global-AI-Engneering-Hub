@@ -10,11 +10,14 @@ stays untouched (it is frozen with the swarm experiment).
 
 The file written is a byte copy of `.claude/f1-automatic/settings.json` as committed at HEAD.
 It is refused when any file of the mode (settings, hook, fallback, tool map) has a working-tree
-edit or is a link, or when a hook command does not run the mode's own files. The local file
-must be untracked and ignored by Git. An existing local file is replaced or removed only when
-it is byte for byte a committed version of the F1 settings (an earlier copy made here), so an
-update after `git pull` keeps `settings.json` and `hook.py` from the same commit. Any other
-local settings are preserved and reported; integrate them by hand.
+edit or is a link, or when the settings are not exactly the reviewed hook commands below. The
+local file must be untracked and ignored by Git. An existing local file is replaced or removed
+only when it is byte for byte a committed version of the F1 settings in any branch, tag or
+reflog entry of this checkout (an earlier copy made here), so an update after `git pull`, a
+branch switch or an amend keeps `settings.json` and `hook.py` from the same commit. The file
+is moved aside and compared again just before it is replaced or removed, so a change another
+program makes meanwhile is kept. Any other local settings are preserved and reported;
+integrate them by hand.
 
 For a cloud environment, run the enable command from its setup script; the container is
 fresh each time, so every session starts with the committed hooks.
@@ -24,6 +27,7 @@ import argparse
 import json
 import os
 from pathlib import Path
+import shutil
 import stat
 import subprocess
 import sys
@@ -35,59 +39,67 @@ SOURCE = ".claude/f1-automatic/settings.json"
 MODE_FILES = (SOURCE, ".claude/f1-automatic/hook.py", ".claude/f1-automatic/fallback.py",
               ".claude/f1-automatic/tool-map.json")
 TARGET = ".claude/settings.local.json"
-EVENTS = ("SessionStart", "UserPromptSubmit", "PreToolUse")
-MARK = "$CLAUDE_PROJECT_DIR/.claude/f1-automatic/"
-# A command runs the mode's own files: it starts by running one, and names no other project path.
-STARTS = (f'python3 -I -B "{MARK}', f'o=$(python3 -I -B "{MARK}')
-HISTORY = 500  # committed versions of the settings looked at to recognise an earlier copy
+_RUN = 'python3 -I -B "$CLAUDE_PROJECT_DIR/.claude/f1-automatic/'
+# The reviewed hook command of each event, exactly. A change to the commands in settings.json is a
+# change to this table too, so it is reviewed with the installer, not inferred from its spelling.
+COMMANDS = {
+    "SessionStart": f'{_RUN}hook.py" start || exit 0',
+    "UserPromptSubmit": f'{_RUN}hook.py" prompt || exit 0',
+    "PreToolUse": (f'o=$({_RUN}hook.py" tool) && case $o in \'{{\'*) printf \'%s\\n\' "$o"; exit 0;; esac; '
+                   f'r=$({_RUN}fallback.py") && [ "$r" = main-session ] && exit 0; '
+                   "echo 'F1: the tool gate could not decide; the call is refused.' >&2; exit 2"),
+}
+EVENTS = tuple(COMMANDS)
+HISTORY = 500  # commits looked at to recognise an earlier copy
 
 
-def _git(root, *args):
+def _git(root, *args, data=None):
     return subprocess.run(["git", "-C", str(root), "-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null",
-                           *args], capture_output=True, check=False, timeout=30)
-
-
-def _commands(document):
-    """Every hook command of a settings document, or None when it is not hooks-only."""
-    if not isinstance(document, dict) or set(document) != {"hooks"} or not isinstance(document["hooks"], dict):
-        return None
-    commands = []
-    for groups in document["hooks"].values():
-        if not isinstance(groups, list):
-            return None
-        for group in groups:
-            hooks = group.get("hooks") if isinstance(group, dict) else None
-            if not isinstance(hooks, list) or not hooks:
-                return None
-            for hook in hooks:
-                command = hook.get("command") if isinstance(hook, dict) else None
-                if not isinstance(command, str) or hook.get("type") != "command":
-                    return None
-                commands.append(command)
-    return commands
+                           "-c", "log.showRoot=true", *args], input=data, capture_output=True, check=False,
+                          timeout=30)
 
 
 def is_f1_copy(document):
-    """A hooks-only settings document whose every command runs the F1 mode files and no other project path."""
-    commands = _commands(document)
-    return bool(commands) and all(
-        command.startswith(STARTS) and command.count("$CLAUDE_PROJECT_DIR") == command.count(MARK)
-        for command in commands)
+    """Exactly the reviewed hooks: per F1 event one group holding one command hook with the reviewed command."""
+    if not isinstance(document, dict) or set(document) != {"hooks"}:
+        return False
+    hooks = document["hooks"]
+    if not isinstance(hooks, dict) or set(hooks) != set(COMMANDS):
+        return False
+    for event, groups in hooks.items():
+        if not isinstance(groups, list) or len(groups) != 1 or not isinstance(groups[0], dict):
+            return False
+        group = groups[0]
+        if set(group) - {"hooks", "matcher"} or group.get("matcher", "*") != "*":
+            return False
+        if not isinstance(group.get("hooks"), list) or len(group["hooks"]) != 1:
+            return False
+        hook = group["hooks"][0]
+        timeout = hook.get("timeout", 10) if isinstance(hook, dict) else None
+        if (not isinstance(hook, dict) or set(hook) - {"type", "command", "timeout"} or hook.get("type") != "command"
+                or hook.get("command") != COMMANDS[event]
+                or type(timeout) is not int or not 1 <= timeout <= 60):
+            return False
+    return True
 
 
 def made_here(root, data):
-    """True when `data` is byte for byte a committed version of the F1 settings: a copy this script made."""
-    blob = subprocess.run(["git", "-C", str(root), "-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null",
-                           "hash-object", "--stdin"], input=data, capture_output=True,
-                          check=False, timeout=30)
+    """True when `data` is byte for byte a version of the F1 settings committed in this checkout.
+
+    Every branch, tag and reflog entry is searched, so a copy made on another branch or before an
+    amend is still recognised; both sides of each change are read, so a version at a root or at a
+    shallow-clone boundary counts too.
+    """
+    blob = _git(root, "hash-object", "--stdin", data=data)
     if blob.returncode != 0:
         return False
-    history = _git(root, "log", f"-n{HISTORY}", "--format=", "--raw", "--no-abbrev", "--no-renames",
-                   "--diff-merges=first-parent", "HEAD", "--", SOURCE)
+    history = _git(root, "log", "--all", "--reflog", f"-n{HISTORY}", "--format=", "--raw", "--no-abbrev",
+                   "--no-renames", "-m", "--", SOURCE)
     if history.returncode != 0:
         return False
-    versions = {line.split()[3].decode() for line in history.stdout.splitlines()
-                if line.startswith(b":") and len(line.split()) >= 5}
+    versions = {part.decode() for line in history.stdout.splitlines() if line.startswith(b":")
+                for part in line.split()[2:4]}
+    versions.discard("0" * 40)
     return blob.stdout.strip().decode() in versions
 
 
@@ -98,6 +110,7 @@ def reviewed_payload(root):
     for path in (claude, source.parent):
         if path.is_symlink():
             raise ValueError(f"refusing a linked path: {path.relative_to(root)}")
+    payload = None
     for name in MODE_FILES:
         path = root / name
         if path.is_symlink():
@@ -109,10 +122,10 @@ def reviewed_payload(root):
             raise ValueError(f"{name} is not committed at HEAD")
         if path.read_bytes() != committed.stdout:
             raise ValueError(f"{name} differs from HEAD; commit or discard the edit first")
-    payload = source.read_bytes()
-    document = json.loads(payload)
-    if not is_f1_copy(document) or set(document["hooks"]) != set(EVENTS):
-        raise ValueError("expected exactly the F1 SessionStart, UserPromptSubmit and PreToolUse hooks")
+        if name == SOURCE:
+            payload = committed.stdout  # the committed bytes, never a later read of the working tree
+    if not is_f1_copy(json.loads(payload)):
+        raise ValueError("expected exactly the reviewed F1 SessionStart, UserPromptSubmit and PreToolUse hooks")
     return payload
 
 
@@ -129,13 +142,55 @@ def _target_checks(root):
     return target
 
 
-def _write(target, payload):
-    """Write through a new file in .claude/ (an ignored .f1-install-* folder) and an atomic rename; mode 0600."""
-    with tempfile.TemporaryDirectory(prefix=".f1-install-", dir=target.parent) as staging:
-        candidate = Path(staging) / target.name
-        with os.fdopen(os.open(candidate, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "wb") as handle:
-            handle.write(payload)
-        os.replace(candidate, target)
+CHANGED = "the local settings changed while the installer ran"
+
+
+def _create(source, target):
+    """Make `target` hold `source`'s bytes unless a file is already there (FileExistsError)."""
+    try:
+        os.link(source, target)
+    except FileExistsError:
+        raise
+    except OSError:  # a filesystem without hard links: an exclusive create is still never an overwrite
+        with os.fdopen(os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "wb") as handle:
+            handle.write(source.read_bytes())
+
+
+def _put(target, payload, current):
+    """Write `payload` (None: remove) at `target` only while it still holds `current` (None: absent).
+
+    Works in a new ignored `.claude/.f1-install-*` folder. The existing file is moved there with an
+    atomic rename and compared again; the new copy (mode 0600) is linked in, which fails rather than
+    overwrite a file made meanwhile. If another program changed the file during the run, it is put
+    back; if a new file appeared in its place as well, the moved one stays in that folder, named.
+    """
+    staging = Path(tempfile.mkdtemp(prefix=".f1-install-", dir=target.parent))
+    keep = False
+    try:
+        if current is not None:
+            aside = staging / "previous.json"
+            try:
+                os.rename(target, aside)
+            except FileNotFoundError:
+                raise ValueError(f"{CHANGED}; nothing was changed, run it again") from None
+            if aside.read_bytes() != current:
+                try:
+                    _create(aside, target)
+                except FileExistsError:
+                    keep = True
+                    raise ValueError(f"{CHANGED} twice; the earlier file is kept in {aside}") from None
+                raise ValueError(f"{CHANGED}; nothing was changed")
+        if payload is not None:
+            candidate = staging / target.name
+            with os.fdopen(os.open(candidate, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "wb") as handle:
+                handle.write(payload)
+            try:
+                _create(candidate, target)
+            except FileExistsError:
+                raise ValueError(f"{CHANGED}; the new file was kept") from None
+    finally:
+        if not keep:
+            shutil.rmtree(staging, ignore_errors=True)
 
 
 def install(root, *, check=False, remove=False):
@@ -148,7 +203,7 @@ def install(root, *, check=False, remove=False):
             return "not-enabled"
         if not made_here(root, current):
             raise ValueError("the local settings are not a copy made by this script; remove them by hand")
-        target.unlink()
+        _put(target, None, current)
         return "removed"
     payload = reviewed_payload(root)
     if present and current == payload:
@@ -157,7 +212,7 @@ def install(root, *, check=False, remove=False):
         raise ValueError("existing local settings preserved; integrate the F1 hooks by hand")
     if check:
         return "stale" if present else "not-enabled"
-    _write(target, payload)
+    _put(target, payload, current)
     return "updated" if present else "enabled"
 
 
