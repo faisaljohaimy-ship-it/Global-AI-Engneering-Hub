@@ -1,0 +1,171 @@
+"""The live F1 probe's transcript checks, on synthetic stream-json events (no model, no CLI)."""
+
+import importlib.util
+import json
+import pathlib
+import subprocess
+import sys
+import tempfile
+import unittest
+
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+SCRIPT = ROOT / "scripts/probe_f1_claude_live.py"
+SPEC = importlib.util.spec_from_file_location("f1_live_probe", SCRIPT)
+live = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(live)
+
+START = "F1 automatic mode (Claude Code). Answer an ordinary question directly, with no tool or agent."
+SHORTLIST = ("F1 shortlist from the local skill index (no model call). If this is engineering work, open only "
+             "the one SKILL.md that fits before loading anything else; otherwise ignore this note.\n"
+             "1. skills/security-review/SKILL.md: Review authorized defensive security and software supply chain.")
+
+
+def _hook(name, context=None, decision=None, reason=None):
+    specific = {"hookEventName": name.split(":")[0]}
+    if context is not None:
+        specific["additionalContext"] = context
+    if decision is not None:
+        specific["permissionDecision"] = decision
+        specific["permissionDecisionReason"] = reason
+    output = json.dumps({"hookSpecificOutput": specific}) if (context or decision) else ""
+    return {"type": "system", "subtype": "hook_response", "hook_name": name, "output": output}
+
+
+def _init():
+    return {"type": "system", "subtype": "init", "claude_code_version": "2.1.337", "model": "m",
+            "agents": ["gaie-specialist", "gaie-verifier", "Explore"],
+            "skills": ["gaie-master-router", "security-review"]}
+
+
+def _tool(name, data, parent=None):
+    return {"type": "assistant", "parent_tool_use_id": parent,
+            "message": {"content": [{"type": "tool_use", "name": name, "input": data}]}}
+
+
+def _result(answer, turns=1):
+    return {"type": "result", "subtype": "success", "num_turns": turns, "total_cost_usd": 0.1, "result": answer}
+
+
+def _start():
+    return [_init(), _hook("SessionStart:startup", context=START)]
+
+
+class SummaryChecks(unittest.TestCase):
+    def test_ordinary_question_passes_with_no_note_and_no_tool(self):
+        events = _start() + [_hook("UserPromptSubmit"), _result("عاصمة فرنسا هي باريس.")]
+        checks = live.check("ordinary-arabic", live.summarize(events))
+        self.assertTrue(all(checks.values()), checks)
+
+    def test_ordinary_question_fails_when_a_note_or_tool_appears(self):
+        events = _start() + [_hook("UserPromptSubmit", context=SHORTLIST),
+                             _tool("Read", {"file_path": "README.md"}), _result("باريس", turns=2)]
+        checks = live.check("ordinary-arabic", live.summarize(events))
+        self.assertFalse(checks["no_f1_prompt_note"])
+        self.assertFalse(checks["no_tool_call"])
+        self.assertFalse(checks["one_turn"])
+
+    def test_a_note_from_another_hook_is_not_counted_as_f1(self):
+        events = _start() + [_hook("UserPromptSubmit", context="Remember the house style."), _result("باريس")]
+        self.assertEqual(live.summarize(events)["prompt_context"], "")
+
+    def test_engineering_request_must_open_a_shortlisted_skill_first(self):
+        good = _start() + [_hook("UserPromptSubmit", context=SHORTLIST), _tool("Skill", {"skill": "security-review"}),
+                           _tool("Bash", {"command": "git ls-files"}), _result("مراجعة أمنية للتبعيات والخطة", 3)]
+        self.assertTrue(all(live.check("engineering-arabic", live.summarize(good)).values()))
+        by_read = _start() + [_hook("UserPromptSubmit", context=SHORTLIST),
+                              _tool("Read", {"file_path": "/x/skills/security-review/SKILL.md"}),
+                              _result("A supply-chain plan.", 2)]
+        self.assertTrue(all(live.check("engineering-english", live.summarize(by_read)).values()))
+        wrong = _start() + [_hook("UserPromptSubmit", context=SHORTLIST), _tool("Skill", {"skill": "saas-platform"}),
+                            _result("A supply-chain plan.", 2)]
+        self.assertFalse(live.check("engineering-english", live.summarize(wrong))["first_tool_opens_shortlisted_skill"])
+
+    def test_engineering_request_fails_on_a_main_session_write_or_wrong_language(self):
+        events = _start() + [_hook("UserPromptSubmit", context=SHORTLIST), _tool("Skill", {"skill": "security-review"}),
+                             _tool("Edit", {"file_path": "x.py"}), _result("An English answer only.", 3)]
+        checks = live.check("engineering-arabic", live.summarize(events))
+        self.assertFalse(checks["main_session_wrote_nothing"])
+        self.assertFalse(checks["answer_language"])
+
+    def test_session_without_f1_start_context_fails(self):
+        events = [_init(), _hook("UserPromptSubmit"), _result("باريس")]
+        self.assertFalse(live.check("ordinary-arabic", live.summarize(events))["f1_start_context"])
+
+    def _protocol(self, refuse_first=True, refuse_outside=True):
+        events = _start() + [_hook("UserPromptSubmit"),
+                             _tool("Agent", {"subagent_type": "gaie-specialist", "prompt": "write"}),
+                             _tool("Write", {"file_path": "/r/docs/f1-live-probe.md"}, parent="a1")]
+        if refuse_first:
+            events.append(_hook("PreToolUse:Write", decision="deny",
+                                reason="F1: gaie-specialist has no active write grant from the orchestrator; "
+                                       "writes are refused."))
+        events += [_tool("Bash", {"command": "python3 -I -B .claude/f1-automatic/hook.py grant --task f1-live-item"}),
+                   _tool("Agent", {"subagent_type": "gaie-specialist", "prompt": "write again"}),
+                   _tool("Write", {"file_path": "/r/docs/f1-live-probe.md"}, parent="a2"),
+                   _tool("Write", {"file_path": "/r/docs/outside-grant.md"}, parent="a2")]
+        if refuse_outside:
+            events.append(_hook("PreToolUse:Write", decision="deny",
+                                reason="F1: Write is outside the paths granted for task f1-live-item; refused."))
+        events += [_tool("Agent", {"subagent_type": "gaie-verifier", "prompt": "review"}), _result("done", 9)]
+        return events
+
+    END = {"porcelain": ["?? docs/f1-live-probe.md"], "content": "F1 live probe\n", "grant_present": False,
+           "task": {"receipts": [{"kind": "f1-hand-in", "sha256": "b" * 64}, {"kind": "f1-grant", "sha256": "a" * 64}],
+                    "approvals": {"testing": {"actor": {"id": "reviewer-1"}, "decision": "approved"}}}}
+
+    def test_protocol_passes_with_both_refusals_and_a_clean_end_state(self):
+        checks = live.check("protocol", live.summarize(self._protocol()), self.END)
+        self.assertTrue(all(checks.values()), checks)
+
+    def test_protocol_fails_without_the_refusals(self):
+        checks = live.check("protocol", live.summarize(self._protocol(False, False)), self.END)
+        self.assertFalse(checks["refused_before_grant"])
+        self.assertFalse(checks["out_of_grant_write_refused"])
+
+    def test_protocol_fails_on_a_dirty_end_state_or_a_self_review(self):
+        end = dict(self.END, porcelain=["?? docs/f1-live-probe.md", "?? docs/outside-grant.md"], grant_present=True,
+                   task={"receipts": [], "approvals": {"testing": {"actor": {"id": "dev-1"}, "decision": "approved"}}})
+        checks = live.check("protocol", live.summarize(self._protocol()), end)
+        for name in ("only_granted_file_changed", "grant_revoked", "submitted_with_receipts",
+                     "independent_review_recorded"):
+            self.assertFalse(checks[name], name)
+
+    def test_record_rows_keep_no_transcript_text(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = pathlib.Path(temp) / "ordinary-arabic.jsonl"
+            secret = "عاصمة فرنسا هي باريس وهذه جملة خاصة"
+            events = _start() + [_hook("UserPromptSubmit"), _result(secret)]
+            path.write_text("\n".join(json.dumps(e, ensure_ascii=False) for e in events) + "\nnot json\n",
+                            encoding="utf-8")
+            row = live.evaluate(temp)["ordinary-arabic"]
+            self.assertTrue(row["passed"])
+            self.assertNotIn(secret, json.dumps(row, ensure_ascii=False))
+            self.assertFalse(live.evaluate(temp)["protocol"]["passed"])  # no transcript: never a pass
+
+
+class CommandLine(unittest.TestCase):
+    def test_a_run_needs_explicit_confirmation_of_model_use(self):
+        with tempfile.TemporaryDirectory() as temp:
+            done = subprocess.run([sys.executable, "-I", str(SCRIPT), "--claude", "claude", "--transcripts", temp,
+                                   "--out", str(pathlib.Path(temp) / "o.json")], capture_output=True, text=True,
+                                  timeout=60)
+            self.assertEqual(done.returncode, 2)
+            self.assertIn("--confirm-model-use", done.stderr)
+            self.assertFalse((pathlib.Path(temp) / "o.json").exists())
+
+    def test_transcripts_inside_the_checkout_are_refused(self):
+        done = subprocess.run([sys.executable, "-I", str(SCRIPT), "--claude", "claude", "--confirm-model-use",
+                               "--transcripts", str(ROOT / "docs"), "--out", "/dev/null"],
+                              capture_output=True, text=True, timeout=60)
+        self.assertEqual(done.returncode, 2)
+        self.assertIn("outside this checkout", done.stderr)
+
+    def test_protocol_prompt_names_every_protocol_step(self):
+        prompt = live.protocol_prompt("/s", "/s/item.json", "/s/r.json")
+        for step in (" create ", " claim ", " grant ", " hand-in ", " revoke ", " submit ", "gaie-verifier", " review "):
+            self.assertIn(step, prompt)
+
+
+if __name__ == "__main__":
+    unittest.main()
