@@ -788,6 +788,70 @@ class FixReviewSolverTests(unittest.TestCase):
                 self.assertEqual(found[1], float(reference[1]))
         self.assertGreater(flips, 10)  # many of these budgets were broken by the binary sums
 
+class VerifyFixesSolverTests(unittest.TestCase):
+    """Independent verification of 5ab95bb."""
+
+    def test_a_result_keeps_the_first_of_equal_bests(self):
+        """`_result` documents that the first of equal bests is kept; a `<=` passed every test."""
+        tied = P.AssignmentProblem.from_json({"items": ["a", "b"], "engines": ["x", "y"],
+                                              "cost": [["a", "x", 1], ["a", "y", 1], ["b", "x", 1], ["b", "y", 1]]})
+        result = solvers._result("t", "f", tied, [{"a": "x", "b": "y"}, {"a": "y", "b": "x"}], 0, {})
+        self.assertEqual(result["assignment"], {"a": "x", "b": "y"})
+
+    def test_the_budget_message_gives_the_exact_values_compared(self):
+        """Floats printed "spend 1.0 exceeds budget 1.0" for an exact excess of 1e-16."""
+        p = P.AssignmentProblem.from_json({"items": ["a", "b"], "engines": ["x"],
+                                           "cost": [["a", "x", 1], ["b", "x", 1]],
+                                           "spend": [["a", "x", 0.5000000000000001], ["b", "x", 0.5]], "budget": 1.0})
+        verdict = P.evaluate(p, {"a": "x", "b": "x"})
+        self.assertEqual((verdict["feasible"], verdict["violations"]),
+                         (False, ["spend 1.0000000000000001 exceeds budget 1.0"]))
+        for value, text in ((Fraction(3, 2), "1.5"), (Fraction(-1, 8), "-0.125"), (Fraction(0), "0.0"),
+                            (Fraction(10 ** 15), "1000000000000000.0"), (Fraction(1, 10 ** 30), "0." + "0" * 29 + "1")):
+            with self.subTest(value=value):
+                denominator = 10 ** 40
+                self.assertEqual(P._decimal(value.numerator * denominator // value.denominator, denominator), text)
+        with self.assertRaises(ValueError):
+            P._decimal(1, 3)
+
+    def test_qaoa_ground_states_do_not_depend_on_the_cost_scale(self):
+        """An absolute 1e-9 counted all four states as ground states once costs were near 1e-12."""
+        for scale in (1.0, 1e-12, 1e12):
+            with self.subTest(scale=scale):
+                p = P.AssignmentProblem(items=("a", "b"), engines=("x", "y"),
+                                        cost={("a", "x"): 1 * scale, ("a", "y"): 3 * scale,
+                                              ("b", "x"): 3 * scale, ("b", "y"): 1 * scale})
+                details = qaoa.solve_qaoa(p, seed=0)["details"]
+                self.assertEqual(details["groundStates"], 1)
+                self.assertLess(details["groundStateProbability"], 0.5)
+
+    def test_variable_domains_count_in_the_cp_sat_bound(self):
+        """Two jobs of about 2**60 passed the bounds and came back MODEL_INVALID, not refused.
+
+        Three jobs, no deadline: seven variables of 0..H and three flags, so the edge is
+        H = (2**63 - 1 - 3) // 7. One past it is refused before OR-Tools is imported.
+        """
+        def problem(horizon):
+            base, rest = divmod(horizon, 3)
+            return schedule.ScheduleProblem([schedule.Job(f"j{i}", base + (1 if i < rest else 0), (("x", 0),))
+                                             for i in range(3)], {"x": 1})
+        edge = (2 ** 63 - 1 - 3) // 7
+        over = schedule.solve_cpsat(problem(edge + 1), time_limit=5.0)
+        self.assertEqual((over["status"], over["details"]["reason"]),
+                         ("refused", "the model's variable domains, summed, would exceed int64"))
+        self.assertEqual(schedule.solve_cpsat(problem(edge), time_limit=5.0)["status"],
+                         "optimal" if HAS_ORTOOLS else "unavailable")
+
+    @unittest.skipUnless(HAS_ORTOOLS, "CP-SAT's validator needs OR-Tools")
+    def test_a_model_cp_sat_finds_invalid_is_refused(self):
+        """Two jobs at the domain rule's edge: CP-SAT's validator refuses them, so the result is refused."""
+        horizon = (2 ** 63 - 1 - 2) // 5
+        jobs = [schedule.Job("a", horizon // 2, (("x", 0),)), schedule.Job("b", horizon - horizon // 2, (("x", 0),))]
+        result = schedule.solve_cpsat(schedule.ScheduleProblem(jobs, {"x": 1}), time_limit=5.0)
+        self.assertEqual(result["status"], "refused")
+        self.assertIn("CP-SAT refuses the model", result["details"]["reason"])
+
+
 class FinalReviewScheduleTests(unittest.TestCase):
     """Final review of a50df05."""
 

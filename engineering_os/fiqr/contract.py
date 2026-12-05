@@ -58,8 +58,9 @@ MAX_DEPENDENCIES = 128
 MAX_ACCEPTANCE = 50
 MAX_ATTEMPTS = 20
 # One plan, terminal tasks included; the scheduler takes at most 256 of them live
-# (schedule.MAX_JOBS). 1024 tasks of 200 paths each take about 8 s to compare here,
-# and fill the CLI's 4 MiB input limit.
+# (schedule.MAX_JOBS). Verification of 5ab95bb: 1024 tasks of 200 paths of 255 characters
+# each take about 14 s here, most of it the coordination store's own path checks, and under
+# 100 MB; the CLI's 4 MiB input limit holds about 80 such tasks.
 MAX_TASKS = 1024
 
 OWNER = r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?"
@@ -111,6 +112,7 @@ def _repository(value):
 
 # Code points HFS+ drops when it compares names, so `.g\u200cit` opens `.git` there (Git's own list).
 HFS_IGNORED = frozenset(map(chr, (*range(0x200C, 0x2010), *range(0x202A, 0x202F), *range(0x206A, 0x2070), 0xFEFF)))
+_HFS_DROP = dict.fromkeys(map(ord, HFS_IGNORED))
 
 
 def _is_git(part):
@@ -127,7 +129,11 @@ def _is_git(part):
 def _scope(value):
     paths = _call(_store._scope, value)
     for path in paths:
-        if any(_is_git(part) for part in path.split("/")):
+        # Verification of 5ab95bb: checking every part of 200 deep paths took most of the time a
+        # plan needs. casefold maps one code point at a time, so a part spells .git or git~1 only if
+        # the whole path, cleaned and folded, contains it; that test is one pass in C.
+        folded = path.translate(_HFS_DROP).casefold()
+        if (".git" in folded or "git~1" in folded) and any(_is_git(part) for part in path.split("/")):
             raise ContractError("allowedPaths must not name a .git folder in any spelling")
     return paths
 
@@ -355,28 +361,67 @@ def _fold(path):
     return pathlib.PurePosixPath(unicodedata.normalize("NFC", path).casefold())
 
 
-class Scope:
-    """A file scope folded once: its paths, and its paths with all their parents.
+_SEPARATOR = "\x00\x00"
+
+
+def _key(path):
+    """A folded path as a string that sorts each path just before everything beneath it.
+
+    Parts are joined by two NULs and a NUL inside a part becomes NUL + 1, so the
+    separator sorts below anything else that can follow a part. A relative path hangs
+    below `.`, as `PurePosixPath.parents` has it; only a root part holds a slash.
+    """
+    folded = _fold(path)
+    parts = folded.parts if folded.is_absolute() else (".", *folded.parts)
+    return _SEPARATOR.join(part.replace("\x00", "\x00\x01") for part in parts)
+
+
+class Overlaps:
+    """Which of several file scopes overlap, computed in one sorted sweep.
 
     Two scopes overlap when a path of one equals a path of the other or one of its
-    parents, either way round. Review of a50df05: this used to fold both paths inside
-    a loop over every pair of paths, so one plan of 256 tasks with 200 paths each took
-    hours; set intersections make each pair of tasks linear in their paths.
+    parents, either way round, compared as `_fold` spells them; scopes in different
+    groups never overlap. `overlaps(i, j)` answers for scopes i and j.
+
+    Verification of 5ab95bb: the scopes used to keep every parent of every path as a
+    separate string, so memory grew with the depth of each path (a plan of 1024 tasks
+    with 200 deep paths each needed gigabytes). Sorted, each path comes just before the
+    paths beneath it, so one pass with a stack of the current path's ancestors finds,
+    for every path, the scopes that hold the path or one of its parents. The scopes are
+    kept as bit masks of their positions; memory is one key per path.
     """
 
-    __slots__ = ("paths", "covered")
+    __slots__ = ("_below",)
 
-    def __init__(self, paths):
-        folded = [_fold(path) for path in paths]
-        self.paths = frozenset(str(path) for path in folded)
-        self.covered = self.paths | {str(parent) for path in folded for parent in path.parents}
+    def __init__(self, scopes, groups=None):
+        groups = [None] * len(scopes) if groups is None else list(groups)
+        if len(groups) != len(scopes):
+            raise ValueError("one group per scope")
+        entries = {}
+        for index, paths in enumerate(scopes):
+            entries.setdefault(groups[index], []).extend((_key(path), index) for path in paths)
+        # _below[i] has bit j when scope j holds a path of scope i or one of its parents.
+        self._below = [0] * len(scopes)
+        for group in entries.values():
+            group.sort()
+            stack = []  # [key, scopes holding that key or one of its parents]
+            for key, index in group:
+                while stack and key != stack[-1][0] and not key.startswith(stack[-1][0] + _SEPARATOR):
+                    stack.pop()
+                if stack and stack[-1][0] == key:
+                    self._below[index] |= stack[-1][1]
+                    stack[-1][1] |= 1 << index
+                else:
+                    held = stack[-1][1] if stack else 0
+                    self._below[index] |= held
+                    stack.append([key, held | 1 << index])
 
-    def overlaps(self, other):
-        return not self.paths.isdisjoint(other.covered) or not other.paths.isdisjoint(self.covered)
+    def __call__(self, left, right):
+        return left != right and bool((self._below[left] >> right | self._below[right] >> left) & 1)
 
 
 def _overlap(left, right):
-    return Scope(left).overlaps(Scope(right))
+    return Overlaps([left, right])(0, 1)
 
 
 def validate_graph(records):
@@ -421,14 +466,14 @@ def validate_graph(records):
         cycle = sorted(task_id for task_id, count in indegree.items() if count > 0)
         raise ContractError(f"dependency cycle among {cycle}")
     ids = sorted(by_id)
-    scopes = {task_id: Scope(by_id[task_id]["allowedPaths"]) for task_id in ids}
-    worktrees = {task_id: _fold(by_id[task_id]["worktree"]) for task_id in ids}
+    repositories = [by_id[task_id]["repository"].lower() for task_id in ids]
+    branches = [by_id[task_id]["branch"] for task_id in ids]
+    worktrees = [_fold(by_id[task_id]["worktree"]) for task_id in ids]
+    overlaps = Overlaps([by_id[task_id]["allowedPaths"] for task_id in ids], repositories)
     conflicts = []
-    for index, left in enumerate(ids):
-        for right in ids[index + 1:]:
-            a, b = by_id[left], by_id[right]
-            same_repository = a["repository"].lower() == b["repository"].lower()
-            if (same_repository and (a["branch"] == b["branch"] or scopes[left].overlaps(scopes[right]))) \
+    for left in range(len(ids)):
+        for right in range(left + 1, len(ids)):
+            if (repositories[left] == repositories[right] and (branches[left] == branches[right] or overlaps(left, right))) \
                     or worktrees[left] == worktrees[right]:
-                conflicts.append([left, right])
+                conflicts.append([ids[left], ids[right]])
     return {"order": order, "conflicts": conflicts}

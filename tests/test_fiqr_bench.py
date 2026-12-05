@@ -139,7 +139,8 @@ class RecordedEvidence(unittest.TestCase):
         self.assertEqual((missed, small["simulated-quantum-annealing"]["optimalHits"]), ({"simulated-quantum-annealing"}, 9))
         self.assertIn("except simulated quantum annealing, which missed it once", said)
         probability = {name: small[name]["means"]["groundStateProbability"] for name in ("qaoa-simulated-p1", "qaoa-simulated-p2")}
-        self.assertIn(f"{probability['qaoa-simulated-p1']:.3f} at p=1 and {probability['qaoa-simulated-p2']:.3f} at p=2", said)
+        self.assertIn(f"ground-state probability of {probability['qaoa-simulated-p1']:.3f} and "
+                      f"{probability['qaoa-simulated-p2']:.3f}", said)
         # Review of a50df05 (EV-4): the shots, the qubit range and the coverage were stated but neither
         # recorded nor checked; a README claiming 4096 shots over 11 or 12 qubits still passed.
         for name in ("qaoa-simulated-p1", "qaoa-simulated-p2"):
@@ -149,13 +150,16 @@ class RecordedEvidence(unittest.TestCase):
         for name in ("qaoa-simulated-p1", "qaoa-simulated-p2"):
             (low, high), (share_low, share_high) = (small[name]["ranges"][key] for key in ("distinctBitstrings", "bitstringCoverage"))
             spans += [low, high, f"{share_low:.0%}", f"{share_high:.0%}"]
-        self.assertIn("{} to {} distinct strings per instance at p=1 ({} to {} of all) and {} to {} at p=2 ({} to {})"
-                      .format(*spans), said)
+        # Verification of 5ab95bb: "at p=1" also fitted qaoa-simulated-p1-cvar, whose figures differ;
+        # each figure now names its configuration.
+        self.assertIn("{} to {} distinct strings per instance with `qaoa-simulated-p1` ({} to {} of all) and {} to {} "
+                      "with `qaoa-simulated-p2` ({} to {})".format(*spans), said)
         # Review of the fixes: "sampled most of them" was false at p=2 (44%), and a check of
         # coverage above 0.4 let it pass; the sentence now states only figures checked here.
         expected = [round(1024 * probability[name]) for name in ("qaoa-simulated-p1", "qaoa-simulated-p2")]
-        self.assertIn("{:.3f} at p=1 and {:.3f} at p=2, an expected {} and {} shots landed on the ground state".format(
+        self.assertIn("{:.3f} and {:.3f}, an expected {} and {} shots landed on the ground state".format(
             probability["qaoa-simulated-p1"], probability["qaoa-simulated-p2"], *expected), said)
+        self.assertNotIn("at p=1", said)
         self.assertNotIn("most of them", said)
         fastest_qaoa = min(stats["wallMs"]["p50"] for name, stats in small.items() if name.startswith("qaoa"))
         self.assertLess(small["exhaustive"]["wallMs"]["p95"], fastest_qaoa)
@@ -491,10 +495,11 @@ class FinalReviewBenchTests(unittest.TestCase):
                     self.assertNotIn("Traceback", done.stderr)
         self.assertTrue(bench.markdown(record))
 
+    @unittest.skipUnless(HAS_ORTOOLS, "without OR-Tools, CP-SAT stops before it reads the seed")
     def test_the_bench_takes_any_seed(self):
         """cpsat:F1: `bench --seed 2147483648` crashed in CP-SAT after the assignment suites had run."""
         suite = bench._schedule_suite("s", {"jobs": 4}, [1], 2 ** 31, 1.0)
-        self.assertEqual(suite["solvers"]["cp-sat"]["status"], "measured" if HAS_ORTOOLS else "unavailable")
+        self.assertEqual(suite["solvers"]["cp-sat"]["status"], "measured")
 
 
 class FixReviewBenchTests(unittest.TestCase):
@@ -507,6 +512,8 @@ class FixReviewBenchTests(unittest.TestCase):
     def test_select_reads_a_record_with_foreign_entries_as_candidates_do(self):
         """A non-object before the suite passed the candidate check, then crashed the new lookup."""
         record = json.loads(EVIDENCE.read_bytes())
+        # Bound to this checkout here, so the test does not depend on the committed record's digests.
+        record["sources"] = bench.source_digests()
         record["suites"].insert(0, 7)
         record["suites"].insert(1, None)
         with tempfile.TemporaryDirectory() as folder:
@@ -518,11 +525,12 @@ class FixReviewBenchTests(unittest.TestCase):
         self.assertEqual(done.returncode, 0, done.stderr)
         result = json.loads(done.stdout)
         self.assertEqual(set(result["configurations"]), {row["name"] for row in result["ranking"]})
-        # Only the suites list changed; the record's source digests are this checkout's.
         self.assertIs(result["sourcesMatch"], True)
 
     def test_select_says_whether_the_record_matches_this_checkout(self):
         record = json.loads(EVIDENCE.read_bytes())
+        # Digests computed here: whether the committed record matches is the binding test's question.
+        record["sources"] = bench.source_digests()
         params, same = portfolio.recorded_configurations(record, "assignment-small", ["simulated-annealing"])
         self.assertTrue(same)
         self.assertEqual(params["simulated-annealing"], record["suites"][0]["solvers"]["simulated-annealing"]["params"])
@@ -574,6 +582,68 @@ class FixReviewBenchTests(unittest.TestCase):
         usable = {c.name for c in candidates if c.available}
         self.assertEqual(usable, {"critical-path-sgs"})
         self.assertFalse(portfolio.configured("foreign-solver"))
+
+
+class VerifyFixesBenchTests(unittest.TestCase):
+    """Independent verification of 5ab95bb."""
+
+    def fiqr(self, *args):
+        return subprocess.run([sys.executable, "-B", "-m", "engineering_os.fiqr", *args], cwd=ROOT,
+                              capture_output=True, text=True, timeout=120)
+
+    def write(self, folder, text):
+        path = pathlib.Path(folder) / "r.json"
+        path.write_text(text)
+        return str(path)
+
+    def test_a_huge_run_count_is_refused_not_a_traceback(self):
+        """P2: a `runs` of 10**160 overflowed the Wilson bound's floats: a traceback and exit 1."""
+        record = json.loads(EVIDENCE.read_bytes())
+        record["suites"][0]["solvers"]["greedy"]["runs"] = 10 ** 160
+        with tempfile.TemporaryDirectory() as folder:
+            done = self.fiqr("select", "--evidence", self.write(folder, json.dumps(record)), "--suite",
+                             "assignment-small", "--max-ms", "1000", "--min-feasibility", "0.5", "--min-trials", "5")
+        self.assertNotIn("Traceback", done.stderr)
+        self.assertEqual(done.returncode, 2, done.stderr)
+        for trials in (10 ** 160, portfolio.MAX_TRIALS + 1):
+            with self.subTest(trials=trials):
+                with self.assertRaises(portfolio.PortfolioError):
+                    portfolio.wilson_lower(1, trials)
+                with self.assertRaises(portfolio.PortfolioError):
+                    portfolio.SolverCandidate(name="greedy", family="classical-heuristic", available=True,
+                                              trials=trials, feasible=1, mean_gap=0.0, p95_ms=1.0, cost_usd=0.0,
+                                              evidence="c" * 64)
+        self.assertGreater(portfolio.wilson_lower(portfolio.MAX_TRIALS, portfolio.MAX_TRIALS), 0.99)
+        with self.assertRaises(portfolio.PortfolioError):
+            portfolio.wilson_lower(True, 2)
+
+    def test_available_cannot_admit_a_solver_that_cannot_run_here(self):
+        """`available` named cp-sat on a host without OR-Tools, and cp-sat was selected."""
+        record = json.loads(EVIDENCE.read_bytes())
+        with mock.patch.object(portfolio, "runs_here", lambda name: name != "cp-sat"):
+            candidates = portfolio.candidates_from_evidence(record, "c" * 64, "schedule-30",
+                                                            available={"cp-sat", "sgs-annealing"})
+        self.assertEqual({c.name: c.available for c in candidates},
+                         {"cp-sat": False, "critical-path-sgs": False, "sgs-annealing": True})
+
+    def test_report_refuses_a_suite_list_of_the_wrong_shape_or_a_number_that_is_not_finite(self):
+        """`suites` as an object or a string printed a header-only report; 1e400 printed "inf"."""
+        record = json.loads(EVIDENCE.read_bytes())
+        text = EVIDENCE.read_text()
+        cases = {"object": json.dumps({**record, "suites": {}}), "string": json.dumps({**record, "suites": ""}),
+                 "entry": json.dumps({**record, "suites": [*record["suites"], 7]})}
+        first = json.dumps(record["suites"][0]["solvers"]["exhaustive"]["wallMs"]["p50"])
+        self.assertEqual(text.count(f'"p50": {first}'), 1)
+        cases["1e400"] = text.replace(f'"p50": {first}', '"p50": 1e400')
+        cases["-1e400"] = text.replace(f'"p50": {first}', '"p50": -1e400')
+        for name, body in cases.items():
+            with self.subTest(case=name), tempfile.TemporaryDirectory() as folder:
+                done = self.fiqr("report", "--evidence", self.write(folder, body))
+                self.assertNotIn("Traceback", done.stderr)
+                self.assertEqual((done.returncode, done.stdout), (2, ""), done.stderr)
+                self.assertIn("malformed", done.stderr)
+                with self.assertRaises(ValueError):
+                    bench.markdown(json.loads(body))
 
 
 if __name__ == "__main__":

@@ -364,16 +364,37 @@ def _span(stats, key, digits=0):
 def markdown(record):
     """The README's result tables, generated from a record so the two cannot drift apart.
 
-    A record that is not of this schema, or is missing a field, raises ValueError.
+    A record that is not of this schema, is missing a field, has a suite list that is not a
+    list of objects, or holds a number that is not finite, raises ValueError.
     """
     if not isinstance(record, dict) or record.get("schema") != SCHEMA:
         raise ValueError(f"not a {SCHEMA} record")
+    # Verification of 5ab95bb: `suites` as an object or a string printed a header-only report
+    # (exit 0), and a float literal such as 1e400, which JSON reads as inf, printed "inf".
+    suites = record.get("suites")
+    if not isinstance(suites, list) or not all(isinstance(suite, dict) for suite in suites):
+        raise ValueError(f"a malformed {SCHEMA} record: suites must be a list of objects")
+    _all_finite(record)
     try:
         return _markdown(record)
     except (KeyError, TypeError, AttributeError, IndexError, OverflowError) as exc:
         # Review of a50df05: `report` on a malformed record printed a traceback and exited 1.
         # Re-review of the fixes: a JSON integer past the float range raised OverflowError.
         raise ValueError(f"a malformed {SCHEMA} record: {exc!r}") from None
+
+
+def _all_finite(value, depth=0):
+    """Raise ValueError if a float in `value` (nested lists and objects) is not finite."""
+    if depth > 64:
+        raise ValueError(f"a malformed {SCHEMA} record: nested too deeply")
+    if isinstance(value, float) and not math.isfinite(value):
+        raise ValueError(f"a malformed {SCHEMA} record: {value!r} is not a finite number")
+    if isinstance(value, dict):
+        for item in value.values():
+            _all_finite(item, depth + 1)
+    elif isinstance(value, list):
+        for item in value:
+            _all_finite(item, depth + 1)
 
 
 def _markdown(record):

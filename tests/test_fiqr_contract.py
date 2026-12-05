@@ -386,13 +386,89 @@ class CommandLineTests(unittest.TestCase):
 
 
 def pairwise_overlap(left, right):
-    """The scope rule as stated, one pair of paths at a time: the reference `contract.Scope` must match."""
+    """The scope rule as stated, one pair of paths at a time: the reference `contract.Overlaps` must match."""
     for a in left:
         for b in right:
             pa, pb = contract._fold(a), contract._fold(b)
             if pa == pb or pa in pb.parents or pb in pa.parents:
                 return True
     return False
+
+
+class VerifyFixesContractTests(unittest.TestCase):
+    """Verification of 5ab95bb: deep file scopes, and the sweep that replaced the parent sets."""
+
+    @staticmethod
+    def deep(task, index):
+        """A valid path of 255 characters and about 125 parts."""
+        body = "/".join("abcdefghijklmnopqrstuvwxyz"[(task + index + part) % 26] for part in range(200))
+        return f"{task:04d}/{index:03d}/{body}"[:255].rstrip("/")
+
+    def test_deep_paths_do_not_grow_memory_with_their_depth(self):
+        """Each scope kept every parent of every path, so 1024 tasks of 200 deep paths took about 5.5 GB and 90 s."""
+        import tracemalloc
+        records = [own(f"t{n:04d}", allowedPaths=[self.deep(n, k) for k in range(200)]) for n in range(64)]
+        self.assertEqual(len(pathlib.PurePosixPath(records[0]["allowedPaths"][0]).parts), 125)
+        tracemalloc.start()
+        try:
+            started = time.perf_counter()
+            graph = contract.validate_graph(records)
+            elapsed = time.perf_counter() - started
+            peak = tracemalloc.get_traced_memory()[1]
+        finally:
+            tracemalloc.stop()
+        self.assertEqual(graph["conflicts"], [])
+        self.assertLess(peak, 48 * 2 ** 20)  # about 7 MB here; the parent sets needed about 350 MB
+        self.assertLess(elapsed, 60)
+
+    def test_a_name_that_extends_a_path_does_not_hide_the_paths_beneath_it(self):
+        """`docs.md` and `docs-x` sort between `docs` and `docs/fiqr` when the separator is `/`."""
+        for ids in (("a", "b", "c", "d"), ("d", "c", "b", "a")):
+            records = [own(ids[0], allowedPaths=["docs"]), own(ids[1], allowedPaths=["docs.md"]),
+                       own(ids[2], allowedPaths=["docs-x"]), own(ids[3], allowedPaths=["docs/fiqr"])]
+            with self.subTest(ids=ids):
+                self.assertEqual(contract.validate_graph(records)["conflicts"], [sorted([ids[0], ids[3]])])
+
+    def test_every_task_on_a_path_conflicts_with_every_task_beneath_it(self):
+        records = [own("a", allowedPaths=["docs"]), own("b", allowedPaths=["Docs"]),
+                   own("c", allowedPaths=["docs/x"]), own("d", allowedPaths=["docs/x/y"]), own("e", allowedPaths=["src"])]
+        expected = [[x, y] for x, y in (("a", "b"), ("a", "c"), ("a", "d"), ("b", "c"), ("b", "d"), ("c", "d"))]
+        self.assertEqual(contract.validate_graph(records)["conflicts"], expected)
+        moved = [dict(record, repository="example-org/other-repo") if record["taskId"] in "bd" else record
+                 for record in records]
+        self.assertEqual(contract.validate_graph(moved)["conflicts"], [["a", "c"], ["b", "d"]])
+
+    def test_the_sweep_matches_the_pairwise_rule_across_many_scopes(self):
+        """Library callers (the scheduler's jobs) pass paths the contract never sees: NUL, `.`, roots, `//`."""
+        rng = random.Random(5)
+        parts = ["a", "A", "b", "docs", "docs.md", "a-b", "a\x00", "\x00\x00", "a\x00\x00b", "\x01", ".", "..",
+                 "", "\u00df", "ss", "caf\u00e9", "cafe\u0301"]
+
+        def path():
+            return rng.choice(["", "", "", "/", "//", "///"]) + "/".join(
+                rng.choice(parts) for _ in range(rng.randint(0, 4))) + rng.choice(["", "/"])
+        seen = {True: 0, False: 0}
+        for trial in range(1500):
+            scopes = [[path() for _ in range(rng.randint(1, 4))] for _ in range(rng.randint(2, 7))]
+            groups = [rng.choice("rs") for _ in scopes] if trial % 2 else None
+            overlaps = contract.Overlaps(scopes, groups)
+            for left in range(len(scopes)):
+                for right in range(len(scopes)):
+                    if left != right:
+                        want = pairwise_overlap(scopes[left], scopes[right]) and (
+                            groups is None or groups[left] == groups[right])
+                        seen[want] += 1
+                        self.assertEqual(overlaps(left, right), want, (scopes[left], scopes[right], groups))
+        self.assertGreater(min(seen.values()), 3000)
+        with self.assertRaises(ValueError):
+            contract.Overlaps([["a"]], ["r", "s"])
+
+    def test_the_scheduler_uses_the_same_sweep(self):
+        from engineering_os.fiqr import schedule
+        jobs = [schedule.Job("a", 1, (("e", 1),), paths=("docs",)), schedule.Job("b", 1, (("e", 1),), paths=("docs.md",)),
+                schedule.Job("c", 1, (("e", 1),), paths=("DOCS/x",)), schedule.Job("d", 1, (("e", 1),), paths=("src",))]
+        problem = schedule.ScheduleProblem(jobs, {"e": 2})
+        self.assertEqual(problem.conflicts, {"a": {"c"}, "b": set(), "c": {"a"}, "d": set()})
 
 
 class FinalReviewTests(unittest.TestCase):
@@ -426,8 +502,8 @@ class FinalReviewTests(unittest.TestCase):
             left, right = scope(), scope()
             want = pairwise_overlap(left, right)
             seen[want] += 1
-            self.assertEqual(contract.Scope(left).overlaps(contract.Scope(right)), want, (left, right))
-            self.assertEqual(contract.Scope(right).overlaps(contract.Scope(left)), want, (right, left))
+            self.assertEqual(contract.Overlaps([left, right])(0, 1), want, (left, right))
+            self.assertEqual(contract.Overlaps([right, left])(0, 1), want, (right, left))
         self.assertGreater(min(seen.values()), 300)  # both answers are well exercised
 
     def test_a_plan_is_capped_and_each_scope_is_folded_once(self):

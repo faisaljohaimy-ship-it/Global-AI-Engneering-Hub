@@ -19,6 +19,8 @@ DIGEST = re.compile(r"[0-9a-f]{64}")
 FAMILIES = ("classical-exact", "classical-heuristic", "quantum-inspired", "quantum-simulation", "quantum-hardware")
 # Solvers that need an optional package, and the module that must import for them to run.
 NEEDS = {"cp-sat": "ortools.sat.python.cp_model"}
+# Verification of 5ab95bb: a count of 10**160 runs overflowed the Wilson bound's floats.
+MAX_TRIALS = 10 ** 12
 
 
 def configured(name):
@@ -82,10 +84,11 @@ class SolverCandidate:
             raise PortfolioError(f"family must be one of {FAMILIES}")
         if type(self.available) is not bool:
             raise PortfolioError("available must be true or false")
-        if type(self.trials) is not int or type(self.feasible) is not int or not 0 <= self.feasible <= self.trials:
-            raise PortfolioError("trials and feasible must be integers with 0 <= feasible <= trials")
-        if type(self.refused) is not int or self.refused < 0:
-            raise PortfolioError("refused must be a non-negative integer")
+        if type(self.trials) is not int or type(self.feasible) is not int \
+                or not 0 <= self.feasible <= self.trials <= MAX_TRIALS:
+            raise PortfolioError(f"trials and feasible must be integers with 0 <= feasible <= trials <= {MAX_TRIALS}")
+        if type(self.refused) is not int or not 0 <= self.refused <= MAX_TRIALS:
+            raise PortfolioError(f"refused must be an integer from 0 to {MAX_TRIALS}")
         if self.mean_gap is not None:
             _finite(self.mean_gap, "mean_gap")
         _finite(self.p95_ms, "p95_ms")
@@ -96,6 +99,9 @@ class SolverCandidate:
 
 def wilson_lower(successes, trials, z=1.96):
     """Lower end of the Wilson score interval for a success rate (0 when there are no trials)."""
+    if type(successes) is not int or type(trials) is not int or not 0 <= successes <= trials <= MAX_TRIALS:
+        raise PortfolioError(f"successes and trials must be integers with 0 <= successes <= trials <= {MAX_TRIALS}")
+    _finite(z, "z", 0.0, 10.0)
     if trials == 0:
         return 0.0
     rate = successes / trials
@@ -172,17 +178,18 @@ def candidates_from_evidence(record, digest, suite, available=None):
     """Candidates from one suite of a benchmark record (see `bench.run`).
 
     `digest` is the SHA-256 of the record's bytes. A solver is available when the
-    record measured it, this checkout configures it, and it can run here: by default,
-    when `runs_here` says so; or, when `available` is given, when it names the solver.
+    record measured it, this checkout configures it, it can run here (`runs_here`), and,
+    when `available` is given, `available` names it: the set narrows, never widens.
     The recording host's own packages say nothing about this one.
     """
     result = []
     for name, stats in sorted(_suite(record, suite)["solvers"].items()):
         try:
-            # Re-review of the fixes: `available` narrows what runs here; it cannot admit a
-            # name this checkout does not configure.
-            usable = stats["status"] != "unavailable" and configured(name) \
-                and (runs_here(name) if available is None else name in available)
+            # Re-review of the fixes: `available` cannot admit a name this checkout does not
+            # configure. Verification of 5ab95bb: nor one that cannot run here (cp-sat without
+            # OR-Tools). `runs_here` is False for both.
+            usable = stats["status"] != "unavailable" and runs_here(name) \
+                and (available is None or name in available)
             gap, wall = stats.get("gap"), stats.get("wallMs")
             result.append(SolverCandidate(
                 name=name, family=stats["family"], available=usable, trials=stats["runs"],
@@ -196,10 +203,11 @@ def candidates_from_evidence(record, digest, suite, available=None):
 
 def recorded_configurations(record, suite, names):
     """For each of `names`, the parameters `record` measured it with in `suite`, and whether
-    the record's source digests match this checkout.
+    the source digests the record states match this checkout.
 
-    The parameters describe what `solve` and `plan` run under that name only when the sources
-    match: a record made from other sources may have measured other configurations.
+    A record made from other sources may have measured other configurations. A match does not
+    authenticate the record: its bytes are named only by their SHA-256, so an edited record can
+    state any digests and any parameters. Re-record (`bench`) to measure this checkout.
     """
     solvers = _suite(record, suite)["solvers"]
     try:

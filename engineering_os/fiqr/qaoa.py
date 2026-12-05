@@ -169,7 +169,11 @@ def solve_qaoa(problem, seed=0, depth=1, shots=1024, restarts=3, cvar=None, max_
             best_point, best_value = point, value
     probabilities = sim.state(best_point[:depth], best_point[depth:])
     ground = min(energies)
-    ground_states = [k for k, e in enumerate(energies) if e <= ground + 1e-9]
+    # Verification of 5ab95bb: an absolute 1e-9 merged every state into the ground states once
+    # costs were near 1e-12. Each energy is the offset plus two correctly rounded sums, so its
+    # error is a few units in the last place of |offset| + scale; 2**-48 of that is a safe margin.
+    tolerance = 2.0 ** -48 * (abs(form.qubo.offset) + form.qubo.scale())
+    ground_states = [k for k, e in enumerate(energies) if e <= ground + tolerance]
     ground_probability = math.fsum(probabilities[k] for k in ground_states)
     # The budget is not in the QUBO, so its minimum can break the budget: say whether it does.
     ground_feasible = all(form.judge([(k >> q) & 1 for q in range(n)])["feasible"] for k in ground_states)

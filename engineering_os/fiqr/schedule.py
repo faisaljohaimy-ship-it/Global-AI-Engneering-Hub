@@ -116,12 +116,12 @@ class ScheduleProblem:
         self.order = self._topological()
         ids = sorted(self.jobs)
         self.conflicts = {job_id: set() for job_id in ids}
-        scopes = {job_id: contract.Scope(self.jobs[job_id].paths) for job_id in ids}  # each folded once
-        for index, left in enumerate(ids):
-            for right in ids[index + 1:]:
-                if scopes[left].overlaps(scopes[right]):
-                    self.conflicts[left].add(right)
-                    self.conflicts[right].add(left)
+        overlaps = contract.Overlaps([self.jobs[job_id].paths for job_id in ids])  # one sorted sweep
+        for left in range(len(ids)):
+            for right in range(left + 1, len(ids)):
+                if overlaps(left, right):
+                    self.conflicts[ids[left]].add(ids[right])
+                    self.conflicts[ids[right]].add(ids[left])
         for pair in exclusive:
             left, right = pair
             if left not in self.jobs or right not in self.jobs or left == right:
@@ -378,9 +378,19 @@ def solve_cpsat(problem, seed=0, time_limit=10.0, workers=1):
     # (with the deadline clamped below) stay within H a side. Costs form a sum only with a budget.
     # A probe with OR-Tools 9.15.6755 accepted H = (2**62 - 1) // 2 and refused one more.
     budgeted = problem.budget_units is not None
+    # Verification of 5ab95bb: CP-SAT also refuses a model whose variable domains, summed, pass
+    # int64. The model has a start and an end per job, the makespan and one lateness per deadline,
+    # each 0..H, and one presence flag per eligible engine. Two jobs of about 2**60 passed the
+    # bounds above and came back MODEL_INVALID instead of refused.
+    domains = (2 * len(problem.jobs) + 1 + deadlines) * horizon \
+        + sum(len(job.engines) for job in problem.jobs.values())
     if largest > CP_SAT_LIMIT or (budgeted and every_cost > CP_SAT_LIMIT) or 2 * horizon > CP_SAT_LIMIT:
         return refused("refused", "an exact integer sum of the model could exceed CP-SAT's limit of 2**62 - 1",
                        {"workers": workers})
+    # CP-SAT's validator, below, decides the exact edge; a probe with OR-Tools 9.15.6755 solved
+    # three jobs at this rule's edge, and refused two jobs at it.
+    if domains > 2 ** 63 - 1:
+        return refused("refused", "the model's variable domains, summed, would exceed int64", {"workers": workers})
     try:
         from ortools.sat.python import cp_model
     except ImportError:
@@ -429,6 +439,10 @@ def solve_cpsat(problem, seed=0, time_limit=10.0, workers=1):
     objective = (scale // common * makespan + MICRO * tardiness_units // common * sum(tardiness)
                  + sum(weighted // common * flag for _, weighted, flag in spend_terms))
     model.minimize(objective)
+    # Any other limit CP-SAT checks: its own validator, so such a model is refused, not run.
+    invalid = model.validate()
+    if invalid:
+        return refused("refused", f"CP-SAT refuses the model: {invalid.strip()}", {"workers": workers})
     solver = cp_model.CpSolver()
     solver.parameters.max_time_in_seconds = float(time_limit)
     solver.parameters.num_workers = workers

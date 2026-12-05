@@ -5,8 +5,11 @@ solver was admitted; 2 the input was refused, including a problem a solver decli
 for its size; 3 the chosen solver is not installed on this host.
 
 `solve`, `plan`, `bench` and `select` share one table of named configurations
-(`bench.ASSIGNMENT_CONFIGURATIONS`, `bench.SCHEDULE_CONFIGURATIONS`), so the name
-`select` picks runs with the parameters the record measured.
+(`bench.ASSIGNMENT_CONFIGURATIONS`, `bench.SCHEDULE_CONFIGURATIONS`). A record this
+checkout made measured each name with the parameters `solve` and `plan` run; `select`
+prints the recorded parameters and `sourcesMatch`, whether the source digests the record
+states are this checkout's. That does not authenticate the record: an edited record can
+state anything, so a record is trusted by its SHA-256, not by its contents.
 """
 
 import argparse
@@ -144,8 +147,8 @@ def main(argv=None):
             result = portfolio.select_solver(candidates, max_ms=args.max_ms, max_cost_usd=args.max_cost_usd,
                                              min_feasibility=args.min_feasibility, min_trials=args.min_trials)
             result["evidence"] = {"sha256": digest, "suite": args.suite}
-            # The recorded parameters of each ranked name. `solve` and `plan` run that name with
-            # them when the record's sources match this checkout, which `sourcesMatch` says.
+            # The recorded parameters of each ranked name, and whether the record states this
+            # checkout's source digests. Neither authenticates the record (see the module docstring).
             result["configurations"], result["sourcesMatch"] = portfolio.recorded_configurations(
                 record, args.suite, [row["name"] for row in result["ranking"]])
             _print(result)

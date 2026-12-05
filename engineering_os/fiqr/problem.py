@@ -62,6 +62,24 @@ def _pair(value):
     return isinstance(value, tuple) and len(value) == 2 and all(isinstance(name, str) for name in value)
 
 
+def _decimal(units, denominator):
+    """`units / denominator` written as an exact decimal. Every value here is a decimal that a
+    float prints as, so the denominator has no prime factor but 2 and 5."""
+    sign, units = ("-" if units < 0 else ""), abs(units)
+    twos = fives = 0
+    rest = denominator
+    while rest % 2 == 0:
+        rest, twos = rest // 2, twos + 1
+    while rest % 5 == 0:
+        rest, fives = rest // 5, fives + 1
+    if rest != 1:
+        raise ValueError("not a decimal denominator")
+    places = max(twos, fives)
+    digits = str(units * 10 ** places // denominator).rjust(places + 1, "0")
+    whole, fraction = digits[:len(digits) - places], digits[len(digits) - places:].rstrip("0")
+    return f"{sign}{whole}.{fraction or '0'}"
+
+
 @dataclass(frozen=True)
 class _Exact:
     denominator: int
@@ -273,7 +291,10 @@ def judge(problem, assignment):
     spent = sum(exact.spend.get((item, assignment[item]), 0) for item in problem.items)
     spend = spent / exact.denominator
     if exact.budget is not None and spent > exact.budget:
-        broke("budget", f"spend {spend!r} exceeds budget {problem.budget!r}")
+        # Verification of 5ab95bb: floats printed "spend 1.0 exceeds budget 1.0" for an exact
+        # excess of 1e-16; the message gives the exact decimal values that were compared.
+        broke("budget", f"spend {_decimal(spent, exact.denominator)} exceeds budget "
+                        f"{_decimal(exact.budget, exact.denominator)}")
     units = _objective_units(problem, assignment)
     return verdict(units / exact.denominator, spend), units
 
