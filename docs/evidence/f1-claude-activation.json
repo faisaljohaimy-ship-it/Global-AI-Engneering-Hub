@@ -1,7 +1,7 @@
 {
   "schema": "gaie.f1.claude-activation.v1",
   "command": "python3 scripts/probe_f1_claude_host.py --claude \"$(command -v claude)\" --out docs/evidence/f1-claude-activation.json",
-  "recorded_at": "2026-12-05T02:09:14Z",
+  "recorded_at": "2026-12-05T02:21:33Z",
   "host": {
     "claude_code": "2.1.337 (Claude Code)",
     "model": "none: scripted loopback stand-in",
@@ -9,12 +9,12 @@
     "permission_mode": "bypassPermissions",
     "settings": ".claude/f1-automatic/settings.json"
   },
-  "base_revision": "19a08aff8c79e49e671f303aefa92f3e13288431",
+  "base_revision": "ea2b8313e2a5c57ac136e0022e0fc6963da6fa79",
   "uncommitted_sources": [],
   "sources": {
-    ".claude/f1-automatic/hook.py": "e70d20c20be52e5e22c9014aab81848b8b9164d3549f63212a7b7dbf790576b4",
+    ".claude/f1-automatic/hook.py": "2c7bd58aab8d23b4f30e04f7342a4f13af775d2643410ece7e59482024e23e8d",
     ".claude/f1-automatic/settings.json": "0500e01ebd10307f741d66b242d07c2d4d8f09ddefe77fb4ac4f653d4d624d6b",
-    ".claude/f1-automatic/fallback.py": "808b2dd802f3059a8f4dea7e6e94a58e097b6ef755a3c28a50f62ca55e0340cc",
+    ".claude/f1-automatic/fallback.py": "317992cf2a50fe17d11f351f4476e04d769e54d8411fce8d96d8004d8bef477c",
     ".claude/f1-automatic/tool-map.json": "54a4ff84fc6d898ab9b4bb75f3c6c75666bd432d7f8a01ec01fbacd17e06c7e3",
     "governance/policies/skill-fabric.json": "774f5173a416eb778821d6436d277d11189efc1a4c044682cf68a2f87baff054",
     "governance/policies/gaie-routes.json": "be6efb618b524923336ebc18f8b27d036fc30f8a63fc4260f2e3495ba24a72ea",
@@ -29,7 +29,7 @@
   "scenarios": {
     "specialist-without-grant": {
       "exit": 0,
-      "seconds": 2.08,
+      "seconds": 1.95,
       "calls": [
         {
           "tool": "Write",
@@ -67,7 +67,7 @@
     },
     "specialist-with-grant": {
       "exit": 0,
-      "seconds": 2.07,
+      "seconds": 2.11,
       "calls": [
         {
           "tool": "Write",
@@ -118,7 +118,7 @@
     },
     "main-session-write": {
       "exit": 0,
-      "seconds": 1.15,
+      "seconds": 0.99,
       "calls": [
         {
           "tool": "Write",
@@ -133,7 +133,7 @@
     },
     "broken-hook-main-session": {
       "exit": 0,
-      "seconds": 0.7,
+      "seconds": 0.65,
       "calls": [
         {
           "tool": "Write",
@@ -148,7 +148,7 @@
     },
     "broken-hook-specialist": {
       "exit": 0,
-      "seconds": 1.26,
+      "seconds": 1.29,
       "calls": [
         {
           "tool": "Write",
@@ -185,7 +185,7 @@
     },
     "cut-hook-main-session": {
       "exit": 0,
-      "seconds": 0.73,
+      "seconds": 0.75,
       "calls": [
         {
           "tool": "Write",
@@ -200,7 +200,7 @@
     },
     "cut-hook-specialist": {
       "exit": 0,
-      "seconds": 1.62,
+      "seconds": 1.49,
       "calls": [
         {
           "tool": "Write",
@@ -238,7 +238,7 @@
     "ordinary-question": {
       "prompt": "QZX-ORD ما عاصمة فرنسا؟",
       "exit": 0,
-      "seconds": 0.92,
+      "seconds": 0.87,
       "model_requests": {
         "without_mode": 1,
         "with_mode": 1
@@ -251,7 +251,7 @@
     "arabic-engineering": {
       "prompt": "QZX-AR اعمل مراجعة أمنية لسلسلة التوريد والتبعيات",
       "exit": 0,
-      "seconds": 0.97,
+      "seconds": 0.9,
       "model_requests": {
         "without_mode": 1,
         "with_mode": 1
@@ -264,7 +264,7 @@
     "english-engineering": {
       "prompt": "QZX-EN Add a security review of the dependency supply chain",
       "exit": 0,
-      "seconds": 1.04,
+      "seconds": 0.85,
       "model_requests": {
         "without_mode": 1,
         "with_mode": 1
@@ -278,15 +278,15 @@
   "measurements": {
     "prompt_hook": {
       "ordinary-question": {
-        "ms_median": 112.4,
+        "ms_median": 107.6,
         "context_bytes": 0
       },
       "arabic-engineering": {
-        "ms_median": 130.8,
+        "ms_median": 109.3,
         "context_bytes": 280
       },
       "english-engineering": {
-        "ms_median": 127.4,
+        "ms_median": 114.0,
         "context_bytes": 280
       }
     },
@@ -294,8 +294,8 @@
     "synthetic_2000": {
       "counted_as_ready": false,
       "rows": 2000,
-      "index_build_ms": 70.8,
-      "shortlist_ms_max": 10.64,
+      "index_build_ms": 62.5,
+      "shortlist_ms_max": 11.69,
       "context_bytes_max": 454,
       "model_calls": 0
     }
