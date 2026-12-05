@@ -36,7 +36,9 @@ def main(stream):
         event = json.loads(b"".join(blocks))  # the rest of an event is not an event
     except BaseException:
         return UNREAD
-    return 0 if isinstance(event, dict) and "hook_event_name" in event else UNREAD
+    if not isinstance(event, dict) or "hook_event_name" not in event:
+        return UNREAD
+    return SUBAGENT if "agent_id" in event else 0  # a key written with escapes, or in UTF-16
 
 
 if __name__ == "__main__":

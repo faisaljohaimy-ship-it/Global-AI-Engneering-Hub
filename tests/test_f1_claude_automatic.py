@@ -300,6 +300,13 @@ class FailureModeTests(unittest.TestCase):
                      b"[1]", b'{"tool_name": "Read"}', b"x" * 100):
             with self.subTest(data=data[:40]):
                 self.assertEqual(fallback.main(io.BytesIO(data)), fallback.UNREAD)
+        # Fifth review: the parsed event is checked too, so a key written with escapes or
+        # an event in UTF-16 is refused like the plain one.
+        escaped = self.sub.replace(b'"agent_id"', b'"\\u0061gent_id"')
+        self.assertNotIn(fallback.KEY, escaped)
+        for data in (escaped, self.sub.decode("utf-8").encode("utf-16")):
+            with self.subTest(data=data[:20]):
+                self.assertEqual(fallback.main(io.BytesIO(data)), fallback.SUBAGENT)
 
     def test_a_hook_py_that_read_part_of_the_event_never_lets_a_subagent_through(self):
         # Fourth review: a hook.py from before 8cb2220 read 32 MiB of a larger event and
@@ -1234,6 +1241,10 @@ print(json.dumps(report))
                     self.assertEqual((code, printed["status"], printed["revoked"]), (1, expected, True))
                     self.assertIn("64-character sha256", printed["reason"])
                     self.assertFalse(hook.grant_file(self.root).exists())
+                    if action == "hand-in":  # fifth review: every hand-in status prints a receipt
+                        receipt = printed.pop("receipt")
+                        printed.pop("revoked")
+                        self.assertEqual(receipt, {"kind": "f1-hand-in", "sha256": hook._canonical_sha(printed)})
 
     def test_git_names_are_compared_without_case(self):
         # Second review, L3: a case-insensitive file system aliases .GIT and .GitIgnore.

@@ -1209,6 +1209,7 @@ def main(argv):
             result = {"status": "hand-in-error", "error": type(error).__name__, "outside": [], "changed": []}
             if str(error) == EXPECT_HELP:
                 result["reason"] = EXPECT_HELP
+            result["receipt"] = {"kind": "f1-hand-in", "sha256": _canonical_sha(result)}  # every status has one
         if result["status"] not in ("in-scope", "no-grant"):
             try:
                 revoke(ROOT)  # a failed hand-in ends the grant: the specialist cannot keep writing
