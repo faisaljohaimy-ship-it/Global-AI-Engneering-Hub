@@ -17,7 +17,7 @@ both engines.
 |---|---|
 | `SessionStart` → `hook.py start` | Adds the shared start context (`engineering_os.automatic.START_CONTEXT`) plus a short Claude note: answer ordinary questions directly; for specialist work, claim the lease, grant, hand in, revoke, then review, one writer at a time; use Context7 only from the main session. |
 | `UserPromptSubmit` → `hook.py prompt` | Owner commands get the shared engine's route context, unchanged. Other prompts get at most three `skills/<id>/SKILL.md` paths from a local lexical index of the catalog. A prompt must match at least two catalog terms that are not everyday words. Ordinary questions match nothing and get no output. |
-| `PreToolUse` (`*`) → `hook.py tool` | Main session: no output, so the normal flow applies. `gaie-specialist`: reads are allowed; writes and patches only inside an active grant's paths; the shell only for an exact granted command; every other tool is refused. `gaie-verifier`: read tools only. A plugin's scoped name (`gaie:gaie-specialist`) and Codex's names (`gaie_specialist`, `gaie_verifier`) get the same role. Both may call `SubagentHandback` and `StructuredOutput`, which only return their report. Any subagent: Context7 tools are refused. |
+| `PreToolUse` (`*`) → `hook.py tool` | Main session: `{}`, no decision, so the normal flow applies. `gaie-specialist`: reads are allowed; writes and patches only inside an active grant's paths; the shell only for an exact granted command; every other tool is refused. `gaie-verifier`: read tools only. A plugin's scoped name (`gaie:gaie-specialist`) and Codex's names (`gaie_specialist`, `gaie_verifier`) get the same role. Both may call `SubagentHandback` and `StructuredOutput`, which only return their report. Any subagent: Context7 tools are refused. |
 
 The prompt hooks are advisory. Any error prints nothing, output never repeats the
 prompt, and their commands end in `|| exit 0`, so a `hook.py` that cannot load never
@@ -25,20 +25,28 @@ blocks or erases a prompt.
 
 ## Failure mode
 
-```text
-python3 -I -B ".../hook.py" tool || python3 -I -B ".../fallback.py" || exit 2
+```sh
+o=$(python3 -I -B ".../hook.py" tool) && case $o in '{'*) printf '%s\n' "$o"; exit 0;; esac
+r=$(python3 -I -B ".../fallback.py") && [ "$r" = main-session ] && exit 0
+echo 'F1: the tool gate could not decide; the call is refused.' >&2; exit 2
 ```
 
-Once `hook.py` has loaded it decides every call with exit 0 and refuses through a
-JSON deny, never by exit code. A non-zero exit therefore means it could not load
-(missing, a syntax error, a half-written edit), and the event is still unread on
-stdin. `fallback.py`, under 40 lines of standard library, then refuses (exit 2) only an
-event that names `"agent_id"`, so a broken `hook.py` never stops the main session and
-never lets a subagent through. It also refuses an empty or unreadable stdin, which
-means the event was consumed before the failure. Only if `fallback.py` cannot run
-either is every call refused. Never edit `fallback.py` in a live session; edit
-`hook.py` in a copy, check it with `python3 -I -B`, and move it in with an atomic
-rename.
+(one line in `settings.json`). Once `hook.py` has loaded it prints one JSON object for
+every call, `{}` or a deny, and exits 0. The command passes that object on only when
+`hook.py` exited 0 and the output starts with `{`. Anything else means `hook.py` did not
+run to the end: it is missing, has a syntax error, or was cut short. A file emptied
+between truncate and write, or cut at a line boundary before its entry point, still
+loads and exits 0 but prints nothing. In each case the event is still unread on stdin,
+and `fallback.py` (43 lines of standard library) decides. It refuses (exit 2) an event
+that names `"agent_id"` anywhere, so a broken `hook.py` never lets a subagent through,
+and prints `main-session` for any other event. The command lets a call take the normal
+flow only on that word, so a `fallback.py` that is missing or cut short refuses every
+call, the main session's included. It also refuses an empty or unreadable stdin, which
+means the event was consumed before the failure.
+
+Never edit `fallback.py` in a live session; edit `hook.py` in a copy, check it with
+`python3 -I -B`, and move it in with an atomic rename. While `hook.py` is broken, a
+main-session call whose tool input contains the text `"agent_id"` is refused as well.
 
 Inside `hook.py`, a subagent event it cannot read is refused. An empty event cannot be
 told apart, so it is refused for every session. An event larger than 32 MiB is not
@@ -58,18 +66,25 @@ is the same rule as `engineering_os/on_demand.py`. Arabic prompts are widened wi
 the router's bilingual focus lexicon (`governance/policies/gaie-routes.json`) and a
 short glossary in `hook.py`.
 
-Words are matched by the router's own rule (`gaie_router._find`): a prompt word may
+Words follow the prefix rule of the router (`gaie_router._find`): a prompt word may
 carry an attached prefix («لفيديوهات» reads as «فيديوهات»), a catalog word never loses
-one. Everyday words («عربي», «متاحة», «منتج», «ترجمة», "arabic", "product") still rank
-the skills a prompt reaches, but never count toward the two terms, so «ما أفضل منتج
-عربي؟» gets nothing.
+one. Unlike `_find`, the words of a glossary phrase need not be adjacent or in order.
+Everyday words («عربي», «متاحة», «منتج», «ترجمة», "arabic", "product") still rank the
+skills a prompt reaches, but never count toward the two terms. The two terms are two
+distinct prompt words that are not everyday words and that match the skill's terms or
+one of its trigger groups. A trigger group named only by an everyday word adds
+nothing, and a word counts once however many groups it names. So «ما أفضل منتج عربي؟»
+and «هل تجاوز المنتج العربي التوقعات؟» get nothing.
 
 ## One protocol for both engines
 
 Claude Code and Codex follow the same steps. The coordination state is the private
 `engineering_os.orchestration` store, outside Git (mode 0700). Every `hook.py`
-command runs isolated, as `python3 -I -B`, so nothing on the checkout's import path is
-loaded.
+command runs isolated, as `python3 -I -B`: the script's folder and the working
+directory stay off the import path. The prompt hooks, `shortlist` and `grant --lease`
+then import the shared engine from this checkout on purpose (`engineering_os`, and
+`scripts/security_scan.py` through it), appended after the standard library. The
+tool gate imports nothing from the checkout.
 
 ```bash
 S=$HOME/.gaie-orchestration                  # private, outside Git
@@ -89,24 +104,32 @@ python3 -m engineering_os.orchestration --state-dir "$S" submit --task ITEM --ve
 
 `grant` checks the store: the task must be active under that lease for at least
 another minute, on the branch checked out here, and its paths must cover every
-granted path. The grant records the lease and ends no later than it. `grant` and
+granted path. The grant records the lease and ends no later than it. The lease is
+checked only then: the gate does not consult the store afterwards, so a grant outlives
+an early `handover`, `fail` or `submit` until it is revoked or expires. `grant` and
 `hand-in` print receipts (`{"kind": "f1-grant" | "f1-hand-in", "sha256": ...}`) for
 `orchestration submit`. A gaie-verifier reviews only after revoke. `--no-lease`
 grants without a lease, for local checks only.
 
 One writer at a time. `grant` refuses while another grant is active, and it holds a
 lock on `<git-dir>/gaie-f1/grant.lock` from that check to the rename of the new
-grant, so two orchestrators cannot both pass it. Read-only verifiers may still run in
-parallel. Writers that each need their own worktree are not supported yet: the gate
-allows writes only inside this checkout, and `hand-in` checks only this checkout.
+grant, so two orchestrators cannot both pass it. Orchestrators must still take turns:
+`revoke` and a failed `hand-in` remove whatever grant is there, so one whose own grant
+has expired can remove a newer grant written by another. That only refuses writes.
+Read-only verifiers may run in parallel. Writers that each need their own worktree
+are not supported yet: the gate allows writes only inside this checkout, and
+`hand-in` checks only this checkout.
 
 The grant is stored at `<git-dir>/gaie-f1/gs-grant.json`, outside the tracked tree.
 `grant` writes it through a temporary file in that folder and an atomic rename, and
 refuses a linked or non-directory `gaie-f1` folder, or anything but a regular file at
 the grant path. Paths are literal repository paths; a directory covers what is below
-it. A path may not be, hold or lie inside a gate file or `.claude/f1-automatic`, so
-`.claude` itself cannot be granted; the gate treats a grant file that names one as no
-grant. A command is plain words with no shell metacharacters or spaces inside a word,
+it. A path may not be, hold or lie inside a gate file, `.claude/f1-automatic` or the
+engine the hooks import (`engineering_os`, `scripts/security_scan.py`), so `.claude`
+and `scripts` themselves cannot be granted. Nor may it start with a name that would
+be imported in that engine's place: `engineering_os`, `scripts.`, `scripts/__init__`,
+`scripts/security_scan` or `scripts/__pycache__`. `.git` is refused in any letter case.
+The gate treats a grant file that names any of these as no grant. A command is plain words with no shell metacharacters or spaces inside a word,
 and must match exactly. `grant` refuses more than 64 paths, more than 16 commands,
 more than 32 words, or a lifetime outside 60 to 3600 seconds. The gate refuses the same
 limits in a grant file, and a lifetime that is not positive, is longer than an hour,
@@ -129,6 +152,7 @@ removed when empty and never read as a grant.
 | `git-changed` | The Git data hand-in compares against changed since the grant: the tree of the grant's commit, the repository config, or a `.gitignore` that changed or appeared |
 | `gate-changed` | A gate file changed since the grant: `hook.py`, `settings.json`, `fallback.py` or `tool-map.json` in `.claude/f1-automatic`, `.claude/settings.json` or the git-ignored `.claude/settings.local.json` |
 | `out-of-scope` | A tracked or untracked change since the grant lies outside the granted paths |
+| `hand-in-error` | hand-in could not finish, for example a Git listing that timed out; nothing was proved |
 | `no-grant` | There is no grant to check |
 
 `hand-in` does not trust Git state that a granted command can change. It hashes every
@@ -139,7 +163,11 @@ without being read, and a read stops as soon as a file grows past that size. A f
 over 64 MiB is never read whole: its digest is a value that never compares equal, so
 it always counts as changed, gate files included. Untracked files are listed against an
 empty index with only the `.gitignore` files, never `.git/info/exclude` or
-`core.excludesFile`. Objects are read with `--no-replace-objects`.
+`core.excludesFile`. Objects are read with `--no-replace-objects`. Changes inside a
+submodule or a nested repository are not seen: Git lists them as one entry. A file that
+cannot be read has one fixed digest, so a change between two unreadable states is not
+seen. Any untracked or changed file over 64 MiB outside the grant fails every hand-in
+as `out-of-scope`, and a large tracked file of unchanged size is read in full.
 
 ## Tool map
 
@@ -175,9 +203,14 @@ script, that code can, before hand-in runs:
 
 hand-in then proves nothing about that item. Grant a command only when the specialist
 cannot change what it executes. Without a granted command, the specialist's writes go
-through the gate, and hand-in checks the state at the moment it runs; a process still
-running afterwards can write again. Git-ignored files other than the gate files are
-not checked.
+through the gate, which refuses every path the hooks would run as code (above), and
+hand-in checks the state at the moment it runs; a process still running afterwards
+can write again. Git-ignored files other than the gate files are not checked.
+
+Two further limits. Context7 is refused by tool name: a server registered under a name
+without "context7" is not recognised. A subagent event without a string `agent_type`
+gets no GAIE role, so only the Context7 rule applies to it; Claude Code sends one, and
+whether Codex does is not verified.
 
 ## Use
 
@@ -202,9 +235,13 @@ That environment needs the owner's approval. Before relying on the mode, open a 
 session in it and ask an ordinary question, then send one Arabic and one English
 engineering request.
 
-Codex does not load this file. For Codex to use the same gate, its own hook
-configuration would run the same `PreToolUse` command line; that file belongs to
-Codex and is not changed here.
+Codex does not load this file, and no Codex hook configuration runs the gate yet, so
+Codex subagents are not gated today. For Codex to use the same gate, its own hook
+configuration would run the same `PreToolUse` command line; that file belongs to Codex
+and is not changed here. Codex's tool names and event fields in `tool-map.json` come
+from its documentation and are covered by unit tests only. Codex has no separate read
+tools, so a `gaie_verifier` reads through `Bash`, which the map refuses for a verifier;
+the two engines must agree on that rule before Codex wires the gate.
 
 ## Verify without a model
 
@@ -218,4 +255,5 @@ Code CLI ran with `--settings .claude/f1-automatic/settings.json` in
 `bypassPermissions` mode against a scripted local stand-in for the model API, with no
 model and no network. The record covers what the host did: which hooks it ran, which
 calls it refused, a grant bound to an orchestration lease, the main session and a
-specialist with `hook.py` broken, the latency, and the context size.
+specialist with `hook.py` broken (it cannot compile) and with `hook.py` cut short (it
+loads and decides nothing), the latency, and the context size.

@@ -14,10 +14,13 @@ start  (SessionStart) and prompt (UserPromptSubmit), main session only:
           gets nothing.
        Neither step makes a model call, opens the network or writes a file. Both are
        advisory: any error prints nothing and exits 0, and settings.json adds
-       `|| exit 0` so even a hook.py that cannot load never blocks a prompt.
+       `|| exit 0` so even a hook.py that cannot load never blocks a prompt. Both
+       import the shared engine from this checkout (engineering_os and
+       scripts/security_scan.py), appended after the standard library on sys.path;
+       no grant may name those files (IMPORTED, SHADOWED).
 
 tool   (PreToolUse), one policy for Claude Code and Codex tool names (tool-map.json):
-       main session      no output; the normal permission flow applies.
+       main session      `{}`: no decision, the normal permission flow applies.
        gaie-specialist   reads are allowed. Writes and patches only inside the paths
                          of an active grant, the shell only for an exact granted
                          command, and every other tool is refused. With no grant,
@@ -26,11 +29,14 @@ tool   (PreToolUse), one policy for Claude Code and Codex tool names (tool-map.j
        any subagent      Context7 tools are refused; Context7 is for the main
                          session only.
        A plugin's scoped name ("gaie:gaie-specialist") and Codex's names
-       ("gaie_specialist") get the same role. Once loaded, hook.py decides every call
-       with exit 0 and refuses through a JSON deny. If hook.py cannot load,
-       fallback.py refuses only events that name "agent_id", so the main session keeps
-       working. Whether the host also refuses a call when the hook times out (10 s) is
-       not verified.
+       ("gaie_specialist") get the same role. Once loaded, hook.py prints one JSON
+       object for every call, `{}` or a deny, and exits 0. settings.json passes that
+       object on only when it starts with "{". Anything else (hook.py missing, cut
+       short, empty, or exiting non-zero before reading the event) runs fallback.py,
+       which refuses events that name "agent_id" and prints "main-session" for the
+       others; without that word the call is refused. Whether the host also refuses a
+       call when the hook times out (10 s) is not verified. Codex runs this gate only
+       where Codex's own hook configuration runs this command; none does yet.
 
 grant / hand-in / revoke: the orchestrator's commands, the same for both engines.
        Run them as `python3 -I -B .claude/f1-automatic/hook.py ...`. grant binds the
@@ -39,8 +45,10 @@ grant / hand-in / revoke: the orchestrator's commands, the same for both engines
        SHA-256. hand-in --expect SHA exits 1, and removes the grant, when the grant
        file no longer has that digest, when the Git data it compares against, a
        .gitignore or a gate file (GATE_FILES) changed since the grant, or when a path
-       changed since the grant lies outside the granted paths. revoke --expect SHA
-       removes the grant and exits 1 when the digest differs.
+       changed since the grant lies outside the granted paths, or when hand-in itself
+       fails (hand-in-error). revoke --expect SHA removes the grant and exits 1 when
+       the digest differs. The lease is checked when the grant is written; the gate
+       does not consult the store afterwards.
 
 hand-in does not trust the index or Git's ignore and filter settings: it hashes every
 file of the grant's commit from the working tree itself, lists untracked files
@@ -54,7 +62,9 @@ or the tool map, put a module on the import path (an ignored __pycache__/*.pyc t
 `python3 -B` still loads), change user or managed settings, or plant other
 git-ignored files before hand-in runs, and hand-in then proves nothing about that
 item. hand-in checks the state at the moment it runs; git-ignored files other than
-the gate files are not checked.
+the gate files are not checked, nor are changes inside submodules or nested
+repositories. A write-only grant cannot change the code hook.py runs: no grant may
+name the gate files, the engine it imports or a file that would shadow it.
 """
 
 import contextlib
@@ -111,8 +121,15 @@ MAX_COMMAND_WORDS = 32
 GATE_FILES = (".claude/f1-automatic/hook.py", ".claude/f1-automatic/settings.json",
               ".claude/f1-automatic/fallback.py", ".claude/f1-automatic/tool-map.json",
               ".claude/settings.json", ".claude/settings.local.json")
+# The checkout code the hooks import (start, prompt, shortlist, grant --lease). A
+# specialist who could write it would run code outside the gate before review.
+IMPORTED = ("engineering_os", "scripts/security_scan.py")
 # A grant path may not be, hold or lie inside any of these.
-PROTECTED = GATE_FILES + (".claude/f1-automatic",)
+PROTECTED = GATE_FILES + (".claude/f1-automatic",) + IMPORTED
+# Nor may it start with one of these: a file there would be imported instead of, or
+# before, the code above (scripts.py over the namespace package, scripts/__init__.py,
+# scripts/security_scan/ or .so over security_scan.py, a planted __pycache__ entry).
+SHADOWED = ("engineering_os", "scripts.", "scripts/__init__", "scripts/security_scan", "scripts/__pycache__")
 COMMIT_ID = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")
 TREE_ENTRY = re.compile(rb"(\d{6}) (\w+) ([0-9a-f]{40}|[0-9a-f]{64}) +(\d+|-)\t(.+)", re.DOTALL)
 LEASE_FIELDS = {"task": str, "lease_id": str, "task_version": int, "branch": str, "engine": str, "actor": str,
@@ -126,7 +143,8 @@ SESSION_NOTE = (
     f"gaie-specialist returns, run `{_HOOK} hand-in --expect SHA` (the sha256 grant printed), then "
     f"`{_HOOK} revoke --expect SHA`, then submit the receipts and have gaie-verifier review. "
     "A failed hand-in or revoke ends the grant. One writer at a time: grant refuses while another grant "
-    "is active; verifiers may run in parallel. Use Context7 only from this main session, never through an agent."
+    "is active; verifiers may run in parallel. Codex subagents are not gated until Codex's own hook "
+    "configuration runs this gate. Use Context7 only from this main session, never through an agent."
 )
 SHORTLIST_HEAD = (
     "F1 shortlist from the local skill index (no model call). If this is engineering work, "
@@ -145,9 +163,15 @@ _STOPWORDS = (
 
 # --------------------------------------------------------------------- shared helpers
 
+def _checkout_on_path(root):
+    # Appended, never first: a file in the checkout must not stand in for a standard
+    # library module that the engine imports later.
+    if str(root) not in sys.path:
+        sys.path.append(str(root))
+
+
 def _engine():
-    if str(ROOT) not in sys.path:
-        sys.path.insert(0, str(ROOT))
+    _checkout_on_path(ROOT)
     from engineering_os import automatic, automatic_hooks, gaie_router
     return automatic, automatic_hooks, gaie_router
 
@@ -387,17 +411,21 @@ def shortlist(prompt, index, router, limit=SHORTLIST):
     scored = []
     for row in rows:
         norm = 1.2 * (0.25 + 0.75 * len(row["terms"]) / average)
-        hits = [(unit & row["terms"], unit in everyday) for unit in units if unit & row["terms"]]
+        hits = [unit & row["terms"] for unit in units if unit & row["terms"]]
+        pool = row["terms"]
         bonus = 0.0
         if row["triggers"] is not None:
             # On-demand rows keep the #72 rule: every trigger group must match the prompt.
             if not all(group & (query | every) for group in row["triggers"]):
                 continue
-            hits += [(group & (query | every), False) for group in row["triggers"]]
+            hits += [group & (query | every) for group in row["triggers"]]
+            pool = pool.union(*row["triggers"])
             bonus = 100.0
-        if sum(1 for _, common in hits if not common) < MIN_MATCHED_TERMS:
+        # The gate counts prompt words, each once: a trigger group named only by an
+        # everyday word («العربي») or a word already counted adds nothing.
+        if sum(1 for unit in units if unit & pool and unit not in everyday) < MIN_MATCHED_TERMS:
             continue
-        score = bonus + sum(max(weight(term, norm) for term in hit) for hit, _ in hits)
+        score = bonus + sum(max(weight(term, norm) for term in hit) for hit in hits)
         scored.append((-round(score, 9), row["id"], row))
     scored.sort(key=lambda item: (item[0], item[1]))
     return [row for _, _, row in scored[:limit]]
@@ -454,10 +482,12 @@ def grant_file(root=ROOT):
 
 
 def _protected(value):
-    """True when a grant path is, holds or lies inside a gate file or the mode's folder."""
+    """True when a grant path is, holds or lies inside a gate file, the mode's folder or
+    the engine the hooks import, or names a file that would shadow that engine."""
     rel = value.rstrip("/").casefold()  # case-insensitive file systems alias ".Claude"
-    return any(rel == p or p.startswith(rel + "/") or rel.startswith(p + "/")
-               for p in (entry.casefold() for entry in PROTECTED))
+    return (any(rel == p or p.startswith(rel + "/") or rel.startswith(p + "/")
+                for p in (entry.casefold() for entry in PROTECTED))
+            or rel.startswith(tuple(prefix.casefold() for prefix in SHADOWED)))
 
 
 def _valid_path(value):
@@ -465,7 +495,7 @@ def _valid_path(value):
         return False
     parts = value.rstrip("/").split("/")
     return (not value.startswith("/") and all(part not in ("", ".", "..") for part in parts)
-            and parts[0] != ".git" and not _protected(value))
+            and parts[0].casefold() != ".git" and not _protected(value))
 
 
 def _valid_command(argv):
@@ -561,7 +591,7 @@ def _relative(target, cwd, root=ROOT):
     if not resolved.is_relative_to(real_root):
         return None
     rel = resolved.relative_to(real_root).as_posix()
-    return None if rel in ("", ".") or rel.split("/")[0] == ".git" else rel
+    return None if rel in ("", ".") or rel.split("/")[0].casefold() == ".git" else rel
 
 
 def _git(root, *args, index=None):
@@ -727,9 +757,7 @@ def lease_binding(state_dir, task, lease_id, paths, root=ROOT, now=None):
     state_dir = pathlib.Path(state_dir).absolute()
     if not (state_dir / "state.json").is_file():
         raise ValueError("--state-dir holds no orchestration store")
-    hub = str(MODE_DIR.parents[1])  # the hub that ships this file ships the store's code
-    if hub not in sys.path:
-        sys.path.insert(0, hub)
+    _checkout_on_path(MODE_DIR.parents[1])  # the hub that ships this file ships the store's code
     from engineering_os import orchestration
     try:
         record = orchestration.TaskStore(state_dir).snapshot()["tasks"].get(task)
@@ -816,7 +844,11 @@ def write_grant(task, paths, commands, ttl, root=ROOT, now=None, lease=None):
 
 def hand_in(root=ROOT, expect=None):
     """Check the work done under the grant. With expect, the grant file must still have that digest."""
-    result = _hand_in(root, expect)
+    try:
+        result = _hand_in(root, expect)
+    except (OSError, ValueError, subprocess.SubprocessError) as error:
+        # A listing that times out or a Git error proves nothing: the hand-in fails.
+        result = {"status": "hand-in-error", "error": type(error).__name__, "outside": [], "changed": []}
     result["receipt"] = {"kind": "f1-hand-in", "sha256": _canonical_sha(result)}
     return result
 
@@ -863,7 +895,7 @@ def _hand_in(root, expect):
         changed.append(rel)
     outside = [rel for rel in changed if not _within(rel, paths)]
     gate_changed = [rel for rel in GATE_FILES if not _same(gate[rel], _digest(root, rel))]
-    ignores = [rel for rel in changed if rel.rpartition("/")[2] == ".gitignore"]
+    ignores = [rel for rel in changed if rel.rpartition("/")[2].casefold() == ".gitignore"]
     if ignores:
         # A .gitignore decides which untracked files hand-in sees; one that changed or
         # appeared under the grant makes that list untrustworthy.
@@ -1007,12 +1039,13 @@ def _deny(reason):
 
 
 def _tool_hook():
-    """Decide one PreToolUse event. Always exit 0: refusals are JSON denies.
+    """Decide one PreToolUse event: print `{}` or a JSON deny, and exit 0.
 
-    settings.json runs fallback.py after any non-zero exit, and by then this process has
-    consumed the event, so a non-zero exit here must never stand for a decision.
+    settings.json runs fallback.py unless this prints a JSON object, and by then this
+    process may have consumed the event, so nothing but that object may stand for a
+    decision.
     """
-    raw, oversized = b"", False
+    raw, oversized, reason = b"", False, None
     try:
         raw = _read(MAX_TOOL_EVENT_BYTES)
         if len(raw) > MAX_TOOL_EVENT_BYTES:
@@ -1021,15 +1054,18 @@ def _tool_hook():
             # itself fails, the event is refused: it was not shown to be the main session's.
             oversized = True
             if _subagent_marker_in_rest(raw):
-                _deny("F1: the subagent tool event is too large for the gate; refused.")
-            return 0
-        reason = tool_decision(_parse(raw, MAX_TOOL_EVENT_BYTES))
+                reason = "F1: the subagent tool event is too large for the gate; refused."
+        else:
+            reason = tool_decision(_parse(raw, MAX_TOOL_EVENT_BYTES))
     except BaseException:
         if oversized or AGENT_KEY in raw or not raw:
-            _deny("F1: the tool gate failed for a subagent call; refused.")
-        return 0
+            reason = "F1: the tool gate failed for a subagent call; refused."
+    # Always one JSON object: settings.json treats any other output as a hook.py that
+    # did not run to the end, and hands the call to fallback.py.
     if reason:
         _deny(reason)
+    else:
+        print("{}")
     return 0
 
 
@@ -1080,6 +1116,8 @@ def main(argv):
             record = write_grant(args.task, args.path, args.command, args.ttl, root=ROOT, lease=lease)
         except ValueError as error:
             parser.error(str(error))
+        except (OSError, subprocess.SubprocessError) as error:
+            parser.error(f"grant failed: {type(error).__name__}: {error}")
         digest = hashlib.sha256(grant_bytes(record)).hexdigest()
         print(json.dumps({"task": record["task"], "paths": record["paths"], "expires_at": record["expires_at"],
                           "lease": record["lease"], "sha256": digest,

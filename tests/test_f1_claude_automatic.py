@@ -25,7 +25,9 @@ ORDINARY = ("ما عاصمة فرنسا؟", "What is the capital of France?", "�
             "ما أفضل الأفلام العربية؟", "ما أفضل منتج عربي؟", "هل المنتجات متاحة باللغة العربية؟",
             "هل تتوفر ترجمة عربية للفيلم؟", "What is the best Arabic product?", "Are the products available in Arabic?",
             # A catalog word is never prefix-stripped into a match (review finding L1).
-            "هل يعمل الذكاء الاصطناعي ليل نهار؟", "كم سعر الكاش اليوم؟")
+            "هل يعمل الذكاء الاصطناعي ليل نهار؟", "كم سعر الكاش اليوم؟",
+            # A trigger group named only by an everyday word adds nothing (second review, M5).
+            "هل تجاوز المنتج العربي التوقعات؟")
 ENGINEERING = {
     "اعمل مراجعة أمنية لسلسلة التوريد والتبعيات": "skills/security-review/SKILL.md",
     "Add a security review of the dependency supply chain": "skills/security-review/SKILL.md",
@@ -37,7 +39,12 @@ ENGINEERING = {
     "حرّك مشهد Canvas2D من مكتبة الحركة مع دعم RTL": "skills/universal-motion/SKILL.md",
     "Sample a deterministic Canvas2D motion scene offline": "skills/universal-motion/SKILL.md",
     "أضف مشاهد سينمائية وترجمة عربية لفيديوهات المنتج": "skills/cinematic-production/SKILL.md",
+    # On-demand skills still match on two specific words.
+    "RTL layout has horizontal overflow at narrow viewport widths": "skills/rtl-viewport-overflow-review/SKILL.md",
+    "تجاوز أفقي للمحتوى العربي عند عرض الشاشة الضيق": "skills/rtl-viewport-overflow-review/SKILL.md",
 }
+ALLOW = (0, "{}\n", "")  # hook.py's answer when it leaves a call to the normal permission flow
+CUT_MARK = '\nif __name__ == "__main__":'
 
 
 def _module():
@@ -84,17 +91,22 @@ class SettingsTests(unittest.TestCase):
             (entry,) = groups[0]["hooks"]
             self.assertEqual(entry["type"], "command")
             self.assertLessEqual(entry["timeout"], 10)
-            self.assertIn('"$CLAUDE_PROJECT_DIR/.claude/f1-automatic/hook.py" ' + modes[event], entry["command"])
-            self.assertTrue(entry["command"].startswith("python3 -I -B "))
+            self.assertIn('python3 -I -B "$CLAUDE_PROJECT_DIR/.claude/f1-automatic/hook.py" ' + modes[event],
+                          entry["command"])
         self.assertEqual(settings["hooks"]["PreToolUse"][0]["matcher"], "*")
         # A hook.py that cannot load must never block the main session: the advisory hooks
-        # end in "|| exit 0", and the gate falls back to fallback.py, which refuses only
-        # subagent events. Only when fallback.py cannot run either is every call refused.
+        # end in "|| exit 0". The gate passes hook.py's answer on only when it is a JSON
+        # object; otherwise fallback.py decides, and its word "main-session" is the only
+        # way through. Only when fallback.py cannot give it either is every call refused.
         for event in ("SessionStart", "UserPromptSubmit"):
+            self.assertTrue(settings["hooks"][event][0]["hooks"][0]["command"].startswith("python3 -I -B "))
             self.assertTrue(settings["hooks"][event][0]["hooks"][0]["command"].endswith(" || exit 0"))
         self.assertEqual(settings["hooks"]["PreToolUse"][0]["hooks"][0]["command"],
-                         'python3 -I -B "$CLAUDE_PROJECT_DIR/.claude/f1-automatic/hook.py" tool || '
-                         'python3 -I -B "$CLAUDE_PROJECT_DIR/.claude/f1-automatic/fallback.py" || exit 2')
+                         'o=$(python3 -I -B "$CLAUDE_PROJECT_DIR/.claude/f1-automatic/hook.py" tool) && '
+                         "case $o in '{'*) printf '%s\\n' \"$o\"; exit 0;; esac; "
+                         'r=$(python3 -I -B "$CLAUDE_PROJECT_DIR/.claude/f1-automatic/fallback.py") && '
+                         '[ "$r" = main-session ] && exit 0; '
+                         "echo 'F1: the tool gate could not decide; the call is refused.' >&2; exit 2")
 
     def test_the_fallback_and_the_tool_map_are_gate_files_no_grant_may_name(self):
         for name in ("hook.py", "settings.json", "fallback.py", "tool-map.json"):
@@ -104,6 +116,7 @@ class SettingsTests(unittest.TestCase):
         source = (MODE / "fallback.py").read_text(encoding="utf-8")
         self.assertEqual([line for line in source.splitlines() if line.startswith(("import ", "from "))],
                          ["import sys"])
+        self.assertLessEqual(len(source.splitlines()), 50)
 
     def test_the_mode_is_separate_from_route_only_and_the_frozen_default(self):
         self.assertNotIn("f1-route-only", SETTINGS.read_text(encoding="utf-8") + HOOK.read_text(encoding="utf-8"))
@@ -166,6 +179,16 @@ class FailureModeTests(unittest.TestCase):
             path.write_text("import no_such_module_f1_gate\n", encoding="utf-8")
         elif how == "half-written":
             path.write_bytes((MODE / name).read_bytes()[: (MODE / name).stat().st_size // 2])
+        elif how == "empty":
+            path.write_bytes(b"")  # a rewrite caught between truncate and write
+        elif how == "cut":
+            # Cut at a line boundary before the entry point: it still compiles, runs
+            # nothing and exits 0 (second review, M1).
+            text = (MODE / name).read_text(encoding="utf-8")
+            path.write_text(text[:text.index(CUT_MARK) + 1], encoding="utf-8")
+        elif how == "docstring":
+            text = (MODE / name).read_text(encoding="utf-8")
+            path.write_text(text[:text.index('"""', 3) + 3] + "\n", encoding="utf-8")
 
     def assert_denied(self, result, reason=None):
         code, out, _ = result
@@ -176,10 +199,10 @@ class FailureModeTests(unittest.TestCase):
             self.assertIn(reason, decision["permissionDecisionReason"])
 
     def test_a_broken_hook_still_lets_the_main_session_run(self):
-        for how in ("missing", "syntax", "import", "half-written"):
+        for how in ("missing", "syntax", "import", "half-written", "empty", "cut", "docstring"):
             with self.subTest(how=how):
                 self.break_file("hook.py", how)
-                self.assertEqual(self.gate(self.main)[0], 0, "the main session keeps the normal flow")
+                self.assertEqual(self.gate(self.main)[:2], (0, ""), "the main session keeps the normal flow")
                 code, out, err = self.gate(self.sub)
                 self.assertEqual((code, out), (2, ""), "a GAIE subagent is refused")
                 self.assertIn("F1: hook.py failed to load", err)
@@ -193,7 +216,7 @@ class FailureModeTests(unittest.TestCase):
     def test_a_working_hook_decides_every_call_with_exit_0(self):
         # fallback.py runs after any non-zero exit, when hook.py has already consumed the
         # event: a refusal by exit code would reach the fallback with nothing left to read.
-        self.assertEqual(self.gate(self.main), (0, "", ""))
+        self.assertEqual(self.gate(self.main), ALLOW)
         self.assert_denied(self.gate(self.sub), "no active write grant")
         for raw in (b'{"agent_id": "a", broken', b"", b'["agent_id"]'):
             with self.subTest(raw=raw):
@@ -203,17 +226,40 @@ class FailureModeTests(unittest.TestCase):
         for how in ("missing", "syntax", "half-written"):
             with self.subTest(how=how):
                 self.break_file("tool-map.json", how)
-                self.assertEqual(self.gate(self.main), (0, "", ""))
+                self.assertEqual(self.gate(self.main), ALLOW)
                 self.assert_denied(self.gate(self.sub), "tool map")
                 self.assert_denied(self.gate(self.other_sub), "tool map")
 
     def test_when_the_fallback_cannot_run_either_every_call_is_refused(self):
-        self.break_file("hook.py", "syntax")
-        for how in ("missing", "syntax"):
-            with self.subTest(how=how):
-                self.break_file("fallback.py", how)
-                self.assertEqual(self.gate(self.main)[0], 2)
-                self.assertEqual(self.gate(self.sub)[0], 2)
+        for broken in ("syntax", "empty", "cut"):
+            self.break_file("hook.py", broken)
+            for how in ("missing", "syntax", "empty", "cut", "docstring"):
+                with self.subTest(hook=broken, fallback=how):
+                    self.break_file("fallback.py", how)
+                    for data in (self.main, self.sub):
+                        code, out, err = self.gate(data)
+                        self.assertEqual((code, out), (2, ""))
+                        self.assertIn("the tool gate could not decide", err)
+
+    def test_only_a_json_object_from_hook_py_or_the_fallback_word_lets_a_call_through(self):
+        hook_path = self.project / ".claude/f1-automatic/hook.py"
+        for text, verdict in (("print('allow')\n", 2), ("import sys; sys.stdin.read(); print('{}')\n", 0),
+                              ("print('')\n", 2), ("import sys; sys.exit(3)\n", 2)):
+            with self.subTest(text=text):
+                hook_path.write_text(text, encoding="utf-8")
+                # Plain text is not a decision: the fallback refuses the subagent's call.
+                self.assertEqual(self.gate(self.sub)[0], verdict)
+        fallback = self.project / ".claude/f1-automatic/fallback.py"
+        hook_path.write_text("", encoding="utf-8")
+        fallback.write_text("print('pass')\n", encoding="utf-8")
+        self.assertEqual(self.gate(self.main)[0], 2, "only the word main-session lets the fallback pass a call")
+
+    def test_the_fallback_names_the_main_session_and_refuses_subagents_as_a_process(self):
+        for data, expected in ((self.main, (0, "main-session\n")), (self.sub, (2, "")), (b"", (2, ""))):
+            with self.subTest(data=data[:40]):
+                result = subprocess.run([sys.executable, "-I", "-B", str(MODE / "fallback.py")], input=data,
+                                        capture_output=True, timeout=60)
+                self.assertEqual((result.returncode, result.stdout.decode()), expected)
 
     def test_the_fallback_reads_the_whole_event_in_pieces(self):
         import io
@@ -847,18 +893,18 @@ class ToolGateTests(unittest.TestCase):
 
     def test_the_gate_process_fails_closed_only_for_subagents(self):
         self.assert_denied(run_hook("tool", None, raw=b'{"agent_id": "a", broken'), "the tool gate failed")
-        self.assertEqual(run_hook("tool", None, raw=b'{"tool_name": broken'), (0, "", ""))
+        self.assertEqual(run_hook("tool", None, raw=b'{"tool_name": broken'), ALLOW)
         code, out, _ = run_hook("tool", tool_event("Write", {"file_path": "x"}, "gaie-verifier"))
         self.assertEqual(code, 0)
         decision = json.loads(out)["hookSpecificOutput"]
         self.assertEqual((decision["hookEventName"], decision["permissionDecision"]), ("PreToolUse", "deny"))
-        self.assertEqual(run_hook("tool", tool_event("Write", {"file_path": "x"})), (0, "", ""))
+        self.assertEqual(run_hook("tool", tool_event("Write", {"file_path": "x"})), ALLOW)
         # Valid JSON the gate cannot use: refused when it names a subagent, otherwise left alone.
         self.assert_denied(run_hook("tool", None, raw=b'["agent_id"]'))
-        self.assertEqual(run_hook("tool", None, raw=b"[1]"), (0, "", ""))
+        self.assertEqual(run_hook("tool", None, raw=b"[1]"), ALLOW)
         # A subagent with no GAIE agent_type keeps the normal flow, even with a malformed tool_input.
         self.assertEqual(run_hook("tool", None, raw=b'{"agent_id": "a", "tool_name": "Write", "tool_input": "x"}'),
-                         (0, "", ""))
+                         ALLOW)
         # An empty event cannot be told apart, so it is refused for every session.
         self.assert_denied(run_hook("tool", None, raw=b""))
 
@@ -872,7 +918,7 @@ class ToolGateTests(unittest.TestCase):
     def test_events_too_large_to_parse_are_refused_only_for_subagents(self):
         content = "x" * (hook.MAX_TOOL_EVENT_BYTES + 3 * 1024 * 1024)
         main = json.dumps(tool_event("Write", {"file_path": "big.bin", "content": content})).encode()
-        self.assertEqual(run_hook("tool", None, raw=main), (0, "", ""), "the main session keeps the normal flow")
+        self.assertEqual(run_hook("tool", None, raw=main), ALLOW, "the main session keeps the normal flow")
         sub = tool_event("Write", {"file_path": "big.bin", "content": content}, "gaie-specialist")
         sub = json.dumps({"tool_input": sub.pop("tool_input"), **sub}).encode()  # agent_id past the size limit
         self.assertGreater(sub.index(b'"agent_id"'), hook.MAX_TOOL_EVENT_BYTES)
@@ -946,6 +992,118 @@ class GrantSafetyTests(unittest.TestCase):
                 event = tool_event("Write", {"file_path": ".claude/f1-automatic/hook.py"}, "gaie-specialist",
                                    cwd=self.root)
                 self.assertIn("no active write grant", hook.tool_decision(event, root=self.root))
+
+    def test_no_grant_may_name_the_engine_the_hooks_import_or_a_file_that_shadows_it(self):
+        # Second review, H1: a specialist who could write this code would run it outside
+        # the gate at the next prompt, before any review.
+        for name in hook.IMPORTED:
+            self.assertTrue((ROOT / name).exists(), name)
+        for path in ("engineering_os", "engineering_os/automatic.py", "engineering_os/new.py",
+                     "engineering_os/__pycache__", "engineering_os/automatic.cpython-313-x86_64-linux-gnu.so",
+                     "engineering_os.py", "Engineering_OS/x.py", "scripts", "scripts/security_scan.py",
+                     "scripts/security_scan", "scripts/security_scan/__init__.py", "scripts/security_scan.abi3.so",
+                     "scripts/__init__.py", "scripts/__init__.so", "scripts/__pycache__/security_scan.cpython-313.pyc",
+                     "scripts.py", "scripts.so", ".GIT", ".Git/hooks", ".GIT/hooks/pre-commit"):
+            with self.subTest(path=path):
+                self.assertFalse(hook._valid_path(path))
+                with self.assertRaises(ValueError):
+                    hook.write_grant("item-1", ["docs", path], [], 600, root=self.root)
+        for path in ("scripts/probe_tool.py", "docs", "engineering-notes/a.md", "tools/x/check.py"):
+            with self.subTest(path=path):
+                self.assertTrue(hook._valid_path(path))
+
+    def test_every_checkout_module_the_hooks_import_is_protected_and_after_the_standard_library(self):
+        snippet = r"""
+import contextlib, io, json, os, runpy, sys
+hook_path, root, mode = sys.argv[1:4]
+events = {
+    "start": {"hook_event_name": "SessionStart", "cwd": root, "session_id": "s", "source": "startup"},
+    "prompt": {"hook_event_name": "UserPromptSubmit", "cwd": root, "session_id": "s",
+               "prompt": "Add a security review of the dependency supply chain"},
+    "tool": {"hook_event_name": "PreToolUse", "cwd": root, "tool_name": "Write",
+             "tool_input": {"file_path": "docs/x.md"}, "agent_id": "a", "agent_type": "gaie-specialist"},
+}
+if mode == "lease":
+    space = runpy.run_path(hook_path, run_name="f1_hook")
+    space["_checkout_on_path"](space["MODE_DIR"].parents[1])
+    import engineering_os.orchestration
+else:
+    sys.stdin = io.TextIOWrapper(io.BytesIO(json.dumps(events.get(mode, {})).encode()))
+    sys.argv = [hook_path, mode] + (["build an accessible RTL dashboard"] if mode == "shortlist" else [])
+    with contextlib.redirect_stdout(io.StringIO()):
+        try:
+            runpy.run_path(hook_path, run_name="__main__")
+        except SystemExit:
+            pass
+inside = sorted({os.path.relpath(m.__file__, root) for m in list(sys.modules.values())
+                 if getattr(m, "__file__", None) and os.path.abspath(m.__file__).startswith(root + os.sep)})
+stdlib = os.path.dirname(os.__file__)
+print(json.dumps({"inside": inside, "after_stdlib": root not in sys.path or sys.path.index(root) > sys.path.index(stdlib)}))
+"""
+        seen = set()
+        for mode in ("start", "prompt", "shortlist", "lease", "tool"):
+            with self.subTest(mode=mode):
+                result = subprocess.run([sys.executable, "-I", "-B", "-c", snippet, str(HOOK), str(ROOT), mode],
+                                        capture_output=True, timeout=120, cwd=ROOT)
+                self.assertEqual(result.returncode, 0, result.stderr.decode()[-2000:])
+                report = json.loads(result.stdout.decode().strip().splitlines()[-1])
+                self.assertTrue(report["after_stdlib"], "the checkout is appended after the standard library")
+                if mode == "tool":
+                    self.assertEqual(report["inside"], [], "the tool gate loads no checkout code")
+                for rel in report["inside"]:
+                    seen.add(rel)
+                    self.assertTrue(hook._protected(rel), f"{rel} is imported by the hooks but a grant may name it")
+        self.assertIn("engineering_os/automatic.py", seen)
+        self.assertIn("engineering_os/orchestration.py", seen)
+
+    def test_git_names_are_compared_without_case(self):
+        # Second review, L3: a case-insensitive file system aliases .GIT and .GitIgnore.
+        self.assertIsNone(hook._relative(".GIT/hooks/pre-commit", self.root, root=self.root))
+        self.assertIsNone(hook._relative(".Git", self.root, root=self.root))
+        record, digest = self.grant()
+        (self.root / "docs/.GitIgnore").write_text("*.md\n", encoding="utf-8")
+        result = hook.hand_in(self.root, digest)
+        self.assertEqual((result["status"], result["git_changed"]), ("git-changed", [".gitignore"]))
+
+    def test_a_hand_in_that_cannot_finish_fails_and_ends_the_grant(self):
+        # Second review, M4: a listing that times out or a Git error used to escape as a
+        # traceback and leave the grant in place.
+        import contextlib
+        import io
+        from unittest import mock
+        record, digest = self.grant()
+        for error in (subprocess.TimeoutExpired(["git"], 30), subprocess.CalledProcessError(128, ["git"]),
+                      OSError("disk")):
+            with self.subTest(error=type(error).__name__), mock.patch.object(hook, "_changed", side_effect=error):
+                result = hook.hand_in(self.root, digest)
+                self.assertEqual((result["status"], result["error"]), ("hand-in-error", type(error).__name__))
+                self.assertEqual(result["receipt"]["kind"], "f1-hand-in")
+        self.addCleanup(setattr, hook, "ROOT", hook.ROOT)
+        hook.ROOT = self.root
+        out = io.StringIO()
+        with mock.patch.object(hook, "_changed", side_effect=subprocess.TimeoutExpired(["git"], 30)), \
+                contextlib.redirect_stdout(out):
+            code = hook.main(["hand-in", "--expect", digest])
+        printed = json.loads(out.getvalue())
+        self.assertEqual((code, printed["status"], printed["revoked"]), (1, "hand-in-error", True))
+        self.assertFalse(hook.grant_file(self.root).exists())
+
+    def test_a_grant_that_cannot_take_the_lock_fails_without_a_traceback(self):
+        # Second review, L8.
+        import contextlib
+        import io
+        folder = hook.grant_file(self.root).parent
+        folder.mkdir(mode=0o700)
+        (folder / "grant.lock").symlink_to(self.root / "README.md")
+        self.addCleanup(setattr, hook, "ROOT", hook.ROOT)
+        hook.ROOT = self.root
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err), self.assertRaises(SystemExit) as caught:
+            hook.main(["grant", "--task", "item-1", "--path", "docs", "--no-lease"])
+        self.assertEqual(caught.exception.code, 2)
+        self.assertIn("grant failed", err.getvalue())
+        self.assertNotIn("Traceback", err.getvalue())
+        self.assertFalse(hook.grant_file(self.root).exists())
 
     def test_the_grant_folder_and_file_must_be_plain(self):
         folder = hook.grant_file(self.root).parent
@@ -1331,12 +1489,15 @@ class EvidenceTests(unittest.TestCase):
         self.assertEqual(scenarios["main-session-write"]["files_written"], ["main-session.md"])
         # hook.py broken mid-edit: the host still runs the main session, and fallback.py
         # refuses every call of the subagent.
-        self.assertEqual(results("broken-hook-main-session"), [("Write", "main-session.md", "allowed")])
-        self.assertEqual(scenarios["broken-hook-main-session"]["files_written"], ["main-session.md"])
-        self.assertEqual([result for _, _, result in results("broken-hook-specialist")], ["refused"] * 5)
-        self.assertEqual(scenarios["broken-hook-specialist"]["files_written"], [])
-        self.assertTrue(all("hook.py failed to load" in call["reason"]
-                            for call in scenarios["broken-hook-specialist"]["calls"]))
+        # The same with hook.py cut short at a line boundary: it loads and decides nothing.
+        for variant in ("broken", "cut"):
+            with self.subTest(variant=variant):
+                self.assertEqual(results(f"{variant}-hook-main-session"), [("Write", "main-session.md", "allowed")])
+                self.assertEqual(scenarios[f"{variant}-hook-main-session"]["files_written"], ["main-session.md"])
+                self.assertEqual([result for _, _, result in results(f"{variant}-hook-specialist")], ["refused"] * 5)
+                self.assertEqual(scenarios[f"{variant}-hook-specialist"]["files_written"], [])
+                self.assertTrue(all("hook.py failed to load" in call["reason"]
+                                    for call in scenarios[f"{variant}-hook-specialist"]["calls"]))
         for name, shortlist in (("ordinary-question", False), ("arabic-engineering", True), ("english-engineering", True)):
             with self.subTest(name=name):
                 self.assertEqual(scenarios[name]["shortlist"], shortlist)

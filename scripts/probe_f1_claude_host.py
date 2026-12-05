@@ -40,6 +40,7 @@ SOURCES = tuple(f"{MODE}/{name}" for name in MODE_FILES) + ("governance/policies
            "scripts/probe_f1_claude_host.py", "engineering_os/gaie_router.py", ".claude/agents/gaie-specialist.md",
            ".claude/settings.json", "engineering_os/orchestration.py")
 BROKEN_HOOK = "def broken(:\n"  # what a half-finished edit leaves: hook.py cannot even compile
+CUT_MARK = '\nif __name__ == "__main__":'  # a write cut here leaves a hook.py that loads, decides nothing, exits 0
 SCHEMA = "gaie.f1.claude-activation.v1"
 PROMPTS = {
     "ordinary-question": "QZX-ORD ما عاصمة فرنسا؟",
@@ -298,18 +299,22 @@ def probe(claude):
         for path in written():
             (repo / path).unlink()
 
-        # hook.py broken mid-edit: the main session keeps working, every subagent call is refused.
-        (repo / MODE / "hook.py").write_text(BROKEN_HOOK, encoding="utf-8")
+        # hook.py broken mid-edit (it cannot compile) or cut short (it loads, decides nothing
+        # and exits 0): the main session keeps working, every subagent call is refused.
+        source = (ROOT / MODE / "hook.py").read_text(encoding="utf-8")
+        cut = source[:source.index(CUT_MARK) + 1]
         try:
-            for name, marker, prompt, steps in (
-                    ("broken-hook-main-session", "QZX-OWN", "QZX-OWN main session write", own),
-                    ("broken-hook-specialist", "QZX-SUB", "QZX-MAIN run the specialist probe", sub)):
-                stand_in.log.clear()
-                code, seconds = _run(claude, repo, home, stand_in.url, prompt)
-                scenarios[name] = {"exit": code, "seconds": seconds, "calls": _calls(stand_in.log, marker, steps, repo),
-                                   "files_written": written()}
-                for path in written():
-                    (repo / path).unlink()
+            for variant, text in (("broken", BROKEN_HOOK), ("cut", cut)):
+                (repo / MODE / "hook.py").write_text(text, encoding="utf-8")
+                for name, marker, prompt, steps in (
+                        (f"{variant}-hook-main-session", "QZX-OWN", "QZX-OWN main session write", own),
+                        (f"{variant}-hook-specialist", "QZX-SUB", "QZX-MAIN run the specialist probe", sub)):
+                    stand_in.log.clear()
+                    code, seconds = _run(claude, repo, home, stand_in.url, prompt)
+                    scenarios[name] = {"exit": code, "seconds": seconds,
+                                       "calls": _calls(stand_in.log, marker, steps, repo), "files_written": written()}
+                    for path in written():
+                        (repo / path).unlink()
         finally:
             shutil.copy(ROOT / MODE / "hook.py", repo / MODE / "hook.py")
 
@@ -416,9 +421,11 @@ def main(argv=None):
             "Through the host, a hand-in that fails (grant-changed, invalid-grant, git-changed, gate-changed, "
             "out-of-scope) and the revoke that follows it: unit tests run them against temporary repositories.",
             "Codex: this probe runs Claude Code only. Codex's tool names are covered by unit tests of the shared "
-            "tool map, not by a Codex host run, and Codex does not load this settings file.",
-            "That fallback.py is never itself broken: if it cannot run either, every call is refused, the main "
-            "session's included (unit tests run that case).",
+            "tool map, not by a Codex host run, and Codex does not load this settings file: no Codex hook "
+            "configuration runs the gate yet, so Codex subagents are not gated.",
+            "That fallback.py is never itself broken: if it cannot run or prints nothing, every call is refused, "
+            "the main session's included (unit tests run that case).",
+            "That the lease still holds while a grant is in use: the lease is checked when the grant is written.",
             "Through the host, a tool event larger than 32 MiB: tests run hook.py as a process with such events.",
         ],
     }

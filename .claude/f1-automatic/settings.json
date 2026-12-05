@@ -28,7 +28,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 -I -B \"$CLAUDE_PROJECT_DIR/.claude/f1-automatic/hook.py\" tool || python3 -I -B \"$CLAUDE_PROJECT_DIR/.claude/f1-automatic/fallback.py\" || exit 2",
+            "command": "o=$(python3 -I -B \"$CLAUDE_PROJECT_DIR/.claude/f1-automatic/hook.py\" tool) && case $o in '{'*) printf '%s\\n' \"$o\"; exit 0;; esac; r=$(python3 -I -B \"$CLAUDE_PROJECT_DIR/.claude/f1-automatic/fallback.py\") && [ \"$r\" = main-session ] && exit 0; echo 'F1: the tool gate could not decide; the call is refused.' >&2; exit 2",
             "timeout": 10
           }
         ]
