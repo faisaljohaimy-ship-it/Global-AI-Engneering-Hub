@@ -27,6 +27,7 @@ import argparse
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import stat
 import subprocess
@@ -81,6 +82,29 @@ def is_f1_copy(document):
                 or type(timeout) is not int or not 1 <= timeout <= 60):
             return False
     return True
+
+
+def _unconfirmed_f1(data):
+    """A hooks-only file whose every command runs a file of the F1 folder: an F1 copy history cannot confirm."""
+    try:
+        document = json.loads(data)
+    except (ValueError, UnicodeDecodeError):
+        return False
+    if not isinstance(document, dict) or set(document) != {"hooks"} or not isinstance(document["hooks"], dict):
+        return False
+    commands = [hook.get("command") if isinstance(hook, dict) else None
+                for groups in document["hooks"].values() if isinstance(groups, list)
+                for group in groups if isinstance(group, dict) and isinstance(group.get("hooks"), list)
+                for hook in group["hooks"]]
+    return bool(commands) and all(isinstance(command, str) and re.search(r"/\.claude/f1-automatic/hook\.py\b", command)
+                                  for command in commands)
+
+
+def _not_made_here(data, other):
+    if _unconfirmed_f1(data):
+        return ValueError(f"{TARGET} looks like an F1 copy, but no version of {SOURCE} this checkout holds matches "
+                          "it (a shallow clone, or older history); remove it by hand, then run the installer again")
+    return ValueError(other)
 
 
 def made_here(root, data):
@@ -202,14 +226,14 @@ def install(root, *, check=False, remove=False):
         if not present:
             return "not-enabled"
         if not made_here(root, current):
-            raise ValueError("the local settings are not a copy made by this script; remove them by hand")
+            raise _not_made_here(current, "the local settings are not a copy made by this script; remove them by hand")
         _put(target, None, current)
         return "removed"
     payload = reviewed_payload(root)
     if present and current == payload:
         return "already-enabled"
     if present and not made_here(root, current):
-        raise ValueError("existing local settings preserved; integrate the F1 hooks by hand")
+        raise _not_made_here(current, "existing local settings preserved; integrate the F1 hooks by hand")
     if check:
         return "stale" if present else "not-enabled"
     _put(target, payload, current)

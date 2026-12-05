@@ -290,6 +290,29 @@ class SummaryChecks(unittest.TestCase):
             self.assertFalse(live.evaluate(temp)["protocol"]["passed"])  # no transcript: never a pass
 
 
+class MalformedCalls(unittest.TestCase):
+    def test_a_malformed_call_or_hook_output_is_kept_as_no_name_and_does_not_stop_the_run(self):
+        """Review of #86: the host refuses such a call, but the transcript keeps it; a paid run must go on."""
+        events = [
+            {"type": "assistant", "parent_tool_use_id": None, "message": {"content": [
+                {"type": "tool_use", "id": "a", "name": "Agent", "input": {"subagent_type": ["gaie-specialist"]}},
+                {"type": "tool_use", "id": "b", "name": ["Write"], "input": ["x"]},
+                {"type": "tool_use", "id": "c", "name": "Write", "input": {"file_path": {"p": 1}, "skill": 3}}]}},
+            {"type": "system", "subtype": "hook_response", "hook_name": "PreToolUse:Write",
+             "output": json.dumps({"hookSpecificOutput": {"permissionDecision": "deny",
+                                                          "permissionDecisionReason": {"r": 1}}})},
+            {"type": "system", "subtype": "hook_response", "hook_name": 7, "output": 8},
+            {"type": "result", "subtype": "success", "num_turns": 1, "result": "done"}]
+        summary = live.summarize(events)
+        self.assertEqual([tool["name"] for tool in summary["tools"]], ["Agent", "", "Write"])
+        self.assertEqual([tool["agent_type"] for tool in summary["tools"]], [None, None, None])
+        self.assertEqual(summary["denials"][0]["reason"], "")
+        for name in (*live.PROMPTS, "protocol"):
+            row = live._row(name, SCRIPT, summary, live.check(name, summary))
+            self.assertEqual(row["gate_refusals"], [{"tool": "Write", "reason": "(another hook)"}])
+            self.assertEqual({tool["name"] for tool in row["tools"]}, {"Agent", "other", "Write"})
+
+
 class LiveRecord(unittest.TestCase):
     """docs/evidence/f1-claude-live.json: one real-model run at a named revision.
 

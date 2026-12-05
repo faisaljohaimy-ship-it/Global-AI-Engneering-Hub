@@ -1760,6 +1760,25 @@ class ProbeTests(unittest.TestCase):
         self.assertEqual(listed, sorted(["a b.txt", 'q"uote.txt', "new name.txt", "plain.txt", "new\nline.txt"]))
 
 
+    def test_the_probe_clone_is_the_recorded_base_with_the_bytes_read_before_the_run(self):
+        """Review of #86: a commit made while the probe runs must not be what the clone runs."""
+        spec = importlib.util.spec_from_file_location("f1_probe_c", ROOT / "scripts/probe_f1_claude_host.py")
+        probe = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(probe)
+        root = _repo(self)
+        base = probe._head(root)
+        (root / "later.txt").write_text("x\n", encoding="utf-8")
+        git(root, "add", "-A")
+        git(root, "commit", "-q", "-m", "made during the run")
+        probe.ROOT = root
+        with tempfile.TemporaryDirectory() as work:
+            repo = probe._clone(pathlib.Path(work), base, {"hook.py": b"read before the run\n"})
+            self.assertEqual(subprocess.run(["git", "-C", str(repo), "symbolic-ref", "--short", "HEAD"], check=True,
+                                            capture_output=True, text=True).stdout.strip(), "claude/f1-host-probe")
+            self.assertEqual(probe._head(repo), base)
+            self.assertFalse((repo / "later.txt").exists())
+            self.assertEqual((repo / probe.MODE / "hook.py").read_bytes(), b"read before the run\n")
+
 class EvidenceTests(unittest.TestCase):
     """docs/evidence/f1-claude-activation.json: the native CLI check, bound to the sources it ran."""
 

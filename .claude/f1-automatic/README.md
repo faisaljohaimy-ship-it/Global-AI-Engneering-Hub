@@ -328,8 +328,10 @@ committed in any branch, tag or reflog entry of the checkout), so `settings.json
 `hook.py` stay from the same commit; `--remove` rolls back. The local file is moved aside
 and compared again just before it is replaced or removed, and the new copy never
 overwrites a file that appeared meanwhile. Other local settings are never overwritten or
-removed; a copy older than the history the checkout holds (a shallow clone, or more than
-500 commits back) is not recognised, and the installer then asks for it to be removed by hand.
+removed (exit 2, "integrate the F1 hooks by hand"). A copy older than the history the
+checkout holds (a shallow clone, or more than 500 commits back) is not recognised: enable,
+`--check` and `--remove` then exit 2 and ask for `.claude/settings.local.json` to be removed
+by hand before the installer runs again, never for it to be merged with the current hooks.
 A cloud environment can run the same command in its setup script, since each container
 starts fresh.
 

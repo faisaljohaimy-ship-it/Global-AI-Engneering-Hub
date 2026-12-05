@@ -187,15 +187,20 @@ def _uncommitted(root, paths):
     return sorted(names)
 
 
-def _clone(work):
+def _clone(work, base, mode):
+    """A clone checked out at `base`, with the mode files' bytes as read and hashed before the run."""
     repo = work / "repo"
-    _head(ROOT)  # the source must be a Git checkout
     subprocess.run(["git", "-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null", "clone", "--quiet",
-                    "--no-hardlinks", str(ROOT), str(repo)], check=True,
-                   capture_output=True, timeout=300)
+                    "--no-hardlinks", "--no-checkout", str(ROOT), str(repo)], check=True, capture_output=True,
+                   timeout=300)
+    subprocess.run(["git", "-C", str(repo), "-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null",
+                    "checkout", "--quiet", "-B", "claude/f1-host-probe", base], check=True, capture_output=True,
+                   timeout=300)
+    if _head(repo) != base:
+        raise RuntimeError("the probe clone is not at base_revision")
     (repo / MODE).mkdir(parents=True, exist_ok=True)
-    for name in MODE_FILES:
-        shutil.copy(ROOT / MODE / name, repo / MODE / name)
+    for name, data in mode.items():
+        (repo / MODE / name).write_bytes(data)
     return repo
 
 
@@ -252,11 +257,11 @@ def _calls(log, script, steps, repo):
     return calls
 
 
-def probe(claude):
+def probe(claude, base, mode):
     version = subprocess.run([claude, "--version"], capture_output=True, text=True, timeout=60).stdout.strip()
     work = pathlib.Path(tempfile.mkdtemp(prefix="f1-claude-probe-"))
     try:
-        repo, home = _clone(work), work / "home"
+        repo, home = _clone(work, base, mode), work / "home"
         home.mkdir()
         stand_in = StandIn()
         sub = [
@@ -315,7 +320,7 @@ def probe(claude):
 
         # hook.py broken mid-edit (it cannot compile) or cut short (it loads, decides nothing
         # and exits 0): the main session keeps working, every subagent call is refused.
-        source = (ROOT / MODE / "hook.py").read_text(encoding="utf-8")
+        source = mode["hook.py"].decode("utf-8")
         cut = source[:source.index(CUT_MARK) + 1]
         try:
             for variant, text in (("broken", BROKEN_HOOK), ("cut", cut)):
@@ -330,7 +335,7 @@ def probe(claude):
                     for path in written():
                         (repo / path).unlink()
         finally:
-            shutil.copy(ROOT / MODE / "hook.py", repo / MODE / "hook.py")
+            (repo / MODE / "hook.py").write_bytes(mode["hook.py"])
 
         for name, prompt in PROMPTS.items():
             counts = {}
@@ -414,9 +419,19 @@ def main(argv=None):
     parser.add_argument("--out", required=True)
     args = parser.parse_args(argv)
     # Bind the record to what is committed before the run: a commit made during it is not what ran.
+    # The mode files are read once; the clone, the cut variant and the restore use those bytes.
     base, uncommitted = _head(ROOT), _uncommitted(ROOT, SOURCES)
+    mode = {name: (ROOT / MODE / name).read_bytes() for name in MODE_FILES}
     hashes = {path: _sha(ROOT / path) for path in SOURCES}
-    version, scenarios = probe(args.claude)
+    hashes.update({f"{MODE}/{name}": hashlib.sha256(data).hexdigest() for name, data in mode.items()})
+    version, scenarios = probe(args.claude, base, mode)
+    measurements = measure()
+    # The measurements ran this checkout's hook, and the shared sources were read in place:
+    # a change made during the run makes the record describe something else, so none is written.
+    if (_head(ROOT), _uncommitted(ROOT, SOURCES), {path: _sha(ROOT / path) for path in SOURCES}) != (
+            base, uncommitted, hashes):
+        print("the checkout changed during the probe run; no record written", file=sys.stderr)
+        return 1
     record = {
         "schema": SCHEMA,
         "command": "python3 scripts/probe_f1_claude_host.py --claude \"$(command -v claude)\" "
@@ -431,7 +446,7 @@ def main(argv=None):
         "sources": hashes,
         "enforced_sources": list(ENFORCED),
         "scenarios": scenarios,
-        "measurements": measure(),
+        "measurements": measurements,
         "not_proven": [
             "That a cloud session loads .claude/settings.local.json written by an environment setup script.",
             "How a live model uses the shortlist or the route context.",

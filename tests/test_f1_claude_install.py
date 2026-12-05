@@ -96,7 +96,7 @@ class Installer(unittest.TestCase):
         data = (json.dumps(foreign) + "\n").encode()
         self.target.write_bytes(data)
         for kw in ({}, {"check": True}, {"remove": True}):
-            with self.subTest(**kw), self.assertRaises(ValueError):
+            with self.subTest(**kw), self.assertRaisesRegex(ValueError, "^(?!.*looks like an F1 copy)"):
                 self.run_install(**kw)
         self.assertEqual(self.target.read_bytes(), data)
 
@@ -199,6 +199,18 @@ class Installer(unittest.TestCase):
         finally:
             installer.reviewed_payload = real
         self.assertEqual(self.target.read_bytes(), own)
+
+    def test_an_f1_copy_the_history_cannot_confirm_is_to_be_removed_not_merged(self):
+        """Review of #86: an older copy (shallow clone) must not be integrated with the current hooks."""
+        older = json.loads(SETTINGS)
+        older["hooks"]["PreToolUse"][0]["hooks"][0]["command"] = (
+            'python3 -I -B "$CLAUDE_PROJECT_DIR/.claude/f1-automatic/hook.py" tool || exit 2')
+        data = (json.dumps(older, indent=2) + "\n").encode()
+        self.target.write_bytes(data)
+        for kw in ({}, {"check": True}, {"remove": True}):
+            with self.subTest(**kw), self.assertRaisesRegex(ValueError, "looks like an F1 copy.*remove it by hand"):
+                self.run_install(**kw)
+        self.assertEqual(self.target.read_bytes(), data)
 
     def test_other_local_settings_are_preserved(self):
         own = b'{"permissions": {"allow": ["Bash(ls:*)"]}}\n'

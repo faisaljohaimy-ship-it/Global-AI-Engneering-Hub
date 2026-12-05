@@ -161,6 +161,10 @@ def _context(output):
     return context if isinstance(context, str) else ""
 
 
+def _str(value):
+    return value if isinstance(value, str) else ""
+
+
 def summarize(events):
     """What a stream-json transcript shows, in order; no transcript text beyond F1 notes."""
     summary = {"init": {}, "start_context": "", "prompt_context": "", "tools": [], "denials": [], "result": {},
@@ -173,7 +177,7 @@ def summarize(events):
                                "agents": sorted(event.get("agents") or []),
                                "skills": sorted(event.get("skills") or [])}
         elif kind == "system" and sub == "hook_response":
-            output, name = event.get("output") or "", event.get("hook_name") or ""
+            output, name = _str(event.get("output")), _str(event.get("hook_name"))
             context = _context(output)
             if name.startswith("SessionStart") and "F1 automatic mode" in context:
                 summary["start_context"] = context
@@ -182,22 +186,23 @@ def summarize(events):
             elif name.startswith("PreToolUse"):
                 decision, reason = _decision(output)
                 if decision == "deny":
-                    summary["denials"].append({"tool": name.split(":", 1)[-1], "reason": reason or "",
+                    summary["denials"].append({"tool": name.split(":", 1)[-1], "reason": _str(reason),
                                                "after_tools": len(summary["tools"])})
         elif kind == "assistant":
             for block in (event.get("message") or {}).get("content") or []:
                 if isinstance(block, dict) and block.get("type") == "tool_use":
-                    data = block.get("input") or {}
-                    command = data.get("command") if isinstance(data.get("command"), str) else ""
+                    # A malformed call (the host refuses it, the transcript keeps it) holds no string.
+                    data = block.get("input") if isinstance(block.get("input"), dict) else {}
+                    command = _str(data.get("command"))
                     if (block.get("name") == "Bash" and event.get("parent_tool_use_id") is None
                             and GATE_COMMAND.search(command)):
                         gate_calls.add(block.get("id"))
                     summary["tools"].append({
-                        "name": block.get("name"),
+                        "name": _str(block.get("name")),
                         "subagent": event.get("parent_tool_use_id") is not None,
-                        "agent_type": data.get("subagent_type"),
-                        "skill": data.get("skill"),
-                        "target": data.get("file_path") or data.get("command") or data.get("pattern"),
+                        "agent_type": _str(data.get("subagent_type")) or None,
+                        "skill": _str(data.get("skill")) or None,
+                        "target": (_str(data.get("file_path")) or command or _str(data.get("pattern"))) or None,
                     })
         elif kind == "user" and event.get("parent_tool_use_id") is None:
             # The main session's tool results: keep only the receipts the gate printed (digests).
