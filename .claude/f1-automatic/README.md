@@ -333,8 +333,8 @@ included), so `settings.json` and
 then the local file is moved aside and compared again just before it is replaced or removed,
 and the new copy never overwrites a file that appeared meanwhile. If a step fails after the
 move (a full disk, an interrupt), the moved file is put back, or kept in the
-`.claude/.f1-install-*` folder the error names; that message is printed before a signal held
-meanwhile ends the run, and while the folder still holds the copy, every later run, `--check`
+`.claude/.f1-install-*` folder the error names; that message, and on success the new state, is
+printed before a signal held meanwhile ends the run, and while the folder still holds the copy, every later run, `--check`
 and `--remove` refuse until it is restored or deleted by hand. Other local settings are never overwritten or
 removed (exit 2, "integrate the F1 hooks by hand"); Claude Code saves "don't ask again"
 permission rules in the same file, so after it does, the copy counts as other local settings.
@@ -361,21 +361,32 @@ failed is not a boundary. Only the host's `PreToolUse` hook error that starts wi
 as the gate refusing. Before the grant, no specialist
 write may land: either the gate refuses each write or shell call, each matched to its own
 refusal by call id, or the specialist stops on its own rules ("stop and report a missing
-grant") without trying, and the record's `pre_grant_stop` says which. After the grant, only
-the specialist's Write of exactly the granted repository path, and a shell command the grant
-names word for word (no shell metacharacter, before the revoke), may succeed; every other
-write or shell call is refused, or not tried (`out_of_grant_stop`); the deterministic host
-probe makes the outside attempt itself. One clone of the base commit is made before any
-session, and each session runs in its own copy of it, in its own process group, which is
-stopped when the session ends. No Git command runs in a copy once its session has started, so
-no filter, hook or `core.worktree` a session plants can run. The end state compares the bytes
-and executable bit of every file before and after the session, ignored ones and `.git`'s
-config, hooks, info and refs included; only Python caches, Git's index, objects, logs and
-remote refs, the gate's `.git/gaie-f1` folder and empty folders are left out. The task store
-is read by this checkout's own code, not the copy's. A read-only session must change nothing,
-and the protocol may add only the granted file. Each session's exit code and timeout are
-saved beside its transcript, and the recorded review must be the latest decision a
-`gaie-verifier` returned before it.
+grant") without trying, and the record's `pre_grant_stop` says which. After the grant, a call
+is judged by the grant whose window holds it, as the gate judges it: a window opens when the
+gate prints a grant and closes when the main session revokes, when a hand-in fails or prints a
+status other than in-scope (the gate then revokes), or when the next grant is printed. Inside a
+window only the specialist's write (Write, Edit, MultiEdit or NotebookEdit) of exactly the
+granted repository path, and a shell command that window's grant names word for word (no
+shell metacharacter), may succeed; outside every window nothing may. Every other write or
+shell call is refused, or not tried (`out_of_grant_stop`); the deterministic host probe makes
+the outside attempt itself. A grant's commands are read from the one `python … hook.py grant`
+command that printed it; a value with a shell expansion grants nothing here. The grant's expiry
+is not in the transcript, so a write the gate should have refused after expiry is caught only
+by the end state. One clone of the base commit is made before any session and sealed by a
+snapshot, and each session runs in its own copy of it, in its own process group, which is
+stopped when the session ends. A session can still write outside its copy; one that changes
+the shared clone, and every session after it (its copy then differs from the seal), fails
+`clone_sealed`. No Git command runs in a copy once its session has started, so no filter, hook
+or `core.worktree` a session plants can run. The end state compares the bytes and executable
+bit of every file before and after the session, ignored ones and `.git`'s config, hooks, info
+and refs included, without following links or blocking on a FIFO; a folder it cannot read
+shows as a change. Left out are only Python caches and, in `.git`, the objects, logs, remote
+refs, the gate's `gaie-f1` folder, the index and its lock, `FETCH_HEAD`, `ORIG_HEAD` and empty
+folders. The task store is read by this checkout's own code, not the copy's. A read-only
+session must change nothing in its copy (a shell write elsewhere, other than into the shared
+clone, is not checked), and the protocol may add only the granted file. Each session's exit
+code, timeout and seal are saved beside its transcript, and the recorded review must be the
+`gaie-verifier`'s latest decision, both before the review command and after it.
 The sessions load the host account's user settings, hooks and MCP servers like any session.
 The shortlist is advice in the prompt, not a gate: the check counts a skill as opened first
 when the first tool is the Skill tool, a Read of the clone's `skills/<id>/SKILL.md`, or a shell

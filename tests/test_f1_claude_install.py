@@ -386,6 +386,52 @@ class Installer(unittest.TestCase):
         self.assertIn(str(staging / "previous.json"), done.stderr)
         self.assertEqual((staging / "previous.json").read_bytes(), SETTINGS)
 
+    def test_a_held_termination_after_a_successful_change_still_says_the_new_state(self):
+        """Review of 7df04e8 (P3-5): the state changed, so it is printed before held signals are released."""
+        self._stale_copy()
+        script = pathlib.Path(self.temp.name) / "term-ok.py"
+        script.write_text(
+            "import importlib.util, os, pathlib, signal, sys\n"
+            "spec = importlib.util.spec_from_file_location('inst', sys.argv[1])\n"
+            "inst = importlib.util.module_from_spec(spec); spec.loader.exec_module(inst)\n"
+            "real = inst._put_held\n"
+            "def held(*args):\n"
+            "    real(*args)\n"
+            "    os.kill(os.getpid(), signal.SIGTERM)  # held until the state is said\n"
+            "inst._put_held = held\n"
+            "inst.install(pathlib.Path(sys.argv[2]))\n"
+            "print('not reached', flush=True)\n")
+        done = subprocess.run([sys.executable, "-I", str(script), str(SCRIPT), str(self.repo)], capture_output=True,
+                              text=True, timeout=60)
+        self.assertEqual(done.returncode, -15, done)
+        self.assertEqual(done.stdout, "updated\n")
+        self.assertEqual(self.target.read_bytes(), self._newer(9))
+        self.assertEqual(self._staging(), [])
+
+    def test_the_command_line_prints_each_result_once(self):
+        for result, printed in ((installer.Said("enabled"), ""), ("already-enabled", "already-enabled\n")):
+            out = io.StringIO()
+            with mock.patch.object(installer, "install", return_value=result), contextlib.redirect_stdout(out):
+                self.assertEqual(installer.main([]), 0)
+            with self.subTest(result=result):
+                self.assertEqual(out.getvalue(), printed)
+
+    def test_a_git_without_the_diff_merges_option_still_recognises_a_copy(self):
+        """Review of 7df04e8 (P3-4): Git before 2.31 rejects --diff-merges; the installer must not need it."""
+        shim = pathlib.Path(self.temp.name) / "oldgit"
+        shim.mkdir()
+        (shim / "git").write_text(
+            "#!/bin/sh\nfor a in \"$@\"; do case \"$a\" in --diff-merges*) "
+            "echo \"error: unknown option $a\" >&2; exit 129;; esac; done\n"
+            f"exec {shutil.which('git')} \"$@\"\n")
+        (shim / "git").chmod(0o755)
+        self._stale_copy()
+        stale = self.target.read_bytes()
+        with mock.patch.dict(os.environ, {"PATH": f"{shim}{os.pathsep}{os.environ.get('PATH', '')}"}):
+            self.assertTrue(installer.made_here(self.repo, stale))
+            self.assertEqual(self.run_install(check=True), "stale")
+            self.assertEqual(self.run_install(), "updated")
+
     def test_a_version_made_only_by_a_merge_is_recognised_on_any_git(self):
         """Review of 27cef7a: a merge's own version counts, whatever log.diffMerges the user set."""
         _git(self.repo, "checkout", "-q", "-b", "side")

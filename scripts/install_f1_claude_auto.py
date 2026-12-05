@@ -182,6 +182,10 @@ class StateError(ValueError):
     """The local settings were changed or moved before the run failed; the message says where they are now."""
 
 
+class Said(str):
+    """A result already printed while signals were held; main does not print it again."""
+
+
 @contextlib.contextmanager
 def _signals_held():
     """Hold SIGINT, SIGTERM, SIGHUP and SIGQUIT until the end state is settled; they are delivered afterwards.
@@ -261,15 +265,18 @@ def _kept(target, aside, payload, exc):
     return StateError(f"{CHANGED}: a new file appeared at {TARGET} and was kept; the moved file is kept in {aside}")
 
 
-def _put(target, payload, current):
+def _put(target, payload, current, done):
+    """Change the local settings and say the new state before held signals are released: a held SIGTERM,
+    SIGHUP or SIGQUIT ends the process as soon as they are, so the state is printed first, success or not."""
     with _signals_held():
         try:
             _put_held(target, payload, current)
         except StateError as exc:
-            # Said while signals are still held: a held SIGTERM ends the process as soon as they are released.
             print(f"F1 settings: {exc}", file=sys.stderr, flush=True)
             exc.reported = True
             raise
+        print(done, flush=True)
+        return Said(done)
 
 
 def _left_behind(target):
@@ -358,8 +365,7 @@ def install(root, *, check=False, remove=False):
             return "not-enabled"
         if not made_here(root, current):
             raise _not_made_here(current, "the local settings are not a copy made by this script; remove them by hand")
-        _put(target, None, current)
-        return "removed"
+        return _put(target, None, current, "removed")
     payload = reviewed_payload(root)
     if present and current == payload:
         return "already-enabled"
@@ -367,8 +373,7 @@ def install(root, *, check=False, remove=False):
         raise _not_made_here(current, "existing local settings preserved; integrate the F1 hooks by hand")
     if check:
         return "stale" if present else "not-enabled"
-    _put(target, payload, current)
-    return "updated" if present else "enabled"
+    return _put(target, payload, current, "updated" if present else "enabled")
 
 
 def main(argv=None):
@@ -397,7 +402,8 @@ def main(argv=None):
     except (OSError, ValueError, subprocess.SubprocessError) as exc:
         print(f"F1 settings unchanged: {exc}", file=sys.stderr)
         return 2
-    print(result)
+    if not isinstance(result, Said):
+        print(result)
     return 1 if result in ("not-enabled", "stale") and args.check else 0
 
 
