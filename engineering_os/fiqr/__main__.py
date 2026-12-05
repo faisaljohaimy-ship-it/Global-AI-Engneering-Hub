@@ -23,23 +23,29 @@ ASSIGNMENT = dict(solvers.SOLVERS, **{"qaoa-simulated": qaoa.solve_qaoa})
 
 def _load(path):
     """Read a regular file of at most MAX_INPUT bytes. A device, pipe or folder is refused unread;
-    a larger file is refused after reading MAX_INPUT + 1 bytes.
+    a larger file is refused after reading exactly MAX_INPUT + 1 bytes.
 
     The file is opened without blocking, so a named pipe with no writer is refused
-    at once instead of holding the command forever.
+    at once instead of holding the command forever. It is read with `os.read` on the
+    descriptor, so no buffer reads past MAX_INPUT + 1 bytes, and the descriptor is
+    closed exactly once.
     """
+    chunks, size = [], 0
     descriptor = os.open(path, os.O_RDONLY | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_BINARY", 0))
     try:
         if not stat.S_ISREG(os.fstat(descriptor).st_mode):
             raise ValueError(f"{path} is not a regular file")
-        handle = open(descriptor, "rb")
-    except BaseException:
+        while size <= MAX_INPUT:
+            chunk = os.read(descriptor, MAX_INPUT + 1 - size)
+            if not chunk:
+                break
+            chunks.append(chunk)
+            size += len(chunk)
+    finally:
         os.close(descriptor)
-        raise
-    with handle:
-        data = handle.read(MAX_INPUT + 1)
-    if len(data) > MAX_INPUT:
+    if size > MAX_INPUT:
         raise ValueError(f"{path} is larger than {MAX_INPUT} bytes")
+    data = b"".join(chunks)
     return orchestration.load_json(data.decode("utf-8")), data
 
 

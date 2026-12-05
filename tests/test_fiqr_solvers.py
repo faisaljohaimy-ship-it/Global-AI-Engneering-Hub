@@ -7,7 +7,7 @@ import unittest
 from fractions import Fraction
 from unittest import mock
 
-from engineering_os.fiqr import portfolio, qaoa, schedule, solvers
+from engineering_os.fiqr import contract, portfolio, qaoa, schedule, solvers
 from engineering_os.fiqr import problem as P
 from engineering_os.fiqr.qubo import Formulation, _slack_weights, brute_minimum
 
@@ -256,6 +256,10 @@ class QaoaTests(unittest.TestCase):
                 qubo = Formulation(problem).qubo
                 energies = [qubo.energy([(k >> q) & 1 for q in range(qubo.n)]) for k in range(1 << qubo.n)]
                 self.assertEqual(details["groundStates"], sum(1 for e in energies if e <= min(energies) + 1e-9))
+                if problem is tied:
+                    # Re-review of 4b03bfb: without this, a change that broke the tie would quietly
+                    # remove the case the "count of one is wrong" guard depends on.
+                    self.assertEqual(details["groundStates"], 4)
                 uniform = details["groundStates"] / 2 ** details["circuit"]["qubits"]
                 self.assertGreater(details["groundStateProbability"], uniform)
 
@@ -405,6 +409,72 @@ class ScheduleTests(unittest.TestCase):
         self.assertIn(result["status"], ("optimal", "unavailable"))
         if result["status"] == "optimal":
             self.assertEqual(result["objective"], 10 ** 7)
+
+    def test_cp_sat_limit_is_two_to_the_62_minus_one(self):
+        """Re-review of 4b03bfb: a budget sum of exactly 2**62 passed the bound, and CP-SAT then
+        returned MODEL_INVALID (exit 1, "no answer") instead of the problem being refused."""
+        self.assertEqual(schedule.CP_SAT_LIMIT, 2 ** 62 - 1)
+
+        def problem(last):
+            engines = tuple((f"e{i}", 1e9) for i in range(4611)) + (("e4611", last),)
+            return schedule.ScheduleProblem([schedule.Job("a", 1, engines)], {e: 1 for e, _ in engines}, budget=1e9)
+        past, at_limit = problem(686018427.387904), problem(686018427.387903)
+        self.assertEqual(sum(past.cost_units("a", e) for e, _ in past.jobs["a"].engines), 2 ** 62)
+        self.assertEqual(schedule.solve_cpsat(past)["status"], "refused")
+        self.assertEqual(schedule.solve_cpsat(at_limit)["status"], "optimal" if HAS_ORTOOLS else "unavailable")
+
+    def test_cp_sat_bounds_the_budget_sum_even_without_a_cost_weight(self):
+        """Re-review of 4b03bfb: removing the budget-sum clause failed no test. Only that clause
+        refuses this problem: the objective holds no cost, but the budget sum is 5.12e18."""
+        engines = [f"e{k}" for k in range(20)]
+        jobs = [schedule.Job(f"j{i}", 1, tuple((e, 1e9) for e in engines)) for i in range(256)]
+        problem = schedule.ScheduleProblem(jobs, {e: 256 for e in engines}, budget=1.0, cost_weight=0.0)
+        self.assertEqual(schedule.solve_cpsat(problem)["status"], "refused")
+
+    def test_cp_sat_bounds_the_horizon_and_clamps_a_late_deadline(self):
+        """Re-review of 4b03bfb: a duration of 2**61 passed the bound and CP-SAT returned MODEL_INVALID,
+        and a deadline of 2**63 raised TypeError. A deadline past the horizon never binds.
+
+        CP-SAT checks each side of a sum, so an interval's start + size is the largest: 2H. A probe with
+        OR-Tools 9.15.6755 solved H = (2**62 - 1) // 2 and returned MODEL_INVALID for one more."""
+        edge = schedule.CP_SAT_LIMIT // 2
+        past = schedule.ScheduleProblem([schedule.Job("a", edge + 1, (("x", 1.0),))], {"x": 1})
+        self.assertEqual(schedule.solve_cpsat(past)["status"], "refused")
+        for deadline in (0, 2 ** 63):
+            with self.subTest(deadline=deadline):
+                problem = schedule.ScheduleProblem([schedule.Job("a", edge, (("x", 1.0),), deadline=deadline)], {"x": 1})
+                result = schedule.solve_cpsat(problem)
+                self.assertEqual(result["status"], "optimal" if HAS_ORTOOLS else "unavailable")
+                if HAS_ORTOOLS:
+                    late = edge if deadline == 0 else 0
+                    self.assertEqual((result["makespan"], result["objective"]), (edge, float(edge + late)))
+
+    def test_cp_sat_caps_a_capacity_past_its_limit(self):
+        """Second review of the 4b03bfb fixes: capacity reached CP-SAT unchanged; 2**62 was MODEL_INVALID
+        and 2**63 raised RuntimeError. With demands of 1, a capacity past the job count never binds."""
+        for slots in (2 ** 62, 2 ** 63, 2 ** 64):
+            with self.subTest(slots=slots):
+                problem = schedule.ScheduleProblem([schedule.Job("a", 2, (("x", 1.0),)), schedule.Job("b", 3, (("x", 1.0),))],
+                                                   {"x": slots})
+                result = schedule.solve_cpsat(problem)
+                self.assertEqual(result["status"], "optimal" if HAS_ORTOOLS else "unavailable")
+                if HAS_ORTOOLS:
+                    self.assertEqual(result["makespan"], 3)
+
+    def test_cp_sat_bounds_the_cost_sum_only_with_a_budget(self):
+        """Second review of the 4b03bfb fixes: with no budget the costs form no CP-SAT sum, so a cost sum
+        past the limit is not a reason to refuse (a probe with OR-Tools 9.15.6755 solved this problem)."""
+        engines = tuple((f"e{i}", 1e9) for i in range(4612))
+        problem = schedule.ScheduleProblem([schedule.Job("a", 1, engines)], {e: 1 for e, _ in engines})
+        self.assertGreater(sum(problem.cost_units("a", e) for e, _ in engines), schedule.CP_SAT_LIMIT)
+        self.assertEqual(schedule.solve_cpsat(problem)["status"], "optimal" if HAS_ORTOOLS else "unavailable")
+
+    def test_a_huge_int_cost_is_refused_by_the_one_money_rule(self):
+        """Re-review of 4b03bfb: a cost of 10**400 raised OverflowError instead of ScheduleError,
+        and the money rule had two copies."""
+        with self.assertRaisesRegex(schedule.ScheduleError, "from 0 to"):
+            schedule.ScheduleProblem([schedule.Job("a", 1, (("x", 10 ** 400),))], {"x": 1})
+        self.assertIs(schedule.exact_money, contract.exact_money)
 
     def test_heuristic_plans_are_valid_and_never_beat_the_lower_bound(self):
         for seed in range(5):

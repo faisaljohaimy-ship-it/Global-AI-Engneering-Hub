@@ -29,14 +29,14 @@
   "seed": 20261205,
   "sources": {
     "engineering_os/fiqr/__init__.py": "da60e56c5cf6f2cfe5f06149194ed8387af653a5db75701d5dff7332fa8bf287",
-    "engineering_os/fiqr/__main__.py": "d275cc771a79604cf238dde4ef8b6f16ce799f0fd7e9f815fa64af11c27bf8c2",
+    "engineering_os/fiqr/__main__.py": "e1438def6edb93da131d7b4eb468a25f48986cb372529581b005bb83b4141079",
     "engineering_os/fiqr/bench.py": "909640dc2577fa5f7c9e3d1fb57da63cd1a4e93c8bcccdac506ec7eabc06bbc2",
-    "engineering_os/fiqr/contract.py": "502dfd9fe32729c5dcf8032705d5b08b6cc6c6f2fc84210f0b73cf3ad4f17d83",
+    "engineering_os/fiqr/contract.py": "821b2355fd603dfa0c2d7cf02088e865a80e2bc10008ada95bba2468041b9974",
     "engineering_os/fiqr/portfolio.py": "cb155742a67edf047b5e03c8128eb5823353370bd5fb73c02fb053b0841ff301",
     "engineering_os/fiqr/problem.py": "5ff0d907534a6ab9d48e8ed37ad9d2843d88be25309cbd14103495a5238f42fb",
     "engineering_os/fiqr/qaoa.py": "a468bc8e5bc8698ead67393ac35f8020c85fc58bcd9ac5e9eee64e27955bbc3d",
     "engineering_os/fiqr/qubo.py": "d2b0eba16532470d77478fe1df36c7aeef75ebf800c68ab50574e723d8b3e43a",
-    "engineering_os/fiqr/schedule.py": "b97d934e0eb9954df32d57725f27f243070647633b88a50885ec198e33799cda",
+    "engineering_os/fiqr/schedule.py": "cb005a4c7958330210d6540c613aed072c5052d2e5c1bb7cbee389ff817fec67",
     "engineering_os/fiqr/solvers.py": "3d94413881e943702b73904d8e7ca44daa31e0b1a27dbf0a3ff08c6906e526e2"
   },
   "suites": [
@@ -67,7 +67,7 @@
         "exhaustive": {
           "costBasis": "local CPU only; no metered or paid service is called",
           "costUsd": 0.0,
-          "cpuMsMean": 0.041628900000000024,
+          "cpuMsMean": 0.025057900000001465,
           "failedRunsBreaking": {},
           "family": "classical-exact",
           "feasible": 10,
@@ -88,14 +88,14 @@
           "runs": 10,
           "status": "measured",
           "wallMs": {
-            "p50": 0.03338200076541398,
-            "p95": 0.08911104869184779
+            "p50": 0.026074500055983663,
+            "p95": 0.03312790013296762
           }
         },
         "greedy": {
           "costBasis": "local CPU only; no metered or paid service is called",
           "costUsd": 0.0,
-          "cpuMsMean": 0.02042349999999693,
+          "cpuMsMean": 0.015630099999999758,
           "failedRunsBreaking": {},
           "family": "classical-heuristic",
           "feasible": 10,
@@ -118,14 +118,14 @@
           "runs": 10,
           "status": "measured",
           "wallMs": {
-            "p50": 0.01652200080570765,
-            "p95": 0.03633780197560552
+            "p50": 0.013276499885250814,
+            "p95": 0.026617148796503884
           }
         },
         "greedy+local-search": {
           "costBasis": "local CPU only; no metered or paid service is called",
           "costUsd": 0.0,
-          "cpuMsMean": 0.04807039999999846,
+          "cpuMsMean": 0.03632099999999819,
           "failedRunsBreaking": {},
           "family": "classical-heuristic",
           "feasible": 10,
@@ -148,14 +148,14 @@
           "runs": 10,
           "status": "measured",
           "wallMs": {
-            "p50": 0.044154499846627004,
-            "p95": 0.07017895022727313
+            "p50": 0.03510900023684371,
+            "p95": 0.0434071987911011
           }
         },
         "parallel-tempering": {
           "costBasis": "local CPU only; no metered or paid service is called",
           "costUsd": 0.0,
-          "cpuMsMean": 3.372901,
+          "cpuMsMean": 3.1018330000000023,
           "failedRunsBreaking": {},
           "family": "quantum-inspired",
           "feasible": 10,
@@ -207,14 +207,14 @@
           "runs": 10,
           "status": "measured",
           "wallMs": {
-            "p50": 3.8317159996950068,
-            "p95": 4.9062801996115
+            "p50": 3.1525555004918715,
+            "p95": 3.3805068993387977
           }
         },
         "qaoa-simulated-p1": {
           "costBasis": "local CPU only; no metered or paid service is called",
           "costUsd": 0.0,
-          "cpuMsMean": 8.98526320000001,
+          "cpuMsMean": 8.85224759999999,
           "failedRunsBreaking": {},
           "family": "quantum-simulation",
           "feasible": 10,
@@ -252,14 +252,14 @@
           "runs": 10,
           "status": "measured",
           "wallMs": {
-            "p50": 9.518210499663837,
-            "p95": 13.583339151409742
+            "p50": 9.256504499717266,
+            "p95": 12.043122999239129
           }
         },
         "qaoa-simulated-p1-cvar": {
           "costBasis": "local CPU only; no metered or paid service is called",
           "costUsd": 0.0,
-          "cpuMsMean": 6.564868699999948,
+          "cpuMsMean": 7.0595039000000295,
           "failedRunsBreaking": {},
           "family": "quantum-simulation",
           "feasible": 10,
@@ -297,14 +297,14 @@
           "runs": 10,
           "status": "measured",
           "wallMs": {
-            "p50": 7.465540000339388,
-            "p95": 8.224360300664557
+            "p50": 8.063742499871296,
+            "p95": 11.527130499780467
           }
         },
         "qaoa-simulated-p2": {
           "costBasis": "local CPU only; no metered or paid service is called",
           "costUsd": 0.0,
-          "cpuMsMean": 23.19669700000001,
+          "cpuMsMean": 28.832271799999994,
           "failedRunsBreaking": {},
           "family": "quantum-simulation",
           "feasible": 10,
@@ -342,14 +342,14 @@
           "runs": 10,
           "status": "measured",
           "wallMs": {
-            "p50": 26.39987400107202,
-            "p95": 31.55902070066076
+            "p50": 33.962030000111554,
+            "p95": 35.171993800213386
           }
         },
         "simulated-annealing": {
           "costBasis": "local CPU only; no metered or paid service is called",
           "costUsd": 0.0,
-          "cpuMsMean": 4.151674400000004,
+          "cpuMsMean": 2.6888291000000017,
           "failedRunsBreaking": {},
           "family": "quantum-inspired",
           "feasible": 10,
@@ -402,14 +402,14 @@
           "runs": 10,
           "status": "measured",
           "wallMs": {
-            "p50": 4.29018450086005,
-            "p95": 4.806634201122506
+            "p50": 2.6602390007610666,
+            "p95": 6.34266385040973
           }
         },
         "simulated-quantum-annealing": {
           "costBasis": "local CPU only; no metered or paid service is called",
           "costUsd": 0.0,
-          "cpuMsMean": 13.716019500000007,
+          "cpuMsMean": 11.908006200000019,
           "failedRunsBreaking": {},
           "family": "quantum-inspired",
           "feasible": 10,
@@ -440,8 +440,8 @@
           "runs": 10,
           "status": "measured",
           "wallMs": {
-            "p50": 14.35586399929889,
-            "p95": 15.400434649382078
+            "p50": 12.159485000665882,
+            "p95": 13.360236699190864
           }
         }
       },
@@ -475,7 +475,7 @@
         "exhaustive": {
           "costBasis": "local CPU only; no metered or paid service is called",
           "costUsd": 0.0,
-          "cpuMsMean": 17.81108569999987,
+          "cpuMsMean": 20.88308189999997,
           "failedRunsBreaking": {},
           "family": "classical-exact",
           "feasible": 10,
@@ -496,14 +496,14 @@
           "runs": 10,
           "status": "measured",
           "wallMs": {
-            "p50": 18.994848000147613,
-            "p95": 32.05887819931375
+            "p50": 21.80369149937178,
+            "p95": 37.82483765007781
           }
         },
         "greedy": {
           "costBasis": "local CPU only; no metered or paid service is called",
           "costUsd": 0.0,
-          "cpuMsMean": 0.04229119999994424,
+          "cpuMsMean": 0.0507515000000236,
           "failedRunsBreaking": {
             "no assignment": 9
           },
@@ -528,14 +528,14 @@
           "runs": 10,
           "status": "measured",
           "wallMs": {
-            "p50": 0.0388864991691662,
-            "p95": 0.05953440140729071
+            "p50": 0.0470730010420084,
+            "p95": 0.07201925127446884
           }
         },
         "greedy+local-search": {
           "costBasis": "local CPU only; no metered or paid service is called",
           "costUsd": 0.0,
-          "cpuMsMean": 0.08219229999992805,
+          "cpuMsMean": 0.0773338999999762,
           "failedRunsBreaking": {
             "no assignment": 9
           },
@@ -560,14 +560,14 @@
           "runs": 10,
           "status": "measured",
           "wallMs": {
-            "p50": 0.03969350109400693,
-            "p95": 0.27921704840991834
+            "p50": 0.036769000871572644,
+            "p95": 0.2615651008454729
           }
         },
         "parallel-tempering": {
           "costBasis": "local CPU only; no metered or paid service is called",
           "costUsd": 0.0,
-          "cpuMsMean": 12.303540000000002,
+          "cpuMsMean": 11.75281409999993,
           "failedRunsBreaking": {
             "budget": 8,
             "not one-hot": 8
@@ -622,8 +622,8 @@
           "runs": 10,
           "status": "measured",
           "wallMs": {
-            "p50": 12.411240000801627,
-            "p95": 13.37358959881385
+            "p50": 12.01774299988756,
+            "p95": 12.291231901326682
           }
         },
         "qaoa-simulated-p1": {
@@ -657,7 +657,7 @@
         "simulated-annealing": {
           "costBasis": "local CPU only; no metered or paid service is called",
           "costUsd": 0.0,
-          "cpuMsMean": 11.31067269999999,
+          "cpuMsMean": 10.862125800000078,
           "failedRunsBreaking": {
             "budget": 4
           },
@@ -712,14 +712,14 @@
           "runs": 10,
           "status": "measured",
           "wallMs": {
-            "p50": 11.523049999595969,
-            "p95": 11.904942450382805
+            "p50": 10.916618497503805,
+            "p95": 11.790433551504975
           }
         },
         "simulated-quantum-annealing": {
           "costBasis": "local CPU only; no metered or paid service is called",
           "costUsd": 0.0,
-          "cpuMsMean": 63.348905899999956,
+          "cpuMsMean": 45.279954499999995,
           "failedRunsBreaking": {
             "budget": 6,
             "not one-hot": 1
@@ -753,8 +753,8 @@
           "runs": 10,
           "status": "measured",
           "wallMs": {
-            "p50": 58.90344150066085,
-            "p95": 83.17651849974936
+            "p50": 45.685547000175575,
+            "p95": 52.42597175147238
           }
         }
       },
@@ -786,7 +786,7 @@
         "cp-sat": {
           "costBasis": "local CPU only; no metered or paid service is called",
           "costUsd": 0.0,
-          "cpuMsMean": 80.16960679999991,
+          "cpuMsMean": 73.09161539999991,
           "failedRunsBreaking": {},
           "family": "classical-exact",
           "feasible": 10,
@@ -813,14 +813,14 @@
           "runs": 10,
           "status": "measured",
           "wallMs": {
-            "p50": 7.731653999144328,
-            "p95": 197.24600260142287
+            "p50": 6.1715035008091945,
+            "p95": 166.46443044974117
           }
         },
         "critical-path-sgs": {
           "costBasis": "local CPU only; no metered or paid service is called",
           "costUsd": 0.0,
-          "cpuMsMean": 0.1940481000000993,
+          "cpuMsMean": 0.15807489999994928,
           "failedRunsBreaking": {},
           "family": "classical-heuristic",
           "feasible": 10,
@@ -846,14 +846,14 @@
           "runs": 10,
           "status": "measured",
           "wallMs": {
-            "p50": 0.18816600095306057,
-            "p95": 0.25549509828124417
+            "p50": 0.15524099944741465,
+            "p95": 0.1957695989403873
           }
         },
         "sgs-annealing": {
           "costBasis": "local CPU only; no metered or paid service is called",
           "costUsd": 0.0,
-          "cpuMsMean": 197.8194427999999,
+          "cpuMsMean": 183.1088863999999,
           "failedRunsBreaking": {},
           "family": "quantum-inspired",
           "feasible": 10,
@@ -893,8 +893,8 @@
           "runs": 10,
           "status": "measured",
           "wallMs": {
-            "p50": 193.4799929986184,
-            "p95": 222.63813790068525
+            "p50": 171.899762499379,
+            "p95": 231.62126500083102
           }
         }
       },
@@ -927,7 +927,7 @@
         "cp-sat": {
           "costBasis": "local CPU only; no metered or paid service is called",
           "costUsd": 0.0,
-          "cpuMsMean": 1486.5586063000005,
+          "cpuMsMean": 1405.9447604999996,
           "failedRunsBreaking": {},
           "family": "classical-exact",
           "feasible": 10,
@@ -954,14 +954,14 @@
           "runs": 10,
           "status": "measured",
           "wallMs": {
-            "p50": 16.82117050040688,
-            "p95": 7662.189754749665
+            "p50": 18.02613499967265,
+            "p95": 7310.769369749135
           }
         },
         "critical-path-sgs": {
           "costBasis": "local CPU only; no metered or paid service is called",
           "costUsd": 0.0,
-          "cpuMsMean": 1.2808963000003004,
+          "cpuMsMean": 1.1033711999999696,
           "failedRunsBreaking": {},
           "family": "classical-heuristic",
           "feasible": 10,
@@ -987,14 +987,14 @@
           "runs": 10,
           "status": "measured",
           "wallMs": {
-            "p50": 1.1968189992330736,
-            "p95": 1.6287929993268333
+            "p50": 1.1684444998536492,
+            "p95": 1.3979435003420801
           }
         },
         "sgs-annealing": {
           "costBasis": "local CPU only; no metered or paid service is called",
           "costUsd": 0.0,
-          "cpuMsMean": 782.8377974000002,
+          "cpuMsMean": 685.4170785000003,
           "failedRunsBreaking": {},
           "family": "quantum-inspired",
           "feasible": 10,
@@ -1034,8 +1034,8 @@
           "runs": 10,
           "status": "measured",
           "wallMs": {
-            "p50": 816.6535734999343,
-            "p95": 984.9694021497269
+            "p50": 706.8073135014856,
+            "p95": 789.532826449431
           }
         }
       },

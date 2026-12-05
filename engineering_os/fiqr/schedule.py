@@ -21,7 +21,6 @@ solver's plan, CP-SAT's included, is judged by it.
 import heapq
 import math
 import random
-from fractions import Fraction
 from dataclasses import dataclass
 
 from engineering_os.fiqr import contract
@@ -29,6 +28,9 @@ from engineering_os.fiqr import contract
 MAX_JOBS = 256
 MICRO = 1_000_000
 MAX_MONEY = 1e9  # times MICRO stays far below 2**53, where floats still hold every integer
+# CP-SAT refuses a model in which a linear sum, counted with every variable at its largest
+# magnitude, or a variable's domain could pass (2**63 - 1) // 2, that is 2**62 - 1.
+CP_SAT_LIMIT = (2 ** 63 - 1) // 2
 
 
 def _units(name, value):
@@ -38,8 +40,10 @@ def _units(name, value):
     subclass's own repr is ignored) as an exact fraction: 0.1 is 100000 units exactly,
     and 1e-10 is refused, not rounded to 0, at any magnitude and in any decimal context.
     """
-    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) \
-            or value < 0 or value > MAX_MONEY:
+    # Review of 4b03bfb: the range is compared before anything converts an int to a float,
+    # so a huge int is refused here instead of raising OverflowError.
+    if isinstance(value, bool) or not isinstance(value, (int, float)) \
+            or (isinstance(value, float) and not math.isfinite(value)) or not 0 <= value <= MAX_MONEY:
         raise ScheduleError(f"{name} must be a finite number from 0 to {MAX_MONEY:g}")
     exact = exact_money(value) * MICRO
     if exact.denominator != 1:
@@ -47,9 +51,7 @@ def _units(name, value):
     return int(exact)
 
 
-def exact_money(value):
-    """An int, or a float read as the decimal it prints as, as an exact Fraction."""
-    return Fraction(value) if isinstance(value, int) else Fraction(float.__repr__(float(value)))
+exact_money = contract.exact_money  # one money rule for validate-task, plan and every solver
 
 
 class ScheduleError(ValueError):
@@ -333,8 +335,9 @@ def solve_cpsat(problem, seed=0, time_limit=10.0, workers=1):
     The model uses the problem's integer micro-units, so its budget test is the one
     `check` applies. Its objective is the true objective times 10**12 (divided by the
     common factor of its coefficients): an exact multiple, so OPTIMAL is a proof for
-    the true objective. A problem whose reduced objective could pass 2**62 is refused
-    rather than rounded. The returned plan is still judged by `check`.
+    the true objective. A problem in which a sum CP-SAT checks could pass its limit,
+    CP_SAT_LIMIT = 2**62 - 1, is refused rather than rounded. The returned plan is still
+    judged by `check`.
     """
     def refused(status, reason, extra=None):
         return {"solver": "cp-sat", "family": "classical-exact", "status": status, "plan": None,
@@ -354,8 +357,15 @@ def solve_cpsat(problem, seed=0, time_limit=10.0, workers=1):
     every_cost = sum(problem.cost_units(j, e) for j, job in problem.jobs.items() for e, _ in job.engines)
     largest = (scale * horizon + MICRO * tardiness_units * horizon * deadlines
                + cost_weight_units * every_cost) // common
-    if largest > 2 ** 62 or every_cost > 2 ** 62:
-        return refused("refused", "the exact integer objective could exceed 2**62", {"workers": workers})
+    # Reviews of 4b03bfb: CP-SAT's limit is 2**62 - 1, not 2**62 (a sum of exactly 2**62 is
+    # MODEL_INVALID). It checks the positive and the negative side of a sum separately, so the
+    # horizon's largest side is an interval's start + size, at most 2H; precedence and tardiness
+    # (with the deadline clamped below) stay within H a side. Costs form a sum only with a budget.
+    # A probe with OR-Tools 9.15.6755 accepted H = (2**62 - 1) // 2 and refused one more.
+    budgeted = problem.budget_units is not None
+    if largest > CP_SAT_LIMIT or (budgeted and every_cost > CP_SAT_LIMIT) or 2 * horizon > CP_SAT_LIMIT:
+        return refused("refused", "an exact integer sum of the model could exceed CP-SAT's limit of 2**62 - 1",
+                       {"workers": workers})
     try:
         from ortools.sat.python import cp_model
     except ImportError:
@@ -381,7 +391,9 @@ def solve_cpsat(problem, seed=0, time_limit=10.0, workers=1):
             model.add(start[job_id] >= end[dep])
     for engine, intervals in per_engine.items():
         if intervals:
-            model.add_cumulative(intervals, [1] * len(intervals), problem.capacity[engine])
+            # Every demand is 1, so a capacity past the number of intervals never binds; the cap keeps
+            # it within CP-SAT's limit (2**62 was MODEL_INVALID and 2**63 raised RuntimeError).
+            model.add_cumulative(intervals, [1] * len(intervals), min(problem.capacity[engine], len(intervals)))
     for job_id, others in problem.conflicts.items():
         for other in others:
             if job_id < other:
@@ -395,7 +407,9 @@ def solve_cpsat(problem, seed=0, time_limit=10.0, workers=1):
     for job_id, job in problem.jobs.items():
         if job.deadline is not None:
             late = model.new_int_var(0, horizon, f"t_{job_id}")
-            model.add(late >= end[job_id] - job.deadline)
+            # Review of 4b03bfb: a deadline at or past the horizon never binds, since no job ends
+            # later; clamping it keeps the constant within int64 (2**63 raised TypeError).
+            model.add(late >= end[job_id] - min(job.deadline, horizon))
             tardiness.append(late)
     objective = (scale // common * makespan + MICRO * tardiness_units // common * sum(tardiness)
                  + sum(weighted // common * flag for _, weighted, flag in spend_terms))

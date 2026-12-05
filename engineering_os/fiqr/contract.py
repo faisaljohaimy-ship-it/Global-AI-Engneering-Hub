@@ -69,6 +69,14 @@ class ContractError(ValueError):
     """A task record or a transition the contract refuses."""
 
 
+def exact_money(value):
+    """An int, or a float read as the decimal it prints as (`float.__repr__`), as an exact Fraction.
+
+    The one money rule: `validate-task`, `plan` and every schedule solver read money with it.
+    """
+    return Fraction(value) if isinstance(value, int) else Fraction(float.__repr__(float(value)))
+
+
 def _call(function, *args, **kwargs):
     try:
         return function(*args, **kwargs)
@@ -205,7 +213,7 @@ def validate_task(record, allowed_roots=None):
         raise ContractError("baseSha must be a full lowercase commit id")
     cost = record["maxCostUsd"]
     _call(_store._number, cost, 0, MAX_COST_USD)
-    micro = (Fraction(cost) if isinstance(cost, int) else Fraction(float.__repr__(float(cost)))) * 1_000_000
+    micro = exact_money(cost) * 1_000_000
     if micro.denominator != 1:
         raise ContractError("maxCostUsd must have at most 6 decimals, the precision a plan counts money in")
     max_attempts = _integer(record["maxAttempts"], "maxAttempts", 1, MAX_ATTEMPTS)

@@ -209,6 +209,35 @@ class LabTests(unittest.TestCase):
         return subprocess.run([sys.executable, "-B", "-m", "engineering_os.fiqr", *args], cwd=ROOT,
                               capture_output=True, text=True, timeout=120)
 
+    def test_a_file_past_the_input_limit_is_refused_after_one_byte_more(self):
+        """Re-review of 4b03bfb: no test wrote a file past 4 MiB, and a buffered read could fetch
+        more than MAX_INPUT + 1 bytes. The descriptor is now read with os.read, exactly."""
+        from engineering_os.fiqr import __main__ as cli
+        with tempfile.TemporaryDirectory() as folder:
+            path = pathlib.Path(folder) / "large.json"
+            path.write_bytes(b"[" + b" " * (cli.MAX_INPUT - 2) + b"]")
+            self.assertEqual(len(cli._load(path)[1]), cli.MAX_INPUT)
+            # Well past the limit, so a read that is not bounded at MAX_INPUT + 1 is caught too.
+            path.write_bytes(b"[" + b" " * (cli.MAX_INPUT + 4095) + b"]")
+            real = os.read
+            # os.read may return fewer bytes than asked; 1 MiB reads end exactly at the limit,
+            # so a loop that stops there would accept a cut-off file.
+            for most in (None, 1 << 20):
+                with self.subTest(most=most):
+                    sizes = []
+
+                    def counting(descriptor, count):
+                        data = real(descriptor, count if most is None else min(count, most))
+                        sizes.append(len(data))
+                        return data
+                    with mock.patch("os.read", counting):
+                        with self.assertRaisesRegex(ValueError, "larger than"):
+                            cli._load(path)
+                    self.assertEqual(sum(sizes), cli.MAX_INPUT + 1)
+            done = self.fiqr("validate-task", str(path))
+            self.assertEqual(done.returncode, 2, done.stderr)
+            self.assertIn("larger than", done.stderr)
+
     def test_the_command_line_selects_and_solves(self):
         done = self.fiqr("select", "--evidence", str(EVIDENCE), "--suite", "assignment-small", "--max-ms", "1000",
                          "--min-trials", "5", "--min-feasibility", "0.5")
