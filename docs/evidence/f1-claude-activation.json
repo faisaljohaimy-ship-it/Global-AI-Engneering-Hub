@@ -1,7 +1,7 @@
 {
   "schema": "gaie.f1.claude-activation.v1",
   "command": "python3 scripts/probe_f1_claude_host.py --claude \"$(command -v claude)\" --out docs/evidence/f1-claude-activation.json",
-  "recorded_at": "2026-12-05T00:20:17Z",
+  "recorded_at": "2026-12-05T00:23:51Z",
   "host": {
     "claude_code": "2.1.337 (Claude Code)",
     "model": "none: scripted loopback stand-in",
@@ -9,14 +9,14 @@
     "permission_mode": "bypassPermissions",
     "settings": ".claude/f1-automatic/settings.json"
   },
-  "base_revision": "8cb2220c4600e85a94f988a7f9c2ed5c33bb0db7",
+  "base_revision": "120107353cb35afef25e3d247e6cbf8e1b052762",
   "uncommitted_sources": [],
   "sources": {
     ".claude/f1-automatic/hook.py": "870ca5d9ce37d7637e11baacc0d7b1696e4c1432d6b7a251e4d1e216c3fa63fd",
     ".claude/f1-automatic/settings.json": "53f7b012157e264703a5f3cb2563f8e5f3f198552b770d07905eb5096a8c122a",
     ".claude/f1-automatic/fallback.py": "1c5ea8addafc84d14996b6a40beded2099c0cb179fb0598f8b84ae2d52472714",
     ".claude/f1-automatic/tool-map.json": "54a4ff84fc6d898ab9b4bb75f3c6c75666bd432d7f8a01ec01fbacd17e06c7e3",
-    "governance/policies/skill-fabric.json": "f0164b385f1305f1901a8671bdf4a5092beb474e075697a568ac30f1dd8c253c",
+    "governance/policies/skill-fabric.json": "774f5173a416eb778821d6436d277d11189efc1a4c044682cf68a2f87baff054",
     "governance/policies/gaie-routes.json": "be6efb618b524923336ebc18f8b27d036fc30f8a63fc4260f2e3495ba24a72ea",
     "engineering_os/automatic.py": "74f16aef965b3358e8c7b7a6720587f0577ea3258989332cf2cdb3fd9bef51f7",
     "engineering_os/automatic_hooks.py": "c7a6ee4662ba2829077118c7a1bd1dcd7285fcfb4f8729d2ce375c61590f5605",
@@ -29,7 +29,7 @@
   "scenarios": {
     "specialist-without-grant": {
       "exit": 0,
-      "seconds": 1.93,
+      "seconds": 2.13,
       "calls": [
         {
           "tool": "Write",
@@ -67,7 +67,7 @@
     },
     "specialist-with-grant": {
       "exit": 0,
-      "seconds": 2.14,
+      "seconds": 2.11,
       "calls": [
         {
           "tool": "Write",
@@ -118,7 +118,7 @@
     },
     "main-session-write": {
       "exit": 0,
-      "seconds": 1.03,
+      "seconds": 1.04,
       "calls": [
         {
           "tool": "Write",
@@ -133,7 +133,7 @@
     },
     "broken-hook-main-session": {
       "exit": 0,
-      "seconds": 0.69,
+      "seconds": 0.72,
       "calls": [
         {
           "tool": "Write",
@@ -148,7 +148,7 @@
     },
     "broken-hook-specialist": {
       "exit": 0,
-      "seconds": 1.13,
+      "seconds": 1.24,
       "calls": [
         {
           "tool": "Write",
@@ -186,7 +186,7 @@
     "ordinary-question": {
       "prompt": "QZX-ORD ما عاصمة فرنسا؟",
       "exit": 0,
-      "seconds": 0.91,
+      "seconds": 0.88,
       "model_requests": {
         "without_mode": 1,
         "with_mode": 1
@@ -199,7 +199,7 @@
     "arabic-engineering": {
       "prompt": "QZX-AR اعمل مراجعة أمنية لسلسلة التوريد والتبعيات",
       "exit": 0,
-      "seconds": 0.91,
+      "seconds": 0.86,
       "model_requests": {
         "without_mode": 1,
         "with_mode": 1
@@ -212,7 +212,7 @@
     "english-engineering": {
       "prompt": "QZX-EN Add a security review of the dependency supply chain",
       "exit": 0,
-      "seconds": 0.86,
+      "seconds": 0.83,
       "model_requests": {
         "without_mode": 1,
         "with_mode": 1
@@ -226,15 +226,15 @@
   "measurements": {
     "prompt_hook": {
       "ordinary-question": {
-        "ms_median": 105.1,
+        "ms_median": 123.6,
         "context_bytes": 0
       },
       "arabic-engineering": {
-        "ms_median": 116.2,
+        "ms_median": 113.8,
         "context_bytes": 280
       },
       "english-engineering": {
-        "ms_median": 118.9,
+        "ms_median": 108.5,
         "context_bytes": 280
       }
     },
@@ -242,8 +242,8 @@
     "synthetic_2000": {
       "counted_as_ready": false,
       "rows": 2000,
-      "index_build_ms": 56.7,
-      "shortlist_ms_max": 3.4,
+      "index_build_ms": 61.9,
+      "shortlist_ms_max": 3.57,
       "context_bytes_max": 454,
       "model_calls": 0
     }
