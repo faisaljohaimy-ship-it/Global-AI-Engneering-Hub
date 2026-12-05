@@ -8,11 +8,11 @@
  "network": "no step reaches a host; the CLI runs with HTTP(S)_PROXY at a refused local port",
  "produced_by": "python3 tests/test_gaie_install_scenario_i.py record",
  "checked_by": "python3 -m unittest tests.test_gaie_install_scenario_i",
- "recorded_on": "2026-12-04",
- "hub_revision": "4ae849b18ddb21d6f92f803b8f7cf19edfa22a09",
+ "recorded_on": "2026-12-05",
+ "hub_revision": "10eaa9f62596ebce2205d0d8a5ca7704daab18ed",
  "hub_worktree_clean": false,
  "sources": {
-  "digest": "b89b2b15b45eca681cbbaa351b28ca002416c9f4ef696b4bd83fe23ff7b33cbd",
+  "digest": "ae237cec46aa7f3dbadf496964cdd1e81a123f87a235880abf652ba67d1690a1",
   "files": {
    ".claude-plugin/marketplace.json": "81f55caa3712bacbd824a557f1d357cbb23ce3bb853c358705194d6e8d3a6c73",
    ".claude-plugin/plugin.json": "542273ea9a0d0695c6fe685d5c47ea9919ec930e7aa30953af118ae1adf41afa",
@@ -36,7 +36,7 @@
    "governance/policies/gaie-routes.json": "be6efb618b524923336ebc18f8b27d036fc30f8a63fc4260f2e3495ba24a72ea",
    "governance/policies/master-prompts.json": "648d8314355d715379f3efab2cacec207d81734a4b5138d2a17a0119f907de3f",
    "governance/policies/skill-fabric.json": "d1b8bcfa3cf87e18b988f24494757b5839559a087bbeaff7a2b6a8fa5b619e41",
-   "hub.py": "3a44857952c55ecc71fc944b1b73eba4820520e7fbc4f32df23919e144d30670",
+   "hub.py": "c851cd8ee073baa0c5afc2f8556baa5a3a3c278fde8c8409adff0348cecc7aaa",
    "projects/aliases.json": "18cfae39b9c6b0be4615e59fe6029edf77f9ad52f67e30c9ca4cdb2aa503c3a1",
    "projects/registry.json": "48164120535956b8f90956be62256f4b53cceb6d57a0e7ea4264644cab5eb901",
    "prompts/MASTER_BUILD.md": "d45579e201c497fe113959338bb0b2725cd57300b2215dbffa764b22d7eed159",
