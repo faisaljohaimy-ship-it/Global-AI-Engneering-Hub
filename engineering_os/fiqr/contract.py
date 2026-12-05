@@ -19,10 +19,10 @@ completes.
 """
 
 import copy
-import decimal
 import pathlib
 import re
 import unicodedata
+from fractions import Fraction
 
 from engineering_os import orchestration as _store
 
@@ -205,8 +205,8 @@ def validate_task(record, allowed_roots=None):
         raise ContractError("baseSha must be a full lowercase commit id")
     cost = record["maxCostUsd"]
     _call(_store._number, cost, 0, MAX_COST_USD)
-    micro = decimal.Decimal(repr(cost)) * 1_000_000
-    if micro != micro.to_integral_value():
+    micro = (Fraction(cost) if isinstance(cost, int) else Fraction(float.__repr__(float(cost)))) * 1_000_000
+    if micro.denominator != 1:
         raise ContractError("maxCostUsd must have at most 6 decimals, the precision a plan counts money in")
     max_attempts = _integer(record["maxAttempts"], "maxAttempts", 1, MAX_ATTEMPTS)
     task = {

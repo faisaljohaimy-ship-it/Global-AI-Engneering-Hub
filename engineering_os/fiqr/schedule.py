@@ -18,10 +18,10 @@ rounded. The budget test is exact integer arithmetic for every solver, and
 solver's plan, CP-SAT's included, is judged by it.
 """
 
-import decimal
 import heapq
 import math
 import random
+from fractions import Fraction
 from dataclasses import dataclass
 
 from engineering_os.fiqr import contract
@@ -34,16 +34,22 @@ MAX_MONEY = 1e9  # times MICRO stays far below 2**53, where floats still hold ev
 def _units(name, value):
     """`value` in whole micro-units, refusing what is off the grid, negative, non-finite or too large.
 
-    The grid test reads the shortest decimal form of the number (`repr`), so 0.1 is
-    100000 units exactly and 1e-10 is refused, not rounded to 0, at any magnitude.
+    The grid test reads the shortest decimal form of the float (`float.__repr__`, so a
+    subclass's own repr is ignored) as an exact fraction: 0.1 is 100000 units exactly,
+    and 1e-10 is refused, not rounded to 0, at any magnitude and in any decimal context.
     """
     if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) \
             or value < 0 or value > MAX_MONEY:
         raise ScheduleError(f"{name} must be a finite number from 0 to {MAX_MONEY:g}")
-    exact = decimal.Decimal(repr(value)) * MICRO
-    if exact != exact.to_integral_value():
+    exact = exact_money(value) * MICRO
+    if exact.denominator != 1:
         raise ScheduleError(f"{name} must be a whole number of micro-units (at most 6 decimals)")
     return int(exact)
+
+
+def exact_money(value):
+    """An int, or a float read as the decimal it prints as, as an exact Fraction."""
+    return Fraction(value) if isinstance(value, int) else Fraction(float.__repr__(float(value)))
 
 
 class ScheduleError(ValueError):
@@ -343,10 +349,12 @@ def solve_cpsat(problem, seed=0, time_limit=10.0, workers=1):
     common = math.gcd(scale, MICRO * tardiness_units,
                       *(cost_weight_units * problem.cost_units(j, e) for j, job in problem.jobs.items()
                         for e, _ in job.engines))
+    # CP-SAT bounds a linear expression with every variable at its maximum, so every presence
+    # flag counts, not only the engine a plan would choose; the budget sum is bounded too.
+    every_cost = sum(problem.cost_units(j, e) for j, job in problem.jobs.items() for e, _ in job.engines)
     largest = (scale * horizon + MICRO * tardiness_units * horizon * deadlines
-               + cost_weight_units * sum(max(problem.cost_units(j, e) for e, _ in job.engines)
-                                         for j, job in problem.jobs.items())) // common
-    if largest > 2 ** 62:
+               + cost_weight_units * every_cost) // common
+    if largest > 2 ** 62 or every_cost > 2 ** 62:
         return refused("refused", "the exact integer objective could exceed 2**62", {"workers": workers})
     try:
         from ortools.sat.python import cp_model

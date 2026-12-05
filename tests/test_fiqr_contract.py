@@ -357,6 +357,15 @@ class CommandLineTests(unittest.TestCase):
             path.write_text('{"a": 1, "a": 2}')
             self.assertEqual(self.run_cli("validate-task", str(path)).returncode, 2)
 
+    def test_a_cost_is_read_as_the_decimal_it_prints_as(self):
+        class Money(float):
+            def __repr__(self):
+                return "Money(...)"
+
+        self.assertEqual(contract.validate_task(task(maxCostUsd=Money(0.5)))["maxCostUsd"], 0.5)
+        with self.assertRaisesRegex(ContractError, "6 decimals"):
+            contract.validate_task(task(maxCostUsd=Money(0.1234567)))
+
     def test_validate_and_plan_apply_one_cost_rule(self):
         """Review of #87: validate-task accepted a cost with seven decimals that plan then refused."""
         with tempfile.TemporaryDirectory() as folder:

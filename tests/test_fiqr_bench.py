@@ -266,6 +266,17 @@ class LabTests(unittest.TestCase):
             done = self.fiqr("validate-task", "/dev/zero")
             self.assertEqual(done.returncode, 2, done.stderr)
             self.assertIn("not a regular file", done.stderr)
+            # Re-review of #87: a folder opened, was refused by `open`, and leaked its descriptor.
+            done = self.fiqr("validate-task", folder)
+            self.assertEqual(done.returncode, 2, done.stderr)
+            self.assertIn("not a regular file", done.stderr)
+            if os.path.isdir("/proc/self/fd"):
+                from engineering_os.fiqr import __main__ as cli
+                before = len(os.listdir("/proc/self/fd"))
+                for _ in range(5):
+                    with self.assertRaisesRegex(ValueError, "not a regular file"):
+                        cli._load(folder)
+                self.assertEqual(len(os.listdir("/proc/self/fd")), before)
             if hasattr(os, "mkfifo"):
                 # Review of #87: opening a named pipe with no writer blocked the command forever.
                 pipe = pathlib.Path(folder) / "pipe.json"

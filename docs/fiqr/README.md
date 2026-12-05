@@ -24,7 +24,7 @@ No speedup or quantum advantage is claimed or implied.
    - It adds:
      - a full commit id;
      - a normalised absolute worktree, optionally inside allowed roots;
-     - refusal of a `.git` folder in any spelling a file system reads as `.git`, in the worktree and in the file scope: a case-insensitive system's `.GIT`, Windows' `.git.`, `.git::$DATA` and short name `GIT~1`, and HFS+'s `.git` with code points it ignores (such as U+200C);
+     - refusal of a `.git` folder in the spellings Git itself refuses, in the worktree and in the file scope: a case-insensitive system's `.GIT`, Windows' `.git.`, `.git::$DATA` and short name `GIT~1`, and HFS+'s `.git` with code points it ignores (such as U+200C). Like Git, it does not refuse `GIT~2`, the short name Windows gives `.git` when `GIT~1` is taken;
      - finite cost and runtime limits, with `maxCostUsd` at most six decimals, the precision a plan counts money in;
      - the rule that a task's branch prefix matches its engine.
    - States: `queued`, `claimed`, `running`, `verifying`, `retry_wait`, `blocked`, `completed`, `failed`, `cancelled`.
@@ -56,7 +56,7 @@ No speedup or quantum advantage is claimed or implied.
 
    Money and the two weights are counted in whole micro-units (millionths, at most 10^9). A value with more than six decimals is refused, not rounded. The budget test is then exact integer arithmetic, the same in `check` and in every solver.
 
-   Solvers: critical-path serial schedule generation, simulated annealing over priority and engine choice, and CP-SAT. CP-SAT uses optional intervals per engine, `add_cumulative`, `add_no_overlap` and the integer budget. Its objective is an exact integer multiple of the true objective, so OPTIMAL is a proof for the true objective; a problem whose scaled objective could pass 2^62 is refused. `from_tasks` turns validated tasks into a schedule and keeps apart every pair `validate_graph` reports.
+   Solvers: critical-path serial schedule generation, simulated annealing over priority and engine choice, and CP-SAT. CP-SAT uses optional intervals per engine, `add_cumulative`, `add_no_overlap` and the integer budget. Its objective is an exact integer multiple of the true objective, so OPTIMAL is a proof for the true objective; a problem whose objective, reduced by its coefficients' common factor and counting every engine a job may use, could pass 2^62 is refused, and so is one whose cost sum could. `from_tasks` turns validated tasks into a schedule and keeps apart every pair `validate_graph` reports.
 5. **Portfolio (`portfolio.py`).** Policy `fiqr.portfolio/1.0.0` ranks solvers only from a benchmark record named by its SHA-256.
    - A solver is admitted when it has enough trials, the Wilson lower bound of its feasible rate meets the threshold, and its time and cost fit the limits. The cost is read from the record: here every method runs on the local CPU, so it is 0.
    - At z = 1.96, ten straight successes give a Wilson lower bound of 0.722, and clearing the default 0.9 takes 35. With this record's ten trials per suite, the default policy admits nothing; `select` then prints the reasons and exits 1. The example below states a lower threshold explicitly.
@@ -69,7 +69,7 @@ No speedup or quantum advantage is claimed or implied.
    - A run on an instance proven infeasible is counted apart, not as a failure.
    - It cross-checks the QAOA simulator against Qiskit's `Statevector` when Qiskit is installed.
    - A solver that is not installed is recorded as `unavailable`, not dropped.
-   - `tests/test_fiqr_bench.py` re-runs the small assignment suite from the record's seeds and parameters and requires every number except time to match, and requires the tables below to equal `report` output.
+   - `tests/test_fiqr_bench.py` re-runs the small assignment suite from the record's seeds and parameters and requires every number except time to match within 1e-9 relative, and requires the tables below to equal `report` output.
 
 ## Commands
 
@@ -90,17 +90,17 @@ Exit codes:
 - 2: the input was refused, including a problem a solver declines for its size (QAOA above 12 qubits, an objective CP-SAT cannot hold exactly).
 - 3: the chosen solver is not installed on this host (CP-SAT without OR-Tools).
 
-Inputs larger than 4 MiB, and anything that is not a regular file (a device or a named pipe), are refused unread. The file is opened without blocking, so a pipe with no writer is refused at once.
+Anything that is not a regular file (a device, a named pipe or a folder) is refused unread. A file larger than 4 MiB is refused after at most 4 MiB and one byte are read. Files are opened without blocking, so a pipe with no writer is refused at once.
 
 ## Measured results
 
-The results are recorded in `docs/evidence/fiqr-benchmarks.json` (schema `fiqr.bench/1.1.0`). `tests/test_fiqr_bench.py` binds the record to the source digests, re-runs the small assignment suite to check every number except time, and checks that the tables below equal `python3 -m engineering_os.fiqr report` output. Each method's fixed parameters are in the record. OR-Tools and Qiskit came from a scratch virtual environment; the hub does not install them.
+The results are recorded in `docs/evidence/fiqr-benchmarks.json` (schema `fiqr.bench/1.1.0`). `tests/test_fiqr_bench.py` binds the record to the source digests, re-runs the small assignment suite to check every number except time (within 1e-9 relative), and checks that the tables below equal `python3 -m engineering_os.fiqr report` output. Each method's fixed parameters are in the record. OR-Tools and Qiskit came from a scratch virtual environment; the hub does not install them.
 
 How to read the tables:
 
 - Feasible counts runs whose answer passed `problem.evaluate` or `ScheduleProblem.check`. Optimal counts runs that matched a proven optimum.
 - Gaps are computed only on instances with a proven optimum, over the runs that were feasible there.
-- "Failed runs broke" counts, for each rule, the failed runs in which at least one judged sample broke it. One failed run can count under several rules. "no assignment" means the method returned none; "not one-hot" means a QUBO sample did not decode to one engine per item.
+- "Failed runs broke" counts, for each rule, the failed runs in which at least one judged sample broke it. One failed run can count under several rules. "no assignment" means the method returned none; "not one-hot" means a QUBO sample did not decode to one engine per item. A failed scheduling run is listed under its solver status instead, such as `no-plan`, `unknown` or `model_invalid`.
 - Times are this host's and do not transfer to other hosts. Every method ran on the local CPU, so the recorded cost is 0.
 
 <!-- fiqr-report:start -->
@@ -112,15 +112,15 @@ QAOA simulator against Qiskit 2.6.3 `Statevector` (6 qubits, p=2): largest proba
 
 | Solver | Family | Feasible | Optimal | Mean gap (95% CI) | p50 ms | p95 ms | Failed runs broke |
 |---|---|---|---|---|---|---|---|
-| exhaustive | classical-exact | 10/10 | 10 | 0.000 (0.000 to 0.000) | 0.05 | 0.07 | – |
-| greedy | classical-heuristic | 10/10 | 10 | 0.000 (0.000 to 0.000) | 0.02 | 0.06 | – |
-| greedy+local-search | classical-heuristic | 10/10 | 10 | 0.000 (0.000 to 0.000) | 0.06 | 0.09 | – |
-| parallel-tempering | quantum-inspired | 10/10 | 10 | 0.000 (0.000 to 0.000) | 5.13 | 5.24 | – |
-| qaoa-simulated-p1 | quantum-simulation | 10/10 | 10 | 0.000 (0.000 to 0.000) | 7.43 | 8.69 | – |
-| qaoa-simulated-p1-cvar | quantum-simulation | 10/10 | 10 | 0.000 (0.000 to 0.000) | 9.07 | 11.31 | – |
-| qaoa-simulated-p2 | quantum-simulation | 10/10 | 10 | 0.000 (0.000 to 0.000) | 39.45 | 45.63 | – |
-| simulated-annealing | quantum-inspired | 10/10 | 10 | 0.000 (0.000 to 0.000) | 3.53 | 4.71 | – |
-| simulated-quantum-annealing | quantum-inspired | 10/10 | 9 | 0.014 (0.000 to 0.042) | 11.12 | 14.66 | – |
+| exhaustive | classical-exact | 10/10 | 10 | 0.000 (0.000 to 0.000) | 0.03 | 0.09 | – |
+| greedy | classical-heuristic | 10/10 | 10 | 0.000 (0.000 to 0.000) | 0.02 | 0.04 | – |
+| greedy+local-search | classical-heuristic | 10/10 | 10 | 0.000 (0.000 to 0.000) | 0.04 | 0.07 | – |
+| parallel-tempering | quantum-inspired | 10/10 | 10 | 0.000 (0.000 to 0.000) | 3.83 | 4.91 | – |
+| qaoa-simulated-p1 | quantum-simulation | 10/10 | 10 | 0.000 (0.000 to 0.000) | 9.52 | 13.58 | – |
+| qaoa-simulated-p1-cvar | quantum-simulation | 10/10 | 10 | 0.000 (0.000 to 0.000) | 7.47 | 8.22 | – |
+| qaoa-simulated-p2 | quantum-simulation | 10/10 | 10 | 0.000 (0.000 to 0.000) | 26.40 | 31.56 | – |
+| simulated-annealing | quantum-inspired | 10/10 | 10 | 0.000 (0.000 to 0.000) | 4.29 | 4.81 | – |
+| simulated-quantum-annealing | quantum-inspired | 10/10 | 9 | 0.014 (0.000 to 0.042) | 14.36 | 15.40 | – |
 
 | Simulated QAOA | Ground-state probability | Ground state feasible | Feasible shots | Qubits | CX gates | Logical depth (estimate) |
 |---|---|---|---|---|---|---|
@@ -132,29 +132,29 @@ QAOA simulator against Qiskit 2.6.3 `Statevector` (6 qubits, p=2): largest proba
 
 | Solver | Family | Feasible | Optimal | Mean gap (95% CI) | p50 ms | p95 ms | Failed runs broke |
 |---|---|---|---|---|---|---|---|
-| exhaustive | classical-exact | 10/10 | 10 | 0.000 (0.000 to 0.000) | 22.85 | 46.43 | – |
-| greedy | classical-heuristic | 1/10 | 0 | 0.084 (0.084 to 0.084) | 0.04 | 0.08 | no assignment 9 |
-| greedy+local-search | classical-heuristic | 1/10 | 1 | 0.000 (0.000 to 0.000) | 0.04 | 0.30 | no assignment 9 |
-| parallel-tempering | quantum-inspired | 2/10 | 0 | 0.191 (0.070 to 0.312) | 10.85 | 12.34 | budget 8, not one-hot 8 |
+| exhaustive | classical-exact | 10/10 | 10 | 0.000 (0.000 to 0.000) | 18.99 | 32.06 | – |
+| greedy | classical-heuristic | 1/10 | 0 | 0.084 (0.084 to 0.084) | 0.04 | 0.06 | no assignment 9 |
+| greedy+local-search | classical-heuristic | 1/10 | 1 | 0.000 (0.000 to 0.000) | 0.04 | 0.28 | no assignment 9 |
+| parallel-tempering | quantum-inspired | 2/10 | 0 | 0.191 (0.070 to 0.312) | 12.41 | 13.37 | budget 8, not one-hot 8 |
 | qaoa-simulated-p1 | quantum-simulation | refused | | | | | |
-| simulated-annealing | quantum-inspired | 6/10 | 1 | 0.085 (0.032 to 0.155) | 12.19 | 15.79 | budget 4 |
-| simulated-quantum-annealing | quantum-inspired | 3/10 | 0 | 0.191 (0.105 to 0.286) | 57.57 | 60.42 | budget 6, not one-hot 1 |
+| simulated-annealing | quantum-inspired | 6/10 | 1 | 0.085 (0.032 to 0.155) | 11.52 | 11.90 | budget 4 |
+| simulated-quantum-annealing | quantum-inspired | 3/10 | 0 | 0.191 (0.105 to 0.286) | 58.90 | 83.18 | budget 6, not one-hot 1 |
 
 **schedule-12** (engines 2, jobs 12, slots 2): 10 instances, optimum proven for 10, proven infeasible 0.
 
 | Solver | Family | Feasible | Optimal | Mean gap (95% CI) | p50 ms | p95 ms | Failed runs broke |
 |---|---|---|---|---|---|---|---|
-| cp-sat | classical-exact | 10/10 | 10 | 0.000 (0.000 to 0.000) | 4.30 | 129.77 | – |
-| critical-path-sgs | classical-heuristic | 10/10 | 2 | 0.151 (0.069 to 0.235) | 0.18 | 0.26 | – |
-| sgs-annealing | quantum-inspired | 10/10 | 8 | 0.017 (0.000 to 0.041) | 190.80 | 217.36 | – |
+| cp-sat | classical-exact | 10/10 | 10 | 0.000 (0.000 to 0.000) | 7.73 | 197.25 | – |
+| critical-path-sgs | classical-heuristic | 10/10 | 2 | 0.151 (0.069 to 0.235) | 0.19 | 0.26 | – |
+| sgs-annealing | quantum-inspired | 10/10 | 8 | 0.017 (0.000 to 0.041) | 193.48 | 222.64 | – |
 
 **schedule-30** (budget_ratio 1.3, engines 3, jobs 30, slots 2): 10 instances, optimum proven for 9, proven infeasible 0.
 
 | Solver | Family | Feasible | Optimal | Mean gap (95% CI) | p50 ms | p95 ms | Failed runs broke |
 |---|---|---|---|---|---|---|---|
-| cp-sat | classical-exact | 10/10 | 9 | 0.000 (0.000 to 0.000) | 18.72 | 7697.71 | – |
-| critical-path-sgs | classical-heuristic | 10/10 | 1 | 0.468 (0.259 to 0.689) | 0.71 | 0.87 | – |
-| sgs-annealing | quantum-inspired | 10/10 | 3 | 0.072 (0.026 to 0.121) | 692.02 | 807.61 | – |
+| cp-sat | classical-exact | 10/10 | 9 | 0.000 (0.000 to 0.000) | 16.82 | 7662.19 | – |
+| critical-path-sgs | classical-heuristic | 10/10 | 1 | 0.468 (0.259 to 0.689) | 1.20 | 1.63 | – |
+| sgs-annealing | quantum-inspired | 10/10 | 3 | 0.072 (0.026 to 0.121) | 816.65 | 984.97 | – |
 <!-- fiqr-report:end -->
 
 **What the numbers support.**
@@ -212,6 +212,6 @@ FIQR is not yet bound in `governance/layers.json`. Its tests are listed as `unbo
 
 Accepted limits:
 
-- CI installs neither OR-Tools nor Qiskit. There, the CP-SAT model and the Qiskit cross-check are skipped tests, and CP-SAT counts as not available. They were run on this host in the scratch virtual environment: all 72 FIQR tests passed, and a test-breaking change to the CP-SAT model was caught only there.
+- CI installs neither OR-Tools nor Qiskit. There, the CP-SAT model and the Qiskit cross-check are skipped tests, and CP-SAT counts as not available. They were run on this host in the scratch virtual environment: all 76 FIQR tests passed, and a test-breaking change to the CP-SAT model was caught only there.
 - Fencing tokens are integers below 2^53. A task would need about 9 × 10^15 claims or expiries to reach that, so overflow is not handled.
 - The clock is the caller's (see the contract section).

@@ -2,6 +2,7 @@ import importlib.util
 import itertools
 import math
 import random
+import decimal
 import unittest
 from fractions import Fraction
 from unittest import mock
@@ -168,6 +169,14 @@ class SolverTests(unittest.TestCase):
             with self.subTest(solver=name):
                 self.assertGreaterEqual(count, 9, "optimum reached on fewer than 9 of 10 easy instances")
 
+    def test_local_search_records_the_same_moves_with_or_without_a_start(self):
+        """Re-review of #87: the record listed `moves` as derived because one branch omitted it."""
+        results = [solvers.solve_local_search(P.random_problem(seed, items=9, engines=3, separations=2,
+                                                               quota_slack=0, budget_ratio=1.4), seed=seed)
+                   for seed in range(10)]
+        self.assertEqual({r["assignment"] is None for r in results}, {True, False})
+        self.assertEqual([r["params"] for r in results], [{"moves": "reassign, swap"}] * 10)
+
     def test_seeds_make_runs_repeatable(self):
         problem = P.random_problem(8, items=5, engines=3)
         for name in ("simulated-annealing", "parallel-tempering", "simulated-quantum-annealing"):
@@ -235,14 +244,19 @@ class QaoaTests(unittest.TestCase):
             self.assertAlmostEqual(probability, expected, places=12)
 
     def test_optimised_angles_beat_uniform_sampling(self):
-        for seed in range(5):
-            with self.subTest(seed=seed):
-                problem = P.random_problem(seed, items=3, engines=2, separations=1)
+        # Every assignment of the tied instance is optimal: four ground states, so a count of one is wrong.
+        tied = P.AssignmentProblem.from_json({"items": ["a", "b"], "engines": ["x", "y"],
+                                              "cost": [["a", "x", 1], ["a", "y", 1], ["b", "x", 1], ["b", "y", 1]]})
+        cases = [(seed, P.random_problem(seed, items=3, engines=2, separations=1)) for seed in range(5)]
+        for seed, problem in cases + [(0, tied)]:
+            with self.subTest(seed=seed, items=len(problem.items)):
                 details = qaoa.solve_qaoa(problem, seed=seed, depth=1, shots=256, restarts=1, max_evals=60)["details"]
                 # Review of #87: the bar is uniform sampling's chance of a ground state, which
                 # depends on how many there are, not a fixed two.
+                qubo = Formulation(problem).qubo
+                energies = [qubo.energy([(k >> q) & 1 for q in range(qubo.n)]) for k in range(1 << qubo.n)]
+                self.assertEqual(details["groundStates"], sum(1 for e in energies if e <= min(energies) + 1e-9))
                 uniform = details["groundStates"] / 2 ** details["circuit"]["qubits"]
-                self.assertGreaterEqual(details["groundStates"], 1)
                 self.assertGreater(details["groundStateProbability"], uniform)
 
     def test_qaoa_answers_are_judged_and_reported(self):
@@ -329,6 +343,20 @@ class ScheduleTests(unittest.TestCase):
         large = schedule.ScheduleProblem([schedule.Job("a", 1, (("x", 16777216.000001),))], {"x": 1},
                                          budget=999999999.999999, cost_weight=0.000001)
         self.assertEqual((large.cost_units("a", "x"), large.budget_units), (16777216000001, 999999999999999))
+
+        # Re-review of #87: a float subclass's own repr, or a caller's low decimal precision, must not
+        # change the units or turn a value into the wrong exception.
+        class Money(float):
+            def __repr__(self):
+                return f"Money({float.__repr__(self)})"
+
+        with decimal.localcontext() as context:
+            context.prec = 5
+            odd = schedule.ScheduleProblem([schedule.Job("a", 1, (("x", Money(16777216.000001)),))], {"x": 1},
+                                           cost_weight=Money(0.5))
+        self.assertEqual((odd.cost_units("a", "x"), odd.weight_units[1]), (16777216000001, 500000))
+        with self.assertRaises(schedule.ScheduleError):
+            schedule.ScheduleProblem([schedule.Job("a", 1, (("x", Money(1e-10)),))], {"x": 1})
         for bad in ({"cost": 1.0000006}, {"budget": 3.0000018}, {"budget": 1e10}, {"cost_weight": 1e-7},
                     {"tardiness_weight": -1.0}, {"cost": True}, {"cost": 1e-10}, {"cost_weight": 1e-10},
                     {"tardiness_weight": 1.0000000001}, {"budget": 1e-10}):
@@ -354,9 +382,18 @@ class ScheduleTests(unittest.TestCase):
                 self.assertEqual(verdict["objective"], float(exact))
 
     def test_cp_sat_refuses_an_objective_it_cannot_hold_exactly(self):
-        # Off-grid by one micro-unit, so the coefficients share no factor and the bound is not reduced.
+        # 10**15 - 1 micro-units shares no factor with 10, so the coefficients' common factor is 1.
         problem = schedule.ScheduleProblem([schedule.Job("a", 1, (("x", 999999999.999999),))], {"x": 1},
                                            cost_weight=999999999.999999)
+        result = schedule.solve_cpsat(problem)
+        self.assertEqual((result["status"], result["plan"]), ("refused", None))
+
+    def test_cp_sat_counts_every_engine_a_job_may_use_in_its_bound(self):
+        """Re-review of #87: the bound counted one engine per job, but CP-SAT bounds the expression
+        with every presence flag set, so this model overflowed int64 instead of being refused."""
+        engines = [f"e{k}" for k in range(40)]
+        jobs = [schedule.Job(f"j{i}", 1, tuple((e, 999999999.999999) for e in engines)) for i in range(256)]
+        problem = schedule.ScheduleProblem(jobs, {e: 1 for e in engines}, tardiness_weight=0, cost_weight=0.000001)
         result = schedule.solve_cpsat(problem)
         self.assertEqual((result["status"], result["plan"]), ("refused", None))
 

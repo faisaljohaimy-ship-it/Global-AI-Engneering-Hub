@@ -22,15 +22,21 @@ ASSIGNMENT = dict(solvers.SOLVERS, **{"qaoa-simulated": qaoa.solve_qaoa})
 
 
 def _load(path):
-    """Read at most MAX_INPUT bytes of a regular file: a device, a pipe or a larger file is refused unread.
+    """Read a regular file of at most MAX_INPUT bytes. A device, pipe or folder is refused unread;
+    a larger file is refused after reading MAX_INPUT + 1 bytes.
 
     The file is opened without blocking, so a named pipe with no writer is refused
     at once instead of holding the command forever.
     """
-    descriptor = os.open(path, os.O_RDONLY | getattr(os, "O_NONBLOCK", 0))
-    with open(descriptor, "rb", closefd=True) as handle:
-        if not stat.S_ISREG(os.fstat(handle.fileno()).st_mode):
+    descriptor = os.open(path, os.O_RDONLY | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_BINARY", 0))
+    try:
+        if not stat.S_ISREG(os.fstat(descriptor).st_mode):
             raise ValueError(f"{path} is not a regular file")
+        handle = open(descriptor, "rb")
+    except BaseException:
+        os.close(descriptor)
+        raise
+    with handle:
         data = handle.read(MAX_INPUT + 1)
     if len(data) > MAX_INPUT:
         raise ValueError(f"{path} is larger than {MAX_INPUT} bytes")
