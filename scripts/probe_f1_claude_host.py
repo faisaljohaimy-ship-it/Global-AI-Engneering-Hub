@@ -24,6 +24,7 @@ import http.server
 import json
 import os
 import pathlib
+import re
 import shutil
 import subprocess
 import sys
@@ -41,6 +42,7 @@ SOURCES = tuple(f"{MODE}/{name}" for name in MODE_FILES) + ("governance/policies
            ".claude/settings.json", "engineering_os/orchestration.py")
 BROKEN_HOOK = "def broken(:\n"  # what a half-finished edit leaves: hook.py cannot even compile
 CUT_MARK = '\nif __name__ == "__main__":'  # a write cut here leaves a hook.py that loads, decides nothing, exits 0
+GENERIC_REFUSAL = "the tool gate could not decide; the call is refused."  # settings.json's last line
 SCHEMA = "gaie.f1.claude-activation.v1"
 PROMPTS = {
     "ordinary-question": "QZX-ORD ما عاصمة فرنسا؟",
@@ -231,7 +233,10 @@ def _calls(log, script, steps, repo):
         refused = after is not None and "PreToolUse:" in after["last"] and "F1:" in after["last"]
         reason = None
         if refused:
-            reason = after["last"].split("F1:", 1)[1].split('"', 1)[0].strip()
+            # The host's refusal text can echo the hook command, which contains the
+            # generic line, and hook.py's traceback: keep the most specific F1 line.
+            found = [text.strip() for text in re.findall(r"F1:([^\"'\\\n]+)", after["last"])]
+            reason = next((text for text in found if text != GENERIC_REFUSAL), found[0] if found else None)
         calls.append({"tool": call["name"], "target": target,
                       "result": "unknown" if after is None else "refused" if refused else "allowed",
                       "reason": reason})
