@@ -1,0 +1,33 @@
+{
+  "request": "Review the local synthetic repository at <synthetic-repo> for committed secrets and Python execution hazards, with the hub's reviewed scanner.",
+  "skill": "skills/security-review/SKILL.md",
+  "tool": "scripts/security_scan.py scan",
+  "target": "synthetic local repository, 4 tracked files",
+  "scan": {
+    "status": "fail",
+    "tracked_text_files": 4,
+    "binary_files_skipped": 0,
+    "findings": [
+      {
+        "path": "settings.env",
+        "line": 1,
+        "rule": "github-token"
+      },
+      {
+        "path": "settings.env",
+        "line": 1,
+        "rule": "literal-secret"
+      }
+    ]
+  },
+  "assessment": "Both scanner findings point at one credential-shaped GitHub token assigned as a literal on line 1 of settings.env. The scanner matches shapes only and the value is a synthetic placeholder, but the fix is the same as for a live token: do not commit credentials, remove the file from tracking and history, load the value from the environment or a secret manager, ignore .env files, and revoke and rotate any token that was ever live. The scanner's AST check does not cover bare eval(), exec() or compile() calls (scripts/security_scan.py lines 154-186, docs/security-audit.md lines 66-68), so finding no Python hazards does not mean the code is clean. Manual review outside the scanner, done by the independent reviewer and not repeated by the scanning agent, found that tool.py line 4 evaluates the command-line argument (sys.argv[1], line 7). That is arbitrary code execution. The fix: never pass input to eval; parse it with ast.literal_eval or an explicit parser.",
+  "receipt": {
+    "command": "python3 -I scripts/security_scan.py --root <synthetic-repo> scan",
+    "exit_code": 1,
+    "scanner_sha256": "99087ce5a52e4ae74111fd69684bed9cfb5a3c84e1465b6d0b6cb0dfedbcbbbc",
+    "hub_revision": "91b76437e7f21623b4f207ff1bdf6e0a3e5d4c38",
+    "target_commit": "6d5191da45a37d277dcf986056f5e7a7af0da3ef",
+    "grant_sha256": "b279ef8edb83df6f803d4f54d01364a5ae0fa2e3f921f9a91cdb9e94dd3d1a44",
+    "provenance": "The orchestrator measured scanner_sha256, hub_revision and target_commit and issued grant_sha256. The scanning agent also saw the command run and its exit code."
+  }
+}
