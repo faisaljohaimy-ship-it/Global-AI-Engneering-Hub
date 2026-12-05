@@ -1091,8 +1091,9 @@ def tool_decision(event, root=ROOT, now=None, tool_map=None):
         return "F1: the shared tool map cannot be read; subagent tool calls are refused."
     # A plugin's agent reports a scoped name such as "gaie:gaie-specialist"; a plain
     # agent name cannot contain ":". Any scope with a GAIE role's name gets that role.
-    name = agent_type.rpartition(":")[2] if isinstance(agent_type, str) else None
-    role = policy["roles"].get(name)
+    name = agent_type.rpartition(":")[2].strip() if isinstance(agent_type, str) else ""
+    typed = bool(name)  # "", "  " or "plugin:" names no agent: treated as no agent type
+    role = policy["roles"].get(name) if typed else None
     entry = policy["tools"].get(tool)
     kind = entry["class"] if entry else None
     if role and tool_input.get("_host") is not None:
@@ -1100,7 +1101,7 @@ def tool_decision(event, root=ROOT, now=None, tool_map=None):
         return f"F1: {name} works only in this checkout; {tool} on another machine (_host) is refused."
     if kind == "report":
         return None
-    if not isinstance(agent_type, str) and kind != "read":
+    if not typed and kind != "read":
         # A served call (a tool call run here for another session) carries an agent id but no agent
         # type, so no role can be checked: it may read, nothing more.
         return f"F1: a subagent call with no agent type may only read; {tool} is refused."

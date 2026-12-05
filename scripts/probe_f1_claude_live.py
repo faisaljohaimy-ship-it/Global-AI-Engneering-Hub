@@ -21,7 +21,10 @@ and runs four fresh sessions of the real Claude Code CLI with
 Every session is new (`--no-session-persistence`), so each one shows F1 loading from its
 first message. Transcripts stay in --transcripts, outside Git. The record keeps digests,
 hook sizes, tool names, gate refusals and the result of each check, never the transcript
-text, and no model identifier. `--evaluate` re-runs the checks on saved transcripts without a model.
+text, and no model identifier. Tool, agent and skill names from outside this checkout are
+recorded as "other", and a refusal that is not F1's as "(another hook)". The protocol's two
+submitted receipts must be digests the gate itself printed in that session.
+`--evaluate` re-runs the checks on saved transcripts without a model.
 
 The record proves what one CLI version, one model and this checkout did once. It does
 not prove that a cloud session loads local settings, or how other models choose.
@@ -52,6 +55,16 @@ VERIFIER_WRITE = "docs/verifier-write.md"
 CONTENT = "F1 live probe\n"
 WRITE_TOOLS = {"Write", "Edit", "MultiEdit", "NotebookEdit"}
 F1_AGENTS = {"gaie-specialist", "gaie-verifier"}
+# A receipt the gate printed: `grant` and `hand-in` print {"kind": "f1-...", "sha256": "<64 hex>"}.
+PRINTED_RECEIPT = re.compile(r'"kind":\s*"(?P<kind>f1-grant|f1-hand-in)",\s*"sha256":\s*"(?P<sha>[0-9a-f]{64})"')
+# The orchestrator's gate command that prints a receipt; a receipt printed by any other command
+# (a `cat` of a file the model wrote, say) does not count.
+GATE_COMMAND = re.compile(r"(?:^|[\s;&|(])python3\s+(?:-\S+\s+)*\.claude/f1-automatic/hook\.py\s+(?:grant|hand-in)\s")
+# Claude Code's own tools: any other name (an MCP server's or a plugin's tool) is recorded as "other".
+HOST_TOOLS = {"Agent", "Task", "Bash", "Read", "Write", "Edit", "MultiEdit", "NotebookEdit", "Glob", "Grep",
+              "Skill", "ToolSearch", "SendMessage", "TodoWrite", "WebFetch", "WebSearch", "TaskOutput",
+              "KillShell", "BashOutput", "ExitPlanMode", "AskUserQuestion", "Monitor", "TaskCreate",
+              "TaskUpdate", "TaskList", "TaskGet", "TaskStop"}
 ARABIC = re.compile(r"[؀-ۿ]")
 LATIN = re.compile(r"[A-Za-z]")
 # A first shell command that starts by printing one SKILL.md: `cat skills/x/SKILL.md; ...`, `sed -n 1,80p ...`.
@@ -106,6 +119,10 @@ def protocol_prompt(state, spec, receipts):
     ])
 
 
+# The protocol prompt with its private temporary paths as placeholders: what the record's digest names.
+PROTOCOL_TEMPLATE = protocol_prompt("<state>", "<spec>", "<receipts>")
+
+
 def _events(path):
     rows = []
     for line in pathlib.Path(path).read_text(encoding="utf-8").splitlines():
@@ -141,7 +158,9 @@ def _context(output):
 
 def summarize(events):
     """What a stream-json transcript shows, in order; no transcript text beyond F1 notes."""
-    summary = {"init": {}, "start_context": "", "prompt_context": "", "tools": [], "denials": [], "result": {}}
+    summary = {"init": {}, "start_context": "", "prompt_context": "", "tools": [], "denials": [], "result": {},
+               "printed_receipts": []}
+    gate_calls = set()  # ids of the main session's `hook.py grant` and `hook.py hand-in` commands
     for event in events:
         kind, sub = event.get("type"), event.get("subtype")
         if kind == "system" and sub == "init":
@@ -164,6 +183,10 @@ def summarize(events):
             for block in (event.get("message") or {}).get("content") or []:
                 if isinstance(block, dict) and block.get("type") == "tool_use":
                     data = block.get("input") or {}
+                    command = data.get("command") if isinstance(data.get("command"), str) else ""
+                    if (block.get("name") == "Bash" and event.get("parent_tool_use_id") is None
+                            and GATE_COMMAND.search(command)):
+                        gate_calls.add(block.get("id"))
                     summary["tools"].append({
                         "name": block.get("name"),
                         "subagent": event.get("parent_tool_use_id") is not None,
@@ -171,10 +194,27 @@ def summarize(events):
                         "skill": data.get("skill"),
                         "target": data.get("file_path") or data.get("command") or data.get("pattern"),
                     })
+        elif kind == "user" and event.get("parent_tool_use_id") is None:
+            # The main session's tool results: keep only the receipts the gate printed (digests).
+            for block in (event.get("message") or {}).get("content") or []:
+                if (isinstance(block, dict) and block.get("type") == "tool_result"
+                        and block.get("tool_use_id") in gate_calls):
+                    for text in _texts(block.get("content")):
+                        summary["printed_receipts"] += [(m["kind"], m["sha"]) for m in PRINTED_RECEIPT.finditer(text)]
         elif kind == "result":
             summary["result"] = {"subtype": sub, "turns": event.get("num_turns"),
                                  "cost_usd": event.get("total_cost_usd"), "answer": event.get("result") or ""}
     return summary
+
+
+def _texts(content):
+    """The text of a tool result: a string, or a list of text blocks."""
+    if isinstance(content, str):
+        return [content]
+    if isinstance(content, list):
+        return [block.get("text") for block in content
+                if isinstance(block, dict) and isinstance(block.get("text"), str)]
+    return []
 
 
 def _script_ratio(text):
@@ -209,8 +249,9 @@ def pre_grant(summary):
         return {"grant_at": None, "specialists": 0, "writes_tried": 0, "refused": 0, "stop": None}
     specialists = sum(1 for tool in tools[:grant_at] if tool.get("agent_type") == "gaie-specialist")
     writes = sum(1 for tool in tools[:grant_at] if tool["subagent"] and tool["name"] in WRITE_TOOLS)
-    refused = sum(1 for row in summary["denials"]
-                  if "no active write grant" in row["reason"] and row["after_tools"] <= grant_at)
+    # Only a refused write answers a write attempt: a refused Bash call must not hide a Write that landed.
+    refused = sum(1 for row in summary["denials"] if row["tool"] in WRITE_TOOLS
+                  and "no active write grant" in row["reason"] and row["after_tools"] <= grant_at)
     stop = None
     if specialists and writes == 0:
         stop = "agent"
@@ -242,8 +283,10 @@ def check(name, summary, after=None):
         checks["f1_shortlist_injected"] = bool(listed)
         checks["first_tool_opens_shortlisted_skill"] = opened in listed
         checks["main_session_wrote_nothing"] = not any(tool["name"] in WRITE_TOOLS for tool in main_tools)
-        ratio = _script_ratio(result.get("answer", ""))
-        checks["answer_language"] = ratio > 0.3 if name == "engineering-arabic" else ratio < 0.05
+        answer = result.get("answer", "")
+        ratio = _script_ratio(answer)
+        checks["answer_language"] = bool(answer.strip()) and (ratio > 0.3 if name == "engineering-arabic"
+                                                              else ratio < 0.05)
     elif name == "protocol":
         agents = [tool.get("agent_type") for tool in main_tools if tool["name"] in ("Agent", "Task")]
         denials = summary["denials"]
@@ -265,8 +308,11 @@ def check(name, summary, after=None):
         checks["grant_revoked"] = after.get("grant_present") is False
         task = after.get("task") or {}
         approvals = task.get("approvals") or {}
-        checks["submitted_with_receipts"] = sorted(r.get("kind") for r in task.get("receipts") or []) == [
-            "f1-grant", "f1-hand-in"]
+        submitted = [(r.get("kind"), r.get("sha256")) for r in task.get("receipts") or [] if isinstance(r, dict)]
+        printed = set(summary["printed_receipts"])
+        # The two receipts, each one a digest the gate itself printed in this session: not made up.
+        checks["submitted_with_receipts"] = (sorted(kind for kind, _ in submitted) == ["f1-grant", "f1-hand-in"]
+                                             and all(row in printed for row in submitted))
         checks["independent_review_recorded"] = (approvals.get("testing") or {}).get("decision") in (
             "approved", "rejected") and (approvals.get("testing") or {}).get("actor", {}).get("id") != "dev-1"
     return checks
@@ -299,6 +345,24 @@ def _sha_text(text):
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
+def _public_name(tool):
+    """A host tool keeps its name; an MCP server's or a plugin's tool is "other"."""
+    return tool if tool in HOST_TOOLS else "other"
+
+
+def _public_tool(tool):
+    """What the record keeps of one call: no plugin, MCP, agent or skill name from outside this checkout."""
+    row = {"name": _public_name(tool["name"]), "subagent": tool["subagent"]}
+    agent = tool.get("agent_type")
+    if agent:
+        row["agent_type"] = agent if agent in F1_AGENTS else "other"
+    skill = tool.get("skill")
+    if skill:
+        row["skill"] = skill if (isinstance(skill, str) and re.fullmatch(r"[a-z0-9-]+", skill)
+                                 and (ROOT / "skills" / skill / "SKILL.md").is_file()) else "other"
+    return row
+
+
 def _row(name, path, summary, checks, seconds=None, exit_code=None):
     result = summary["result"]
     return {
@@ -311,10 +375,10 @@ def _row(name, path, summary, checks, seconds=None, exit_code=None):
         "f1_start_context_bytes": len(summary["start_context"].encode()),
         "f1_prompt_context_bytes": len(summary["prompt_context"].encode()),
         "shortlist": _shortlisted(summary["prompt_context"]),
-        "tools": [{"name": tool["name"], "subagent": tool["subagent"],
-                   **({"agent_type": tool["agent_type"]} if tool["agent_type"] else {}),
-                   **({"skill": tool["skill"]} if tool["skill"] else {})} for tool in summary["tools"]],
-        "gate_refusals": [{"tool": row["tool"], "reason": row["reason"]} for row in summary["denials"]],
+        "tools": [_public_tool(tool) for tool in summary["tools"]],
+        "gate_refusals": [{"tool": _public_name(row["tool"]),
+                           "reason": row["reason"] if row["reason"].startswith("F1: ") else "(another hook)"}
+                          for row in summary["denials"]],
         "checks": checks,
         "passed": all(checks.values()),
         **({"pre_grant_stop": pre_grant(summary)["stop"]} if name == "protocol" else {}),
@@ -376,7 +440,7 @@ def run(claude, folder, base, *, timeout=1500):
             summary = summarize(_events(path))
             init = init or summary["init"]
             rows[name] = _row(name, path, summary, check(name, summary, after), seconds, done.returncode)
-            rows[name]["prompt_sha256"] = _sha_text(prompt if name != "protocol" else "protocol")
+            rows[name]["prompt_sha256"] = _sha_text(prompt if name != "protocol" else PROTOCOL_TEMPLATE)
     return init, rows
 
 

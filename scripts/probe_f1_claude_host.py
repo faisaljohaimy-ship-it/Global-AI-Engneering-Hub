@@ -412,6 +412,9 @@ def main(argv=None):
     parser.add_argument("--claude", required=True)
     parser.add_argument("--out", required=True)
     args = parser.parse_args(argv)
+    # Bind the record to what is committed before the run: a commit made during it is not what ran.
+    base, uncommitted = _head(ROOT), _uncommitted(ROOT, SOURCES)
+    hashes = {path: _sha(ROOT / path) for path in SOURCES}
     version, scenarios = probe(args.claude)
     record = {
         "schema": SCHEMA,
@@ -420,11 +423,11 @@ def main(argv=None):
         "recorded_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "host": {"claude_code": version, "model": "none: scripted loopback stand-in", "network": "loopback only",
                  "permission_mode": "bypassPermissions", "settings": f"{MODE}/settings.json"},
-        "base_revision": _head(ROOT),
+        "base_revision": base,
         # The host runs the working-tree hook and settings, and the sources are hashed
         # from the working tree: base_revision names what ran only when this is empty.
-        "uncommitted_sources": _uncommitted(ROOT, SOURCES),
-        "sources": {path: _sha(ROOT / path) for path in SOURCES},
+        "uncommitted_sources": uncommitted,
+        "sources": hashes,
         "enforced_sources": list(ENFORCED),
         "scenarios": scenarios,
         "measurements": measure(),

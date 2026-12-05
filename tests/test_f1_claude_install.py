@@ -17,6 +17,7 @@ SPEC = importlib.util.spec_from_file_location("f1_install", SCRIPT)
 installer = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(installer)
 SETTINGS = (ROOT / ".claude/f1-automatic/settings.json").read_bytes()
+MODE_FILES = ("hook.py", "fallback.py", "tool-map.json")
 
 
 def _git(repo, *args):
@@ -31,6 +32,8 @@ class Installer(unittest.TestCase):
         (self.repo / ".claude/f1-automatic").mkdir(parents=True)
         _git(self.repo.parent, "init", "-q", str(self.repo))
         (self.repo / ".claude/f1-automatic/settings.json").write_bytes(SETTINGS)
+        for name in MODE_FILES:
+            shutil.copy(ROOT / ".claude/f1-automatic" / name, self.repo / ".claude/f1-automatic" / name)
         (self.repo / ".gitignore").write_text("/.claude/settings.local.json\n")
         _git(self.repo, "add", ".")
         _git(self.repo, "commit", "-q", "-m", "base")
@@ -57,6 +60,33 @@ class Installer(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "differs from HEAD"):
             self.run_install()
         self.assertFalse(self.target.exists())
+
+    def test_a_working_tree_edit_of_any_gate_file_is_refused(self):
+        """Review of #86: the hooks run hook.py, fallback.py and the tool map, not only settings.json."""
+        for name in MODE_FILES:
+            path = self.repo / ".claude/f1-automatic" / name
+            original = path.read_bytes()
+            path.write_bytes(original + b"\n")
+            with self.subTest(name=name), self.assertRaisesRegex(ValueError, f"{name} differs from HEAD"):
+                self.run_install()
+            path.write_bytes(original)
+        self.assertFalse(self.target.exists())
+        self.assertEqual(self.run_install(), "enabled")
+
+    def test_a_hooks_only_file_that_merely_names_the_f1_folder_is_not_a_copy(self):
+        """Review of #86: a foreign hook that mentions the mode's folder must be neither replaced nor removed."""
+        foreign = {"hooks": {"Stop": [{"hooks": [{"type": "command",
+                                                  "command": 'notify "$CLAUDE_PROJECT_DIR/.claude/f1-automatic/"'}]}]}}
+        self.assertFalse(installer.is_f1_copy(foreign))
+        chained = json.loads(SETTINGS)
+        chained["hooks"]["SessionStart"][0]["hooks"][0]["command"] += ' ; sh "$CLAUDE_PROJECT_DIR/x.sh"'
+        self.assertFalse(installer.is_f1_copy(chained))
+        data = (json.dumps(foreign) + "\n").encode()
+        self.target.write_bytes(data)
+        for kw in ({}, {"check": True}, {"remove": True}):
+            with self.subTest(**kw), self.assertRaises(ValueError):
+                self.run_install(**kw)
+        self.assertEqual(self.target.read_bytes(), data)
 
     def test_a_committed_update_replaces_an_earlier_f1_copy_only(self):
         self.run_install()
@@ -127,6 +157,22 @@ class Installer(unittest.TestCase):
         document = json.loads(SETTINGS)
         self.assertTrue(installer.is_f1_copy(document))
         self.assertEqual(set(document["hooks"]), set(installer.EVENTS))
+        staging = subprocess.run(["git", "-C", str(ROOT), "check-ignore", "-q", "--",
+                                  ".claude/.f1-install-abc/settings.local.json"], timeout=30)
+        self.assertEqual(staging.returncode, 0, "a crash must not leave a tracked staging folder")
+
+    def test_every_committed_version_of_the_settings_is_an_f1_copy(self):
+        """An earlier copy made here is recognised by its bytes; its shape stays the reviewed one."""
+        log = subprocess.run(["git", "-C", str(ROOT), "log", "--format=%H", "--", ".claude/f1-automatic/settings.json"],
+                             capture_output=True, text=True, timeout=60, check=True).stdout.split()
+        for commit in log:
+            data = subprocess.run(["git", "-C", str(ROOT), "show", f"{commit}:.claude/f1-automatic/settings.json"],
+                                  capture_output=True, timeout=60)
+            if data.returncode == 0:
+                with self.subTest(commit=commit[:8]):
+                    self.assertTrue(installer.is_f1_copy(json.loads(data.stdout)))
+                    self.assertTrue(installer.made_here(ROOT, data.stdout))
+        self.assertFalse(installer.made_here(ROOT, b'{"hooks": {}}\n'))
 
 
 if __name__ == "__main__":

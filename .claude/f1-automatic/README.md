@@ -249,11 +249,16 @@ can write again. Git-ignored files other than the gate files are not checked.
 
 Further limits. Context7 is recognised by those names and markers only: a server
 registered under another name, with tools under other names, is not. A subagent event
-without a string `agent_type`, such as a tool call Claude Code serves here for another
-session, can be given no role, so it may only read (and return its report); whether
-Codex sends an agent type is not verified. Other project agents, such as the frozen
-`swarm-*` experiment agents, are not GAIE roles: the gate leaves them to the normal flow
-and to their own definitions, apart from the Context7 rule.
+without an agent type (none, a blank one, or a bare `plugin:` scope), such as a tool call
+Claude Code serves here for another session, can be given no role, so it may only read
+(and return its report); whether Codex sends an agent type is not verified.
+
+The gate binds the two GAIE roles only. Every other agent type (`general-purpose`,
+`Explore`, a workflow's or a plugin's agent, the frozen `swarm-*` experiment agents) keeps
+the normal permission flow and its own definition, apart from the Context7 rule: write work
+handed to one of them is bound to no grant, lease or hand-in. Build and upgrade work goes
+to `gaie-specialist` for that reason. Gating every agent type instead is an owner decision:
+it would also stop the host's own helper agents from writing.
 
 ## Use
 
@@ -265,13 +270,13 @@ claude --settings .claude/f1-automatic/settings.json
 
 A cloud session cannot pass `--settings`, and `.claude/settings.json` is frozen
 (`swarm/phase3/FREEZE.json`). A configured environment can install this mode with a
-setup script. The script refuses to replace an existing local settings file, so it
-cannot share an environment with route-only mode:
+setup script. The installer (below) refuses to replace local settings it did not write,
+so it cannot share an environment with route-only mode:
 
 ```bash
-if [ -d Global-AI-Engneering-Hub ]; then (cd Global-AI-Engneering-Hub && test ! -e .claude/settings.local.json \
-  && cp .claude/f1-automatic/settings.json .claude/settings.local.json \
-  && echo .claude/settings.local.json >> .git/info/exclude); fi
+if [ -f Global-AI-Engneering-Hub/scripts/install_f1_claude_auto.py ]; then
+  (cd Global-AI-Engneering-Hub && python3 -I scripts/install_f1_claude_auto.py) || true
+fi
 ```
 
 That environment needs the owner's approval. Before relying on the mode, open a new
@@ -313,9 +318,13 @@ run to pass CI; the record then describes its `base_revision`, not the current t
 `python3 -I scripts/install_f1_claude_auto.py` copies this folder's `settings.json`, as
 committed at HEAD, to the git-ignored `.claude/settings.local.json`. Every Claude Code
 session started in the checkout then applies F1 from its first message, without
-`--settings`. `--check` reports `already-enabled`, `stale` or `not-enabled`; running it
-again after `git pull` replaces a copy it made, so `settings.json` and `hook.py` stay
-from the same commit; `--remove` rolls back. Other local settings are never overwritten.
+`--settings`. It refuses while any file of this mode (`settings.json`, `hook.py`,
+`fallback.py`, `tool-map.json`) has a working-tree edit or is a link. `--check` reports
+`already-enabled`, `stale` or `not-enabled`; running it again after `git pull` replaces a
+copy it made (a file byte for byte equal to a committed version of `settings.json`), so
+`settings.json` and `hook.py` stay from the same commit; `--remove` rolls back. Other local
+settings are never overwritten or removed; in a shallow clone an older copy may not be
+recognised, and the installer then asks for it to be removed by hand.
 A cloud environment can run the same command in its setup script, since each container
 starts fresh.
 
@@ -323,8 +332,10 @@ starts fresh.
 `claude -p` sessions with a real model (it needs `--confirm-model-use`): an ordinary
 Arabic question, an Arabic and an English engineering request, and the whole protocol
 above, orchestrated by the live model. It keeps checks, tool names, gate refusals and
-digests, never transcript text or a model identifier, and `--evaluate` re-checks saved
-transcripts offline. Before the grant, no specialist write may land: either the gate
+digests, never transcript text or a model identifier; a tool, agent or skill name from
+outside this checkout is kept as `other`, and another hook's refusal as `(another hook)`.
+The protocol's submitted receipts must be digests the gate's own `grant` and `hand-in`
+commands printed in that session. `--evaluate` re-checks saved transcripts offline. Before the grant, no specialist write may land: either the gate
 refuses each attempt, or the specialist stops on its own rules ("stop and report a missing
 grant") without trying, and the record's `pre_grant_stop` says which. The shortlist is
 advice in the prompt, not a gate: the check counts a skill as opened first when the first

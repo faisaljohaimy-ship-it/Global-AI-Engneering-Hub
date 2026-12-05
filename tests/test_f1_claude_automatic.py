@@ -368,6 +368,24 @@ class PromptTests(unittest.TestCase):
         self.assertFalse(hook._may_be_command("What is the capital of France?", router))
         self.assertFalse(hook._may_be_command(None, router))
 
+    def test_a_router_that_fails_leaves_the_prompt_to_the_shared_adapter(self):
+        """Review of #86: when the command-word check itself fails, the full engine decides, as before."""
+        router = hook._router()
+
+        class Broken:
+            MAX_TEXT = router.MAX_TEXT
+
+            @staticmethod
+            def policy():
+                return router.policy()
+
+            @staticmethod
+            def classify(prompt, policy):
+                raise RuntimeError("router failed")
+
+        self.assertTrue(hook._may_be_command("What is the capital of France?", Broken))
+        self.assertFalse(hook._may_be_command("", Broken))  # nothing to classify: still no context
+
     def test_a_prompt_without_a_command_word_does_not_load_the_engine(self):
         script = ("import importlib.util, json, sys\n"
                   "spec = importlib.util.spec_from_file_location('h', sys.argv[1])\n"
@@ -577,6 +595,17 @@ class ToolGateTests(unittest.TestCase):
                                  ("Edit", {"file_path": "docs/a.md"}), ("mcp__github__create_issue", {})):
             with self.subTest(tool=tool):
                 self.assertIn("no agent type", served(tool, tool_input))
+
+    def test_a_blank_agent_type_counts_as_none(self):
+        """Review of #86: "", "  " or "plugin:" names no agent, so it gets no role and may only read."""
+        for agent in ("", "  ", "gaie:", "acme: "):
+            with self.subTest(agent=agent):
+                self.assertIsNone(self.decide("Read", {"file_path": "README.md"}, agent))
+                self.assertIn("no agent type", self.decide("Write", {"file_path": "docs/a.md"}, agent))
+                self.assertIn("no agent type", self.decide("Bash", {"command": "ls"}, agent))
+        # Surrounding spaces do not take a GAIE role out of the gate.
+        self.assertIn("no active write grant", self.decide("Write", {"file_path": "docs/a.md"}, " gaie-specialist "))
+        self.assertIn("read-only", self.decide("Write", {"file_path": "docs/a.md"}, "gaie:gaie-verifier "))
 
     def test_plugin_scoped_gaie_agents_get_the_same_role(self):
         # The host reports a plugin's agent as "<plugin>:<name>"; it must not fall to the normal flow.
@@ -1753,9 +1782,12 @@ class EvidenceTests(unittest.TestCase):
                 self.assertEqual(hashlib.sha256((ROOT / path).read_bytes()).hexdigest(), self.record["sources"][path],
                                  "re-run scripts/probe_f1_claude_host.py after changing this file")
         # Shared inputs are recorded, not enforced: another lane may change them without a probe run.
-        stale = [path for path in module.SHARED
-                 if hashlib.sha256((ROOT / path).read_bytes()).hexdigest() != self.record["sources"][path]]
-        self.assertLessEqual(set(stale), set(module.SHARED))
+        # A shared file may be newer than the record; it must still be named, with a digest of what ran.
+        self.assertFalse(set(module.SHARED) & set(module.ENFORCED))
+        for path in module.SHARED:
+            with self.subTest(path=path):
+                self.assertTrue((ROOT / path).is_file())
+                self.assertRegex(self.record["sources"][path], r"^[0-9a-f]{64}$")
 
     def test_only_claude_lane_files_are_enforced(self):
         """Cross-lane review L1-02: pinning shared files made every Codex or Dot change fail `test`."""

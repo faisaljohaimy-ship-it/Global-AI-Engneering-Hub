@@ -8,13 +8,13 @@ Claude Code reads `.claude/settings.local.json` in every session it starts in th
 so F1 applies from the first message without `--settings`. The shared `.claude/settings.json`
 stays untouched (it is frozen with the swarm experiment).
 
-The file written is a byte copy of `.claude/f1-automatic/settings.json` as committed at HEAD:
-a working-tree edit, a link, or a settings file whose hooks do not all run
-`.claude/f1-automatic/` is refused. The local file must be untracked and ignored by Git.
-An existing local file is replaced only when it is an earlier copy made here (hooks only,
-every command inside `.claude/f1-automatic/`), so an update after `git pull` keeps
-`settings.json` and `hook.py` from the same commit. Any other local settings are preserved
-and reported; integrate them by hand.
+The file written is a byte copy of `.claude/f1-automatic/settings.json` as committed at HEAD.
+It is refused when any file of the mode (settings, hook, fallback, tool map) has a working-tree
+edit or is a link, or when a hook command does not run the mode's own files. The local file
+must be untracked and ignored by Git. An existing local file is replaced or removed only when
+it is byte for byte a committed version of the F1 settings (an earlier copy made here), so an
+update after `git pull` keeps `settings.json` and `hook.py` from the same commit. Any other
+local settings are preserved and reported; integrate them by hand.
 
 For a cloud environment, run the enable command from its setup script; the container is
 fresh each time, so every session starts with the committed hooks.
@@ -31,9 +31,15 @@ import tempfile
 
 
 SOURCE = ".claude/f1-automatic/settings.json"
+# Every file the hooks run or read: each must be exactly as committed at HEAD.
+MODE_FILES = (SOURCE, ".claude/f1-automatic/hook.py", ".claude/f1-automatic/fallback.py",
+              ".claude/f1-automatic/tool-map.json")
 TARGET = ".claude/settings.local.json"
 EVENTS = ("SessionStart", "UserPromptSubmit", "PreToolUse")
 MARK = "$CLAUDE_PROJECT_DIR/.claude/f1-automatic/"
+# A command runs the mode's own files: it starts by running one, and names no other project path.
+STARTS = (f'python3 -I -B "{MARK}', f'o=$(python3 -I -B "{MARK}')
+HISTORY = 500  # committed versions of the settings looked at to recognise an earlier copy
 
 
 def _git(root, *args):
@@ -62,26 +68,47 @@ def _commands(document):
 
 
 def is_f1_copy(document):
-    """A hooks-only settings document whose every command runs the F1 mode files."""
+    """A hooks-only settings document whose every command runs the F1 mode files and no other project path."""
     commands = _commands(document)
-    return bool(commands) and all(MARK in command for command in commands)
+    return bool(commands) and all(
+        command.startswith(STARTS) and command.count("$CLAUDE_PROJECT_DIR") == command.count(MARK)
+        for command in commands)
+
+
+def made_here(root, data):
+    """True when `data` is byte for byte a committed version of the F1 settings: a copy this script made."""
+    blob = subprocess.run(["git", "-C", str(root), "hash-object", "--stdin"], input=data, capture_output=True,
+                          check=False, timeout=30)
+    if blob.returncode != 0:
+        return False
+    history = _git(root, "log", f"-n{HISTORY}", "--format=", "--raw", "--no-abbrev", "--no-renames",
+                   "--diff-merges=first-parent", "HEAD", "--", SOURCE)
+    if history.returncode != 0:
+        return False
+    versions = {line.split()[3].decode() for line in history.stdout.splitlines()
+                if line.startswith(b":") and len(line.split()) >= 5}
+    return blob.stdout.strip().decode() in versions
 
 
 def reviewed_payload(root):
     """The committed F1 settings bytes; refuses a working-tree edit or an unexpected shape."""
     claude = root / ".claude"
     source = root / SOURCE
-    for path in (claude, source.parent, source):
+    for path in (claude, source.parent):
         if path.is_symlink():
             raise ValueError(f"refusing a linked path: {path.relative_to(root)}")
-    if not stat.S_ISREG(source.lstat().st_mode):
-        raise ValueError("the F1 settings file is not a regular file")
-    committed = _git(root, "show", f"HEAD:{SOURCE}")
-    if committed.returncode != 0:
-        raise ValueError("the F1 settings file is not committed at HEAD")
+    for name in MODE_FILES:
+        path = root / name
+        if path.is_symlink():
+            raise ValueError(f"refusing a linked path: {name}")
+        if not path.is_file() or not stat.S_ISREG(path.lstat().st_mode):
+            raise ValueError(f"{name} is not a regular file")
+        committed = _git(root, "show", f"HEAD:{name}")
+        if committed.returncode != 0:
+            raise ValueError(f"{name} is not committed at HEAD")
+        if path.read_bytes() != committed.stdout:
+            raise ValueError(f"{name} differs from HEAD; commit or discard the edit first")
     payload = source.read_bytes()
-    if payload != committed.stdout:
-        raise ValueError("the F1 settings file differs from HEAD; commit or discard the edit first")
     document = json.loads(payload)
     if not is_f1_copy(document) or set(document["hooks"]) != set(EVENTS):
         raise ValueError("expected exactly the F1 SessionStart, UserPromptSubmit and PreToolUse hooks")
@@ -101,15 +128,8 @@ def _target_checks(root):
     return target
 
 
-def _existing(target):
-    try:
-        return json.loads(target.read_bytes())
-    except (OSError, ValueError):
-        return None
-
-
 def _write(target, payload):
-    """Write through a new file in .claude/ and an atomic rename; mode 0600."""
+    """Write through a new file in .claude/ (an ignored .f1-install-* folder) and an atomic rename; mode 0600."""
     with tempfile.TemporaryDirectory(prefix=".f1-install-", dir=target.parent) as staging:
         candidate = Path(staging) / target.name
         with os.fdopen(os.open(candidate, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "wb") as handle:
@@ -121,18 +141,18 @@ def install(root, *, check=False, remove=False):
     root = Path(root)
     target = _target_checks(root)
     present = target.exists()
-    current = _existing(target) if present else None
+    current = target.read_bytes() if present else None
     if remove:
         if not present:
             return "not-enabled"
-        if not is_f1_copy(current):
-            raise ValueError("the local settings hold more than the F1 hooks; remove them by hand")
+        if not made_here(root, current):
+            raise ValueError("the local settings are not a copy made by this script; remove them by hand")
         target.unlink()
         return "removed"
     payload = reviewed_payload(root)
-    if present and target.read_bytes() == payload:
+    if present and current == payload:
         return "already-enabled"
-    if present and not is_f1_copy(current):
+    if present and not made_here(root, current):
         raise ValueError("existing local settings preserved; integrate the F1 hooks by hand")
     if check:
         return "stale" if present else "not-enabled"
