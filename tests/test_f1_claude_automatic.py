@@ -344,6 +344,46 @@ class PromptTests(unittest.TestCase):
                 self.assertLessEqual(text.count("skills/"), hook.SHORTLIST)
                 self.assertLessEqual(len(text.encode("utf-8")), 1024)
 
+    def test_loading_the_engine_on_demand_changes_no_prompt_context(self):
+        """Review L4-06: only a prompt with a command word needs engineering_os.automatic."""
+        automatic, automatic_hooks, router = hook._engine()
+
+        def reference(event):  # the earlier path: the shared adapter first, for every prompt
+            shared = automatic_hooks.context_from_event(event, hub_root=hook.ROOT)
+            if shared:
+                return shared["hookSpecificOutput"]["additionalContext"]
+            if event.get("agent_id") is not None or not hook._in_scope_workspace(event, automatic):
+                return None
+            picks = hook.shortlist(event["prompt"], hook.build_index(hook.ROOT, router), router)
+            return hook.shortlist_context(picks) if picks else None
+
+        prompts = [*ORDINARY, *ENGINEERING, "upgrade Sadeed and fix its errors", "طور سديد وسرّعه",
+                   "افحص سديد", "don't upgrade anything", "", " ", "x" * (router.MAX_TEXT + 1)]
+        for prompt in prompts:
+            for extra in ({}, {"agent_id": "a1"}):
+                with self.subTest(prompt=prompt[:40], **extra):
+                    event = prompt_event(prompt, **extra)
+                    self.assertEqual(hook.prompt_context(event), reference(event))
+        self.assertTrue(hook._may_be_command("upgrade Sadeed", router))
+        self.assertFalse(hook._may_be_command("What is the capital of France?", router))
+        self.assertFalse(hook._may_be_command(None, router))
+
+    def test_a_prompt_without_a_command_word_does_not_load_the_engine(self):
+        script = ("import importlib.util, json, sys\n"
+                  "spec = importlib.util.spec_from_file_location('h', sys.argv[1])\n"
+                  "h = importlib.util.module_from_spec(spec); spec.loader.exec_module(h)\n"
+                  "event = {'hook_event_name': 'UserPromptSubmit', 'cwd': sys.argv[2], 'prompt': sys.argv[3]}\n"
+                  "context = h.prompt_context(event)\n"
+                  "print(json.dumps([context is not None, 'engineering_os.automatic' in sys.modules]))\n")
+        for prompt, expected in (("What is the capital of France?", [False, False]),
+                                 ("Add a security review of the dependency supply chain", [True, False]),
+                                 ("upgrade Sadeed and fix its errors", [True, True])):
+            with self.subTest(prompt=prompt):
+                done = subprocess.run([sys.executable, "-I", "-B", "-c", script, str(ROOT / ".claude/f1-automatic/hook.py"),
+                                       str(ROOT), prompt], capture_output=True, text=True, timeout=60, cwd=ROOT)
+                self.assertEqual(done.returncode, 0, done.stderr)
+                self.assertEqual(json.loads(done.stdout), expected)
+
     def test_each_counted_term_needs_a_prompt_word_of_its_own(self):
         # Third review: «السينمائي» stood behind three units and counted three times; a
         # two-word phrase («الذكاء الاصطناعي») must still count once.

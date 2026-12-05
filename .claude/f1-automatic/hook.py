@@ -201,6 +201,28 @@ def _engine():
     return automatic, automatic_hooks, gaie_router
 
 
+def _router():
+    """The router alone: what every prompt needs. The rest of the engine loads on demand."""
+    _import_checkout(ROOT)
+    from engineering_os import gaie_router
+    return gaie_router
+
+
+def _may_be_command(prompt, router):
+    """False only when the shared adapter would certainly ignore the prompt: no command word.
+
+    engineering_os.automatic.classify returns "ignored" (no context) for exactly these
+    prompts, so skipping it changes no output and saves importing the rest of the engine.
+    """
+    if not isinstance(prompt, str) or not prompt.strip() or len(prompt) > router.MAX_TEXT:
+        return False
+    try:
+        verbs = router.classify(prompt, router.policy())[0]
+    except Exception:  # let the shared adapter decide, as before
+        return True
+    return bool(verbs)
+
+
 def _read(limit=MAX_EVENT_BYTES):
     return sys.stdin.buffer.read(limit + 1)
 
@@ -243,12 +265,18 @@ def _emit(event_name, context):
                      ensure_ascii=True))
 
 
-def _in_scope_workspace(event, automatic):
+def _in_scope_workspace(event, automatic=None):
     cwd = event.get("cwd")
     if not isinstance(cwd, str) or not os.path.isabs(cwd):
         return False
     workspace = pathlib.Path(cwd).resolve(strict=True)
-    return workspace.is_dir() and (workspace.is_relative_to(ROOT) or automatic.is_registered_checkout(workspace))
+    if not workspace.is_dir():
+        return False
+    if workspace.is_relative_to(ROOT):
+        return True
+    if automatic is None:
+        automatic = _engine()[0]
+    return automatic.is_registered_checkout(workspace)
 
 
 # --------------------------------------------------------------------- shortlist index
@@ -498,10 +526,12 @@ def shortlist_context(picks):
 
 
 def prompt_context(event):
-    automatic, automatic_hooks, router = _engine()
-    shared = automatic_hooks.context_from_event(event, hub_root=ROOT)
-    if shared:
-        return shared["hookSpecificOutput"]["additionalContext"]
+    router, automatic = _router(), None
+    if _may_be_command(event.get("prompt"), router):
+        automatic, automatic_hooks, _ = _engine()
+        shared = automatic_hooks.context_from_event(event, hub_root=ROOT)
+        if shared:
+            return shared["hookSpecificOutput"]["additionalContext"]
     if event.get("agent_id") is not None or not _in_scope_workspace(event, automatic):
         return None
     prompt = event.get("prompt")
