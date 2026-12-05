@@ -24,8 +24,8 @@ No speedup or quantum advantage is claimed or implied.
    - It adds:
      - a full commit id;
      - a normalised absolute worktree, optionally inside allowed roots;
-     - refusal of a `.git` folder in any spelling a case-insensitive or Windows file system reads as `.git` (`.GIT`, `.git.`, `.git::$DATA`), in the worktree and in the file scope;
-     - finite cost and runtime limits;
+     - refusal of a `.git` folder in any spelling a file system reads as `.git`, in the worktree and in the file scope: a case-insensitive system's `.GIT`, Windows' `.git.`, `.git::$DATA` and short name `GIT~1`, and HFS+'s `.git` with code points it ignores (such as U+200C);
+     - finite cost and runtime limits, with `maxCostUsd` at most six decimals, the precision a plan counts money in;
      - the rule that a task's branch prefix matches its engine.
    - States: `queued`, `claimed`, `running`, `verifying`, `retry_wait`, `blocked`, `completed`, `failed`, `cancelled`.
    - Every transition needs the current fencing token. A claim, and the expiry of a stale lease, issue a new token, so a holder that lost its lease is fenced out.
@@ -65,7 +65,7 @@ No speedup or quantum advantage is claimed or implied.
    - It is deterministic. Bandit or Bayesian adaptation (§06) is not implemented.
 6. **Benchmark lab (`bench.py`).** Every solver gets the same seeded instances and fixed parameters, which the record holds per solver (values a method derives from each instance, such as annealing temperatures, are listed per instance).
    - Gaps are measured only against a proven optimum.
-   - It records p50/p95 wall time, mean CPU time, the tracemalloc peak of one extra run on the first instance, and bootstrap 95% intervals.
+   - It records p50/p95 wall time, mean CPU time, the tracemalloc peak of one extra run on the first instance, and bootstrap 95% intervals. The peak counts Python allocations only: memory OR-Tools allocates in C++ is not in it, so CP-SAT's figure understates its use.
    - A run on an instance proven infeasible is counted apart, not as a failure.
    - It cross-checks the QAOA simulator against Qiskit's `Statevector` when Qiskit is installed.
    - A solver that is not installed is recorded as `unavailable`, not dropped.
@@ -90,7 +90,7 @@ Exit codes:
 - 2: the input was refused, including a problem a solver declines for its size (QAOA above 12 qubits, an objective CP-SAT cannot hold exactly).
 - 3: the chosen solver is not installed on this host (CP-SAT without OR-Tools).
 
-Inputs larger than 4 MiB, and anything that is not a regular file, are refused unread.
+Inputs larger than 4 MiB, and anything that is not a regular file (a device or a named pipe), are refused unread. The file is opened without blocking, so a pipe with no writer is refused at once.
 
 ## Measured results
 
@@ -112,15 +112,15 @@ QAOA simulator against Qiskit 2.6.3 `Statevector` (6 qubits, p=2): largest proba
 
 | Solver | Family | Feasible | Optimal | Mean gap (95% CI) | p50 ms | p95 ms | Failed runs broke |
 |---|---|---|---|---|---|---|---|
-| exhaustive | classical-exact | 10/10 | 10 | 0.000 (0.000 to 0.000) | 0.04 | 0.05 | – |
-| greedy | classical-heuristic | 10/10 | 10 | 0.000 (0.000 to 0.000) | 0.02 | 0.03 | – |
-| greedy+local-search | classical-heuristic | 10/10 | 10 | 0.000 (0.000 to 0.000) | 0.04 | 0.06 | – |
-| parallel-tempering | quantum-inspired | 10/10 | 10 | 0.000 (0.000 to 0.000) | 3.20 | 3.46 | – |
-| qaoa-simulated-p1 | quantum-simulation | 10/10 | 10 | 0.000 (0.000 to 0.000) | 12.03 | 14.52 | – |
-| qaoa-simulated-p1-cvar | quantum-simulation | 10/10 | 10 | 0.000 (0.000 to 0.000) | 7.94 | 11.22 | – |
-| qaoa-simulated-p2 | quantum-simulation | 10/10 | 10 | 0.000 (0.000 to 0.000) | 50.31 | 54.23 | – |
-| simulated-annealing | quantum-inspired | 10/10 | 10 | 0.000 (0.000 to 0.000) | 3.21 | 3.37 | – |
-| simulated-quantum-annealing | quantum-inspired | 10/10 | 9 | 0.014 (0.000 to 0.042) | 11.13 | 13.74 | – |
+| exhaustive | classical-exact | 10/10 | 10 | 0.000 (0.000 to 0.000) | 0.05 | 0.07 | – |
+| greedy | classical-heuristic | 10/10 | 10 | 0.000 (0.000 to 0.000) | 0.02 | 0.06 | – |
+| greedy+local-search | classical-heuristic | 10/10 | 10 | 0.000 (0.000 to 0.000) | 0.06 | 0.09 | – |
+| parallel-tempering | quantum-inspired | 10/10 | 10 | 0.000 (0.000 to 0.000) | 5.13 | 5.24 | – |
+| qaoa-simulated-p1 | quantum-simulation | 10/10 | 10 | 0.000 (0.000 to 0.000) | 7.43 | 8.69 | – |
+| qaoa-simulated-p1-cvar | quantum-simulation | 10/10 | 10 | 0.000 (0.000 to 0.000) | 9.07 | 11.31 | – |
+| qaoa-simulated-p2 | quantum-simulation | 10/10 | 10 | 0.000 (0.000 to 0.000) | 39.45 | 45.63 | – |
+| simulated-annealing | quantum-inspired | 10/10 | 10 | 0.000 (0.000 to 0.000) | 3.53 | 4.71 | – |
+| simulated-quantum-annealing | quantum-inspired | 10/10 | 9 | 0.014 (0.000 to 0.042) | 11.12 | 14.66 | – |
 
 | Simulated QAOA | Ground-state probability | Ground state feasible | Feasible shots | Qubits | CX gates | Logical depth (estimate) |
 |---|---|---|---|---|---|---|
@@ -132,29 +132,29 @@ QAOA simulator against Qiskit 2.6.3 `Statevector` (6 qubits, p=2): largest proba
 
 | Solver | Family | Feasible | Optimal | Mean gap (95% CI) | p50 ms | p95 ms | Failed runs broke |
 |---|---|---|---|---|---|---|---|
-| exhaustive | classical-exact | 10/10 | 10 | 0.000 (0.000 to 0.000) | 23.61 | 44.13 | – |
-| greedy | classical-heuristic | 1/10 | 0 | 0.084 (0.084 to 0.084) | 0.05 | 0.07 | no assignment 9 |
+| exhaustive | classical-exact | 10/10 | 10 | 0.000 (0.000 to 0.000) | 22.85 | 46.43 | – |
+| greedy | classical-heuristic | 1/10 | 0 | 0.084 (0.084 to 0.084) | 0.04 | 0.08 | no assignment 9 |
 | greedy+local-search | classical-heuristic | 1/10 | 1 | 0.000 (0.000 to 0.000) | 0.04 | 0.30 | no assignment 9 |
-| parallel-tempering | quantum-inspired | 2/10 | 0 | 0.191 (0.070 to 0.312) | 14.45 | 14.83 | budget 8, not one-hot 8 |
+| parallel-tempering | quantum-inspired | 2/10 | 0 | 0.191 (0.070 to 0.312) | 10.85 | 12.34 | budget 8, not one-hot 8 |
 | qaoa-simulated-p1 | quantum-simulation | refused | | | | | |
-| simulated-annealing | quantum-inspired | 6/10 | 1 | 0.085 (0.032 to 0.155) | 12.92 | 14.07 | budget 4 |
-| simulated-quantum-annealing | quantum-inspired | 3/10 | 0 | 0.191 (0.105 to 0.286) | 58.40 | 60.19 | budget 6, not one-hot 1 |
+| simulated-annealing | quantum-inspired | 6/10 | 1 | 0.085 (0.032 to 0.155) | 12.19 | 15.79 | budget 4 |
+| simulated-quantum-annealing | quantum-inspired | 3/10 | 0 | 0.191 (0.105 to 0.286) | 57.57 | 60.42 | budget 6, not one-hot 1 |
 
 **schedule-12** (engines 2, jobs 12, slots 2): 10 instances, optimum proven for 10, proven infeasible 0.
 
 | Solver | Family | Feasible | Optimal | Mean gap (95% CI) | p50 ms | p95 ms | Failed runs broke |
 |---|---|---|---|---|---|---|---|
-| cp-sat | classical-exact | 10/10 | 10 | 0.000 (0.000 to 0.000) | 4.86 | 155.35 | – |
-| critical-path-sgs | classical-heuristic | 10/10 | 2 | 0.151 (0.069 to 0.235) | 0.19 | 0.26 | – |
-| sgs-annealing | quantum-inspired | 10/10 | 8 | 0.017 (0.000 to 0.041) | 231.39 | 269.44 | – |
+| cp-sat | classical-exact | 10/10 | 10 | 0.000 (0.000 to 0.000) | 4.30 | 129.77 | – |
+| critical-path-sgs | classical-heuristic | 10/10 | 2 | 0.151 (0.069 to 0.235) | 0.18 | 0.26 | – |
+| sgs-annealing | quantum-inspired | 10/10 | 8 | 0.017 (0.000 to 0.041) | 190.80 | 217.36 | – |
 
 **schedule-30** (budget_ratio 1.3, engines 3, jobs 30, slots 2): 10 instances, optimum proven for 9, proven infeasible 0.
 
 | Solver | Family | Feasible | Optimal | Mean gap (95% CI) | p50 ms | p95 ms | Failed runs broke |
 |---|---|---|---|---|---|---|---|
-| cp-sat | classical-exact | 10/10 | 9 | 0.000 (0.000 to 0.000) | 18.04 | 7538.44 | – |
-| critical-path-sgs | classical-heuristic | 10/10 | 1 | 0.468 (0.259 to 0.689) | 0.80 | 0.99 | – |
-| sgs-annealing | quantum-inspired | 10/10 | 3 | 0.072 (0.026 to 0.121) | 737.82 | 829.57 | – |
+| cp-sat | classical-exact | 10/10 | 9 | 0.000 (0.000 to 0.000) | 18.72 | 7697.71 | – |
+| critical-path-sgs | classical-heuristic | 10/10 | 1 | 0.468 (0.259 to 0.689) | 0.71 | 0.87 | – |
+| sgs-annealing | quantum-inspired | 10/10 | 3 | 0.072 (0.026 to 0.121) | 692.02 | 807.61 | – |
 <!-- fiqr-report:end -->
 
 **What the numbers support.**

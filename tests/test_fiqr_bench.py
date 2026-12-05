@@ -1,5 +1,7 @@
 import importlib.util
 import json
+import math
+import os
 import pathlib
 import re
 import subprocess
@@ -7,7 +9,9 @@ import sys
 import tempfile
 import unittest
 
-from engineering_os.fiqr import bench, portfolio
+from unittest import mock
+
+from engineering_os.fiqr import bench, portfolio, schedule
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 EVIDENCE = ROOT / "docs/evidence/fiqr-benchmarks.json"
@@ -88,7 +92,23 @@ class RecordedEvidence(unittest.TestCase):
             with self.subTest(solver=name):
                 want = {key: value for key, value in recorded["solvers"][name].items() if key not in TIMING}
                 got = json.loads(json.dumps({key: value for key, value in stats.items() if key not in TIMING}))
-                self.assertEqual(got, want)
+                # Review of #87: numbers within 1e-9 relative, so another interpreter's last bit is not a failure.
+                self.assert_close(got, want, name)
+
+    def assert_close(self, got, want, where):
+        if isinstance(got, float) or isinstance(want, float):
+            numbers = all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in (got, want))
+            self.assertTrue(numbers and math.isclose(got, want, rel_tol=1e-9, abs_tol=1e-12), f"{where}: {got!r} != {want!r}")
+        elif isinstance(want, dict) and isinstance(got, dict):
+            self.assertEqual(set(got), set(want), where)
+            for key in want:
+                self.assert_close(got[key], want[key], f"{where}.{key}")
+        elif isinstance(want, list) and isinstance(got, list):
+            self.assertEqual(len(got), len(want), where)
+            for index, (left, right) in enumerate(zip(got, want)):
+                self.assert_close(left, right, f"{where}[{index}]")
+        else:
+            self.assertEqual(got, want, where)
 
     def test_the_readme_tables_are_generated_from_the_record(self):
         """Review of #87: a hand-copied figure drifted (0.469 for 0.468)."""
@@ -214,6 +234,22 @@ class LabTests(unittest.TestCase):
             self.assertEqual(solved.returncode, 0, solved.stderr)
             self.assertEqual(json.loads(solved.stdout)["assignment"], {"a": "x", "b": "y"})
 
+    def test_schedule_failures_are_labelled_by_status_and_a_refused_plan_stops_the_run(self):
+        """Review of #87: every failed schedule run was labelled 'no plan', and the guard against a plan
+        `check` refuses was unreachable because such a plan had already become None."""
+        def no_plan(problem, seed=None, **_):
+            return schedule._answer("critical-path-sgs", "classical-heuristic", problem, None, seed, {})
+
+        def bad_plan(problem, seed=None, **_):
+            plan = {job: {"engine": "nowhere", "start": 0} for job in problem.jobs}
+            return schedule._answer("critical-path-sgs", "classical-heuristic", problem, plan, seed, {})
+
+        with mock.patch.object(schedule, "solve_greedy", no_plan):
+            suite = bench._schedule_suite("t", {"jobs": 4}, [1, 2], 0, 1.0)
+        self.assertEqual(suite["solvers"]["critical-path-sgs"]["failedRunsBreaking"], {"no-plan": 2})
+        with mock.patch.object(schedule, "solve_greedy", bad_plan), self.assertRaisesRegex(AssertionError, "refuses"):
+            bench._schedule_suite("t", {"jobs": 4}, [1], 0, 1.0)
+
     def test_exit_codes_tell_refusal_from_no_answer(self):
         """Review of #87: a declined or unreadable input exited 1 ('no answer') or with a traceback."""
         with tempfile.TemporaryDirectory() as folder:
@@ -230,6 +266,14 @@ class LabTests(unittest.TestCase):
             done = self.fiqr("validate-task", "/dev/zero")
             self.assertEqual(done.returncode, 2, done.stderr)
             self.assertIn("not a regular file", done.stderr)
+            if hasattr(os, "mkfifo"):
+                # Review of #87: opening a named pipe with no writer blocked the command forever.
+                pipe = pathlib.Path(folder) / "pipe.json"
+                os.mkfifo(pipe)
+                done = subprocess.run([sys.executable, "-B", "-m", "engineering_os.fiqr", "validate-task", str(pipe)],
+                                      cwd=ROOT, capture_output=True, text=True, timeout=30)
+                self.assertEqual(done.returncode, 2, done.stderr)
+                self.assertIn("not a regular file", done.stderr)
             tasks = pathlib.Path(folder) / "tasks.json"
             sys.path.insert(0, str(ROOT / "tests"))
             from test_fiqr_contract import task

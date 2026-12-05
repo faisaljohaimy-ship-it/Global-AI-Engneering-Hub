@@ -152,7 +152,7 @@ def solve_greedy(problem, seed=None):
 def solve_local_search(problem, seed=None):
     start = _greedy(problem)
     if start is None:
-        return _result("greedy+local-search", "classical-heuristic", problem, [None], seed, {})
+        return _result("greedy+local-search", "classical-heuristic", problem, [None], seed, {"moves": "reassign, swap"})
     improved, steps = _improve(problem, start)
     return _result("greedy+local-search", "classical-heuristic", problem, [start, improved], seed,
                    {"moves": "reassign, swap"}, {"improvingSteps": steps})

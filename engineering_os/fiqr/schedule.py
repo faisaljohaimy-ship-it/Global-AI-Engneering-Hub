@@ -11,12 +11,14 @@ Hard constraints, never traded against the objective:
 
 The objective is makespan + tardiness_weight * total tardiness + cost_weight * cost.
 Times are integers (for example minutes). Money (costs, the budget) and the two
-weights are counted in whole micro-units (one millionth): a value off that grid,
-or above MAX_MONEY, is refused, so the budget test and the objective are exact
-integer arithmetic for every solver. `check` is the one validator. Every
+weights are counted in whole micro-units (one millionth): a value whose shortest
+decimal form has more than six decimals, or above MAX_MONEY, is refused, never
+rounded. The budget test is exact integer arithmetic for every solver, and
+`check` computes the objective from the same integers that CP-SAT optimises. `check` is the one validator. Every
 solver's plan, CP-SAT's included, is judged by it.
 """
 
+import decimal
 import heapq
 import math
 import random
@@ -30,15 +32,18 @@ MAX_MONEY = 1e9  # times MICRO stays far below 2**53, where floats still hold ev
 
 
 def _units(name, value):
-    """`value` in whole micro-units, refusing what is off the grid, negative, non-finite or too large."""
+    """`value` in whole micro-units, refusing what is off the grid, negative, non-finite or too large.
+
+    The grid test reads the shortest decimal form of the number (`repr`), so 0.1 is
+    100000 units exactly and 1e-10 is refused, not rounded to 0, at any magnitude.
+    """
     if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) \
             or value < 0 or value > MAX_MONEY:
         raise ScheduleError(f"{name} must be a finite number from 0 to {MAX_MONEY:g}")
-    scaled = value * MICRO
-    units = round(scaled)
-    if abs(scaled - units) > 1e-3:
+    exact = decimal.Decimal(repr(value)) * MICRO
+    if exact != exact.to_integral_value():
         raise ScheduleError(f"{name} must be a whole number of micro-units (at most 6 decimals)")
-    return units
+    return int(exact)
 
 
 class ScheduleError(ValueError):
@@ -205,7 +210,9 @@ def check(problem, plan):
         violations.append(f"cost {spend:.6f} exceeds budget {problem.budget_units / MICRO:.6f}")
     makespan = max(end for _, _, end in rows.values())
     tardiness = sum(max(0, rows[j][2] - job.deadline) for j, job in problem.jobs.items() if job.deadline is not None)
-    value = makespan + problem.tardiness_weight * tardiness + problem.cost_weight * spend
+    tardiness_units, cost_weight_units = problem.weight_units
+    # The same integers CP-SAT optimises, divided once: one correctly rounded float.
+    value = (MICRO * MICRO * makespan + MICRO * tardiness_units * tardiness + cost_weight_units * spent) / (MICRO * MICRO)
     return {"feasible": not violations, "violations": violations, "objective": value,
             "makespan": makespan, "tardiness": tardiness, "cost": spend}
 
@@ -320,7 +327,7 @@ def solve_cpsat(problem, seed=0, time_limit=10.0, workers=1):
     The model uses the problem's integer micro-units, so its budget test is the one
     `check` applies. Its objective is the true objective times 10**12 (divided by the
     common factor of its coefficients): an exact multiple, so OPTIMAL is a proof for
-    the true objective. A problem whose scaled objective could pass 2**62 is refused
+    the true objective. A problem whose reduced objective could pass 2**62 is refused
     rather than rounded. The returned plan is still judged by `check`.
     """
     def refused(status, reason, extra=None):
@@ -331,9 +338,14 @@ def solve_cpsat(problem, seed=0, time_limit=10.0, workers=1):
     tardiness_units, cost_weight_units = problem.weight_units
     horizon = sum(job.duration for job in problem.jobs.values())
     deadlines = sum(1 for job in problem.jobs.values() if job.deadline is not None)
+    # Review of #87: bound the objective after dividing by the coefficients' common factor,
+    # which is what the model holds, so default weights are not refused for a long horizon.
+    common = math.gcd(scale, MICRO * tardiness_units,
+                      *(cost_weight_units * problem.cost_units(j, e) for j, job in problem.jobs.items()
+                        for e, _ in job.engines))
     largest = (scale * horizon + MICRO * tardiness_units * horizon * deadlines
                + cost_weight_units * sum(max(problem.cost_units(j, e) for e, _ in job.engines)
-                                         for j, job in problem.jobs.items()))
+                                         for j, job in problem.jobs.items())) // common
     if largest > 2 ** 62:
         return refused("refused", "the exact integer objective could exceed 2**62", {"workers": workers})
     try:
@@ -377,8 +389,6 @@ def solve_cpsat(problem, seed=0, time_limit=10.0, workers=1):
             late = model.new_int_var(0, horizon, f"t_{job_id}")
             model.add(late >= end[job_id] - job.deadline)
             tardiness.append(late)
-    coefficients = [scale, MICRO * tardiness_units] + [weighted for _, weighted, _ in spend_terms]
-    common = math.gcd(*coefficients)
     objective = (scale // common * makespan + MICRO * tardiness_units // common * sum(tardiness)
                  + sum(weighted // common * flag for _, weighted, flag in spend_terms))
     model.minimize(objective)

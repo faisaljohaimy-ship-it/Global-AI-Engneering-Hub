@@ -11,7 +11,8 @@ Rules:
   recorded as unavailable, not omitted;
 - a run on an instance proven infeasible is counted apart: it is not a failure of the
   solver, and it is not a trial of its feasible rate;
-- memory is the tracemalloc peak of one extra run on the first instance of a suite.
+- memory is the tracemalloc peak of one extra run on the first instance of a suite: Python
+  allocations only, so native memory (OR-Tools' C++ solver) is not counted.
 """
 
 import hashlib
@@ -179,8 +180,11 @@ def _schedule_suite(name, sizes, seeds, base_seed, cpsat_limit):
         raw[solver_name] = []
         for index, instance in enumerate(instances):
             result, wall, cpu = _timed(function, instance, seed=base_seed + index, **kwargs)
-            if result["plan"] is not None and not schedule.check(instance, result["plan"])["feasible"]:
-                raise AssertionError(f"{solver_name} returned a plan the validator refuses")
+            # `_answer` replaces a plan `check` refuses with None and status 'infeasible-answer':
+            # that is a solver defect, so it stops the run instead of counting as 'no plan'.
+            if result["status"] == "infeasible-answer" or (
+                    result["plan"] is not None and not schedule.check(instance, result["plan"])["feasible"]):
+                raise AssertionError(f"{solver_name} returned a plan the validator refuses: {result['violations']}")
             if solver_name == "cp-sat" and result["status"] == "optimal":
                 proven[index] = result["objective"]
             if solver_name == "cp-sat" and result["status"] == "infeasible":
@@ -196,7 +200,8 @@ def _schedule_suite(name, sizes, seeds, base_seed, cpsat_limit):
             if feasible and index in proven:
                 gap = relative_gap(result["objective"], proven[index])
             rows.append({"status": result["status"], "family": result["family"], "feasible": feasible, "gap": gap,
-                         "wallMs": wall, "cpuMs": cpu, "params": result["params"], "rejected": None,
+                         "wallMs": wall, "cpuMs": cpu, "params": result["params"],
+                         "rejected": None if feasible else {result["status"]: 1},
                          "provenInfeasible": index in infeasible,
                          "extra": {"lowerBoundRatio": result["objective"] / result["details"]["lowerBound"]} if feasible else {},
                          "peakKiB": peak})

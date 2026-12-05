@@ -268,14 +268,17 @@ class GraphTests(unittest.TestCase):
 
     def test_a_git_folder_is_refused_in_any_spelling(self):
         """Review of #87: `.GIT`, `.git.` or `.git::$DATA` are the repository's .git folder on some file systems."""
-        for paths in ([".GIT/hooks"], ["src/.Git/config"], [".git./hooks"], ["a/.git /x"], [".git::$DATA"]):
+        # Review of #87: Windows also reads the short name GIT~1, and HFS+ ignores some code points.
+        for paths in ([".GIT/hooks"], ["src/.Git/config"], [".git./hooks"], ["a/.git /x"], [".git::$DATA"],
+                      ["GIT~1/config"], ["src/git~1"], [".g\u200cit/hooks"], ["\ufeff.git/config"],
+                      [".gi\u206ft/x"], [".git\u202e/x"]):
             with self.subTest(paths=paths), self.assertRaises(ContractError):
                 contract.validate_task(task(allowedPaths=paths))
-        for worktree in ("/srv/work/.GIT/x", "/srv/.git./w"):
+        for worktree in ("/srv/work/.GIT/x", "/srv/.git./w", "/srv/GIT~1/w", "/srv/.\u200dgit/w"):
             with self.subTest(worktree=worktree), self.assertRaises(ContractError):
                 contract.validate_task(task(worktree=worktree))
-        self.assertEqual(contract.validate_task(task(allowedPaths=[".github/workflows", ".gitignore"]))["allowedPaths"],
-                         [".github/workflows", ".gitignore"])
+        self.assertEqual(contract.validate_task(task(allowedPaths=[".github/workflows", ".gitignore", "git~2"]))
+                         ["allowedPaths"], [".github/workflows", ".gitignore", "git~2"])
 
     def test_cycles_unknown_and_duplicate_ids_are_refused(self):
         with self.assertRaisesRegex(ContractError, "cycle"):
@@ -353,6 +356,19 @@ class CommandLineTests(unittest.TestCase):
             self.assertIn("fiqr:", refused.stderr)
             path.write_text('{"a": 1, "a": 2}')
             self.assertEqual(self.run_cli("validate-task", str(path)).returncode, 2)
+
+    def test_validate_and_plan_apply_one_cost_rule(self):
+        """Review of #87: validate-task accepted a cost with seven decimals that plan then refused."""
+        with tempfile.TemporaryDirectory() as folder:
+            path = pathlib.Path(folder) / "tasks.json"
+            for cost, code in ((0.123456, 0), (2500, 0), (0.1234567, 2), (1e-10, 2)):
+                path.write_text(json.dumps([task(maxCostUsd=cost)]))
+                for command in (["validate-task", str(path)], ["plan", str(path), "--capacity", "claude-code=1"]):
+                    with self.subTest(cost=cost, command=command[0]):
+                        done = self.run_cli(*command)
+                        self.assertEqual(done.returncode, code, done.stderr)
+                        if code:
+                            self.assertIn("6 decimals", done.stderr)
 
 
 if __name__ == "__main__":

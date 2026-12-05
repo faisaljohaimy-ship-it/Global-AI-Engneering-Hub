@@ -19,6 +19,7 @@ completes.
 """
 
 import copy
+import decimal
 import pathlib
 import re
 import unicodedata
@@ -96,9 +97,19 @@ def _repository(value):
     return text
 
 
+# Code points HFS+ drops when it compares names, so `.g\u200cit` opens `.git` there (Git's own list).
+HFS_IGNORED = frozenset(map(chr, (*range(0x200C, 0x2010), *range(0x202A, 0x202F), *range(0x206A, 0x2070), 0xFEFF)))
+
+
 def _is_git(part):
-    """`.git` as a case-insensitive file system, or Windows, would read the name (`.GIT`, `.git.`, `.git::$DATA`)."""
-    return part.split(":", 1)[0].rstrip(" .").casefold() == ".git"
+    """`.git` as some file system would read the name.
+
+    Case-insensitive systems read `.GIT`; Windows drops trailing dots and spaces and
+    an alternate stream (`.git.`, `.git::$DATA`) and accepts the short name `GIT~1`;
+    HFS+ ignores the code points in HFS_IGNORED.
+    """
+    name = "".join(char for char in part if char not in HFS_IGNORED)
+    return name.split(":", 1)[0].rstrip(" .").casefold() in (".git", "git~1")
 
 
 def _scope(value):
@@ -194,6 +205,9 @@ def validate_task(record, allowed_roots=None):
         raise ContractError("baseSha must be a full lowercase commit id")
     cost = record["maxCostUsd"]
     _call(_store._number, cost, 0, MAX_COST_USD)
+    micro = decimal.Decimal(repr(cost)) * 1_000_000
+    if micro != micro.to_integral_value():
+        raise ContractError("maxCostUsd must have at most 6 decimals, the precision a plan counts money in")
     max_attempts = _integer(record["maxAttempts"], "maxAttempts", 1, MAX_ATTEMPTS)
     task = {
         "schema": SCHEMA,

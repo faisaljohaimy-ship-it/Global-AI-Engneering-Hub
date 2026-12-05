@@ -193,6 +193,7 @@ def solve_qaoa(problem, seed=0, depth=1, shots=1024, restarts=3, cvar=None, max_
         "evaluations": evaluations,
         "restartTrace": trace,
         "groundStateProbability": ground_probability,
+        "groundStates": len(ground_states),
         "groundStateFeasible": ground_feasible,
         "feasibleShotFraction": feasible_shots / shots,
         "distinctBitstrings": len(counts),

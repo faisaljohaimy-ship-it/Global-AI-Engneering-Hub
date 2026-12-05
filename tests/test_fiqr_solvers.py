@@ -3,6 +3,7 @@ import itertools
 import math
 import random
 import unittest
+from fractions import Fraction
 from unittest import mock
 
 from engineering_os.fiqr import portfolio, qaoa, schedule, solvers
@@ -238,7 +239,11 @@ class QaoaTests(unittest.TestCase):
             with self.subTest(seed=seed):
                 problem = P.random_problem(seed, items=3, engines=2, separations=1)
                 details = qaoa.solve_qaoa(problem, seed=seed, depth=1, shots=256, restarts=1, max_evals=60)["details"]
-                self.assertGreater(details["groundStateProbability"], 2 / 2 ** details["circuit"]["qubits"])
+                # Review of #87: the bar is uniform sampling's chance of a ground state, which
+                # depends on how many there are, not a fixed two.
+                uniform = details["groundStates"] / 2 ** details["circuit"]["qubits"]
+                self.assertGreaterEqual(details["groundStates"], 1)
+                self.assertGreater(details["groundStateProbability"], uniform)
 
     def test_qaoa_answers_are_judged_and_reported(self):
         problem = P.random_problem(7, items=3, engines=2, separations=1)
@@ -320,16 +325,49 @@ class ScheduleTests(unittest.TestCase):
         tight = schedule.check(schedule.ScheduleProblem(jobs, {"x": 1}, budget=0.299999), plan)
         self.assertFalse(tight["feasible"])
         self.assertEqual(tight["cost"], 0.3)
+        # Review of #87: 1e-10 was rounded to 0, and a large six-decimal value was refused.
+        large = schedule.ScheduleProblem([schedule.Job("a", 1, (("x", 16777216.000001),))], {"x": 1},
+                                         budget=999999999.999999, cost_weight=0.000001)
+        self.assertEqual((large.cost_units("a", "x"), large.budget_units), (16777216000001, 999999999999999))
         for bad in ({"cost": 1.0000006}, {"budget": 3.0000018}, {"budget": 1e10}, {"cost_weight": 1e-7},
-                    {"tardiness_weight": -1.0}, {"cost": True}):
+                    {"tardiness_weight": -1.0}, {"cost": True}, {"cost": 1e-10}, {"cost_weight": 1e-10},
+                    {"tardiness_weight": 1.0000000001}, {"budget": 1e-10}):
             with self.subTest(bad=bad), self.assertRaises(schedule.ScheduleError):
                 schedule.ScheduleProblem([schedule.Job("a", 1, (("x", bad.get("cost", 1.0)),))], {"x": 1},
                                          **{k: v for k, v in bad.items() if k != "cost"})
 
+    def test_check_computes_the_objective_from_the_integers_cp_sat_optimises(self):
+        """Review of #87: `check` multiplied float weights while CP-SAT optimised integers, so the two
+        could rank plans differently. The objective is now one division of exact integers."""
+        rng = random.Random(5)
+        for seed in range(20):
+            jobs = [schedule.Job(f"j{i}", rng.randint(1, 4), (("x", rng.randint(0, 999999) / 1e6),),
+                                 deadline=rng.randint(1, 6)) for i in range(5)]
+            tardiness_weight, cost_weight = rng.randint(1, 10 ** 7) / 1e6, rng.randint(1, 10 ** 7) / 1e6
+            problem = schedule.ScheduleProblem(jobs, {"x": 5}, tardiness_weight=tardiness_weight,
+                                               cost_weight=cost_weight)
+            plan = {f"j{i}": {"engine": "x", "start": rng.randint(0, 3)} for i in range(5)}
+            verdict = schedule.check(problem, plan)
+            exact = (verdict["makespan"] + Fraction(repr(tardiness_weight)) * verdict["tardiness"]
+                     + Fraction(repr(cost_weight)) * sum(Fraction(repr(job.engines[0][1])) for job in jobs))
+            with self.subTest(seed=seed):
+                self.assertEqual(verdict["objective"], float(exact))
+
     def test_cp_sat_refuses_an_objective_it_cannot_hold_exactly(self):
-        problem = schedule.ScheduleProblem([schedule.Job("a", 1, (("x", 1e9),))], {"x": 1}, cost_weight=1e9)
+        # Off-grid by one micro-unit, so the coefficients share no factor and the bound is not reduced.
+        problem = schedule.ScheduleProblem([schedule.Job("a", 1, (("x", 999999999.999999),))], {"x": 1},
+                                           cost_weight=999999999.999999)
         result = schedule.solve_cpsat(problem)
         self.assertEqual((result["status"], result["plan"]), ("refused", None))
+
+    def test_cp_sat_bounds_the_reduced_objective_so_a_long_horizon_is_accepted(self):
+        """Review of #87: the 2**62 bound was taken before dividing by the coefficients' common factor,
+        so default weights refused any horizon past about 4.6 million."""
+        problem = schedule.ScheduleProblem([schedule.Job("a", 10 ** 7, (("x", 1.0),))], {"x": 1})
+        result = schedule.solve_cpsat(problem)
+        self.assertIn(result["status"], ("optimal", "unavailable"))
+        if result["status"] == "optimal":
+            self.assertEqual(result["objective"], 10 ** 7)
 
     def test_heuristic_plans_are_valid_and_never_beat_the_lower_bound(self):
         for seed in range(5):
