@@ -134,13 +134,13 @@ class SummaryChecks(unittest.TestCase):
     def test_record_rows_keep_no_transcript_text(self):
         with tempfile.TemporaryDirectory() as temp:
             path = pathlib.Path(temp) / "ordinary-arabic.jsonl"
-            secret = "عاصمة فرنسا هي باريس وهذه جملة خاصة"
-            events = _start() + [_hook("UserPromptSubmit"), _result(secret)]
+            private_answer = "عاصمة فرنسا هي باريس وهذه جملة خاصة"
+            events = _start() + [_hook("UserPromptSubmit"), _result(private_answer)]
             path.write_text("\n".join(json.dumps(e, ensure_ascii=False) for e in events) + "\nnot json\n",
                             encoding="utf-8")
             row = live.evaluate(temp)["ordinary-arabic"]
             self.assertTrue(row["passed"])
-            self.assertNotIn(secret, json.dumps(row, ensure_ascii=False))
+            self.assertNotIn(private_answer, json.dumps(row, ensure_ascii=False))
             self.assertFalse(live.evaluate(temp)["protocol"]["passed"])  # no transcript: never a pass
 
 
