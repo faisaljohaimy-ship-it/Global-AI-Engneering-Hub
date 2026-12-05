@@ -1,5 +1,6 @@
 """The live F1 probe's transcript checks, on synthetic stream-json events (no model, no CLI)."""
 
+import hashlib
 import importlib.util
 import json
 import pathlib
@@ -171,6 +172,49 @@ class SummaryChecks(unittest.TestCase):
             self.assertTrue(row["passed"])
             self.assertNotIn(private_answer, json.dumps(row, ensure_ascii=False))
             self.assertFalse(live.evaluate(temp)["protocol"]["passed"])  # no transcript: never a pass
+
+
+class LiveRecord(unittest.TestCase):
+    """docs/evidence/f1-claude-live.json: one real-model run at a named revision.
+
+    It is a point-in-time record: a new run uses model quota, so CI does not require one after every
+    gate change. What CI keeps current is the deterministic host record (f1-claude-activation.json).
+    The checks in this record must still be the ones the committed probe makes.
+    """
+
+    def setUp(self):
+        self.record = json.loads((ROOT / "docs/evidence/f1-claude-live.json").read_text(encoding="utf-8"))
+
+    def test_the_record_names_what_ran_and_was_made_by_this_probe(self):
+        self.assertEqual(self.record["schema"], live.SCHEMA)
+        self.assertRegex(self.record["base_revision"], r"^[0-9a-f]{40}$")
+        self.assertEqual(self.record["uncommitted_sources"], [], "commit the sources, then run the probe")
+        host = live._host_probe()
+        self.assertEqual(set(self.record["sources"]), {*host.SOURCES, "scripts/probe_f1_claude_live.py"})
+        self.assertEqual(self.record["enforced_sources"], [*host.ENFORCED, "scripts/probe_f1_claude_live.py"])
+        self.assertEqual(hashlib.sha256(SCRIPT.read_bytes()).hexdigest(),
+                         self.record["sources"]["scripts/probe_f1_claude_live.py"],
+                         "re-run the live probe after changing its checks")
+
+    def test_every_scenario_passed_in_a_fresh_session(self):
+        scenarios = self.record["scenarios"]
+        self.assertEqual(set(scenarios), {*live.PROMPTS, "protocol"})
+        for name, row in scenarios.items():
+            with self.subTest(scenario=name):
+                self.assertTrue(row["checks"] and all(row["checks"].values()), row["checks"])
+                self.assertTrue(row["passed"])
+                self.assertRegex(row["transcript_sha256"], r"^[0-9a-f]{64}$")
+        self.assertTrue(self.record["passed"])
+        self.assertIn(scenarios["protocol"]["pre_grant_stop"], ("gate", "agent"))
+        self.assertEqual(self.record["host"]["session"], "a fresh `claude -p` session per scenario")
+        self.assertEqual(self.record["host"]["f1_agents"], ["gaie-specialist", "gaie-verifier"])
+
+    def test_the_record_keeps_no_private_path_model_id_or_transcript_text(self):
+        text = json.dumps(self.record, ensure_ascii=False)
+        for private in ("/tmp/", "/home/", "/root", "scratchpad", "QZX-", "باريس"):
+            self.assertNotIn(private, text)
+        self.assertNotRegex(text, r"claude-(?:opus|sonnet|haiku|fable)")
+        self.assertNotIn("model", self.record["host"])
 
 
 class CommandLine(unittest.TestCase):
