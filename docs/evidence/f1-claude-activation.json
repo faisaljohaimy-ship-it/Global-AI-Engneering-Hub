@@ -1,7 +1,7 @@
 {
   "schema": "gaie.f1.claude-activation.v1",
   "command": "python3 scripts/probe_f1_claude_host.py --claude \"$(command -v claude)\" --out docs/evidence/f1-claude-activation.json",
-  "recorded_at": "2026-12-05T14:37:33Z",
+  "recorded_at": "2026-12-05T14:58:01Z",
   "host": {
     "claude_code": "2.1.337 (Claude Code)",
     "model": "none: scripted loopback stand-in",
@@ -9,14 +9,14 @@
     "permission_mode": "bypassPermissions",
     "settings": ".claude/f1-automatic/settings.json"
   },
-  "base_revision": "ae6c3a813c3f1322855c8e90375b9068d4714dfe",
+  "base_revision": "2d0087241c7229cde3605305665d79c0e3d31a1a",
   "uncommitted_sources": [],
   "sources": {
     ".claude/f1-automatic/hook.py": "075a6962846571633e65462c0d97da6bfe164263f8f940f9edfbe53ef7c375c9",
     ".claude/f1-automatic/settings.json": "0500e01ebd10307f741d66b242d07c2d4d8f09ddefe77fb4ac4f653d4d624d6b",
     ".claude/f1-automatic/fallback.py": "317992cf2a50fe17d11f351f4476e04d769e54d8411fce8d96d8004d8bef477c",
     ".claude/f1-automatic/tool-map.json": "54a4ff84fc6d898ab9b4bb75f3c6c75666bd432d7f8a01ec01fbacd17e06c7e3",
-    "scripts/probe_f1_claude_host.py": "142b995c6dbad242674388c0f7404042248c533d6c50a93ed445a120fa962c17",
+    "scripts/probe_f1_claude_host.py": "412915516d530df96114c70b9ef37c588201f5bd24bdf9c80a3e6b51408354fd",
     "governance/policies/skill-fabric.json": "774f5173a416eb778821d6436d277d11189efc1a4c044682cf68a2f87baff054",
     "governance/policies/gaie-routes.json": "be6efb618b524923336ebc18f8b27d036fc30f8a63fc4260f2e3495ba24a72ea",
     "engineering_os/automatic.py": "74f16aef965b3358e8c7b7a6720587f0577ea3258989332cf2cdb3fd9bef51f7",
@@ -36,7 +36,7 @@
   "scenarios": {
     "specialist-without-grant": {
       "exit": 0,
-      "seconds": 1.75,
+      "seconds": 1.86,
       "calls": [
         {
           "tool": "Write",
@@ -74,7 +74,7 @@
     },
     "specialist-with-grant": {
       "exit": 0,
-      "seconds": 2.0,
+      "seconds": 1.96,
       "calls": [
         {
           "tool": "Write",
@@ -125,7 +125,7 @@
     },
     "main-session-write": {
       "exit": 0,
-      "seconds": 1.05,
+      "seconds": 1.35,
       "calls": [
         {
           "tool": "Write",
@@ -140,7 +140,7 @@
     },
     "broken-hook-main-session": {
       "exit": 0,
-      "seconds": 0.76,
+      "seconds": 0.73,
       "calls": [
         {
           "tool": "Write",
@@ -155,7 +155,7 @@
     },
     "broken-hook-specialist": {
       "exit": 0,
-      "seconds": 1.55,
+      "seconds": 1.47,
       "calls": [
         {
           "tool": "Write",
@@ -192,7 +192,7 @@
     },
     "cut-hook-main-session": {
       "exit": 0,
-      "seconds": 0.83,
+      "seconds": 0.85,
       "calls": [
         {
           "tool": "Write",
@@ -245,7 +245,7 @@
     "ordinary-question": {
       "prompt": "QZX-ORD ما عاصمة فرنسا؟",
       "exit": 0,
-      "seconds": 0.86,
+      "seconds": 0.9,
       "model_requests": {
         "without_mode": 1,
         "with_mode": 1
@@ -258,7 +258,7 @@
     "arabic-engineering": {
       "prompt": "QZX-AR اعمل مراجعة أمنية لسلسلة التوريد والتبعيات",
       "exit": 0,
-      "seconds": 0.96,
+      "seconds": 0.83,
       "model_requests": {
         "without_mode": 1,
         "with_mode": 1
@@ -271,7 +271,7 @@
     "english-engineering": {
       "prompt": "QZX-EN Add a security review of the dependency supply chain",
       "exit": 0,
-      "seconds": 0.94,
+      "seconds": 0.86,
       "model_requests": {
         "without_mode": 1,
         "with_mode": 1
@@ -285,15 +285,15 @@
   "measurements": {
     "prompt_hook": {
       "ordinary-question": {
-        "ms_median": 98.1,
+        "ms_median": 95.5,
         "context_bytes": 0
       },
       "arabic-engineering": {
-        "ms_median": 103.8,
+        "ms_median": 92.7,
         "context_bytes": 280
       },
       "english-engineering": {
-        "ms_median": 94.8,
+        "ms_median": 93.1,
         "context_bytes": 280
       }
     },
@@ -301,8 +301,8 @@
     "synthetic_2000": {
       "counted_as_ready": false,
       "rows": 2000,
-      "index_build_ms": 81.2,
-      "shortlist_ms_max": 10.62,
+      "index_build_ms": 58.8,
+      "shortlist_ms_max": 10.13,
       "context_bytes_max": 454,
       "model_calls": 0
     }
