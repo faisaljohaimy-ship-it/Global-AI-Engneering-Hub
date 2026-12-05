@@ -26,11 +26,13 @@ fresh each time, so every session starts with the committed hooks.
 """
 
 import argparse
+import contextlib
 import json
 import os
 from pathlib import Path
 import re
 import shutil
+import signal
 import stat
 import subprocess
 import sys
@@ -178,10 +180,33 @@ class StateError(ValueError):
     """The local settings were changed or moved before the run failed; the message says where they are now."""
 
 
+@contextlib.contextmanager
+def _signals_held():
+    """Hold SIGINT, SIGTERM, SIGHUP and SIGQUIT until the end state is settled; they are delivered afterwards.
+
+    An interrupt then never lands between moving the local file and putting it back. Where the
+    platform cannot hold signals (Windows), the code below still marks the file as moved first.
+    """
+    held = {getattr(signal, name) for name in ("SIGINT", "SIGTERM", "SIGHUP", "SIGQUIT") if hasattr(signal, name)}
+    if not held or not hasattr(signal, "pthread_sigmask"):
+        yield
+        return
+    previous = signal.pthread_sigmask(signal.SIG_BLOCK, held)
+    try:
+        yield
+    finally:
+        signal.pthread_sigmask(signal.SIG_SETMASK, previous)
+
+
 def _write_new(path, data):
     """Create `path` (mode 0600) holding `data`, never over an existing file; a partial file is removed again."""
     fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-    made = os.fstat(fd)
+    try:
+        made = os.fstat(fd)
+    except BaseException:
+        os.close(fd)
+        os.unlink(path)
+        raise
     try:
         with os.fdopen(fd, "wb") as handle:
             handle.write(data)
@@ -220,7 +245,26 @@ def _put_back(aside, target):
         return False
 
 
+def _kept(target, aside, payload, exc):
+    """The state after the moved file could not be put back, from what is at `target` now."""
+    try:
+        there = target.read_bytes() if os.path.lexists(target) else None
+    except OSError:
+        there = b""
+    if there is None:
+        return StateError(f"{TARGET} was moved to {aside} and could not be put back ({exc!r}); move that file back "
+                          f"to {TARGET}")
+    if payload is not None and there == payload:
+        return StateError(f"the F1 settings were updated; the earlier copy is kept in {aside}")
+    return StateError(f"{CHANGED}: a new file appeared at {TARGET} and was kept; the moved file is kept in {aside}")
+
+
 def _put(target, payload, current):
+    with _signals_held():
+        _put_held(target, payload, current)
+
+
+def _put_held(target, payload, current):
     """Write `payload` (None: remove) at `target` only while it still holds `current` (None: absent).
 
     Works in a new ignored `.claude/.f1-install-*` folder. The new copy (mode 0600) is written there
@@ -228,7 +272,8 @@ def _put(target, payload, current):
     new copy is linked in, which fails rather than overwrite a file made meanwhile. If anything goes
     wrong after the move (a full disk, an interrupt, a file that appeared), the moved file is put
     back; when that cannot be confirmed, the folder is kept and the error names it. The folder is
-    deleted only once the end state is confirmed, so the moved file is never lost.
+    deleted only once the end state is confirmed, so the moved file is never lost; if the process
+    is killed meanwhile, the folder stays. Interrupts are held until the end (`_signals_held`).
     """
     staging = Path(tempfile.mkdtemp(prefix=".f1-install-", dir=target.parent))
     aside = staging / "previous.json"
@@ -244,11 +289,19 @@ def _put(target, payload, current):
             except FileExistsError:
                 raise ValueError(f"{CHANGED}; the new file was kept") from None
             return
+        keep = True  # from the rename until the end state is confirmed, `aside` may be the only copy
         try:
             os.rename(target, aside)
-        except FileNotFoundError:
-            raise ValueError(f"{CHANGED}; nothing was changed, run it again") from None
-        keep = True  # from here until the end state is confirmed, `aside` may be the only copy
+        except BaseException as exc:
+            if not os.path.lexists(aside):  # not moved: nothing changed
+                keep = False
+                if isinstance(exc, FileNotFoundError):
+                    raise ValueError(f"{CHANGED}; nothing was changed, run it again") from None
+                raise
+            keep = not _put_back(aside, target)  # moved, then interrupted before the next line
+            if keep:
+                raise _kept(target, aside, payload, exc) from exc
+            raise
         try:
             changed = aside.read_bytes() != current
             if not changed and candidate is not None:
@@ -256,16 +309,14 @@ def _put(target, payload, current):
         except BaseException as exc:
             keep = not _put_back(aside, target)
             if keep:
-                raise StateError(f"{TARGET} was moved to {aside} and could not be put back ({exc!r}); move that "
-                                 f"file back to {TARGET}") from exc
+                raise _kept(target, aside, payload, exc) from exc
             if isinstance(exc, FileExistsError):
                 raise ValueError(f"{CHANGED}; nothing was changed") from None
             raise
         if changed:
             keep = not _put_back(aside, target)
             if keep:
-                raise StateError(f"{CHANGED}, and a new file appeared in its place: the moved file is kept in "
-                                 f"{aside}")
+                raise _kept(target, aside, payload, None)
             raise ValueError(f"{CHANGED}; nothing was changed")
         done = "updated" if payload is not None else "removed"
         try:
@@ -315,6 +366,16 @@ def main(argv=None):
     except StateError as exc:
         print(f"F1 settings: {exc}", file=sys.stderr)
         return 2
+    except KeyboardInterrupt as exc:
+        # A held interrupt is delivered once the end state is settled, on top of any error raised then.
+        state = exc.__context__
+        if isinstance(state, StateError):
+            print(f"F1 settings: {state}", file=sys.stderr)
+        elif isinstance(state, (OSError, ValueError, subprocess.SubprocessError)):
+            print(f"F1 settings unchanged: {state}", file=sys.stderr)
+        else:
+            print("F1 settings: interrupted; run --check to see the state", file=sys.stderr)
+        return 130
     except (OSError, ValueError, subprocess.SubprocessError) as exc:
         print(f"F1 settings unchanged: {exc}", file=sys.stderr)
         return 2

@@ -290,6 +290,77 @@ class Installer(unittest.TestCase):
         self.assertEqual(self.target.read_bytes(), SETTINGS)
         self.assertEqual(self._staging(), [])
 
+    def test_an_interrupt_during_the_move_never_loses_the_file(self):
+        """Review of 0ca15e0: a Ctrl-C handled as the rename or the link returns keeps the file.
+
+        A temporary SIGINT handler raises an ordinary exception, so a regression fails this test
+        instead of stopping the test run.
+        """
+        import signal
+
+        class Interrupted(Exception):
+            pass
+
+        def handler(signum, frame):
+            raise Interrupted()
+        previous = signal.signal(signal.SIGINT, handler)
+        self.addCleanup(signal.signal, signal.SIGINT, previous)
+        for stage in ("rename", "link"):
+            self._stale_copy()
+            newer = (self.repo / ".claude/f1-automatic/settings.json").read_bytes()
+            real_rename, real_link = os.rename, os.link
+
+            def rename(source, target):
+                real_rename(source, target)
+                if stage == "rename":
+                    signal.raise_signal(signal.SIGINT)
+
+            def link(source, target):
+                real_link(source, target)
+                if stage == "link":
+                    signal.raise_signal(signal.SIGINT)
+            with self.subTest(stage=stage), mock.patch.object(installer.os, "rename", rename), \
+                    mock.patch.object(installer.os, "link", link):
+                with self.assertRaises(Interrupted):
+                    self.run_install()
+                # The interrupt is held until the end state is settled: the update is complete.
+                self.assertEqual(self.target.read_bytes() if self.target.exists() else None, newer)
+                self.assertEqual(self._staging(), [])
+            self.target.unlink(missing_ok=True)
+            for folder in self._staging():
+                shutil.rmtree(folder)
+            _git(self.repo, "reset", "-q", "--hard", "HEAD~1")
+
+    def test_a_message_after_a_failed_put_back_says_what_is_at_the_target(self):
+        """Review of 0ca15e0: never ask to move the file back over a file another program made."""
+        self._stale_copy()
+        real = installer._create
+
+        def appearing(source, target):
+            if pathlib.Path(source).name == "settings.local.json":
+                pathlib.Path(target).write_bytes(b'{"permissions": {}}\n')  # Claude Code saved a rule
+            return real(source, target)
+        with mock.patch.object(installer, "_create", appearing):
+            with self.assertRaisesRegex(installer.StateError, "a new file appeared") as caught:
+                self.run_install()
+        self.assertNotIn("move that file back", str(caught.exception))
+        self.assertEqual(self.target.read_bytes(), b'{"permissions": {}}\n')
+        [staging] = self._staging()
+        self.assertEqual((staging / "previous.json").read_bytes(), SETTINGS)
+
+    def test_an_interrupt_reports_the_settled_state(self):
+        err = io.StringIO()
+        state = installer.StateError("the F1 settings were updated; the earlier copy is kept in x")
+        interrupt = KeyboardInterrupt()
+        interrupt.__context__ = state
+        with mock.patch.object(installer, "install", side_effect=interrupt), contextlib.redirect_stderr(err):
+            try:
+                code = installer.main([])
+            except KeyboardInterrupt:
+                code = None  # never let it stop the test run
+        self.assertEqual(code, 130)
+        self.assertIn("F1 settings: the F1 settings were updated", err.getvalue())
+
     def test_a_write_to_the_moved_file_after_the_check_is_kept(self):
         """Review of #86: a program that held the file open and wrote to it later keeps its bytes."""
         self._stale_copy()
