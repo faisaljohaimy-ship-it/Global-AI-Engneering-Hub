@@ -37,8 +37,9 @@ every call, `{}` or a deny, and exits 0. The command passes that object on only 
 run to the end: it is missing, has a syntax error, or was cut short. A file emptied
 between truncate and write, or cut at a line boundary before its entry point, still
 loads and exits 0 but prints nothing. In each case the event is still unread on stdin,
-and `fallback.py` (47 lines of standard library) decides. It refuses (exit 2) an event
-that names `"agent_id"` anywhere, so a broken `hook.py` never lets a subagent through.
+and `fallback.py` (49 lines of standard library) decides. It refuses (exit 2) an event
+that names `"agent_id"` anywhere, or whose parsed keys include it (a key written with
+escapes, an event in UTF-16), so a broken `hook.py` never lets a subagent through.
 It prints `main-session` only for one whole JSON event object with a
 `hook_event_name`, the main session's. The command lets a call take the normal flow
 only on that word, so a `fallback.py` that is missing or cut short refuses every call,

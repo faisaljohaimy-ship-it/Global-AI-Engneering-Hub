@@ -122,6 +122,9 @@ class SettingsTests(unittest.TestCase):
         self.assertEqual([line for line in source.splitlines() if line.startswith(("import ", "from "))],
                          ["import json", "import sys"])
         self.assertLessEqual(len(source.splitlines()), 50)
+        readme = (MODE / "README.md").read_text(encoding="utf-8")
+        self.assertIn(f"`fallback.py` ({len(source.splitlines())} lines of standard library)", readme,
+                      "the README gives the fallback's current size")
 
     def test_the_mode_is_separate_from_route_only_and_the_frozen_default(self):
         self.assertNotIn("f1-route-only", SETTINGS.read_text(encoding="utf-8") + HOOK.read_text(encoding="utf-8"))
