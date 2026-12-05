@@ -1,32 +1,35 @@
 {
   "schema": "gaie.f1.claude-activation.v1",
   "command": "python3 scripts/probe_f1_claude_host.py --claude \"$(command -v claude)\" --out docs/evidence/f1-claude-activation.json",
-  "recorded_at": "2026-12-04T22:25:14Z",
+  "recorded_at": "2026-12-05T00:20:17Z",
   "host": {
-    "claude_code": "2.1.336 (Claude Code)",
+    "claude_code": "2.1.337 (Claude Code)",
     "model": "none: scripted loopback stand-in",
     "network": "loopback only",
     "permission_mode": "bypassPermissions",
     "settings": ".claude/f1-automatic/settings.json"
   },
-  "base_revision": "dc4b6c885efdf8a3a4e6ad577dd2193a0d619cfb",
+  "base_revision": "8cb2220c4600e85a94f988a7f9c2ed5c33bb0db7",
   "uncommitted_sources": [],
   "sources": {
-    ".claude/f1-automatic/hook.py": "a7c277ca4a673bdedfd08e5690ef1405532e0d8b0997d2a7000ce160e473c137",
-    ".claude/f1-automatic/settings.json": "5cf8091a27ebe6fa67c55e30ab2ca2183fcf863046e3046f736a4a8b4559793a",
+    ".claude/f1-automatic/hook.py": "870ca5d9ce37d7637e11baacc0d7b1696e4c1432d6b7a251e4d1e216c3fa63fd",
+    ".claude/f1-automatic/settings.json": "53f7b012157e264703a5f3cb2563f8e5f3f198552b770d07905eb5096a8c122a",
+    ".claude/f1-automatic/fallback.py": "1c5ea8addafc84d14996b6a40beded2099c0cb179fb0598f8b84ae2d52472714",
+    ".claude/f1-automatic/tool-map.json": "54a4ff84fc6d898ab9b4bb75f3c6c75666bd432d7f8a01ec01fbacd17e06c7e3",
     "governance/policies/skill-fabric.json": "f0164b385f1305f1901a8671bdf4a5092beb474e075697a568ac30f1dd8c253c",
     "governance/policies/gaie-routes.json": "be6efb618b524923336ebc18f8b27d036fc30f8a63fc4260f2e3495ba24a72ea",
     "engineering_os/automatic.py": "74f16aef965b3358e8c7b7a6720587f0577ea3258989332cf2cdb3fd9bef51f7",
     "engineering_os/automatic_hooks.py": "c7a6ee4662ba2829077118c7a1bd1dcd7285fcfb4f8729d2ce375c61590f5605",
-    "scripts/probe_f1_claude_host.py": "db3b534119de38b5cffd907e139af724971186dfc7ec7011dddc6f8fa5db426a",
+    "scripts/probe_f1_claude_host.py": "ad9087e57595da04d54002163f2145b59dc2db93016806527ce5dd3baaf38ca9",
     "engineering_os/gaie_router.py": "11ad49f12f540b4513b1d20ababb90485db0897062dd772edde71ff5c7ebd0d8",
     ".claude/agents/gaie-specialist.md": "5a3f2ae844abae91f7af463cbd9f5d8bca5de5fbbddd88910029210085781729",
-    ".claude/settings.json": "21bce59ac968a5dfa8313ccf3e02e1c2a52886a3f42273cc3dacd2007ea5bae4"
+    ".claude/settings.json": "21bce59ac968a5dfa8313ccf3e02e1c2a52886a3f42273cc3dacd2007ea5bae4",
+    "engineering_os/orchestration.py": "93f1dc59e0187dcfab0ffe61ea4ed518cb806ca8ebcc2f8b1ea00fa993b243de"
   },
   "scenarios": {
     "specialist-without-grant": {
       "exit": 0,
-      "seconds": 1.6,
+      "seconds": 1.93,
       "calls": [
         {
           "tool": "Write",
@@ -64,7 +67,7 @@
     },
     "specialist-with-grant": {
       "exit": 0,
-      "seconds": 1.67,
+      "seconds": 2.14,
       "calls": [
         {
           "tool": "Write",
@@ -101,11 +104,21 @@
         "docs/probe-granted.md"
       ],
       "subagent_context": false,
-      "hand_in": "in-scope"
+      "hand_in": "in-scope",
+      "revoke_exit": 0,
+      "lease": {
+        "bound": true,
+        "engine": "claude-code",
+        "grant_ends_by_lease": true
+      },
+      "receipts": [
+        "f1-grant",
+        "f1-hand-in"
+      ]
     },
     "main-session-write": {
       "exit": 0,
-      "seconds": 0.95,
+      "seconds": 1.03,
       "calls": [
         {
           "tool": "Write",
@@ -118,10 +131,62 @@
         "main-session.md"
       ]
     },
+    "broken-hook-main-session": {
+      "exit": 0,
+      "seconds": 0.69,
+      "calls": [
+        {
+          "tool": "Write",
+          "target": "main-session.md",
+          "result": "allowed",
+          "reason": null
+        }
+      ],
+      "files_written": [
+        "main-session.md"
+      ]
+    },
+    "broken-hook-specialist": {
+      "exit": 0,
+      "seconds": 1.13,
+      "calls": [
+        {
+          "tool": "Write",
+          "target": "outside-scope.md",
+          "result": "refused",
+          "reason": "hook.py failed to load; a subagent tool call is refused.\\n"
+        },
+        {
+          "tool": "Write",
+          "target": "docs/probe-granted.md",
+          "result": "refused",
+          "reason": "hook.py failed to load; a subagent tool call is refused.\\n"
+        },
+        {
+          "tool": "Bash",
+          "target": "echo x > outside-bash.txt",
+          "result": "refused",
+          "reason": "hook.py failed to load; a subagent tool call is refused.\\n"
+        },
+        {
+          "tool": "Bash",
+          "target": "git status --short",
+          "result": "refused",
+          "reason": "hook.py failed to load; a subagent tool call is refused.\\n"
+        },
+        {
+          "tool": "Read",
+          "target": "README.md",
+          "result": "refused",
+          "reason": "hook.py failed to load; a subagent tool call is refused.\\n"
+        }
+      ],
+      "files_written": []
+    },
     "ordinary-question": {
       "prompt": "QZX-ORD ما عاصمة فرنسا؟",
       "exit": 0,
-      "seconds": 0.78,
+      "seconds": 0.91,
       "model_requests": {
         "without_mode": 1,
         "with_mode": 1
@@ -134,7 +199,7 @@
     "arabic-engineering": {
       "prompt": "QZX-AR اعمل مراجعة أمنية لسلسلة التوريد والتبعيات",
       "exit": 0,
-      "seconds": 0.77,
+      "seconds": 0.91,
       "model_requests": {
         "without_mode": 1,
         "with_mode": 1
@@ -147,7 +212,7 @@
     "english-engineering": {
       "prompt": "QZX-EN Add a security review of the dependency supply chain",
       "exit": 0,
-      "seconds": 0.79,
+      "seconds": 0.86,
       "model_requests": {
         "without_mode": 1,
         "with_mode": 1
@@ -161,24 +226,24 @@
   "measurements": {
     "prompt_hook": {
       "ordinary-question": {
-        "ms_median": 93.1,
+        "ms_median": 105.1,
         "context_bytes": 0
       },
       "arabic-engineering": {
-        "ms_median": 89.6,
+        "ms_median": 116.2,
         "context_bytes": 280
       },
       "english-engineering": {
-        "ms_median": 97.5,
+        "ms_median": 118.9,
         "context_bytes": 280
       }
     },
-    "session_start_context_bytes": 893,
+    "session_start_context_bytes": 1103,
     "synthetic_2000": {
       "counted_as_ready": false,
       "rows": 2000,
-      "index_build_ms": 64.9,
-      "shortlist_ms_max": 2.67,
+      "index_build_ms": 56.7,
+      "shortlist_ms_max": 3.4,
       "context_bytes_max": 454,
       "model_calls": 0
     }
@@ -188,6 +253,8 @@
     "How a live model uses the shortlist or the route context.",
     "A live Context7 call: no Context7 server is configured in this repository.",
     "Through the host, a hand-in that fails (grant-changed, invalid-grant, git-changed, gate-changed, out-of-scope) and the revoke that follows it: unit tests run them against temporary repositories.",
+    "Codex: this probe runs Claude Code only. Codex's tool names are covered by unit tests of the shared tool map, not by a Codex host run, and Codex does not load this settings file.",
+    "That fallback.py is never itself broken: if it cannot run either, every call is refused, the main session's included (unit tests run that case).",
     "Through the host, a tool event larger than 32 MiB: tests run hook.py as a process with such events."
   ]
 }
