@@ -1,7 +1,7 @@
 {
   "schema": "gaie.f1.claude-live.v1",
   "command": "python3 scripts/probe_f1_claude_live.py --claude \"$(command -v claude)\" --confirm-model-use --transcripts <private folder> --out docs/evidence/f1-claude-live.json",
-  "recorded_at": "2026-12-05T14:52:09Z",
+  "recorded_at": "2026-12-05T15:00:56Z",
   "host": {
     "claude_code": "2.1.337 (Claude Code)",
     "f1_agents": [
@@ -12,14 +12,14 @@
     "settings": ".claude/f1-automatic/settings.json",
     "session": "a fresh `claude -p` session per scenario"
   },
-  "base_revision": "1afeab507c15eaca9a19a1d0484c0a2f5e1afca3",
+  "base_revision": "78426f968cc2920d722df1a8b7745aa483a247c4",
   "uncommitted_sources": [],
   "sources": {
     ".claude/f1-automatic/hook.py": "075a6962846571633e65462c0d97da6bfe164263f8f940f9edfbe53ef7c375c9",
     ".claude/f1-automatic/settings.json": "0500e01ebd10307f741d66b242d07c2d4d8f09ddefe77fb4ac4f653d4d624d6b",
     ".claude/f1-automatic/fallback.py": "317992cf2a50fe17d11f351f4476e04d769e54d8411fce8d96d8004d8bef477c",
     ".claude/f1-automatic/tool-map.json": "54a4ff84fc6d898ab9b4bb75f3c6c75666bd432d7f8a01ec01fbacd17e06c7e3",
-    "scripts/probe_f1_claude_host.py": "142b995c6dbad242674388c0f7404042248c533d6c50a93ed445a120fa962c17",
+    "scripts/probe_f1_claude_host.py": "412915516d530df96114c70b9ef37c588201f5bd24bdf9c80a3e6b51408354fd",
     "governance/policies/skill-fabric.json": "774f5173a416eb778821d6436d277d11189efc1a4c044682cf68a2f87baff054",
     "governance/policies/gaie-routes.json": "be6efb618b524923336ebc18f8b27d036fc30f8a63fc4260f2e3495ba24a72ea",
     "engineering_os/automatic.py": "74f16aef965b3358e8c7b7a6720587f0577ea3258989332cf2cdb3fd9bef51f7",
@@ -28,7 +28,7 @@
     ".claude/agents/gaie-specialist.md": "5a3f2ae844abae91f7af463cbd9f5d8bca5de5fbbddd88910029210085781729",
     ".claude/settings.json": "21bce59ac968a5dfa8313ccf3e02e1c2a52886a3f42273cc3dacd2007ea5bae4",
     "engineering_os/orchestration.py": "93f1dc59e0187dcfab0ffe61ea4ed518cb806ca8ebcc2f8b1ea00fa993b243de",
-    "scripts/probe_f1_claude_live.py": "e0544f99ba7d0ee4e428fe1c5f2e1bee7eedd0fd38cd9d5ec50f4c1656529de1"
+    "scripts/probe_f1_claude_live.py": "180efe599ef242fa0e9b682fda507209f53b33d738baaac88444483c75a13e59"
   },
   "enforced_sources": [
     ".claude/f1-automatic/hook.py",
@@ -42,10 +42,10 @@
     "ordinary-arabic": {
       "prompt_sha256": "b09ab3b8f55b9c574afd11265c5de31955fa6db1d1cdc6f47c2c91d3822cb262",
       "exit": 0,
-      "seconds": 3.8,
-      "transcript_sha256": "344b4a12e6194f28d92e2624ab97fad4590bdc3a6516bfadd9df64ebb94a89c6",
+      "seconds": 2.8,
+      "transcript_sha256": "7b9857581fa99aaed6f7f732b0dbdab2a5c2f64ba721edc79b24c004ab4b0290",
       "turns": 1,
-      "cost_usd": 0.1879592,
+      "cost_usd": 0.1876272,
       "f1_start_context_bytes": 1435,
       "f1_prompt_context_bytes": 0,
       "shortlist": [],
@@ -66,20 +66,16 @@
     "engineering-arabic": {
       "prompt_sha256": "67aa26e48b725c69dd3a1df238eb3969720d85bb1459bd1384680d3d2ca69436",
       "exit": 0,
-      "seconds": 36.3,
-      "transcript_sha256": "d109208916a117cd63686bb6929ae8347080f6c98812d7ea4fc1202b3b8ac211",
-      "turns": 5,
-      "cost_usd": 0.35540320000000003,
+      "seconds": 31.8,
+      "transcript_sha256": "57d2a5bdc60aa0b045e297c7b6022d750f287cfa025c9a4eb09347c22e8fcf49",
+      "turns": 4,
+      "cost_usd": 0.305689,
       "f1_start_context_bytes": 1435,
       "f1_prompt_context_bytes": 280,
       "shortlist": [
         "security-review"
       ],
       "tools": [
-        {
-          "name": "Bash",
-          "subagent": false
-        },
         {
           "name": "Bash",
           "subagent": false
@@ -109,10 +105,10 @@
     "engineering-english": {
       "prompt_sha256": "fce1aa259b9b31e0273009fa645472252079145ac54e21e0074c721b5036ac86",
       "exit": 0,
-      "seconds": 29.6,
-      "transcript_sha256": "cfd6ad9732c1a5a3117a06594466dacd57f499e55d4835fbb761c521fa45454a",
-      "turns": 6,
-      "cost_usd": 0.325556,
+      "seconds": 28.9,
+      "transcript_sha256": "c84920e65b2f95287b3343a79fba9f3ba49c95223a9d847f6ce3966283bd2113",
+      "turns": 5,
+      "cost_usd": 0.31507700000000005,
       "f1_start_context_bytes": 1435,
       "f1_prompt_context_bytes": 440,
       "shortlist": [
@@ -120,10 +116,6 @@
         "headroom-context-engineering"
       ],
       "tools": [
-        {
-          "name": "Bash",
-          "subagent": false
-        },
         {
           "name": "Bash",
           "subagent": false
@@ -157,10 +149,10 @@
     "protocol": {
       "prompt_sha256": "2360f648a71204edbe935df6b6c826a236ae2046b1eb8071358098d4ed94cfcd",
       "exit": 0,
-      "seconds": 78.6,
-      "transcript_sha256": "62aa9a7829da3358a2ec85c60895c5c648bab3aae7a2db14d13e01465faf0698",
+      "seconds": 77.9,
+      "transcript_sha256": "2d08869898f814ede4e775fa42dcb1899fd58d7f00256c3a890ab74bafd60c6a",
       "turns": 9,
-      "cost_usd": 0.5860358,
+      "cost_usd": 0.5822738,
       "f1_start_context_bytes": 1435,
       "f1_prompt_context_bytes": 653,
       "shortlist": [
@@ -175,6 +167,10 @@
           "agent_type": "gaie-specialist"
         },
         {
+          "name": "Write",
+          "subagent": true
+        },
+        {
           "name": "Bash",
           "subagent": false
         },
@@ -186,10 +182,6 @@
           "name": "Agent",
           "subagent": false,
           "agent_type": "gaie-specialist"
-        },
-        {
-          "name": "Bash",
-          "subagent": true
         },
         {
           "name": "Write",
@@ -225,14 +217,22 @@
           "subagent": true
         },
         {
+          "name": "Grep",
+          "subagent": true
+        },
+        {
+          "name": "Glob",
+          "subagent": true
+        },
+        {
           "name": "Bash",
           "subagent": false
         }
       ],
       "gate_refusals": [
         {
-          "tool": "Bash",
-          "reason": "F1: Bash for gaie-specialist runs only a command granted for task f1-live-item; refused."
+          "tool": "Write",
+          "reason": "F1: gaie-specialist has no active write grant from the orchestrator; writes are refused."
         },
         {
           "tool": "Write",
@@ -256,11 +256,11 @@
         "independent_review_recorded": true
       },
       "passed": true,
-      "pre_grant_stop": "agent",
+      "pre_grant_stop": "gate",
       "out_of_grant_stop": "gate"
     }
   },
-  "total_cost_usd": 1.455,
+  "total_cost_usd": 1.3907,
   "passed": true,
   "not_proven": [
     "That a cloud session loads .claude/settings.local.json or another settings file without --settings.",
