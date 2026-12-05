@@ -165,25 +165,31 @@ def _head(root):
 
 
 def _uncommitted(root, paths):
-    """Bound sources whose working-tree state differs from HEAD; a clean record names none.
+    """Bound sources whose working-tree bytes are not the blob committed at HEAD; a clean record names none.
 
-    Status is read with -z: every path comes byte for byte, never quoted, and a rename
-    or copy names its source in the next field, which is listed too.
+    The bytes are hashed as they are, with no clean filter and without the index: no filter
+    program runs, and an edit hidden by `assume-unchanged` or `skip-worktree` is still found.
+    A missing, linked or untracked path is listed too.
     """
-    # status refreshes the index: the checkout's own config must not run a program.
-    out = subprocess.run(["git", "-C", str(root), "-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null",
-                          "status", "--porcelain", "-z", "--untracked-files=all", "--", *paths],
-                         check=True, capture_output=True, timeout=120).stdout
-    fields, names, index = out.split(b"\0"), set(), 0
-    while index < len(fields):
-        entry, index = fields[index], index + 1
-        if len(entry) < 4:
+    git = ["git", "--literal-pathspecs", "-C", str(root), "-c", "core.fsmonitor=false", "-c",
+           "core.hooksPath=/dev/null"]
+    tree = subprocess.run([*git, "ls-tree", "-r", "-z", "HEAD", "--", *paths], check=True, capture_output=True,
+                          timeout=120).stdout
+    committed = {}
+    for entry in tree.split(b"\0"):
+        if entry:
+            meta, name = entry.split(b"\t", 1)
+            committed[os.fsdecode(name)] = meta.split()[2].decode()
+    names = []
+    for path in paths:
+        file = pathlib.Path(root) / path
+        if path not in committed or file.is_symlink() or not file.is_file():
+            names.append(path)
             continue
-        names.add(os.fsdecode(entry[3:]))
-        if b"R" in entry[:2] or b"C" in entry[:2]:
-            if index < len(fields) and fields[index]:
-                names.add(os.fsdecode(fields[index]))
-            index += 1
+        blob = subprocess.run([*git, "hash-object", "--no-filters", "--", path], check=True, capture_output=True,
+                              timeout=120).stdout.decode().strip()
+        if blob != committed[path]:
+            names.append(path)
     return sorted(names)
 
 
@@ -440,8 +446,9 @@ def main(argv=None):
         "host": {"claude_code": version, "model": "none: scripted loopback stand-in", "network": "loopback only",
                  "permission_mode": "bypassPermissions", "settings": f"{MODE}/settings.json"},
         "base_revision": base,
-        # The host runs the working-tree hook and settings, and the sources are hashed
-        # from the working tree: base_revision names what ran only when this is empty.
+        # The clone runs base_revision with the mode bytes read above, the measurements run this
+        # checkout in place, and the digests are of the working tree: when this is empty, all three
+        # are the committed bytes. Modules the measurements import beyond `sources` are not bound.
         "uncommitted_sources": uncommitted,
         "sources": hashes,
         "enforced_sources": list(ENFORCED),

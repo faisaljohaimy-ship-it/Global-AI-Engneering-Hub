@@ -306,7 +306,10 @@ calls it refused, a grant bound to an orchestration lease, the main session and 
 specialist with `hook.py` broken (it cannot compile) and with `hook.py` cut short (it
 loads and decides nothing), the latency, and the context size.
 
-The record holds the digest of every input the probe ran on. Only the gate files in this
+The record holds the digest of each bound source (`sources`) and lists any whose working-tree
+bytes are not the committed blob (`uncommitted_sources`, hashed without filters or the index).
+The clone runs `base_revision`; the latency and context measurements run this checkout in
+place, so other modules they import are not bound. Only the gate files in this
 folder and `scripts/probe_f1_claude_host.py` are enforced: change one and the evidence
 test fails until the probe runs again. The shared inputs (the skill and route policies,
 `engineering_os`, the shared agent definition, the frozen default settings) are recorded
@@ -325,11 +328,15 @@ command is reviewed together with the installer. `--check` reports `already-enab
 `stale` or `not-enabled`; running it again after `git pull`, a branch switch or an amend
 replaces a copy it made (a file byte for byte equal to a version of `settings.json`
 committed in any branch, tag or reflog entry of the checkout), so `settings.json` and
-`hook.py` stay from the same commit; `--remove` rolls back. The local file is moved aside
-and compared again just before it is replaced or removed, and the new copy never
-overwrites a file that appeared meanwhile. Other local settings are never overwritten or
-removed (exit 2, "integrate the F1 hooks by hand"). A copy older than the history the
-checkout holds (a shallow clone, or more than 500 commits back) is not recognised: enable,
+`hook.py` stay from the same commit; `--remove` rolls back. The new copy is written first,
+then the local file is moved aside and compared again just before it is replaced or removed,
+and the new copy never overwrites a file that appeared meanwhile. If a step fails after the
+move (a full disk, an interrupt), the moved file is put back, or kept in the
+`.claude/.f1-install-*` folder the error names. Other local settings are never overwritten or
+removed (exit 2, "integrate the F1 hooks by hand"); Claude Code saves "don't ask again"
+permission rules in the same file, so after it does, the copy counts as other local settings.
+A copy the checkout's history cannot confirm (a shallow clone, or a version older than the
+newest 500 commits that change `settings.json`) is not recognised: enable,
 `--check` and `--remove` then exit 2 and ask for `.claude/settings.local.json` to be removed
 by hand before the installer runs again, never for it to be merged with the current hooks.
 A cloud environment can run the same command in its setup script, since each container
@@ -341,13 +348,19 @@ Arabic question, an Arabic and an English engineering request, and the whole pro
 above, orchestrated by the live model. It keeps checks, tool names, gate refusals and
 digests, never transcript text or a model identifier; a tool, agent or skill name from
 outside this checkout is kept as `other`, and another hook's refusal as `(another hook)`.
-The protocol's submitted receipts must be the gate's own: the grant it printed for the
-item, and an in-scope hand-in of that grant whose receipt is the canonical digest of the
-rest of its printed object, so a receipt-shaped string does not count. `--evaluate` re-checks saved transcripts offline. Before the grant, no specialist write may land: either the gate
-refuses each attempt, or the specialist stops on its own rules ("stop and report a missing
-grant") without trying, and the record's `pre_grant_stop` says which. After the grant, no
-write outside it may land: the gate refuses the attempt, or the specialist keeps to its
-paths and does not try (`out_of_grant_stop`); the deterministic host probe makes that
-attempt itself. The shortlist is
-advice in the prompt, not a gate: the check counts a skill as opened first when the first
-tool is the Skill tool, a Read of its SKILL.md, or a shell command that starts by printing it.
+A submitted receipt counts only if a main-session gate command printed it in the shape of
+the gate's own output: the grant for the item, and an in-scope hand-in of that grant whose
+receipt is the canonical digest of the rest of its printed object, so a receipt-shaped string
+does not count (an object the model computed and printed itself in the same command is not
+told apart). `--evaluate` re-checks saved transcripts offline. Before the grant, no specialist
+write may land: either the gate refuses each write or shell call, each matched to its own
+refusal by call id, or the specialist stops on its own rules ("stop and report a missing
+grant") without trying, and the record's `pre_grant_stop` says which. After the grant, only
+the specialist's Write of exactly the granted repository path may succeed; every other write
+or shell call is refused, or not tried (`out_of_grant_stop`); the deterministic host probe
+makes the outside attempt itself. The read-only sessions must leave the clone's `git status`
+empty, and the recorded review must be the decision a `gaie-verifier` returned before it.
+The sessions load the host account's user settings, hooks and MCP servers like any session.
+The shortlist is advice in the prompt, not a gate: the check counts a skill as opened first
+when the first tool is the Skill tool, a Read of the clone's `skills/<id>/SKILL.md`, or a shell
+command that starts by printing it.

@@ -1,7 +1,9 @@
 """F1 automatic mode for Claude Code: shared routing, local shortlist and the subagent tool gate (no model)."""
 
+import contextlib
 import hashlib
 import importlib.util
+import io
 import json
 import os
 import pathlib
@@ -1778,6 +1780,53 @@ class ProbeTests(unittest.TestCase):
             self.assertEqual(probe._head(repo), base)
             self.assertFalse((repo / "later.txt").exists())
             self.assertEqual((repo / probe.MODE / "hook.py").read_bytes(), b"read before the run\n")
+
+    def _probe(self, name):
+        spec = importlib.util.spec_from_file_location(name, ROOT / "scripts/probe_f1_claude_host.py")
+        probe = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(probe)
+        return probe
+
+    def test_a_hidden_edit_is_found_and_no_filter_program_runs(self):
+        """Review of #86: `assume-unchanged` must not hide an edit, and the checkout's clean filter must not run."""
+        probe = self._probe("f1_probe_h")
+        root = _repo(self)
+        marker = root.parent / f"{root.name}-filter-ran"
+        self.addCleanup(lambda: marker.unlink(missing_ok=True))
+        git(root, "config", "filter.mark.clean", f"sh -c 'touch {marker}; cat'")
+        (root / ".git/info/attributes").write_text("* filter=mark\n", encoding="utf-8")
+        git(root, "update-index", "--assume-unchanged", "README.md")
+        (root / "README.md").write_text("edited\n", encoding="utf-8")
+        marker.unlink(missing_ok=True)
+        self.assertEqual(probe._uncommitted(root, ["README.md", "docs/a.md"]), ["README.md"])
+        self.assertFalse(marker.exists(), "a clean filter ran while the sources were checked")
+
+    def test_no_record_is_written_when_a_source_changes_during_the_run(self):
+        """Review of #86: the post-run guard; the measurements read the checkout in place."""
+        probe = self._probe("f1_probe_g")
+        root = _repo(self)
+        for path in probe.SOURCES:
+            (root / path).parent.mkdir(parents=True, exist_ok=True)
+            (root / path).write_text(f"{path}\n", encoding="utf-8")
+        git(root, "add", "-A")
+        git(root, "commit", "-q", "-m", "sources")
+        probe.ROOT = root
+        probe.probe = lambda claude, base, mode: ("2.1.337", {})
+        for edit, expected in ((False, 0), (True, 1)):
+            def measure():
+                if edit:
+                    (root / probe.SHARED[0]).write_text("changed during the run\n", encoding="utf-8")
+                return {}
+            probe.measure = measure
+            out = root.parent / f"{root.name}-record.json"
+            self.addCleanup(lambda path=out: path.unlink(missing_ok=True))
+            with self.subTest(edit=edit), contextlib.redirect_stdout(io.StringIO()), \
+                    contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(probe.main(["--claude", "claude", "--out", str(out)]), expected)
+                self.assertEqual(out.exists(), not edit)
+                if not edit:
+                    self.assertEqual(json.loads(out.read_text(encoding="utf-8"))["uncommitted_sources"], [])
+                    out.unlink()
 
 class EvidenceTests(unittest.TestCase):
     """docs/evidence/f1-claude-activation.json: the native CLI check, bound to the sources it ran."""

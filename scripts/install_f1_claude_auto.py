@@ -16,8 +16,10 @@ only when it is byte for byte a committed version of the F1 settings in any bran
 reflog entry of this checkout (an earlier copy made here), so an update after `git pull`, a
 branch switch or an amend keeps `settings.json` and `hook.py` from the same commit. The file
 is moved aside and compared again just before it is replaced or removed, so a change another
-program makes meanwhile is kept. Any other local settings are preserved and reported;
-integrate them by hand.
+program makes meanwhile is kept; if a step fails after the move, the file is put back, or kept
+in the `.claude/.f1-install-*` folder the error names. Any other local settings are preserved
+and reported; integrate them by hand. Claude Code saves "don't ask again" permission rules in
+the same file, so after it does, the copy is "other local settings" too.
 
 For a cloud environment, run the enable command from its setup script; the container is
 fresh each time, so every session starts with the committed hooks.
@@ -55,9 +57,10 @@ HISTORY = 500  # commits looked at to recognise an earlier copy
 
 
 def _git(root, *args, data=None):
+    # No fsmonitor, hook or signature program runs, and `git log` output does not depend on the user's config.
     return subprocess.run(["git", "-C", str(root), "-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null",
-                           "-c", "log.showRoot=true", *args], input=data, capture_output=True, check=False,
-                          timeout=30)
+                           "-c", "log.showRoot=true", "-c", "log.showSignature=false", *args], input=data,
+                          capture_output=True, check=False, timeout=30)
 
 
 def is_f1_copy(document):
@@ -110,19 +113,21 @@ def _not_made_here(data, other):
 def made_here(root, data):
     """True when `data` is byte for byte a version of the F1 settings committed in this checkout.
 
-    Every branch, tag and reflog entry is searched, so a copy made on another branch or before an
-    amend is still recognised; both sides of each change are read, so a version at a root or at a
-    shallow-clone boundary counts too.
+    Every ref (branches, tags, remote branches, the stash) and reflog entry is searched, so a copy
+    made on another branch or before an amend is still recognised; both sides of each change are
+    read, so a version at a root or at a shallow-clone boundary counts too. The newest HISTORY
+    commits that change the settings are looked at.
     """
     blob = _git(root, "hash-object", "--stdin", data=data)
     if blob.returncode != 0:
         return False
     history = _git(root, "log", "--all", "--reflog", f"-n{HISTORY}", "--format=", "--raw", "--no-abbrev",
-                   "--no-renames", "-m", "--", SOURCE)
+                   "--no-renames", "--diff-merges=separate", "--", SOURCE)
     if history.returncode != 0:
         return False
-    versions = {part.decode() for line in history.stdout.splitlines() if line.startswith(b":")
-                for part in line.split()[2:4]}
+    # ":<mode> <mode> <old blob> <new blob> <status>\t<path>"; a merge is shown against each parent.
+    versions = {part.decode() for line in history.stdout.splitlines()
+                if line.startswith(b":") and not line.startswith(b"::") for part in line.split()[2:4]}
     versions.discard("0" * 40)
     return blob.stdout.strip().decode() in versions
 
@@ -169,49 +174,108 @@ def _target_checks(root):
 CHANGED = "the local settings changed while the installer ran"
 
 
+class StateError(ValueError):
+    """The local settings were changed or moved before the run failed; the message says where they are now."""
+
+
+def _write_new(path, data):
+    """Create `path` (mode 0600) holding `data`, never over an existing file; a partial file is removed again."""
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    made = os.fstat(fd)
+    try:
+        with os.fdopen(fd, "wb") as handle:
+            handle.write(data)
+            handle.flush()
+            os.fsync(handle.fileno())
+    except BaseException:
+        try:
+            now = os.lstat(path)
+            if (now.st_dev, now.st_ino) == (made.st_dev, made.st_ino):
+                os.unlink(path)
+        except OSError:
+            pass
+        raise
+
+
 def _create(source, target):
-    """Make `target` hold `source`'s bytes unless a file is already there (FileExistsError)."""
+    """Make `target` hold `source`'s bytes unless a file is already there (FileExistsError).
+
+    A hard link is atomic and needs no space for the bytes; on a filesystem without hard links the
+    bytes go to a new file made exclusively, which is removed again if the write fails.
+    """
     try:
         os.link(source, target)
     except FileExistsError:
         raise
-    except OSError:  # a filesystem without hard links: an exclusive create is still never an overwrite
-        with os.fdopen(os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "wb") as handle:
-            handle.write(source.read_bytes())
+    except OSError:
+        _write_new(target, source.read_bytes())
+
+
+def _put_back(aside, target):
+    """True when the moved file is back at `target` and reads the same; False when it is still only in `aside`."""
+    try:
+        _create(aside, target)
+        return target.read_bytes() == aside.read_bytes()
+    except OSError:
+        return False
 
 
 def _put(target, payload, current):
     """Write `payload` (None: remove) at `target` only while it still holds `current` (None: absent).
 
-    Works in a new ignored `.claude/.f1-install-*` folder. The existing file is moved there with an
-    atomic rename and compared again; the new copy (mode 0600) is linked in, which fails rather than
-    overwrite a file made meanwhile. If another program changed the file during the run, it is put
-    back; if a new file appeared in its place as well, the moved one stays in that folder, named.
+    Works in a new ignored `.claude/.f1-install-*` folder. The new copy (mode 0600) is written there
+    first; then the existing file is moved there with an atomic rename and compared again, and the
+    new copy is linked in, which fails rather than overwrite a file made meanwhile. If anything goes
+    wrong after the move (a full disk, an interrupt, a file that appeared), the moved file is put
+    back; when that cannot be confirmed, the folder is kept and the error names it. The folder is
+    deleted only once the end state is confirmed, so the moved file is never lost.
     """
     staging = Path(tempfile.mkdtemp(prefix=".f1-install-", dir=target.parent))
+    aside = staging / "previous.json"
     keep = False
     try:
-        if current is not None:
-            aside = staging / "previous.json"
-            try:
-                os.rename(target, aside)
-            except FileNotFoundError:
-                raise ValueError(f"{CHANGED}; nothing was changed, run it again") from None
-            if aside.read_bytes() != current:
-                try:
-                    _create(aside, target)
-                except FileExistsError:
-                    keep = True
-                    raise ValueError(f"{CHANGED} twice; the earlier file is kept in {aside}") from None
-                raise ValueError(f"{CHANGED}; nothing was changed")
+        candidate = None
         if payload is not None:
             candidate = staging / target.name
-            with os.fdopen(os.open(candidate, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "wb") as handle:
-                handle.write(payload)
+            _write_new(candidate, payload)  # before the existing file is touched
+        if current is None:
             try:
                 _create(candidate, target)
             except FileExistsError:
                 raise ValueError(f"{CHANGED}; the new file was kept") from None
+            return
+        try:
+            os.rename(target, aside)
+        except FileNotFoundError:
+            raise ValueError(f"{CHANGED}; nothing was changed, run it again") from None
+        keep = True  # from here until the end state is confirmed, `aside` may be the only copy
+        try:
+            changed = aside.read_bytes() != current
+            if not changed and candidate is not None:
+                _create(candidate, target)
+        except BaseException as exc:
+            keep = not _put_back(aside, target)
+            if keep:
+                raise StateError(f"{TARGET} was moved to {aside} and could not be put back ({exc!r}); move that "
+                                 f"file back to {TARGET}") from exc
+            if isinstance(exc, FileExistsError):
+                raise ValueError(f"{CHANGED}; nothing was changed") from None
+            raise
+        if changed:
+            keep = not _put_back(aside, target)
+            if keep:
+                raise StateError(f"{CHANGED}, and a new file appeared in its place: the moved file is kept in "
+                                 f"{aside}")
+            raise ValueError(f"{CHANGED}; nothing was changed")
+        done = "updated" if payload is not None else "removed"
+        try:
+            keep = aside.read_bytes() != current  # a program that held the file open wrote to it meanwhile
+        except OSError as exc:
+            raise StateError(f"the F1 settings were {done}; the earlier copy in {aside} could not be read "
+                             f"again ({exc!r}) and is kept") from exc
+        if keep:
+            raise StateError(f"the F1 settings were {done}, but another program wrote to the earlier file "
+                             f"meanwhile; it is kept in {aside}")
     finally:
         if not keep:
             shutil.rmtree(staging, ignore_errors=True)
@@ -248,6 +312,9 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         result = install(Path(__file__).resolve().parents[1], check=args.check, remove=args.remove)
+    except StateError as exc:
+        print(f"F1 settings: {exc}", file=sys.stderr)
+        return 2
     except (OSError, ValueError, subprocess.SubprocessError) as exc:
         print(f"F1 settings unchanged: {exc}", file=sys.stderr)
         return 2

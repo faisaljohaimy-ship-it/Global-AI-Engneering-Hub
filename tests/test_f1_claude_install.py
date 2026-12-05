@@ -1,6 +1,9 @@
 """scripts/install_f1_claude_auto.py: enable, update, check and remove F1 local settings (no model)."""
 
+import contextlib
+import errno
 import importlib.util
+import io
 import json
 import os
 import pathlib
@@ -9,6 +12,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -199,6 +203,107 @@ class Installer(unittest.TestCase):
         finally:
             installer.reviewed_payload = real
         self.assertEqual(self.target.read_bytes(), own)
+
+    def _stale_copy(self):
+        """An enabled copy, then a newer committed version: the next run updates it."""
+        self.run_install()
+        self._newer(9)
+        _git(self.repo, "commit", "-q", "-am", "newer")
+
+    def _staging(self):
+        return sorted(p for p in self.target.parent.iterdir() if p.name.startswith(".f1-install-"))
+
+    def test_a_failure_after_the_move_puts_the_earlier_file_back(self):
+        """Review of #86 (P2-1): a full disk or an interrupt after the move must not remove the copy."""
+        for failure in (OSError(errno.ENOSPC, "No space left on device"), KeyboardInterrupt()):
+            self._stale_copy()
+            real, calls = installer._create, []
+
+            def failing(source, target):
+                calls.append(source)
+                if len(calls) == 1:
+                    raise failure
+                return real(source, target)
+            with self.subTest(failure=type(failure).__name__), mock.patch.object(installer, "_create", failing):
+                with self.assertRaises(type(failure)):
+                    self.run_install()
+            self.assertEqual(self.target.read_bytes(), SETTINGS)
+            self.assertEqual(self._staging(), [])
+            self.target.unlink()
+            _git(self.repo, "reset", "-q", "--hard", "HEAD~1")
+
+    def test_when_the_earlier_file_cannot_be_put_back_it_is_kept_and_named(self):
+        self._stale_copy()
+
+        def failing(source, target):
+            raise OSError(errno.EIO, "Input/output error")
+        with mock.patch.object(installer, "_create", failing):
+            with self.assertRaisesRegex(installer.StateError, "could not be put back") as caught:
+                self.run_install()
+        self.assertFalse(self.target.exists())
+        [staging] = self._staging()
+        self.assertEqual((staging / "previous.json").read_bytes(), SETTINGS)
+        self.assertIn(str(staging / "previous.json"), str(caught.exception))
+        err = io.StringIO()
+        with mock.patch.object(installer, "install", side_effect=caught.exception), contextlib.redirect_stderr(err):
+            self.assertEqual(installer.main([]), 2)
+        self.assertTrue(err.getvalue().startswith("F1 settings: "), err.getvalue())
+
+    def test_a_file_changed_and_then_replaced_meanwhile_keeps_both(self):
+        """The moved file differs and a new file took its place: both are kept, the moved one named."""
+        self._stale_copy()
+        real_rename = os.rename
+
+        def racing(source, target):
+            real_rename(source, target)
+            if str(target).endswith("previous.json"):
+                pathlib.Path(target).write_bytes(b'{"other": 1}\n')
+                pathlib.Path(source).write_bytes(b'{"newest": 1}\n')
+        with mock.patch.object(installer.os, "rename", racing):
+            with self.assertRaisesRegex(installer.StateError, "kept in") as caught:
+                self.run_install()
+        self.assertEqual(self.target.read_bytes(), b'{"newest": 1}\n')
+        [staging] = self._staging()
+        self.assertEqual((staging / "previous.json").read_bytes(), b'{"other": 1}\n')
+        self.assertIn(str(staging / "previous.json"), str(caught.exception))
+
+    def test_without_hard_links_the_copy_is_made_exclusively_and_a_partial_one_removed(self):
+        no_link = OSError(errno.EPERM, "Operation not permitted")
+        with mock.patch.object(installer.os, "link", side_effect=no_link):
+            self.assertEqual(self.run_install(), "enabled")
+        self.assertEqual(self.target.read_bytes(), SETTINGS)
+        self.assertEqual(self.target.stat().st_mode & 0o777, 0o600)
+        self.assertEqual(self._staging(), [])
+        self._newer(9)
+        _git(self.repo, "commit", "-q", "-am", "newer")
+        real_fsync, calls = os.fsync, []
+
+        def fsync(fd):
+            calls.append(fd)
+            if len(calls) == 2:  # the new copy written at the target fails half way
+                raise OSError(errno.ENOSPC, "No space left on device")
+            return real_fsync(fd)
+        with mock.patch.object(installer.os, "link", side_effect=no_link), \
+                mock.patch.object(installer.os, "fsync", fsync):
+            with self.assertRaisesRegex(OSError, "No space"):
+                self.run_install()
+        self.assertEqual(self.target.read_bytes(), SETTINGS)
+        self.assertEqual(self._staging(), [])
+
+    def test_a_write_to_the_moved_file_after_the_check_is_kept(self):
+        """Review of #86: a program that held the file open and wrote to it later keeps its bytes."""
+        self._stale_copy()
+        real = installer._create
+
+        def writing(source, target):
+            for path in pathlib.Path(source).parent.glob("previous.json"):
+                path.write_bytes(b'{"late": 1}\n')
+            return real(source, target)
+        with mock.patch.object(installer, "_create", writing):
+            with self.assertRaisesRegex(installer.StateError, "updated, but another program wrote"):
+                self.run_install()
+        [staging] = self._staging()
+        self.assertEqual((staging / "previous.json").read_bytes(), b'{"late": 1}\n')
 
     def test_an_f1_copy_the_history_cannot_confirm_is_to_be_removed_not_merged(self):
         """Review of #86: an older copy (shallow clone) must not be integrated with the current hooks."""
