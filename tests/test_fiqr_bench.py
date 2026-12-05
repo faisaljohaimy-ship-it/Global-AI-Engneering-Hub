@@ -11,7 +11,7 @@ import unittest
 
 from unittest import mock
 
-from engineering_os.fiqr import bench, portfolio, schedule
+from engineering_os.fiqr import bench, portfolio, qaoa, schedule
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 EVIDENCE = ROOT / "docs/evidence/fiqr-benchmarks.json"
@@ -140,6 +140,23 @@ class RecordedEvidence(unittest.TestCase):
         self.assertIn("except simulated quantum annealing, which missed it once", said)
         probability = {name: small[name]["means"]["groundStateProbability"] for name in ("qaoa-simulated-p1", "qaoa-simulated-p2")}
         self.assertIn(f"{probability['qaoa-simulated-p1']:.3f} at p=1 and {probability['qaoa-simulated-p2']:.3f} at p=2", said)
+        # Review of a50df05 (EV-4): the shots, the qubit range and the coverage were stated but neither
+        # recorded nor checked; a README claiming 4096 shots over 11 or 12 qubits still passed.
+        for name in ("qaoa-simulated-p1", "qaoa-simulated-p2"):
+            self.assertEqual((small[name]["params"]["shots"], small[name]["ranges"]["qubits"]), (1024, [5, 6]), name)
+        self.assertIn("its 1024 shots, over 32 or 64 bit strings (5 or 6 qubits), drew", said)
+        spans = []
+        for name in ("qaoa-simulated-p1", "qaoa-simulated-p2"):
+            (low, high), (share_low, share_high) = (small[name]["ranges"][key] for key in ("distinctBitstrings", "bitstringCoverage"))
+            spans += [low, high, f"{share_low:.0%}", f"{share_high:.0%}"]
+        self.assertIn("{} to {} distinct strings per instance at p=1 ({} to {} of all) and {} to {} at p=2 ({} to {})"
+                      .format(*spans), said)
+        # Review of the fixes: "sampled most of them" was false at p=2 (44%), and a check of
+        # coverage above 0.4 let it pass; the sentence now states only figures checked here.
+        expected = [round(1024 * probability[name]) for name in ("qaoa-simulated-p1", "qaoa-simulated-p2")]
+        self.assertIn("{:.3f} at p=1 and {:.3f} at p=2, an expected {} and {} shots landed on the ground state".format(
+            probability["qaoa-simulated-p1"], probability["qaoa-simulated-p2"], *expected), said)
+        self.assertNotIn("most of them", said)
         fastest_qaoa = min(stats["wallMs"]["p50"] for name, stats in small.items() if name.startswith("qaoa"))
         self.assertLess(small["exhaustive"]["wallMs"]["p95"], fastest_qaoa)
         counts = [medium[name]["feasible"] for name in ("simulated-annealing", "simulated-quantum-annealing", "parallel-tempering")]
@@ -273,10 +290,12 @@ class LabTests(unittest.TestCase):
             plan = {job: {"engine": "nowhere", "start": 0} for job in problem.jobs}
             return schedule._answer("critical-path-sgs", "classical-heuristic", problem, plan, seed, {})
 
-        with mock.patch.object(schedule, "solve_greedy", no_plan):
+        # The bench runs the named configurations, so the table entry is what is replaced.
+        with mock.patch.dict(bench.SCHEDULE_CONFIGURATIONS, {"critical-path-sgs": (no_plan, {})}):
             suite = bench._schedule_suite("t", {"jobs": 4}, [1, 2], 0, 1.0)
         self.assertEqual(suite["solvers"]["critical-path-sgs"]["failedRunsBreaking"], {"no-plan": 2})
-        with mock.patch.object(schedule, "solve_greedy", bad_plan), self.assertRaisesRegex(AssertionError, "refuses"):
+        with mock.patch.dict(bench.SCHEDULE_CONFIGURATIONS, {"critical-path-sgs": (bad_plan, {})}), \
+                self.assertRaisesRegex(AssertionError, "refuses"):
             bench._schedule_suite("t", {"jobs": 4}, [1], 0, 1.0)
 
     def test_exit_codes_tell_refusal_from_no_answer(self):
@@ -286,7 +305,7 @@ class LabTests(unittest.TestCase):
             items = [f"i{k}" for k in range(9)]
             big.write_text(json.dumps({"items": items, "engines": ["x", "y", "z"],
                                        "cost": [[i, e, 1] for i in items for e in ("x", "y", "z")]}))
-            self.assertEqual(self.fiqr("solve", str(big), "--solver", "qaoa-simulated").returncode, 2)
+            self.assertEqual(self.fiqr("solve", str(big), "--solver", "qaoa-simulated-p1").returncode, 2)
             deep = pathlib.Path(folder) / "deep.json"
             deep.write_text("[" * 100_000 + "]" * 100_000)
             done = self.fiqr("validate-task", str(deep))
@@ -321,6 +340,240 @@ class LabTests(unittest.TestCase):
             self.assertEqual(self.fiqr("plan", str(tasks), "--capacity", "claude-code=99999999").returncode, 2)
             planned = self.fiqr("plan", str(tasks), "--capacity", "claude-code=1", "--solver", "cp-sat")
             self.assertEqual(planned.returncode, 0 if HAS_ORTOOLS else 3, planned.stderr)
+
+
+
+def row(status, wall, **changes):
+    values = {"status": status, "family": "quantum-simulation", "feasible": status == "feasible", "gap": None,
+              "wallMs": wall, "cpuMs": wall / 10, "extra": {}, "params": {"shots": 1024}, "rejected": None,
+              "provenInfeasible": False, "peakKiB": None}
+    values.update(changes)
+    return values
+
+
+class FinalReviewBenchTests(unittest.TestCase):
+    """Final review of a50df05."""
+
+    def fiqr(self, *args):
+        return subprocess.run([sys.executable, "-B", "-m", "engineering_os.fiqr", *args], cwd=ROOT,
+                              capture_output=True, text=True, timeout=120)
+
+    def test_refused_runs_are_counted_and_kept_out_of_trials_and_times(self):
+        """EV-1: a solver refused on 7 of 10 instances showed as 3/3 feasible, timed over its refusals."""
+        rows = [row("feasible", 10.0, extra={"qubits": 5}), row("feasible", 20.0, extra={"qubits": 4}),
+                *[row("refused", 0.01, extra={"quboVariables": 6}) for _ in range(3)]]
+        summary = bench._summary(rows, 1)
+        self.assertEqual((summary["status"], summary["runs"], summary["feasible"], summary["refusedRuns"]),
+                         ("measured", 2, 2, 3))
+        self.assertEqual((summary["wallMs"]["p50"], summary["cpuMsMean"]), (15.0, 1.5))
+        self.assertEqual((summary["means"], summary["ranges"]), ({"qubits": 4.5}, {"qubits": [4, 5]}))
+        self.assertEqual(bench._feasible(summary), "2/2 (3 refused)")
+        everything = bench._summary([row("refused", 0.01) for _ in range(2)], 1)
+        self.assertEqual((everything["status"], everything["runs"], everything["refusedRuns"], everything["wallMs"]),
+                         ("refused", 0, 2, None))
+        suite = bench._assignment_suite("assignment-small", bench.ASSIGNMENT_SUITES["assignment-small"],
+                                        range(20261205, 20261215),
+                                        {"qaoa-small": (qaoa.solve_qaoa, {"depth": 1, "shots": 256, "restarts": 1,
+                                                                          "max_evals": 30, "max_qubits": 5})}, 20261205)
+        stats = suite["solvers"]["qaoa-small"]
+        self.assertEqual(stats["runs"] + stats["refusedRuns"], 10)
+        self.assertTrue(stats["runs"] and stats["refusedRuns"], stats)
+        self.assertLessEqual(stats["ranges"]["qubits"][1], 5)
+        candidate = portfolio.SolverCandidate(name="qaoa-simulated-p1", family="quantum-simulation", available=True,
+                                              trials=stats["runs"], feasible=stats["feasible"], mean_gap=0.0,
+                                              p95_ms=1.0, cost_usd=0.0, evidence="c" * 64, refused=stats["refusedRuns"])
+        chosen = portfolio.select_solver([candidate], max_ms=1e3, min_trials=1, min_feasibility=0.0)
+        self.assertEqual(chosen["rejected"], {"qaoa-simulated-p1": f"refused {stats['refusedRuns']} instances of the suite"})
+        with self.assertRaises(portfolio.PortfolioError):
+            portfolio.SolverCandidate(**{**candidate.__dict__, "refused": -1})
+
+    def test_selection_takes_any_iterable_and_refuses_anything_else(self):
+        """EV-2: an iterator was used up by the name check, so every candidate vanished."""
+        record = json.loads(EVIDENCE.read_bytes())
+        candidates = portfolio.candidates_from_evidence(record, "c" * 64, "schedule-30")
+        expected = portfolio.select_solver(candidates, max_ms=1e4, min_feasibility=0.5)
+        self.assertIsNotNone(expected["selected"])
+        for label, given in (("iterator", iter(candidates)), ("generator", (c for c in candidates)),
+                             ("tuple", tuple(candidates))):
+            with self.subTest(label):
+                self.assertEqual(portfolio.select_solver(given, max_ms=1e4, min_feasibility=0.5), expected)
+        for wrong in ([{"name": "x"}], [object()], [*candidates, "cp-sat"]):
+            with self.subTest(wrong=type(wrong[-1]).__name__), self.assertRaisesRegex(portfolio.PortfolioError, "SolverCandidate"):
+                portfolio.select_solver(wrong, max_ms=1.0)
+
+    def test_every_recorded_name_runs_as_it_was_measured(self):
+        """EV-3: `select` ranked configurations that `solve` and `plan` did not run under the same names."""
+        from engineering_os.fiqr import problem
+        record = json.loads(EVIDENCE.read_bytes())
+        tables = {"assignment": bench.ASSIGNMENT_CONFIGURATIONS, "schedule": bench.SCHEDULE_CONFIGURATIONS}
+        for suite in record["suites"]:
+            for name, stats in suite["solvers"].items():
+                with self.subTest(suite=suite["suite"], solver=name):
+                    function, kwargs = tables[suite["kind"]][name]
+                    instance = problem.random_problem(1, items=3, engines=2) if suite["kind"] == "assignment" \
+                        else schedule.random_schedule(1, jobs=4)
+                    params = function(instance, seed=1, **kwargs)["params"]
+                    self.assertEqual({key: params.get(key) for key in stats["params"]}, stats["params"])
+                    self.assertEqual(portfolio.runs_here(name), name != "cp-sat" or HAS_ORTOOLS)
+        self.assertFalse(portfolio.runs_here("no-such-solver"))
+        chosen = self.fiqr("select", "--evidence", str(EVIDENCE), "--suite", "assignment-small", "--max-ms", "1000",
+                           "--min-trials", "5", "--min-feasibility", "0.5")
+        self.assertEqual(chosen.returncode, 0, chosen.stderr)
+        result = json.loads(chosen.stdout)
+        small = next(row for row in record["suites"] if row["suite"] == "assignment-small")["solvers"]
+        self.assertEqual(result["configurations"], {row["name"]: small[row["name"]]["params"] for row in result["ranking"]})
+        with tempfile.TemporaryDirectory() as folder:
+            path = pathlib.Path(folder) / "p.json"
+            path.write_text(json.dumps(problem.random_problem(3, items=3, engines=2).to_json()))
+            for name in ("simulated-annealing", "qaoa-simulated-p1-cvar"):
+                solved = self.fiqr("solve", str(path), "--solver", name)
+                self.assertIn(solved.returncode, (0, 1), solved.stderr)
+                output = json.loads(solved.stdout)
+                self.assertEqual(output["configuration"], name)
+                self.assertEqual({key: output["params"].get(key) for key in small[name]["params"]}, small[name]["params"])
+
+    def test_no_answer_exits_1(self):
+        """TS-09: no test expected exit 1 from `solve` or `plan`."""
+        sys.path.insert(0, str(ROOT / "tests"))
+        from test_fiqr_contract import task
+        with tempfile.TemporaryDirectory() as folder:
+            path = pathlib.Path(folder) / "p.json"
+            path.write_text(json.dumps({"items": ["a", "b"], "engines": ["x"], "cost": [["a", "x", 1], ["b", "x", 1]],
+                                        "capacity": {"x": 1}}))
+            for name in ("exhaustive", "greedy", "greedy+local-search"):
+                with self.subTest(solver=name):
+                    done = self.fiqr("solve", str(path), "--solver", name)
+                    self.assertEqual(done.returncode, 1, done.stderr)
+                    self.assertIsNone(json.loads(done.stdout)["assignment"])
+            tasks = pathlib.Path(folder) / "tasks.json"
+            tasks.write_text(json.dumps([task(maxCostUsd=1)]))
+            done = self.fiqr("plan", str(tasks), "--capacity", "claude-code=1", "--budget", "0.5")
+            self.assertEqual(done.returncode, 1, done.stderr)
+            self.assertIsNone(json.loads(done.stdout)["plan"])
+
+    def test_a_run_on_a_proven_infeasible_instance_is_not_a_trial(self):
+        """TS-10: no suite had an infeasible instance, so dropping the exclusion survived."""
+        from engineering_os.fiqr import solvers
+        suite = bench._assignment_suite("t", {"items": 2, "engines": 1, "separations": 1}, range(1),
+                                        {"greedy": (solvers.solve_greedy, {})}, 0)
+        self.assertEqual(suite["infeasibleInstances"], 1)
+        stats = suite["solvers"]["greedy"]
+        self.assertEqual((stats["runs"], stats["feasible"], stats["provenInfeasibleRuns"], stats["failedRunsBreaking"]),
+                         (0, 0, 1, {}))
+
+    def test_malformed_input_exits_2_without_a_traceback(self):
+        """contract:F2 and TS-13: TypeError and KeyError escaped `solve` and `report` with exit 1."""
+        record = json.loads(EVIDENCE.read_bytes())
+        broken = json.loads(EVIDENCE.read_bytes())
+        del broken["suites"][0]["solvers"]["greedy"]["family"]
+        partial = {"schema": bench.SCHEMA}
+        problems = {
+            "a list for a name": {"items": ["a"], "engines": ["e"], "cost": [[["a"], "e", 1]]},
+            "a list in a pair": {"items": ["a", "b"], "engines": ["x"], "cost": [["a", "x", 1], ["b", "x", 1]],
+                                 "separate": [[["a"], "b"]]},
+            "a huge int": {"items": ["a"], "engines": ["x"], "cost": [["a", "x", 10 ** 400]]},
+        }
+        with tempfile.TemporaryDirectory() as folder:
+            for name, value in problems.items():
+                path = pathlib.Path(folder) / "p.json"
+                path.write_text(json.dumps(value))
+                with self.subTest(name):
+                    done = self.fiqr("solve", str(path))
+                    self.assertEqual(done.returncode, 2, done.stderr)
+                    self.assertNotIn("Traceback", done.stderr)
+            for name, value in (("schema only", partial), ("a solver without a family", broken)):
+                path = pathlib.Path(folder) / "r.json"
+                path.write_text(json.dumps(value))
+                with self.subTest(name):
+                    done = self.fiqr("report", "--evidence", str(path))
+                    self.assertEqual(done.returncode, 2, done.stderr)
+                    self.assertIn("malformed", done.stderr)
+                    self.assertNotIn("Traceback", done.stderr)
+        self.assertTrue(bench.markdown(record))
+
+    def test_the_bench_takes_any_seed(self):
+        """cpsat:F1: `bench --seed 2147483648` crashed in CP-SAT after the assignment suites had run."""
+        suite = bench._schedule_suite("s", {"jobs": 4}, [1], 2 ** 31, 1.0)
+        self.assertEqual(suite["solvers"]["cp-sat"]["status"], "measured" if HAS_ORTOOLS else "unavailable")
+
+
+class FixReviewBenchTests(unittest.TestCase):
+    """Independent review of the fixes for a50df05."""
+
+    def fiqr(self, *args):
+        return subprocess.run([sys.executable, "-B", "-m", "engineering_os.fiqr", *args], cwd=ROOT,
+                              capture_output=True, text=True, timeout=120)
+
+    def test_select_reads_a_record_with_foreign_entries_as_candidates_do(self):
+        """A non-object before the suite passed the candidate check, then crashed the new lookup."""
+        record = json.loads(EVIDENCE.read_bytes())
+        record["suites"].insert(0, 7)
+        record["suites"].insert(1, None)
+        with tempfile.TemporaryDirectory() as folder:
+            path = pathlib.Path(folder) / "r.json"
+            path.write_text(json.dumps(record))
+            done = self.fiqr("select", "--evidence", str(path), "--suite", "schedule-30", "--max-ms", "10000",
+                             "--min-feasibility", "0.7")
+        self.assertNotIn("Traceback", done.stderr)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        result = json.loads(done.stdout)
+        self.assertEqual(set(result["configurations"]), {row["name"] for row in result["ranking"]})
+        # Only the suites list changed; the record's source digests are this checkout's.
+        self.assertIs(result["sourcesMatch"], True)
+
+    def test_select_says_whether_the_record_matches_this_checkout(self):
+        record = json.loads(EVIDENCE.read_bytes())
+        params, same = portfolio.recorded_configurations(record, "assignment-small", ["simulated-annealing"])
+        self.assertTrue(same)
+        self.assertEqual(params["simulated-annealing"], record["suites"][0]["solvers"]["simulated-annealing"]["params"])
+        record["sources"]["engineering_os/fiqr/bench.py"] = "0" * 64
+        self.assertFalse(portfolio.recorded_configurations(record, "assignment-small", [])[1])
+        with self.assertRaises(portfolio.PortfolioError):
+            portfolio.recorded_configurations(record, "assignment-small", ["no-such-solver"])
+
+    def test_a_huge_integer_in_a_record_exits_2_without_a_traceback(self):
+        """`report` and `select` converted a 401-digit JSON integer to a float and raised OverflowError."""
+        for where in (("wallMs", "p95"), ("gap", "mean")):
+            record = json.loads(EVIDENCE.read_bytes())
+            record["suites"][3]["solvers"]["cp-sat"][where[0]][where[1]] = 10 ** 400
+            with tempfile.TemporaryDirectory() as folder:
+                path = pathlib.Path(folder) / "r.json"
+                path.write_text(json.dumps(record))
+                for args in (("report", "--evidence", str(path)),
+                             ("select", "--evidence", str(path), "--suite", "schedule-30", "--max-ms", "1e4")):
+                    with self.subTest(where=where, command=args[0]):
+                        done = self.fiqr(*args)
+                        self.assertEqual(done.returncode, 2, done.stderr)
+                        self.assertNotIn("Traceback", done.stderr)
+        with self.assertRaisesRegex(portfolio.PortfolioError, "finite"):
+            portfolio._finite(10 ** 400, "p95_ms")
+        self.assertEqual(portfolio._finite(10 ** 300, "p95_ms"), 1e300)
+
+    def test_a_solver_refused_everywhere_keeps_the_sizes_it_was_refused_for(self):
+        """The recorded QUBO size of the refused medium QAOA (28.2 on average) had dropped out."""
+        summary = bench._summary([row("refused", 0.01, extra={"quboVariables": n}) for n in (25, 30)], 1)
+        self.assertEqual((summary["status"], summary["means"], summary["ranges"]),
+                         ("refused", {"quboVariables": 27.5}, {"quboVariables": [25, 30]}))
+        record = json.loads(EVIDENCE.read_bytes())
+        medium = next(s for s in record["suites"] if s["suite"] == "assignment-medium")["solvers"]["qaoa-simulated-p1"]
+        self.assertEqual((medium["status"], medium["refusedRuns"]), ("refused", 10))
+        self.assertGreater(medium["ranges"]["quboVariables"][0], 12)
+
+    def test_refused_and_not_installed_is_recorded_as_unavailable(self):
+        """CP-SAT checks its bound before importing OR-Tools, so one suite can hold both."""
+        summary = bench._summary([row("refused", 0.01), row("unavailable", 0.01), row("unavailable", 0.01)], 1)
+        self.assertEqual((summary["status"], summary["refusedRuns"], summary["runs"]), ("unavailable", 1, 0))
+        self.assertEqual(bench._summary([row("unavailable", 0.01)], 1)["status"], "unavailable")
+
+    def test_available_cannot_admit_a_name_this_checkout_does_not_configure(self):
+        record = json.loads(EVIDENCE.read_bytes())
+        suite = next(s for s in record["suites"] if s["suite"] == "schedule-30")
+        suite["solvers"]["foreign-solver"] = dict(suite["solvers"]["critical-path-sgs"])
+        candidates = portfolio.candidates_from_evidence(record, "c" * 64, "schedule-30",
+                                                        available={"foreign-solver", "critical-path-sgs"})
+        usable = {c.name for c in candidates if c.available}
+        self.assertEqual(usable, {"critical-path-sgs"})
+        self.assertFalse(portfolio.configured("foreign-solver"))
 
 
 if __name__ == "__main__":

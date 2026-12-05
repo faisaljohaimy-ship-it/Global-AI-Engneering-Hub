@@ -57,6 +57,10 @@ MAX_COST_USD = 10_000
 MAX_DEPENDENCIES = 128
 MAX_ACCEPTANCE = 50
 MAX_ATTEMPTS = 20
+# One plan, terminal tasks included; the scheduler takes at most 256 of them live
+# (schedule.MAX_JOBS). 1024 tasks of 200 paths each take about 8 s to compare here,
+# and fill the CLI's 4 MiB input limit.
+MAX_TASKS = 1024
 
 OWNER = r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?"
 NAME = r"[A-Za-z0-9._-]{1,100}"
@@ -131,8 +135,11 @@ def _scope(value):
 def _worktree(value, roots):
     _call(_store._text, value, 1024)
     path = pathlib.PurePosixPath(value)
-    if not path.is_absolute() or ".." in path.parts or "//" in value or value != str(path) or path == pathlib.PurePosixPath("/"):
-        raise ContractError("worktree must be a normalised absolute path other than /")
+    # Review of a50df05: Git and Windows read a backslash as a separator, so '.git\\hooks' and
+    # '..\\..\\etc' would pass the .git and root checks; a worktree with one is refused, as a file scope is.
+    if not path.is_absolute() or ".." in path.parts or "//" in value or "\\" in value or value != str(path) \
+            or path == pathlib.PurePosixPath("/"):
+        raise ContractError("worktree must be a normalised absolute path other than /, without backslashes")
     if any(_is_git(part) for part in path.parts[1:]):
         raise ContractError("worktree must not be inside a .git folder in any spelling")
     if roots is not None and not any(path == root or root in path.parents for root in roots):
@@ -348,13 +355,28 @@ def _fold(path):
     return pathlib.PurePosixPath(unicodedata.normalize("NFC", path).casefold())
 
 
+class Scope:
+    """A file scope folded once: its paths, and its paths with all their parents.
+
+    Two scopes overlap when a path of one equals a path of the other or one of its
+    parents, either way round. Review of a50df05: this used to fold both paths inside
+    a loop over every pair of paths, so one plan of 256 tasks with 200 paths each took
+    hours; set intersections make each pair of tasks linear in their paths.
+    """
+
+    __slots__ = ("paths", "covered")
+
+    def __init__(self, paths):
+        folded = [_fold(path) for path in paths]
+        self.paths = frozenset(str(path) for path in folded)
+        self.covered = self.paths | {str(parent) for path in folded for parent in path.parents}
+
+    def overlaps(self, other):
+        return not self.paths.isdisjoint(other.covered) or not other.paths.isdisjoint(self.covered)
+
+
 def _overlap(left, right):
-    for a in left:
-        for b in right:
-            pa, pb = _fold(a), _fold(b)
-            if pa == pb or pa in pb.parents or pb in pa.parents:
-                return True
-    return False
+    return Scope(left).overlaps(Scope(right))
 
 
 def validate_graph(records):
@@ -368,8 +390,8 @@ def validate_graph(records):
     one active task own a branch. Raises on duplicate ids, unknown dependencies
     or a cycle.
     """
-    if not isinstance(records, list) or not records:
-        raise ContractError("a plan needs at least one task")
+    if not isinstance(records, list) or not records or len(records) > MAX_TASKS:
+        raise ContractError(f"a plan needs 1 to {MAX_TASKS} tasks")
     tasks = [validate_task(record) for record in records]
     by_id = {}
     for task in tasks:
@@ -399,12 +421,14 @@ def validate_graph(records):
         cycle = sorted(task_id for task_id, count in indegree.items() if count > 0)
         raise ContractError(f"dependency cycle among {cycle}")
     ids = sorted(by_id)
+    scopes = {task_id: Scope(by_id[task_id]["allowedPaths"]) for task_id in ids}
+    worktrees = {task_id: _fold(by_id[task_id]["worktree"]) for task_id in ids}
     conflicts = []
     for index, left in enumerate(ids):
         for right in ids[index + 1:]:
             a, b = by_id[left], by_id[right]
             same_repository = a["repository"].lower() == b["repository"].lower()
-            if (same_repository and (a["branch"] == b["branch"] or _overlap(a["allowedPaths"], b["allowedPaths"]))) \
-                    or _fold(a["worktree"]) == _fold(b["worktree"]):
+            if (same_repository and (a["branch"] == b["branch"] or scopes[left].overlaps(scopes[right]))) \
+                    or worktrees[left] == worktrees[right]:
                 conflicts.append([left, right])
     return {"order": order, "conflicts": conflicts}

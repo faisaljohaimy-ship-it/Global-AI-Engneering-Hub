@@ -14,6 +14,13 @@ The objective is the summed pair cost plus `load_weight` times the sum over
 engines of the squared item count, which spreads work across engines.
 
 Every solver's answer, whatever produced it, is judged by `evaluate` alone.
+
+Every number is a float of magnitude at most MAX_VALUE, read as the decimal it prints
+as (`contract.exact_money`, the rule schedules use for money), so 0.1 + 0.2 is exactly
+0.3, the sum a person writing those decimals means. The problem holds each number as an
+integer over one common denominator, so the budget test, objective comparisons and the
+exhaustive optimum are exact; the objective and spend a verdict reports are the exact
+values rounded once to the nearest float.
 """
 
 import itertools
@@ -21,9 +28,13 @@ import math
 import random
 from dataclasses import dataclass, field
 
+from engineering_os.fiqr.contract import exact_money
+
 MAX_ITEMS = 64
 MAX_ENGINES = 16
 MAX_EXACT = 2_000_000
+MAX_VALUE = 1e15  # costs, spend, budget and the load weight; 64 items keep every sum far from overflow
+RULES = ("other", "unassigned", "unauthorised", "quota", "separation", "budget")
 
 
 class ProblemError(ValueError):
@@ -31,8 +42,11 @@ class ProblemError(ValueError):
 
 
 def _finite(value, name, minimum=None):
-    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
-        raise ProblemError(f"{name} must be a finite number")
+    # Review of a50df05: the range is compared before an int becomes a float, so a huge
+    # JSON integer is refused here instead of raising OverflowError.
+    if isinstance(value, bool) or not isinstance(value, (int, float)) \
+            or (isinstance(value, float) and not math.isfinite(value)) or not -MAX_VALUE <= value <= MAX_VALUE:
+        raise ProblemError(f"{name} must be a finite number of magnitude at most {MAX_VALUE:g}")
     if minimum is not None and value < minimum:
         raise ProblemError(f"{name} must be at least {minimum}")
     return float(value)
@@ -42,6 +56,19 @@ def _name(value, what):
     if not isinstance(value, str) or not value or len(value) > 80 or any(ord(c) < 33 for c in value):
         raise ProblemError(f"invalid {what} name")
     return value
+
+
+def _pair(value):
+    return isinstance(value, tuple) and len(value) == 2 and all(isinstance(name, str) for name in value)
+
+
+@dataclass(frozen=True)
+class _Exact:
+    denominator: int
+    cost: dict
+    spend: dict
+    budget: int
+    load_weight: int
 
 
 @dataclass(frozen=True)
@@ -66,25 +93,30 @@ class AssignmentProblem:
             raise ProblemError("cost maps each eligible (item, engine) pair to a number")
         cost = {}
         for pair, value in self.cost.items():
-            if not isinstance(pair, tuple) or len(pair) != 2 or pair[0] not in items or pair[1] not in engines:
+            if not _pair(pair) or pair[0] not in items or pair[1] not in engines:
                 raise ProblemError(f"cost names an unknown pair {pair!r}")
             cost[pair] = _finite(value, f"cost{pair}")
         for item in items:
             if not any((item, engine) in cost for engine in engines):
                 raise ProblemError(f"item {item} has no eligible engine")
         spend = {}
+        if not isinstance(self.spend or {}, dict):
+            raise ProblemError("spend maps eligible (item, engine) pairs to numbers")
         for pair, value in (self.spend or {}).items():
-            if pair not in cost:
+            if not _pair(pair) or pair not in cost:
                 raise ProblemError(f"spend names an ineligible pair {pair!r}")
             spend[pair] = _finite(value, f"spend{pair}", 0)
         capacity = {}
+        if not isinstance(self.capacity or {}, dict):
+            raise ProblemError("capacity maps engines to integers")
         for engine, value in (self.capacity or {}).items():
-            if engine not in engines or type(value) is not int or not 0 <= value <= len(items):
+            if not isinstance(engine, str) or engine not in engines or type(value) is not int or not 0 <= value <= len(items):
                 raise ProblemError(f"capacity of {engine!r} must be an integer in [0, {len(items)}]")
             capacity[engine] = value
         separate = []
         for pair in self.separate:
-            if not isinstance(pair, tuple) or len(pair) != 2 or pair[0] == pair[1] or not set(pair) <= set(items):
+            # Review of a50df05: names are checked to be strings before set() hashes them.
+            if not _pair(pair) or pair[0] == pair[1] or not set(pair) <= set(items):
                 raise ProblemError(f"separated pair {pair!r} must name two different items")
             separate.append(tuple(sorted(pair)))
         if len(set(separate)) != len(separate):
@@ -100,6 +132,24 @@ class AssignmentProblem:
         object.__setattr__(self, "separate", tuple(sorted(separate)))
         object.__setattr__(self, "budget", budget)
         object.__setattr__(self, "load_weight", _finite(self.load_weight, "load_weight", 0))
+        # Review of a50df05: exact integers over one common denominator. Re-review of the fixes:
+        # each number is the decimal it prints as, not its binary value, so money that adds up
+        # to the budget in decimals (0.1 + 0.2 against 0.3) is within it.
+        values = [*cost.values(), *spend.values(), self.load_weight] + ([] if budget is None else [budget])
+        denominator = math.lcm(*(exact_money(value).denominator for value in values))
+
+        def units(value):
+            exact = exact_money(value)
+            return exact.numerator * (denominator // exact.denominator)
+        object.__setattr__(self, "_exact", _Exact(
+            denominator, {pair: units(value) for pair, value in cost.items()},
+            {pair: units(value) for pair, value in spend.items()},
+            None if budget is None else units(budget), units(self.load_weight)))
+
+    @property
+    def exact(self):
+        """The problem's numbers, each read as the decimal it prints as, as integers over `exact.denominator`."""
+        return self._exact
 
     def eligible(self, item):
         return [engine for engine in self.engines if (item, engine) in self.cost]
@@ -137,7 +187,8 @@ class AssignmentProblem:
                 raise ProblemError(f"{name} is a list of [item, engine, value] rows")
             result = {}
             for row in rows:
-                if not isinstance(row, list) or len(row) != 3:
+                # Review of a50df05: names are checked to be strings before the pair is hashed.
+                if not isinstance(row, list) or len(row) != 3 or not all(isinstance(text, str) for text in row[:2]):
                     raise ProblemError(f"{name} is a list of [item, engine, value] rows")
                 if (row[0], row[1]) in result:
                     raise ProblemError(f"{name} repeats a pair")
@@ -148,7 +199,8 @@ class AssignmentProblem:
         if not isinstance(items, list) or not isinstance(engines, list):
             raise ProblemError("items and engines are lists")
         separate = data.get("separate", [])
-        if not isinstance(separate, list) or not all(isinstance(pair, list) for pair in separate):
+        if not isinstance(separate, list) or not all(isinstance(pair, list) and len(pair) == 2
+                                                     and all(isinstance(name, str) for name in pair) for pair in separate):
             raise ProblemError("separate is a list of [item, item] pairs")
         capacity = data.get("capacity", {})
         if not isinstance(capacity, dict):
@@ -160,69 +212,97 @@ class AssignmentProblem:
 
 
 def objective(problem, assignment):
-    """The objective of a complete assignment of eligible pairs (feasibility aside)."""
+    """The objective of a complete assignment of eligible pairs (feasibility aside), rounded once."""
+    return _objective_units(problem, assignment) / problem.exact.denominator
+
+
+def _objective_units(problem, assignment):
+    exact = problem.exact
     counts = {engine: 0 for engine in problem.engines}
-    total = 0.0
+    total = 0
     for item in problem.items:
         engine = assignment[item]
-        total += problem.cost[(item, engine)]
+        total += exact.cost[(item, engine)]
         counts[engine] += 1
-    return total + problem.load_weight * sum(count * count for count in counts.values())
+    return total + exact.load_weight * sum(count * count for count in counts.values())
 
 
-def evaluate(problem, assignment):
-    """Judge an answer: `{"feasible", "violations", "objective", "spend"}`.
+def judge(problem, assignment):
+    """`evaluate`, plus the exact objective as an integer over `problem.exact.denominator`.
 
-    `objective` is None unless every item has exactly one eligible engine.
+    Returns `(verdict, units)`; `units` is None when `verdict["objective"]` is. Solvers compare
+    `units`, never the rounded float, so a tie or an improvement is decided exactly.
     """
-    violations = []
+    violations, rules = [], set()
+
+    def broke(rule, text):
+        violations.append(text)
+        rules.add(rule)
+
+    def verdict(objective, spend):
+        return {"feasible": not violations, "violations": violations, "rules": sorted(rules),
+                "objective": objective, "spend": spend}
+
     if not isinstance(assignment, dict):
-        return {"feasible": False, "violations": ["not an assignment"], "objective": None, "spend": None}
+        broke("other", "not an assignment")
+        return verdict(None, None), None
     extra = sorted(set(assignment) - set(problem.items), key=str)
     if extra:
-        violations.append(f"unknown items {extra}")
+        broke("other", f"unknown items {extra}")
     complete = True
     for item in problem.items:
         engine = assignment.get(item)
         if engine is None:
-            violations.append(f"{item} unassigned")
+            broke("unassigned", f"{item} unassigned")
             complete = False
-        elif (item, engine) not in problem.cost:
-            violations.append(f"{item} is not authorised for {engine}")
+        elif not isinstance(engine, str) or (item, engine) not in problem.cost:
+            broke("unauthorised", f"{item} is not authorised for {engine!r}")
             complete = False
     if not complete:
-        return {"feasible": False, "violations": violations, "objective": None, "spend": None}
+        return verdict(None, None), None
+    exact = problem.exact
     counts = {engine: 0 for engine in problem.engines}
     for item in problem.items:
         counts[assignment[item]] += 1
     for engine, limit in problem.capacity.items():
         if counts[engine] > limit:
-            violations.append(f"{engine} takes {counts[engine]} items, quota {limit}")
+            broke("quota", f"{engine} takes {counts[engine]} items, quota {limit}")
     for left, right in problem.separate:
         if assignment[left] == assignment[right]:
-            violations.append(f"{left} and {right} share {assignment[left]}")
-    spend = math.fsum(problem.spend.get((item, assignment[item]), 0.0) for item in problem.items)
-    if problem.budget is not None and spend > problem.budget + 1e-9:
-        violations.append(f"spend {spend:.6g} exceeds budget {problem.budget:.6g}")
-    return {"feasible": not violations, "violations": violations,
-            "objective": objective(problem, assignment), "spend": spend}
+            broke("separation", f"{left} and {right} share {assignment[left]}")
+    spent = sum(exact.spend.get((item, assignment[item]), 0) for item in problem.items)
+    spend = spent / exact.denominator
+    if exact.budget is not None and spent > exact.budget:
+        broke("budget", f"spend {spend!r} exceeds budget {problem.budget!r}")
+    units = _objective_units(problem, assignment)
+    return verdict(units / exact.denominator, spend), units
+
+
+def evaluate(problem, assignment):
+    """Judge an answer: `{"feasible", "violations", "rules", "objective", "spend"}`.
+
+    `rules` names each kind of rule the answer broke (see RULES), once. `objective` is
+    None unless every item has exactly one eligible engine. The budget test is exact.
+    """
+    return judge(problem, assignment)[0]
 
 
 def exhaustive(problem, limit=MAX_EXACT):
     """The proven optimum by enumeration: `(assignment or None, objective or None, tried)`.
 
+    Objectives are compared exactly, and the first of several equal optima is kept.
     Refuses problems with more than `limit` complete assignments.
     """
     if problem.size() > limit:
         raise ProblemError(f"{problem.size()} assignments exceed the exhaustive limit {limit}")
     choices = [problem.eligible(item) for item in problem.items]
-    best, best_value, tried = None, None, 0
+    best, best_value, best_units, tried = None, None, None, 0
     for combination in itertools.product(*choices):
         tried += 1
         assignment = dict(zip(problem.items, combination))
-        verdict = evaluate(problem, assignment)
-        if verdict["feasible"] and (best_value is None or verdict["objective"] < best_value - 1e-12):
-            best, best_value = assignment, verdict["objective"]
+        verdict, units = judge(problem, assignment)
+        if verdict["feasible"] and (best_units is None or units < best_units):
+            best, best_value, best_units = assignment, verdict["objective"], units
     return best, best_value, tried
 
 

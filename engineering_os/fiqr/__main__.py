@@ -3,6 +3,10 @@
 Exit codes: 0 done; 1 the solver ran and found no feasible plan or answer, or no
 solver was admitted; 2 the input was refused, including a problem a solver declines
 for its size; 3 the chosen solver is not installed on this host.
+
+`solve`, `plan`, `bench` and `select` share one table of named configurations
+(`bench.ASSIGNMENT_CONFIGURATIONS`, `bench.SCHEDULE_CONFIGURATIONS`), so the name
+`select` picks runs with the parameters the record measured.
 """
 
 import argparse
@@ -13,12 +17,11 @@ import stat
 import sys
 
 from engineering_os import orchestration
-from engineering_os.fiqr import bench, contract, portfolio, qaoa, schedule, solvers
+from engineering_os.fiqr import bench, contract, portfolio, schedule
 from engineering_os.fiqr.problem import AssignmentProblem, ProblemError
 
 MAX_INPUT = 4 * 1024 * 1024
 MAX_SLOTS = 1024
-ASSIGNMENT = dict(solvers.SOLVERS, **{"qaoa-simulated": qaoa.solve_qaoa})
 
 
 def _load(path):
@@ -81,11 +84,11 @@ def main(argv=None):
     plan = commands.add_parser("plan", help="schedule a JSON list of tasks; prints a proposal, runs nothing")
     plan.add_argument("path")
     plan.add_argument("--capacity", action="append", required=True, metavar="ENGINE=SLOTS")
-    plan.add_argument("--solver", choices=sorted(schedule.SOLVERS), default="critical-path-sgs")
+    plan.add_argument("--solver", choices=sorted(bench.SCHEDULE_CONFIGURATIONS), default="critical-path-sgs")
     plan.add_argument("--budget", type=float)
     solve = commands.add_parser("solve", help="solve an assignment problem JSON")
     solve.add_argument("path")
-    solve.add_argument("--solver", choices=sorted(ASSIGNMENT), default="greedy+local-search")
+    solve.add_argument("--solver", choices=sorted(bench.ASSIGNMENT_CONFIGURATIONS), default="greedy+local-search")
     solve.add_argument("--seed", type=int, default=0)
     run = commands.add_parser("bench", help="run the benchmark lab")
     run.add_argument("--quick", action="store_true")
@@ -114,13 +117,17 @@ def main(argv=None):
             if not isinstance(value, list):
                 raise ValueError("plan takes a JSON list of tasks")
             problem = schedule.from_tasks(value, _capacity(args.capacity), budget=args.budget)
-            result = schedule.SOLVERS[args.solver](problem)
+            function, kwargs = bench.SCHEDULE_CONFIGURATIONS[args.solver]
+            result = function(problem, **kwargs)
+            result["configuration"] = args.solver
             result["note"] = "a proposal only: no agent was started and no repository was changed"
             _print(result)
             return _exit(result, "plan")
         elif args.command == "solve":
             value, _ = _load(args.path)
-            result = ASSIGNMENT[args.solver](AssignmentProblem.from_json(value), seed=args.seed)
+            function, kwargs = bench.ASSIGNMENT_CONFIGURATIONS[args.solver]
+            result = function(AssignmentProblem.from_json(value), seed=args.seed, **kwargs)
+            result["configuration"] = args.solver
             _print(result)
             return _exit(result, "assignment")
         elif args.command == "bench":
@@ -137,6 +144,10 @@ def main(argv=None):
             result = portfolio.select_solver(candidates, max_ms=args.max_ms, max_cost_usd=args.max_cost_usd,
                                              min_feasibility=args.min_feasibility, min_trials=args.min_trials)
             result["evidence"] = {"sha256": digest, "suite": args.suite}
+            # The recorded parameters of each ranked name. `solve` and `plan` run that name with
+            # them when the record's sources match this checkout, which `sourcesMatch` says.
+            result["configurations"], result["sourcesMatch"] = portfolio.recorded_configurations(
+                record, args.suite, [row["name"] for row in result["ranking"]])
             _print(result)
             return 0 if result["selected"] is not None else 1
         elif args.command == "report":

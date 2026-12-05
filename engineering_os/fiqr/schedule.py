@@ -31,6 +31,10 @@ MAX_MONEY = 1e9  # times MICRO stays far below 2**53, where floats still hold ev
 # CP-SAT refuses a model in which a linear sum, counted with every variable at its largest
 # magnitude, or a variable's domain could pass (2**63 - 1) // 2, that is 2**62 - 1.
 CP_SAT_LIMIT = (2 ** 63 - 1) // 2
+# Review of a50df05: a duration, and a start `check` accepts, are bounded, so every time and the
+# objective stay far inside a float (a start of 10**309 raised OverflowError in `check`).
+MAX_DURATION = CP_SAT_LIMIT
+MAX_START = MAX_JOBS * MAX_DURATION
 
 
 def _units(name, value):
@@ -85,8 +89,8 @@ class ScheduleProblem:
         for job in jobs:
             if not isinstance(job, Job) or not job.id or job.id in self.jobs:
                 raise ScheduleError("jobs need distinct ids")
-            if type(job.duration) is not int or job.duration < 1:
-                raise ScheduleError(f"{job.id}: duration must be a positive integer")
+            if type(job.duration) is not int or not 1 <= job.duration <= MAX_DURATION:
+                raise ScheduleError(f"{job.id}: duration must be a positive integer of at most 2**62 - 1")
             if not job.engines:
                 raise ScheduleError(f"{job.id}: no authorised engine")
             for engine, cost in job.engines:
@@ -112,9 +116,10 @@ class ScheduleProblem:
         self.order = self._topological()
         ids = sorted(self.jobs)
         self.conflicts = {job_id: set() for job_id in ids}
+        scopes = {job_id: contract.Scope(self.jobs[job_id].paths) for job_id in ids}  # each folded once
         for index, left in enumerate(ids):
             for right in ids[index + 1:]:
-                if _overlap(self.jobs[left].paths, self.jobs[right].paths):
+                if scopes[left].overlaps(scopes[right]):
                     self.conflicts[left].add(right)
                     self.conflicts[right].add(left)
         for pair in exclusive:
@@ -182,11 +187,12 @@ def check(problem, plan):
             violations.append(f"{job_id} unscheduled")
             continue
         engine, start = entry["engine"], entry["start"]
-        if engine not in dict(job.engines):
+        # Review of a50df05: an engine that is not a string (a JSON list) is a violation, not a TypeError.
+        if not isinstance(engine, str) or engine not in dict(job.engines):
             violations.append(f"{job_id} is not authorised for {engine!r}")
             continue
-        if type(start) is not int or start < 0:
-            violations.append(f"{job_id} start must be a non-negative integer")
+        if type(start) is not int or not 0 <= start <= MAX_START:
+            violations.append(f"{job_id} start must be a non-negative integer of at most {MAX_START}")
             continue
         rows[job_id] = (engine, start, start + job.duration)
     if len(rows) != len(problem.jobs):
@@ -329,6 +335,11 @@ def solve_annealing(problem, seed=0, iterations=2000):
                    {"acceptance": accepted / iterations if iterations else None})
 
 
+def cp_sat_seed(seed):
+    """CP-SAT's random seed is an int32, so any integer seed is reduced modulo 2**31."""
+    return int(seed or 0) % 2 ** 31
+
+
 def solve_cpsat(problem, seed=0, time_limit=10.0, workers=1):
     """CP-SAT with optional intervals per engine. Needs OR-Tools; without it the result is `unavailable`.
 
@@ -337,8 +348,12 @@ def solve_cpsat(problem, seed=0, time_limit=10.0, workers=1):
     common factor of its coefficients): an exact multiple, so OPTIMAL is a proof for
     the true objective. A problem in which a sum CP-SAT checks could pass its limit,
     CP_SAT_LIMIT = 2**62 - 1, is refused rather than rounded. The returned plan is still
-    judged by `check`.
+    judged by `check`. CP-SAT's random seed is an int32, so `seed` is used modulo 2**31.
     """
+    # Re-review of the fixes: num_workers is an int32 field too; a library caller's value is checked.
+    if type(workers) is not int or not 1 <= workers <= 256:
+        raise ScheduleError("workers must be an integer from 1 to 256")
+
     def refused(status, reason, extra=None):
         return {"solver": "cp-sat", "family": "classical-exact", "status": status, "plan": None,
                 "objective": None, "makespan": None, "violations": [], "seed": seed,
@@ -416,8 +431,9 @@ def solve_cpsat(problem, seed=0, time_limit=10.0, workers=1):
     model.minimize(objective)
     solver = cp_model.CpSolver()
     solver.parameters.max_time_in_seconds = float(time_limit)
-    solver.parameters.num_workers = int(workers)
-    solver.parameters.random_seed = int(seed or 0)
+    solver.parameters.num_workers = workers
+    # Review of a50df05: CP-SAT's seed is an int32 (2**31 raised TypeError), so any seed is reduced into it.
+    solver.parameters.random_seed = cp_sat_seed(seed)
     status = solver.solve(model)
     name = solver.status_name(status)
     if status not in (cp_model.OPTIMAL, cp_model.FEASIBLE):

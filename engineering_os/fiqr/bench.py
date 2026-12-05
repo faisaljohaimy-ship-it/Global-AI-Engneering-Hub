@@ -11,6 +11,10 @@ Rules:
   recorded as unavailable, not omitted;
 - a run on an instance proven infeasible is counted apart: it is not a failure of the
   solver, and it is not a trial of its feasible rate;
+- a run the solver refused (a problem past its size limit) is counted in `refusedRuns`,
+  and is neither a trial nor a timing;
+- every name is one configuration (`ASSIGNMENT_CONFIGURATIONS`, `SCHEDULE_CONFIGURATIONS`):
+  `solve`, `plan` and `select` use the same table, so a selected name runs as measured;
 - memory is the tracemalloc peak of one extra run on the first instance of a suite: Python
   allocations only, so native memory (OR-Tools' C++ solver) is not counted.
 """
@@ -29,7 +33,7 @@ import tracemalloc
 from engineering_os.fiqr import problem as assignment
 from engineering_os.fiqr import qaoa, schedule, solvers
 
-SCHEMA = "fiqr.bench/1.1.0"
+SCHEMA = "fiqr.bench/1.2.0"
 COST = {"costUsd": 0.0, "costBasis": "local CPU only; no metered or paid service is called"}
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 SOURCES = ("engineering_os/fiqr/__init__.py", "engineering_os/fiqr/contract.py", "engineering_os/fiqr/problem.py",
@@ -88,16 +92,21 @@ def _peak_kib(function, *args, **kwargs):
 
 
 def _summary(rows, seed):
-    gaps = [row["gap"] for row in rows if row.get("gap") is not None]
-    wall = [row["wallMs"] for row in rows]
-    cpu = [row["cpuMs"] for row in rows]
-    status = "unavailable" if rows and all(row["status"] == "unavailable" for row in rows) else \
-        "refused" if rows and all(row["status"] == "refused" for row in rows) else "measured"
+    # Review of a50df05: refused runs are counted, and kept out of trials, timings and means; a
+    # solver refused on some instances showed as fully feasible, with near-zero refusals as times.
+    measured = [row for row in rows if row["status"] not in ("unavailable", "refused")]
+    gaps = [row["gap"] for row in measured if row.get("gap") is not None]
+    wall = [row["wallMs"] for row in measured]
+    cpu = [row["cpuMs"] for row in measured]
+    # Re-review of the fixes: a solver both refused and not installed (CP-SAT checks its bound
+    # before it imports OR-Tools) is recorded as unavailable, not as refused everywhere.
+    status = "measured" if measured or not rows else \
+        "unavailable" if any(row["status"] == "unavailable" for row in rows) else "refused"
     params = [row["params"] for row in rows]
     keys = sorted({key for value in params for key in value})
     fixed = {key: params[0].get(key) for key in keys if all(value.get(key) == params[0].get(key) for value in params)}
     derived = {key: [value.get(key) for value in params] for key in keys if key not in fixed}
-    trials = [row for row in rows if row["status"] not in ("unavailable", "refused") and not row["provenInfeasible"]]
+    trials = [row for row in measured if not row["provenInfeasible"]]
     failed = {}
     for row in trials:
         if not row["feasible"]:
@@ -111,8 +120,8 @@ def _summary(rows, seed):
         **COST,
         "runs": len(trials),
         "feasible": sum(1 for row in trials if row["feasible"]),
-        "provenInfeasibleRuns": sum(1 for row in rows if row["provenInfeasible"]
-                                    and row["status"] not in ("unavailable", "refused")),
+        "provenInfeasibleRuns": sum(1 for row in measured if row["provenInfeasible"]),
+        "refusedRuns": sum(1 for row in rows if row["status"] == "refused"),
         "failedRunsBreaking": dict(sorted(failed.items())),
         "optimalHits": sum(1 for row in trials if row.get("gap") is not None and row["gap"] <= 1e-9),
         "gap": None if not gaps else {"mean": statistics.fmean(gaps), "max": max(gaps),
@@ -121,10 +130,14 @@ def _summary(rows, seed):
         "cpuMsMean": None if status != "measured" else statistics.fmean(cpu),
         "peakKiBFirstInstance": next((row["peakKiB"] for row in rows if row.get("peakKiB") is not None), None),
     }
-    extras = [row["extra"] for row in rows if row.get("extra")]
+    # Re-review of the fixes: a solver refused on every instance keeps the sizes it was refused
+    # for (such as the QUBO size QAOA declines), from its refused runs.
+    extras = [row["extra"] for row in (measured or rows) if row.get("extra")]
     if extras:
         keys = sorted({key for extra in extras for key, value in extra.items() if isinstance(value, (int, float))})
         summary["means"] = {key: statistics.fmean(extra[key] for extra in extras if key in extra) for key in keys}
+        summary["ranges"] = {key: [min(extra[key] for extra in extras if key in extra),
+                                   max(extra[key] for extra in extras if key in extra)] for key in keys}
     return summary
 
 
@@ -149,10 +162,13 @@ def _assignment_suite(name, sizes, seeds, solver_table, base_seed):
             extra = {}
             details = result.get("details", {})
             if "groundStateProbability" in details:
+                qubits = details["circuit"]["qubits"]
                 extra = {"groundStateProbability": details["groundStateProbability"],
                          "groundStateFeasible": details["groundStateFeasible"],
                          "feasibleShotFraction": details["feasibleShotFraction"],
-                         "qubits": details["circuit"]["qubits"], "cx": details["circuit"]["cx"],
+                         "distinctBitstrings": details["distinctBitstrings"],
+                         "bitstringCoverage": details["distinctBitstrings"] / 2 ** qubits,
+                         "qubits": qubits, "cx": details["circuit"]["cx"],
                          "logicalDepthEstimate": details["circuit"]["logicalDepthEstimate"],
                          "evaluations": details["evaluations"]}
             elif "qubo" in details:
@@ -167,13 +183,12 @@ def _assignment_suite(name, sizes, seeds, solver_table, base_seed):
             "infeasibleInstances": sum(1 for value in reference if value is None), "solvers": results}
 
 
-def _schedule_suite(name, sizes, seeds, base_seed, cpsat_limit):
+def _schedule_suite(name, sizes, seeds, base_seed, cpsat_limit=None):
+    """`cpsat_limit` shortens CP-SAT's time limit for tests; a recorded run uses the configuration."""
     instances = [schedule.random_schedule(seed, **sizes) for seed in seeds]
-    table = {
-        "critical-path-sgs": (schedule.solve_greedy, {}),
-        "sgs-annealing": (schedule.solve_annealing, {"iterations": 1500}),
-        "cp-sat": (schedule.solve_cpsat, {"time_limit": cpsat_limit, "workers": 1}),
-    }
+    table = dict(SCHEDULE_CONFIGURATIONS)
+    if cpsat_limit is not None:
+        table["cp-sat"] = (schedule.solve_cpsat, dict(table["cp-sat"][1], time_limit=cpsat_limit))
     proven, infeasible = {}, set()
     raw = {}
     for solver_name, (function, kwargs) in table.items():
@@ -264,25 +279,32 @@ ASSIGNMENT_SUITES = {
     "assignment-medium": {"items": 9, "engines": 3, "separations": 2, "quota_slack": 0, "budget_ratio": 1.4},
 }
 
+# Review of a50df05: one table of named configurations for the bench, `solve`, `plan` and `select`.
+# `select` ranked names measured with these parameters while `solve` ran the library defaults.
+ASSIGNMENT_CONFIGURATIONS = {
+    "exhaustive": (solvers.solve_exhaustive, {}),
+    "greedy": (solvers.solve_greedy, {}),
+    "greedy+local-search": (solvers.solve_local_search, {}),
+    "simulated-annealing": (solvers.solve_annealing, {"sweeps": 200, "restarts": 6}),
+    "parallel-tempering": (solvers.solve_tempering, {"sweeps": 200, "replicas": 6}),
+    "simulated-quantum-annealing": (solvers.solve_sqa, {"sweeps": 150, "slices": 12}),
+    "qaoa-simulated-p1": (qaoa.solve_qaoa, {"depth": 1, "shots": 1024, "restarts": 2, "max_evals": 120}),
+    "qaoa-simulated-p2": (qaoa.solve_qaoa, {"depth": 2, "shots": 1024, "restarts": 2, "max_evals": 160}),
+    "qaoa-simulated-p1-cvar": (qaoa.solve_qaoa, {"depth": 1, "shots": 1024, "restarts": 2, "max_evals": 120,
+                                                 "cvar": 0.2}),
+}
+SCHEDULE_CONFIGURATIONS = {
+    "critical-path-sgs": (schedule.solve_greedy, {}),
+    "sgs-annealing": (schedule.solve_annealing, {"iterations": 1500}),
+    "cp-sat": (schedule.solve_cpsat, {"time_limit": 10.0, "workers": 1}),
+}
+SMALL_ONLY = ("qaoa-simulated-p2", "qaoa-simulated-p1-cvar")  # the medium suite's QUBOs exceed the qubit limit
+
 
 def assignment_table(suite):
-    """The solvers and fixed parameters of one assignment suite."""
-    table = {
-        "exhaustive": (solvers.solve_exhaustive, {}),
-        "greedy": (solvers.solve_greedy, {}),
-        "greedy+local-search": (solvers.solve_local_search, {}),
-        "simulated-annealing": (solvers.solve_annealing, {"sweeps": 200, "restarts": 6}),
-        "parallel-tempering": (solvers.solve_tempering, {"sweeps": 200, "replicas": 6}),
-        "simulated-quantum-annealing": (solvers.solve_sqa, {"sweeps": 150, "slices": 12}),
-    }
-    if suite == "assignment-small":
-        table["qaoa-simulated-p1"] = (qaoa.solve_qaoa, {"depth": 1, "shots": 1024, "restarts": 2, "max_evals": 120})
-        table["qaoa-simulated-p2"] = (qaoa.solve_qaoa, {"depth": 2, "shots": 1024, "restarts": 2, "max_evals": 160})
-        table["qaoa-simulated-p1-cvar"] = (qaoa.solve_qaoa, {"depth": 1, "shots": 1024, "restarts": 2,
-                                                             "max_evals": 120, "cvar": 0.2})
-    else:
-        table["qaoa-simulated-p1"] = (qaoa.solve_qaoa, {"depth": 1, "shots": 1024, "restarts": 1, "max_evals": 60})
-    return table
+    """The named configurations one assignment suite measures."""
+    return {name: configuration for name, configuration in ASSIGNMENT_CONFIGURATIONS.items()
+            if suite == "assignment-small" or name not in SMALL_ONLY}
 
 
 def run(quick=False, seed=20261205):
@@ -294,9 +316,9 @@ def run(quick=False, seed=20261205):
         _assignment_suite("assignment-medium", ASSIGNMENT_SUITES["assignment-medium"],
                           range(seed + 100, seed + 100 + reps), assignment_table("assignment-medium"), seed),
         _schedule_suite("schedule-12", {"jobs": 12, "engines": 2, "slots": 2}, range(seed + 200, seed + 200 + reps),
-                        seed, 5.0),
+                        seed),
         _schedule_suite("schedule-30", {"jobs": 30, "engines": 3, "slots": 2, "budget_ratio": 1.3},
-                        range(seed + 300, seed + 300 + reps), seed, 10.0),
+                        range(seed + 300, seed + 300 + reps), seed),
     ]
     return {
         "schema": SCHEMA,
@@ -329,10 +351,32 @@ def _broke(stats):
     return ", ".join(f"{kind} {count}" for kind, count in kinds.items()) or "–"
 
 
+def _feasible(stats):
+    refused = stats["refusedRuns"]
+    return f"{stats['feasible']}/{stats['runs']}" + (f" ({refused} refused)" if refused else "")
+
+
+def _span(stats, key, digits=0):
+    low, high = stats["ranges"][key]
+    return f"{low:.{digits}f}" if low == high else f"{low:.{digits}f}–{high:.{digits}f}"
+
+
 def markdown(record):
-    """The README's result tables, generated from a record so the two cannot drift apart."""
+    """The README's result tables, generated from a record so the two cannot drift apart.
+
+    A record that is not of this schema, or is missing a field, raises ValueError.
+    """
     if not isinstance(record, dict) or record.get("schema") != SCHEMA:
         raise ValueError(f"not a {SCHEMA} record")
+    try:
+        return _markdown(record)
+    except (KeyError, TypeError, AttributeError, IndexError, OverflowError) as exc:
+        # Review of a50df05: `report` on a malformed record printed a traceback and exited 1.
+        # Re-review of the fixes: a JSON integer past the float range raised OverflowError.
+        raise ValueError(f"a malformed {SCHEMA} record: {exc!r}") from None
+
+
+def _markdown(record):
     env, optional = record["environment"], record["optional"]
     lines = [f"Recorded with `{record['command']}` (seed {record['seed']}) on {env['implementation']} {env['python']}, "
              f"{env['system']} {env['machine']}, {env['cpuCount']} CPUs; OR-Tools {optional['ortools'] or 'absent'}, "
@@ -354,17 +398,20 @@ def markdown(record):
                 lines.append(f"| {name} | {stats['family']} | {stats['status']} | | | | | |")
                 continue
             wall = stats["wallMs"]
-            lines.append(f"| {name} | {stats['family']} | {stats['feasible']}/{stats['runs']} | {stats['optimalHits']} | "
+            lines.append(f"| {name} | {stats['family']} | {_feasible(stats)} | {stats['optimalHits']} | "
                          f"{_gap(stats)} | {_number(wall['p50'], 2)} | {_number(wall['p95'], 2)} | {_broke(stats)} |")
         quantum = {name: stats for name, stats in suite["solvers"].items()
                    if stats["status"] == "measured" and "groundStateProbability" in stats.get("means", {})}
         if quantum:
             lines += ["", "| Simulated QAOA | Ground-state probability | Ground state feasible | Feasible shots | "
-                          "Qubits | CX gates | Logical depth (estimate) |", "|---|---|---|---|---|---|---|"]
+                          "Qubits | Bit strings sampled (share of all) | CX gates | Logical depth (estimate) |",
+                      "|---|---|---|---|---|---|---|---|"]
             for name, stats in quantum.items():
                 means = stats["means"]
+                low, high = stats["ranges"]["bitstringCoverage"]
                 lines.append(f"| {name} | {means['groundStateProbability']:.3f} | {means['groundStateFeasible']:.0%} | "
-                             f"{means['feasibleShotFraction']:.3f} | {means['qubits']:.1f} | {means['cx']:.1f} | "
+                             f"{means['feasibleShotFraction']:.3f} | {_span(stats, 'qubits')} | "
+                             f"{_span(stats, 'distinctBitstrings')} ({low:.0%}–{high:.0%}) | {means['cx']:.1f} | "
                              f"{means['logicalDepthEstimate']:.1f} |")
         lines.append("")
     return "\n".join(lines)

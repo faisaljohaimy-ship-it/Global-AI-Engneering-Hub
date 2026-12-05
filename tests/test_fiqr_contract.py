@@ -1,10 +1,14 @@
 import copy
 import json
 import pathlib
+import random
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
+
+from unittest import mock
 
 from engineering_os.fiqr import contract
 from engineering_os.fiqr.contract import ContractError
@@ -378,6 +382,128 @@ class CommandLineTests(unittest.TestCase):
                         self.assertEqual(done.returncode, code, done.stderr)
                         if code:
                             self.assertIn("6 decimals", done.stderr)
+
+
+
+def pairwise_overlap(left, right):
+    """The scope rule as stated, one pair of paths at a time: the reference `contract.Scope` must match."""
+    for a in left:
+        for b in right:
+            pa, pb = contract._fold(a), contract._fold(b)
+            if pa == pb or pa in pb.parents or pb in pa.parents:
+                return True
+    return False
+
+
+class FinalReviewTests(unittest.TestCase):
+    """Final review of a50df05: inputs the earlier tests never tried."""
+
+    def test_a_nested_path_conflicts_whichever_task_holds_it(self):
+        """TS-01: in every earlier case the parent path belonged to the task whose id sorts first."""
+        from engineering_os.fiqr import bench, schedule
+        for child, parent in (("a", "b"), ("b", "a")):
+            records = [own(child, allowedPaths=["docs/fiqr/README.md"]), own(parent, allowedPaths=["docs"])]
+            with self.subTest(child=child):
+                self.assertEqual(contract.validate_graph(records)["conflicts"], [["a", "b"]])
+                problem = schedule.from_tasks(records, {"claude-code": 2})
+                for name, (function, kwargs) in sorted(bench.SCHEDULE_CONFIGURATIONS.items()):
+                    result = function(problem, seed=1, **kwargs)
+                    if result["plan"] is None:
+                        self.assertEqual(result["status"], "unavailable", name)
+                        continue
+                    starts = sorted(result["plan"][job]["start"] for job in ("a", "b"))
+                    self.assertGreaterEqual(starts[1], starts[0] + 10, name)
+
+    def test_scope_sets_match_the_pairwise_rule(self):
+        """Review of a50df05: scopes are folded once and compared as sets; the answer must not change."""
+        rng = random.Random(87)
+        parts = ["a", "A", "b", "docs", "Docs", "caf\u00e9", "cafe\u0301", "x.py"]
+
+        def scope():
+            return [("/".join(rng.choice(parts) for _ in range(rng.randint(1, 3)))) for _ in range(rng.randint(1, 4))]
+        seen = {True: 0, False: 0}
+        for _ in range(3000):
+            left, right = scope(), scope()
+            want = pairwise_overlap(left, right)
+            seen[want] += 1
+            self.assertEqual(contract.Scope(left).overlaps(contract.Scope(right)), want, (left, right))
+            self.assertEqual(contract.Scope(right).overlaps(contract.Scope(left)), want, (right, left))
+        self.assertGreater(min(seen.values()), 300)  # both answers are well exercised
+
+    def test_a_plan_is_capped_and_each_scope_is_folded_once(self):
+        """contract:F3: 256 tasks of 200 paths each took hours (every pair of paths folded both paths)."""
+        records = [own(f"t{n:03d}", allowedPaths=[f"t{n:03d}/p{k:03d}" for k in range(200)]) for n in range(256)]
+        started = time.perf_counter()
+        self.assertEqual(contract.validate_graph(records)["conflicts"], [])
+        self.assertLess(time.perf_counter() - started, 60)  # about one second here; hours before
+        # Re-review of the fixes: the cap counts terminal tasks too, so it is four times the
+        # scheduler's live limit; 256 live tasks and a completed one they depend on are a plan.
+        done = own("c", state="completed", attempt=1, evidence=[{"kind": "tests", "sha256": "b" * 64}])
+        live = [own(f"t{n:03d}", allowedPaths=[f"t{n:03d}"], dependencies=["c"]) for n in range(256)]
+        from engineering_os.fiqr import schedule
+        self.assertEqual(len(schedule.from_tasks([done] + live, {"claude-code": 2}).jobs), 256)
+        tiny = [own(f"u{n:04d}", allowedPaths=[f"u{n:04d}"]) for n in range(contract.MAX_TASKS)]
+        self.assertEqual(contract.MAX_TASKS, 1024)
+        self.assertEqual(len(contract.validate_graph(tiny)["order"]), 1024)
+        with self.assertRaisesRegex(ContractError, "1 to 1024 tasks"):
+            contract.validate_graph(tiny + [own("t999")])
+        small = records[:20]
+        with mock.patch.object(contract, "_fold", wraps=contract._fold) as fold:
+            contract.validate_graph(small)
+        self.assertEqual(fold.call_count, 20 * 200 + 20)  # each path once, and each worktree once
+
+    def test_a_claimed_or_retrying_record_carries_no_evidence(self):
+        """TS-02: no test loaded a claimed record that already carried a receipt."""
+        receipt = [{"kind": "tests", "sha256": DIGEST}]
+        for state in ("claimed", "retry_wait"):
+            lease = {"holder": "claude-1", "expiresAt": 1100} if state == "claimed" else KeyError
+            record = task(state=state, fencingToken=1, lease=lease, evidence=receipt)
+            with self.subTest(state=state), self.assertRaisesRegex(ContractError, "carries no evidence"):
+                contract.validate_task(record)
+
+    def test_a_worktree_with_a_double_slash_or_a_backslash_is_refused(self):
+        """TS-03 and contract:F1: `//srv/work/a` escaped the shared-worktree check, and Git reads `\\`
+        as a separator, so `.git\\hooks` and `..\\..\\etc` passed the .git and root checks."""
+        for worktree in ("//srv/work/a", "/srv/repo/.git\\hooks", "/srv/work/..\\..\\etc", "/srv/work/a\\b"):
+            with self.subTest(worktree=worktree), self.assertRaisesRegex(ContractError, "normalised absolute path"):
+                contract.validate_task(task(worktree=worktree), allowed_roots=["/srv/work"])
+        with tempfile.TemporaryDirectory() as folder:
+            path = pathlib.Path(folder) / "t.json"
+            path.write_text(json.dumps(task(worktree="/srv/work/..\\..\\etc")))
+            done = subprocess.run([sys.executable, "-B", "-m", "engineering_os.fiqr", "validate-task", str(path),
+                                   "--allowed-root", "/srv/work"], cwd=ROOT, capture_output=True, text=True, timeout=60)
+            self.assertEqual(done.returncode, 2, done.stdout)
+            self.assertIn("backslashes", done.stderr)
+
+    def test_a_repository_and_a_base_sha_must_match_whole(self):
+        """TS-04 and TS-05: `match` for `fullmatch` survived every test."""
+        for repository in ("example-org/example-repo/", "o/r/x", "example-org/example-repo extra", "o/r?x"):
+            with self.subTest(repository=repository), self.assertRaisesRegex(ContractError, "owner/name"):
+                contract.validate_graph([own("a", allowedPaths=["docs"]),
+                                         own("b", repository=repository, allowedPaths=["docs"])])
+        for base in ("a" * 40 + "-not-a-commit", "a" * 40 + "\n", "a" * 64 + "zzz"):
+            with self.subTest(base=base), self.assertRaisesRegex(ContractError, "baseSha"):
+                contract.validate_task(task(baseSha=base))
+        self.assertEqual(contract.validate_task(task(baseSha="b" * 64))["baseSha"], "b" * 64)
+
+    def test_every_code_point_hfs_ignores_is_dropped(self):
+        """TS-06: the tests tried one or two code points of each range, so an off-by-one survived."""
+        points = [*range(0x200C, 0x2010), *range(0x202A, 0x202F), *range(0x206A, 0x2070), 0xFEFF]
+        self.assertEqual(contract.HFS_IGNORED, frozenset(map(chr, points)))
+        for point in points:
+            with self.subTest(point=hex(point)):
+                with self.assertRaisesRegex(ContractError, "in any spelling"):
+                    contract.validate_task(task(allowedPaths=[f".git{chr(point)}/hooks"]))
+                with self.assertRaisesRegex(ContractError, "in any spelling"):
+                    contract.validate_task(task(worktree=f"/srv/.g{chr(point)}it/w"))
+
+    def test_a_runtime_is_rounded_up_to_whole_units(self):
+        """TS-07: every test task ran 600 000 ms, a whole number of minutes."""
+        from engineering_os.fiqr import schedule
+        for runtime, units in ((90_000, 2), (30_000, 1), (60_000, 1), (60_001, 2), (600_000, 10)):
+            with self.subTest(runtime=runtime):
+                problem = schedule.from_tasks([task(maxRuntimeMs=runtime)], {"claude-code": 1})
+                self.assertEqual(problem.jobs["fiqr-001"].duration, units)
 
 
 if __name__ == "__main__":

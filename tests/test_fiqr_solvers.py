@@ -541,7 +541,7 @@ class PortfolioTests(unittest.TestCase):
     def test_only_solvers_this_host_can_run_are_available(self):
         """Review of #87: `select` trusted the recording host's packages and picked CP-SAT where OR-Tools is absent."""
         stats = {"status": "measured", "family": "classical-exact", "runs": 10, "feasible": 10, "gap": None,
-                 "wallMs": {"p50": 1.0, "p95": 2.0}, "costUsd": 0.0}
+                 "wallMs": {"p50": 1.0, "p95": 2.0}, "costUsd": 0.0, "refusedRuns": 0}
         record = {"schema": portfolio.RECORD_SCHEMA,
                   "suites": [{"suite": "s", "solvers": {"cp-sat": stats, "critical-path-sgs": dict(stats)}}]}
         with mock.patch.dict(portfolio.NEEDS, {"cp-sat": "fiqr_no_such_module"}):
@@ -593,6 +593,275 @@ class PortfolioTests(unittest.TestCase):
             portfolio.select_solver([self.candidate(), self.candidate()], max_ms=1.0)
         with self.assertRaises(portfolio.PortfolioError):
             portfolio.select_solver(candidates, max_ms=math.inf)
+
+
+
+def printed(value):
+    """A number as the decimal it prints as: the reading `problem` documents, written independently."""
+    return Fraction(repr(float(value)))
+
+
+def exact_optimum(problem):
+    """Enumeration with fractions: the reference for the integer arithmetic of `problem`."""
+    best = None
+    for assignment in every_assignment(problem):
+        counts = {engine: 0 for engine in problem.engines}
+        for item in problem.items:
+            counts[assignment[item]] += 1
+        if any(counts[engine] > limit for engine, limit in problem.capacity.items()):
+            continue
+        if any(assignment[left] == assignment[right] for left, right in problem.separate):
+            continue
+        spend = sum(printed(problem.spend.get((item, assignment[item]), 0.0)) for item in problem.items)
+        if problem.budget is not None and spend > printed(problem.budget):
+            continue
+        value = sum(printed(problem.cost[(item, assignment[item])]) for item in problem.items) \
+            + printed(problem.load_weight) * sum(count * count for count in counts.values())
+        if best is None or value < best[1]:
+            best = (assignment, value, spend)
+    return best
+
+
+class FinalReviewSolverTests(unittest.TestCase):
+    """Final review of a50df05."""
+
+    def test_the_optimum_and_the_budget_are_decided_exactly(self):
+        """math:F1: absolute tolerances made exhaustive return a worse answer labelled optimal."""
+        def one(**fields):
+            return P.AssignmentProblem.from_json({"items": ["a"], "engines": ["x", "y"], **fields})
+        cases = {
+            "tiny costs": one(cost=[["a", "x", 2e-13], ["a", "y", 1e-13]]),
+            "budget of zero": one(cost=[["a", "x", 1], ["a", "y", 2]], spend=[["a", "x", 5e-10], ["a", "y", 0]], budget=0),
+            "near-equal costs": one(cost=[["a", "x", 1.0000000000002], ["a", "y", 1.0000000000001]]),
+        }
+        for name, problem in cases.items():
+            with self.subTest(name):
+                self.assertEqual(P.exhaustive(problem)[0], {"a": "y"})
+                result = solvers.solve_exhaustive(problem)
+                self.assertEqual((result["status"], result["assignment"]), ("optimal", {"a": "y"}))
+        over = P.evaluate(cases["budget of zero"], {"a": "x"})
+        self.assertEqual((over["feasible"], over["rules"], over["spend"]), (False, ["budget"], 5e-10))
+
+    def test_exhaustive_keeps_the_first_of_equal_optima(self):
+        """Documented in `exhaustive`: a `<=` there returned the last of four tied optima and every test passed."""
+        tied = P.AssignmentProblem.from_json({"items": ["a", "b"], "engines": ["x", "y"],
+                                              "cost": [["a", "x", 1], ["a", "y", 1], ["b", "x", 1], ["b", "y", 1]]})
+        values = {P.evaluate(tied, {"a": a, "b": b})["objective"] for a in "xy" for b in "xy"}
+        self.assertEqual(len(values), 1)
+        self.assertEqual(P.exhaustive(tied), ({"a": "x", "b": "x"}, values.pop(), 4))
+        self.assertEqual(solvers.solve_exhaustive(tied)["assignment"], {"a": "x", "b": "x"})
+
+    def test_exhaustive_matches_fractions_at_every_scale(self):
+        """The integer arithmetic agrees with exact fractions, and reports each figure rounded once."""
+        rng = random.Random(20261205)
+        for index in range(60):
+            scale = rng.choice([1e-13, 1e-7, 1.0, 1e6, 1e12])
+            items, engines = [f"i{k}" for k in range(rng.randint(1, 4))], ["x", "y", "z"][:rng.randint(1, 3)]
+            cost = {(i, e): rng.uniform(-1, 10) * scale for i in items for e in engines if rng.random() < 0.8}
+            for item in items:
+                cost.setdefault((item, engines[0]), rng.uniform(0, 10) * scale)
+            spend = {pair: rng.uniform(0, 1) * rng.choice([1e-10, 1.0, 1e9]) for pair in cost}
+            budget = rng.choice([None, sum(spend.values()) * rng.uniform(0.2, 0.9)])
+            problem = P.AssignmentProblem(items=tuple(items), engines=tuple(engines), cost=cost,
+                                          spend=spend if budget is not None or rng.random() < 0.5 else {},
+                                          budget=budget, load_weight=rng.choice([0.0, 0.1 * scale, 0.3]),
+                                          separate=((items[0], items[1]),) if len(items) > 1 and rng.random() < 0.5 else ())
+            with self.subTest(index=index):
+                best, value, _ = P.exhaustive(problem)
+                reference = exact_optimum(problem)
+                if reference is None:
+                    self.assertIsNone(best)
+                    continue
+                self.assertEqual((best, value), (reference[0], float(reference[1])))
+                verdict = P.evaluate(problem, best)
+                self.assertEqual((verdict["objective"], verdict["spend"]), (float(reference[1]), float(reference[2])))
+                self.assertEqual(solvers.solve_exhaustive(problem)["objective"], float(reference[1]))
+
+    def test_huge_or_malformed_numbers_and_names_are_refused(self):
+        """math:F5, math:F6: OverflowError and TypeError escaped the command line with exit 1."""
+        base = {"items": ["a", "b"], "engines": ["x"], "cost": [["a", "x", 1], ["b", "x", 1]]}
+        cases = {
+            "a huge int": dict(base, cost=[["a", "x", 10 ** 400], ["b", "x", 1]]),
+            "a spend sum past a float": dict(base, spend=[["a", "x", 1e308], ["b", "x", 1e308]]),
+            "a cost past the bound": dict(base, cost=[["a", "x", 1e16], ["b", "x", 1]]),
+            "a list for a name": dict(base, cost=[[["a"], "x", 1], ["b", "x", 1]]),
+            "a dict for a name": dict(base, cost=[["a", {"k": 1}, 1], ["b", "x", 1]]),
+            "a list in a spend row": dict(base, spend=[[["a"], "x", 1]]),
+            "a list in a pair": dict(base, separate=[[["a"], "b"]]),
+            "a one-name pair": dict(base, separate=[["a"]]),
+        }
+        for name, data in cases.items():
+            with self.subTest(name), self.assertRaises(P.ProblemError):
+                P.AssignmentProblem.from_json(data)
+        with self.assertRaises(P.ProblemError):
+            P.AssignmentProblem(items=("a", "b"), engines=("x",), cost={("a", "x"): 1.0, ("b", "x"): 1.0},
+                                separate=((["a"], "b"),))
+        self.assertEqual(P.AssignmentProblem.from_json(dict(base, cost=[["a", "x", 1e15], ["b", "x", -1e15]])).cost[("a", "x")], 1e15)
+
+    def test_rule_kinds_come_from_the_validator(self):
+        """math:F4 and TS-11: kinds were read from words in the text, which carries item and engine names."""
+        base = dict(capacity={}, separate=(), budget=None)
+        cases = {
+            "unassigned": (base, {"a": "x", "b": "y"}, {"unassigned"}),
+            "unauthorised": (base, {"a": "x", "b": "y", "c": "x"}, {"unauthorised"}),
+            "quota": (dict(base, capacity={"x": 1}), {"a": "x", "b": "x", "c": "y"}, {"quota"}),
+            "separation": (dict(base, separate=(("a", "b"),)), {"a": "y", "b": "y", "c": "y"}, {"separation"}),
+            "budget": (dict(base, budget=1.0), {"a": "x", "b": "x", "c": "y"}, {"budget"}),
+            "other": (base, {"a": "x", "b": "y", "c": "y", "z": "x"}, {"other"}),
+        }
+        for name, (changes, assignment, kinds) in cases.items():
+            with self.subTest(name):
+                problem = ProblemTests.small(self, **changes)
+                self.assertEqual(set(P.evaluate(problem, assignment)["rules"]), kinds)
+                self.assertEqual(solvers._result("t", "f", problem, [assignment], 0, {})["rejected"],
+                                 {kind: 1 for kind in kinds})
+        names = ("budget-review", "quota-unassigned")
+        tricky = P.AssignmentProblem(items=names, engines=("budget-x", "quota-free"),
+                                     cost={(i, e): 1.0 for i in names for e in ("budget-x", "quota-free")},
+                                     separate=(names,))
+        for engine in tricky.engines:
+            with self.subTest(engine=engine):
+                self.assertEqual(solvers._result("t", "f", tricky, [{name: engine for name in names}], 0, {})["rejected"],
+                                 {"separation": 1})
+
+    def test_qaoa_counts_shots_not_bit_strings(self):
+        """math:F3: `rejected` counted distinct strings while `samples` counted shots."""
+        result = qaoa.solve_qaoa(P.random_problem(7, items=3, engines=2, separations=1), seed=0)
+        infeasible = result["samples"] - result["feasibleSamples"]
+        self.assertEqual(result["samples"], 1024)
+        self.assertGreater(infeasible, result["details"]["distinctBitstrings"])
+        self.assertGreaterEqual(sum(result["rejected"].values()), infeasible)  # every infeasible shot broke a rule
+        self.assertTrue(all(count <= infeasible for count in result["rejected"].values()), result["rejected"])
+        with self.assertRaises(ValueError):
+            solvers._result("t", "f", P.random_problem(1), [None, None], 0, {}, weights=[1])
+        with self.assertRaises(ValueError):
+            solvers._result("t", "f", P.random_problem(1), [None], 0, {}, weights=[0])
+
+    def test_simulated_quantum_annealing_needs_two_slices(self):
+        """math:F2: with one slice, the slice was its own neighbour, which coupled every spin to itself."""
+        for slices in (1, 0, 2.0):
+            with self.subTest(slices=slices), self.assertRaisesRegex(P.ProblemError, "at least 2"):
+                solvers.solve_sqa(P.random_problem(0), slices=slices)
+        self.assertIn(solvers.solve_sqa(P.random_problem(0), slices=2, sweeps=20)["status"], ("feasible", "no-feasible-sample"))
+
+
+class FixReviewSolverTests(unittest.TestCase):
+    """Independent review of the fixes for a50df05."""
+
+    def test_money_that_adds_up_to_the_budget_is_within_it(self):
+        """The exact binary test put 0.1 + 0.2 over a budget of 0.3, so exhaustive search
+        'proved' a problem infeasible that the decimals the caller wrote make feasible."""
+        def problem(budget):
+            return P.AssignmentProblem.from_json({
+                "items": ["a", "b", "c"], "engines": ["x"], "capacity": {"x": 3}, "budget": budget,
+                "cost": [["a", "x", 1], ["b", "x", 1], ["c", "x", 1]],
+                "spend": [["a", "x", 0.1], ["b", "x", 0.2], ["c", "x", 0]]})
+        everything = {"a": "x", "b": "x", "c": "x"}
+        self.assertEqual(0.1 + 0.2 > 0.3, True)  # the binary sum the earlier rule compared
+        within = problem(0.3)
+        self.assertEqual(P.evaluate(within, everything), {"feasible": True, "violations": [], "rules": [],
+                                                          "objective": 3.0, "spend": 0.3})
+        for name in ("exhaustive", "greedy", "greedy+local-search"):
+            with self.subTest(name):
+                self.assertEqual(solvers.SOLVERS[name](within, seed=0)["assignment"], everything)
+        over = P.evaluate(problem(0.29999999999999993), everything)
+        self.assertEqual((over["feasible"], over["rules"]), (False, ["budget"]))
+
+    def test_decimal_money_matches_fractions_of_what_was_written(self):
+        """Random problems written in cents, with budgets that equal a sum of spends exactly."""
+        rng = random.Random(20261206)
+        flips = 0
+        for index in range(150):
+            items, engines = [f"i{k}" for k in range(rng.randint(2, 4))], ["x", "y", "z"][:rng.randint(1, 3)]
+            cost = {(i, e): rng.randint(0, 999) / 100 for i in items for e in engines}
+            spend = {pair: rng.randint(1, 99) / 100 for pair in cost}
+            pick = {i: rng.choice(engines) for i in items}
+            exact = sum(Fraction(round(spend[(i, pick[i])] * 100), 100) for i in items)
+            problem = P.AssignmentProblem(items=tuple(items), engines=tuple(engines), cost=cost, spend=spend,
+                                          budget=float(exact))
+            flips += sum(spend[(i, pick[i])] for i in items) > float(exact)
+            with self.subTest(index=index):
+                self.assertEqual(P.evaluate(problem, pick)["feasible"], True)
+                found = P.exhaustive(problem)
+                reference = exact_optimum(problem)
+                self.assertEqual(found[0], reference[0])
+                self.assertEqual(found[1], float(reference[1]))
+        self.assertGreater(flips, 10)  # many of these budgets were broken by the binary sums
+
+class FinalReviewScheduleTests(unittest.TestCase):
+    """Final review of a50df05."""
+
+    def test_the_cp_sat_seed_is_reduced_to_an_int32(self):
+        """Review of the fixes: without OR-Tools the test below cannot reach the seed, so the
+        reduction is checked on its own, on every host."""
+        for seed, expected in ((None, 0), (0, 0), (5, 5), (2 ** 31 - 1, 2 ** 31 - 1), (2 ** 31, 0),
+                               (2 ** 40 + 3, 3), (-1, 2 ** 31 - 1), (-2 ** 31 - 1, 2 ** 31 - 1)):
+            with self.subTest(seed=seed):
+                self.assertEqual(schedule.cp_sat_seed(seed), expected)
+                self.assertTrue(0 <= schedule.cp_sat_seed(seed) < 2 ** 31)
+
+    def test_cp_sat_workers_are_checked(self):
+        problem = schedule.random_schedule(1, jobs=4)
+        for workers in (0, 257, 2 ** 31, 1.5, True, "2"):
+            with self.subTest(workers=workers), self.assertRaisesRegex(schedule.ScheduleError, "workers"):
+                schedule.solve_cpsat(problem, workers=workers)
+
+    @unittest.skipUnless(HAS_ORTOOLS, "OR-Tools is optional; without it CP-SAT never reaches the seed")
+    def test_cp_sat_takes_any_seed(self):
+        """cpsat:F1: CP-SAT's seed is an int32; 2**31 raised TypeError after minutes of benchmarking."""
+        problem = schedule.random_schedule(1, jobs=4)
+        expected = "optimal"
+        reference = schedule.solve_cpsat(problem, seed=0, time_limit=5.0)
+        for seed in (2 ** 31 - 1, 2 ** 31, 2 ** 40, -2 ** 31 - 1, 10 ** 30):
+            with self.subTest(seed=seed):
+                result = schedule.solve_cpsat(problem, seed=seed, time_limit=5.0)
+                self.assertEqual((result["status"], result["objective"]), (expected, reference["objective"]))
+                self.assertEqual(result["seed"], seed)
+
+    def test_durations_and_starts_are_bounded(self):
+        """cpsat:F2: a start or duration past a float's range raised OverflowError in `check`."""
+        problem = schedule.ScheduleProblem([schedule.Job("a", 1, (("x", 0),))], {"x": 1})
+        for start in (10 ** 309, schedule.MAX_START + 1, -1, 1.0):
+            with self.subTest(start=start):
+                verdict = schedule.check(problem, {"a": {"engine": "x", "start": start}})
+                self.assertFalse(verdict["feasible"])
+                self.assertIn("non-negative integer", verdict["violations"][0])
+        edge = schedule.check(problem, {"a": {"engine": "x", "start": schedule.MAX_START}})
+        self.assertEqual((edge["feasible"], edge["makespan"]), (True, schedule.MAX_START + 1))
+        for duration in (10 ** 309, schedule.MAX_DURATION + 1, 0):
+            with self.subTest(duration=duration), self.assertRaisesRegex(schedule.ScheduleError, "duration"):
+                schedule.ScheduleProblem([schedule.Job("a", duration, (("x", 0),))], {"x": 1})
+        longest = schedule.ScheduleProblem([schedule.Job("a", schedule.MAX_DURATION, (("x", 0),))], {"x": 1})
+        for solve in (schedule.solve_greedy, schedule.solve_annealing):
+            with self.subTest(solver=solve.__name__):
+                self.assertEqual(solve(longest)["makespan"], schedule.MAX_DURATION)
+
+    def test_check_judges_an_engine_of_any_type(self):
+        """cpsat:F3: an engine given as a list or a dict raised TypeError instead of a violation."""
+        problem = schedule.ScheduleProblem([schedule.Job("a", 1, (("x", 0),))], {"x": 1})
+        for engine in (["x"], {"x": 1}, None, 3):
+            with self.subTest(engine=engine):
+                verdict = schedule.check(problem, {"a": {"engine": engine, "start": 0}})
+                self.assertEqual(verdict["violations"], [f"a is not authorised for {engine!r}"])
+
+    def test_the_tardiness_term_counts_in_the_cp_sat_bound(self):
+        """TS-08: one job of 2**60 with deadline 0 and weight 4 has an objective of 5 * 2**60, past the limit."""
+        problem = schedule.ScheduleProblem([schedule.Job("a", 2 ** 60, (("x", 1.0),), deadline=0)], {"x": 1},
+                                           tardiness_weight=4.0)
+        self.assertEqual(schedule.solve_cpsat(problem)["status"], "refused")
+        lighter = schedule.ScheduleProblem([schedule.Job("a", 2 ** 60, (("x", 1.0),), deadline=0)], {"x": 1},
+                                           tardiness_weight=2.0)  # 3 * 2**60 is within the limit
+        self.assertEqual(schedule.solve_cpsat(lighter)["status"], "optimal" if HAS_ORTOOLS else "unavailable")
+
+    def test_each_deadline_counts_in_the_cp_sat_bound(self):
+        """Review of the fixes (TS-08): the bound multiplies the tardiness term by the number of deadlines.
+
+        Two jobs of 2**59 (horizon 2**60), both due at 0, weight 2: the bound is
+        2**60 + 2 * 2**60 * 2 = 5 * 2**60, past the limit. Counting one deadline gives 3 * 2**60.
+        """
+        jobs = [schedule.Job(name, 2 ** 59, (("x", 1.0),), deadline=0) for name in ("a", "b")]
+        problem = schedule.ScheduleProblem(jobs, {"x": 1}, tardiness_weight=2.0)
+        self.assertEqual(schedule.solve_cpsat(problem)["status"], "refused")
 
 
 if __name__ == "__main__":

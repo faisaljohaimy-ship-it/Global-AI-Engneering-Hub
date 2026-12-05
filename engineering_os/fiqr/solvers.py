@@ -15,7 +15,7 @@ any rule is counted as infeasible and never repaired silently.
 import math
 import random
 
-from engineering_os.fiqr.problem import evaluate, exhaustive
+from engineering_os.fiqr.problem import ProblemError, exhaustive, judge
 from engineering_os.fiqr.qubo import Formulation
 
 FAMILIES = ("classical-exact", "classical-heuristic", "quantum-inspired", "quantum-simulation", "quantum-hardware")
@@ -29,39 +29,45 @@ def _decoded(form, bits):
     return NOT_ONE_HOT if assignment is None else assignment
 
 
-REJECTIONS = (("unassigned", "unassigned"), ("unauthorised", "not authorised"),
-              ("quota", "quota"), ("separation", " share "), ("budget", "budget"))
-
-
 def _rejections(verdict):
-    """The kinds of rule a rejected sample broke, once each."""
-    kinds = {kind for kind, word in REJECTIONS for text in verdict["violations"] if word in text}
-    return kinds or {"other"}
+    """The kinds of rule a rejected sample broke, once each.
+
+    Review of a50df05: the kinds come from the validator's `rules`, not from words in the
+    violation text, which embeds item and engine names (an item named `budget-review`).
+    """
+    return set(verdict["rules"]) or {"other"}
 
 
-def _result(name, family, problem, candidates, seed, params, details=None, proved=False):
+def _result(name, family, problem, candidates, seed, params, details=None, proved=False, weights=None):
     """Pick the best feasible candidate assignment; never trust a solver's own verdict.
 
     A candidate is an assignment, NOT_ONE_HOT for a QUBO sample that did not decode
-    to one, or `None` when a method found no assignment. `rejected` counts the
-    samples that broke each kind of rule; a sample can break several.
+    to one, or `None` when a method found no assignment. `weights`, if given, is the
+    number of samples each candidate stands for (the shots of one QAOA bit string);
+    `samples`, `feasibleSamples` and `rejected` all count samples. `rejected` counts
+    the samples that broke each kind of rule; a sample can break several. Objectives
+    are compared exactly, and the first of several equal bests is kept.
     """
-    best, best_value, feasible, judged = None, None, 0, 0
+    candidates = list(candidates)
+    weights = [1] * len(candidates) if weights is None else list(weights)
+    if len(weights) != len(candidates) or any(type(weight) is not int or weight < 1 for weight in weights):
+        raise ValueError("weights must be one positive integer per candidate")
+    best, best_value, best_units, feasible, judged = None, None, None, 0, 0
     rejected = {}
-    for assignment in candidates:
-        judged += 1
+    for assignment, weight in zip(candidates, weights):
+        judged += weight
         if assignment is None or assignment == NOT_ONE_HOT:
             kinds = set() if proved else {"no assignment" if assignment is None else NOT_ONE_HOT}
         else:
-            verdict = evaluate(problem, assignment)
+            verdict, units = judge(problem, assignment)
             if verdict["feasible"]:
-                feasible += 1
-                if best_value is None or verdict["objective"] < best_value - 1e-12:
-                    best, best_value = dict(assignment), verdict["objective"]
+                feasible += weight
+                if best_units is None or units < best_units:
+                    best, best_value, best_units = dict(assignment), verdict["objective"], units
                 continue
             kinds = _rejections(verdict)
         for kind in kinds:
-            rejected[kind] = rejected.get(kind, 0) + 1
+            rejected[kind] = rejected.get(kind, 0) + weight
     if best is None:
         status = "infeasible" if proved else "no-feasible-sample"
     else:
@@ -79,17 +85,19 @@ def solve_exhaustive(problem, seed=None, limit=None):
 
 
 def _greedy(problem):
+    """Max-regret greedy. Costs, spend and the budget are the problem's exact integers."""
+    exact = problem.exact
     counts = {engine: 0 for engine in problem.engines}
-    assignment, spend = {}, 0.0
+    assignment, spend = {}, 0
 
     def regret(item):
-        costs = sorted(problem.cost[(item, e)] for e in problem.eligible(item))
+        costs = sorted(exact.cost[(item, e)] for e in problem.eligible(item))
         return (costs[1] - costs[0]) if len(costs) > 1 else math.inf
 
     order = sorted(problem.items, key=lambda item: (-regret(item), item))
-    cheapest = {item: min(problem.spend.get((item, e), 0.0) for e in problem.eligible(item)) for item in problem.items}
+    cheapest = {item: min(exact.spend.get((item, e), 0) for e in problem.eligible(item)) for item in problem.items}
     for position, item in enumerate(order):
-        rest = math.fsum(cheapest[other] for other in order[position + 1:])
+        rest = sum(cheapest[other] for other in order[position + 1:])
         options = []
         for engine in problem.eligible(item):
             if counts[engine] >= problem.capacity.get(engine, len(problem.items)):
@@ -97,24 +105,24 @@ def _greedy(problem):
             if any(assignment.get(other) == engine for pair in problem.separate if item in pair
                    for other in pair if other != item):
                 continue
-            cost = problem.spend.get((item, engine), 0.0)
-            if problem.budget is not None and spend + cost + rest > problem.budget + 1e-9:
+            cost = exact.spend.get((item, engine), 0)
+            if exact.budget is not None and spend + cost + rest > exact.budget:
                 continue
-            delta = problem.cost[(item, engine)] + problem.load_weight * (2 * counts[engine] + 1)
+            delta = exact.cost[(item, engine)] + exact.load_weight * (2 * counts[engine] + 1)
             options.append((delta, engine))
         if not options:
             return None
         _, engine = min(options)
         assignment[item] = engine
         counts[engine] += 1
-        spend += problem.spend.get((item, engine), 0.0)
+        spend += exact.spend.get((item, engine), 0)
     return assignment
 
 
 def _improve(problem, assignment, limit=10_000):
     """Best-improvement local search over single moves and pairwise swaps, feasible moves only."""
     current = dict(assignment)
-    value = evaluate(problem, current)["objective"]
+    value = judge(problem, current)[1]
     steps = 0
     while steps < limit:
         best_move, best_value = None, value
@@ -124,9 +132,9 @@ def _improve(problem, assignment, limit=10_000):
                     continue
                 trial = dict(current)
                 trial[item] = engine
-                verdict = evaluate(problem, trial)
-                if verdict["feasible"] and verdict["objective"] < best_value - 1e-12:
-                    best_move, best_value = trial, verdict["objective"]
+                verdict, units = judge(problem, trial)
+                if verdict["feasible"] and units < best_value:
+                    best_move, best_value = trial, units
         for index, left in enumerate(problem.items):
             for right in problem.items[index + 1:]:
                 a, b = current[left], current[right]
@@ -134,9 +142,9 @@ def _improve(problem, assignment, limit=10_000):
                     continue
                 trial = dict(current)
                 trial[left], trial[right] = b, a
-                verdict = evaluate(problem, trial)
-                if verdict["feasible"] and verdict["objective"] < best_value - 1e-12:
-                    best_move, best_value = trial, verdict["objective"]
+                verdict, units = judge(problem, trial)
+                if verdict["feasible"] and units < best_value:
+                    best_move, best_value = trial, units
         if best_move is None:
             break
         current, value = best_move, best_value
@@ -268,7 +276,12 @@ def solve_sqa(problem, seed=0, sweeps=300, slices=16, temperature=0.02, gamma_st
 
     Couplings are divided by the largest |h| or |J| first, so `temperature` and the
     field are on a scale of 1. Each Trotter slice is quenched and read out at the end.
+    It needs at least two slices: with one, the slice would be its own neighbour.
     """
+    # Review of a50df05: with slices=1, spins[k-1] and spins[(k+1) % slices] are the row being
+    # updated, which coupled every spin to itself and added 4J to every proposed flip.
+    if type(slices) is not int or slices < 2:
+        raise ProblemError("slices must be an integer of at least 2")
     form = Formulation(problem, penalty)
     rng = random.Random(seed)
     h, J, _ = form.qubo.ising()

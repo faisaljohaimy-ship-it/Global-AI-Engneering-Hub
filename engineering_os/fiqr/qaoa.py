@@ -177,13 +177,16 @@ def solve_qaoa(problem, seed=0, depth=1, shots=1024, restarts=3, cvar=None, max_
     counts = {}
     for draw in draws:
         counts[draw] = counts.get(draw, 0) + 1
-    candidates, feasible_shots = [], 0
+    candidates, weights, feasible_shots = [], [], 0
     for k, count in sorted(counts.items()):
         bits = [(k >> q) & 1 for q in range(n)]
         judged = form.judge(bits)
         candidates.append(NOT_ONE_HOT if judged["assignment"] is None else judged["assignment"])
+        weights.append(count)
         if judged["feasible"]:
             feasible_shots += count
+    # Review of a50df05: each bit string is weighted by its shots, so `samples`, `feasibleSamples`
+    # and `rejected` all count shots (`rejected` counted distinct strings before).
     result = _result("qaoa-simulated", "quantum-simulation", problem, candidates, seed, params, {
         "qubo": form.describe(),
         "circuit": circuit_counts(form.qubo, depth),
@@ -198,7 +201,5 @@ def solve_qaoa(problem, seed=0, depth=1, shots=1024, restarts=3, cvar=None, max_
         "feasibleShotFraction": feasible_shots / shots,
         "distinctBitstrings": len(counts),
         "note": "Building the cost diagonal evaluated all 2**n bit strings; no speedup is implied.",
-    })
-    result["samples"] = shots
-    result["feasibleSamples"] = feasible_shots
+    }, weights=weights)
     return result

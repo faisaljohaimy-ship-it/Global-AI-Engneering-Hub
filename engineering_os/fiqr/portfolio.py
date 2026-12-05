@@ -11,16 +11,27 @@ import math
 import re
 from dataclasses import dataclass
 
-POLICY = "fiqr.portfolio/1.0.0"
-RECORD_SCHEMA = "fiqr.bench/1.1.0"
+from engineering_os.fiqr import bench
+
+POLICY = "fiqr.portfolio/1.1.0"
+RECORD_SCHEMA = bench.SCHEMA
 DIGEST = re.compile(r"[0-9a-f]{64}")
 FAMILIES = ("classical-exact", "classical-heuristic", "quantum-inspired", "quantum-simulation", "quantum-hardware")
 # Solvers that need an optional package, and the module that must import for them to run.
 NEEDS = {"cp-sat": "ortools.sat.python.cp_model"}
 
 
+def configured(name):
+    """Whether this checkout configures solver `name` (bench's configuration tables)."""
+    return name in bench.ASSIGNMENT_CONFIGURATIONS or name in bench.SCHEDULE_CONFIGURATIONS
+
+
 def runs_here(name):
-    """Whether solver `name` can run on this host: its optional package, if it needs one, imports."""
+    """Whether solver `name` can run on this host: this checkout configures it, and its
+    optional package, if it needs one, imports. Review of a50df05: a name this checkout does
+    not know was reported as runnable."""
+    if not configured(name):
+        return False
     module = NEEDS.get(name)
     if module is None:
         return True
@@ -36,11 +47,19 @@ class PortfolioError(ValueError):
 
 
 def _finite(value, name, minimum=0.0, maximum=math.inf):
-    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+    # Re-review of the fixes: math.isfinite converts an int to a float first, so a JSON
+    # integer past the float range raised OverflowError (a traceback from `select`).
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise PortfolioError(f"{name} must be a finite number")
+    try:
+        number = float(value)
+    except OverflowError:
+        raise PortfolioError(f"{name} must be a finite number") from None
+    if not math.isfinite(number):
         raise PortfolioError(f"{name} must be a finite number")
     if not minimum <= value <= maximum:
         raise PortfolioError(f"{name} must be in [{minimum}, {maximum}]")
-    return float(value)
+    return number
 
 
 @dataclass(frozen=True)
@@ -54,6 +73,7 @@ class SolverCandidate:
     p95_ms: float
     cost_usd: float
     evidence: str
+    refused: int = 0  # instances of the suite the solver declined (too large for it)
 
     def __post_init__(self):
         if not isinstance(self.name, str) or not re.fullmatch(r"[a-z0-9][a-z0-9+._-]{0,63}", self.name):
@@ -64,6 +84,8 @@ class SolverCandidate:
             raise PortfolioError("available must be true or false")
         if type(self.trials) is not int or type(self.feasible) is not int or not 0 <= self.feasible <= self.trials:
             raise PortfolioError("trials and feasible must be integers with 0 <= feasible <= trials")
+        if type(self.refused) is not int or self.refused < 0:
+            raise PortfolioError("refused must be a non-negative integer")
         if self.mean_gap is not None:
             _finite(self.mean_gap, "mean_gap")
         _finite(self.p95_ms, "p95_ms")
@@ -87,7 +109,7 @@ def select_solver(candidates, *, max_ms, max_cost_usd=0.0, min_feasibility=0.9, 
                   z=1.96, allow_hardware=False):
     """Rank the admissible candidates; `selected` is the first, or None.
 
-    Admissible: available; at least `min_trials` measured trials; the Wilson lower
+    Admissible: available; refused no instance of the suite; at least `min_trials` measured trials; the Wilson lower
     bound of the feasible rate is at least `min_feasibility`; p95 time within
     `max_ms`; cost within `max_cost_usd`; and not quantum hardware unless
     `allow_hardware` (which needs the owner's authorisation). Ranking: mean gap
@@ -99,16 +121,21 @@ def select_solver(candidates, *, max_ms, max_cost_usd=0.0, min_feasibility=0.9, 
     _finite(z, "z", 0.0, 10.0)
     if type(min_trials) is not int or min_trials < 1:
         raise PortfolioError("min_trials must be a positive integer")
+    # Review of a50df05: an iterator was used up by the name check, so every candidate vanished,
+    # and a non-candidate raised AttributeError before the type check could refuse it.
+    candidates = list(candidates)
+    if not all(isinstance(candidate, SolverCandidate) for candidate in candidates):
+        raise PortfolioError("candidates must be SolverCandidate records")
     names = [candidate.name for candidate in candidates]
     if len(set(names)) != len(names):
         raise PortfolioError("candidate names must be distinct")
     rejected, admitted = {}, []
     for candidate in candidates:
-        if not isinstance(candidate, SolverCandidate):
-            raise PortfolioError("candidates must be SolverCandidate records")
         lower = wilson_lower(candidate.feasible, candidate.trials, z)
         if not candidate.available:
             rejected[candidate.name] = "not available on this host"
+        elif candidate.refused:
+            rejected[candidate.name] = f"refused {candidate.refused} instances of the suite"
         elif candidate.family == "quantum-hardware" and not allow_hardware:
             rejected[candidate.name] = "quantum hardware needs the owner's authorisation"
         elif candidate.trials < min_trials:
@@ -129,14 +156,8 @@ def select_solver(candidates, *, max_ms, max_cost_usd=0.0, min_feasibility=0.9, 
             "ranking": ranking, "rejected": dict(sorted(rejected.items()))}
 
 
-def candidates_from_evidence(record, digest, suite, available=None):
-    """Candidates from one suite of a benchmark record (see `bench.run`).
-
-    `digest` is the SHA-256 of the record's bytes. A solver is available when the
-    record measured it and it can run here: by default, when `runs_here` says so; or,
-    when `available` is given, when it names the solver. The recording host's own
-    packages say nothing about this one.
-    """
+def _suite(record, suite):
+    """The one entry of `record` for `suite`, after checking the schema."""
     if not isinstance(record, dict) or record.get("schema") != RECORD_SCHEMA:
         raise PortfolioError(f"not a FIQR benchmark record of schema {RECORD_SCHEMA}")
     suites = record.get("suites")
@@ -144,15 +165,45 @@ def candidates_from_evidence(record, digest, suite, available=None):
         if isinstance(suites, list) else []
     if len(rows) != 1 or not isinstance(rows[0].get("solvers"), dict):
         raise PortfolioError(f"the record has no single suite {suite!r}")
+    return rows[0]
+
+
+def candidates_from_evidence(record, digest, suite, available=None):
+    """Candidates from one suite of a benchmark record (see `bench.run`).
+
+    `digest` is the SHA-256 of the record's bytes. A solver is available when the
+    record measured it, this checkout configures it, and it can run here: by default,
+    when `runs_here` says so; or, when `available` is given, when it names the solver.
+    The recording host's own packages say nothing about this one.
+    """
     result = []
-    for name, stats in sorted(rows[0]["solvers"].items()):
+    for name, stats in sorted(_suite(record, suite)["solvers"].items()):
         try:
-            usable = stats["status"] != "unavailable" and (runs_here(name) if available is None else name in available)
+            # Re-review of the fixes: `available` narrows what runs here; it cannot admit a
+            # name this checkout does not configure.
+            usable = stats["status"] != "unavailable" and configured(name) \
+                and (runs_here(name) if available is None else name in available)
             gap, wall = stats.get("gap"), stats.get("wallMs")
             result.append(SolverCandidate(
                 name=name, family=stats["family"], available=usable, trials=stats["runs"],
                 feasible=stats["feasible"], mean_gap=gap["mean"] if gap else None,
-                p95_ms=wall["p95"] if wall else 0.0, cost_usd=stats["costUsd"], evidence=digest))
+                p95_ms=wall["p95"] if wall else 0.0, cost_usd=stats["costUsd"], evidence=digest,
+                refused=stats["refusedRuns"]))
         except (KeyError, TypeError, AttributeError) as exc:
             raise PortfolioError(f"suite {suite!r}, solver {name!r}: malformed statistics ({exc!r})") from None
     return result
+
+
+def recorded_configurations(record, suite, names):
+    """For each of `names`, the parameters `record` measured it with in `suite`, and whether
+    the record's source digests match this checkout.
+
+    The parameters describe what `solve` and `plan` run under that name only when the sources
+    match: a record made from other sources may have measured other configurations.
+    """
+    solvers = _suite(record, suite)["solvers"]
+    try:
+        params = {name: solvers[name].get("params") for name in names}
+    except (KeyError, TypeError, AttributeError) as exc:
+        raise PortfolioError(f"suite {suite!r}: malformed statistics ({exc!r})") from None
+    return params, record.get("sources") == bench.source_digests()
