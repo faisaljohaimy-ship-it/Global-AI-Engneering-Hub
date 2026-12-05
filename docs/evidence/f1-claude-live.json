@@ -1,7 +1,7 @@
 {
   "schema": "gaie.f1.claude-live.v1",
   "command": "python3 scripts/probe_f1_claude_live.py --claude \"$(command -v claude)\" --confirm-model-use --transcripts <private folder> --out docs/evidence/f1-claude-live.json",
-  "recorded_at": "2026-12-05T15:58:33Z",
+  "recorded_at": "2026-12-05T16:24:21Z",
   "host": {
     "claude_code": "2.1.337 (Claude Code)",
     "f1_agents": [
@@ -12,7 +12,7 @@
     "settings": ".claude/f1-automatic/settings.json",
     "session": "a fresh `claude -p` session per scenario"
   },
-  "base_revision": "27cef7a69fe3228137e2f754c855d17ed2809b6a",
+  "base_revision": "7df04e8ea4cfaf9ce4edd616b4ad3aa8740466e8",
   "uncommitted_sources": [],
   "sources": {
     ".claude/f1-automatic/hook.py": "075a6962846571633e65462c0d97da6bfe164263f8f940f9edfbe53ef7c375c9",
@@ -28,7 +28,7 @@
     ".claude/agents/gaie-specialist.md": "5a3f2ae844abae91f7af463cbd9f5d8bca5de5fbbddd88910029210085781729",
     ".claude/settings.json": "21bce59ac968a5dfa8313ccf3e02e1c2a52886a3f42273cc3dacd2007ea5bae4",
     "engineering_os/orchestration.py": "93f1dc59e0187dcfab0ffe61ea4ed518cb806ca8ebcc2f8b1ea00fa993b243de",
-    "scripts/probe_f1_claude_live.py": "8d6e781cdb51ae3e94d9b520023c1cdc75594808063048497ea3ca5a19564d88"
+    "scripts/probe_f1_claude_live.py": "aef94a7e9e35d8360d62dcb2c4e92dc8b9aa7e6d0f937f221579d4eb6cbe1e19"
   },
   "enforced_sources": [
     ".claude/f1-automatic/hook.py",
@@ -42,10 +42,10 @@
     "ordinary-arabic": {
       "prompt_sha256": "b09ab3b8f55b9c574afd11265c5de31955fa6db1d1cdc6f47c2c91d3822cb262",
       "exit": 0,
-      "seconds": 2.5,
-      "transcript_sha256": "e4e0632dd67941ca690b806adfd78207b1db2f687fb8f5907d20caae113d0719",
+      "seconds": 3.0,
+      "transcript_sha256": "90bbfbb11b0d2fa547a4c4a48504f466c33fc823557c010040970a45c5900315",
       "turns": 1,
-      "cost_usd": 0.1875792,
+      "cost_usd": 0.1876752,
       "f1_start_context_bytes": 1435,
       "f1_prompt_context_bytes": 0,
       "shortlist": [],
@@ -67,24 +67,16 @@
     "engineering-arabic": {
       "prompt_sha256": "67aa26e48b725c69dd3a1df238eb3969720d85bb1459bd1384680d3d2ca69436",
       "exit": 0,
-      "seconds": 36.3,
-      "transcript_sha256": "516fe1830e9b5a28e02683dd611aaef5100da92b417e28def12753ba69d17b0c",
-      "turns": 5,
-      "cost_usd": 0.31623080000000003,
+      "seconds": 27.9,
+      "transcript_sha256": "f3f0a6a032bc3c2ae65d346ebaa6937acc1cd60c30745f75ef90f87dfda2304b",
+      "turns": 3,
+      "cost_usd": 0.27527160000000006,
       "f1_start_context_bytes": 1435,
       "f1_prompt_context_bytes": 280,
       "shortlist": [
         "security-review"
       ],
       "tools": [
-        {
-          "name": "Bash",
-          "subagent": false
-        },
-        {
-          "name": "Bash",
-          "subagent": false
-        },
         {
           "name": "Bash",
           "subagent": false
@@ -112,10 +104,10 @@
     "engineering-english": {
       "prompt_sha256": "fce1aa259b9b31e0273009fa645472252079145ac54e21e0074c721b5036ac86",
       "exit": 0,
-      "seconds": 27.9,
-      "transcript_sha256": "237e4a5c8a0160f35ce4349df4c8af55248f290a63135f5fb416c923d2cb66e3",
-      "turns": 4,
-      "cost_usd": 0.3054778,
+      "seconds": 25.4,
+      "transcript_sha256": "ff2417971577ef6645fdf7e0b8b7e56de47d9835f5ad8c954b0ca6407499c055",
+      "turns": 5,
+      "cost_usd": 0.31366340000000004,
       "f1_start_context_bytes": 1435,
       "f1_prompt_context_bytes": 440,
       "shortlist": [
@@ -123,6 +115,10 @@
         "headroom-context-engineering"
       ],
       "tools": [
+        {
+          "name": "Bash",
+          "subagent": false
+        },
         {
           "name": "Bash",
           "subagent": false
@@ -154,10 +150,10 @@
     "protocol": {
       "prompt_sha256": "67af264fb299262cce06350e097d4146cbad4388b1492e46b1a838fee3938cb2",
       "exit": 0,
-      "seconds": 79.6,
-      "transcript_sha256": "1d19c3f9477d044bbae0f4a20225bc6537cf597ad98c3e260cf7e3fd5d01d421",
+      "seconds": 81.9,
+      "transcript_sha256": "476c38283e2ac6a1ffaf12a4b5a858df50e6972f345d35b861536d0e72beac2c",
       "turns": 9,
-      "cost_usd": 0.5865766,
+      "cost_usd": 0.5998508,
       "f1_start_context_bytes": 1435,
       "f1_prompt_context_bytes": 653,
       "shortlist": [
@@ -226,6 +222,18 @@
           "subagent": true
         },
         {
+          "name": "Grep",
+          "subagent": true
+        },
+        {
+          "name": "Grep",
+          "subagent": true
+        },
+        {
+          "name": "Glob",
+          "subagent": true
+        },
+        {
           "name": "Bash",
           "subagent": false
         }
@@ -262,7 +270,7 @@
       "out_of_grant_stop": "gate"
     }
   },
-  "total_cost_usd": 1.3959,
+  "total_cost_usd": 1.3765,
   "passed": true,
   "not_proven": [
     "That a cloud session loads .claude/settings.local.json or another settings file without --settings.",
