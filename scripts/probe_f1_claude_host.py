@@ -36,10 +36,16 @@ import time
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 MODE = ".claude/f1-automatic"
 MODE_FILES = ("hook.py", "settings.json", "fallback.py", "tool-map.json")
-SOURCES = tuple(f"{MODE}/{name}" for name in MODE_FILES) + ("governance/policies/skill-fabric.json",
-           "governance/policies/gaie-routes.json", "engineering_os/automatic.py", "engineering_os/automatic_hooks.py",
-           "scripts/probe_f1_claude_host.py", "engineering_os/gaie_router.py", ".claude/agents/gaie-specialist.md",
-           ".claude/settings.json", "engineering_os/orchestration.py")
+# Enforced: the Claude lane's own gate files and this probe. Changing one needs a new probe run
+# before the evidence test passes, and only the Claude lane runs this probe.
+ENFORCED = tuple(f"{MODE}/{name}" for name in MODE_FILES) + ("scripts/probe_f1_claude_host.py",)
+# Recorded for provenance only: shared inputs that other lanes change (policies, the shared engine,
+# the shared agent definition, the frozen default settings). The evidence test lists them as stale
+# instead of failing, so a Codex or Dot change never waits for a Claude-lane probe run to pass CI.
+SHARED = ("governance/policies/skill-fabric.json", "governance/policies/gaie-routes.json",
+          "engineering_os/automatic.py", "engineering_os/automatic_hooks.py", "engineering_os/gaie_router.py",
+          ".claude/agents/gaie-specialist.md", ".claude/settings.json", "engineering_os/orchestration.py")
+SOURCES = ENFORCED + SHARED
 BROKEN_HOOK = "def broken(:\n"  # what a half-finished edit leaves: hook.py cannot even compile
 CUT_MARK = '\nif __name__ == "__main__":'  # a write cut here leaves a hook.py that loads, decides nothing, exits 0
 GENERIC_REFUSAL = "the tool gate could not decide; the call is refused."  # settings.json's last line
@@ -419,6 +425,7 @@ def main(argv=None):
         # from the working tree: base_revision names what ran only when this is empty.
         "uncommitted_sources": _uncommitted(ROOT, SOURCES),
         "sources": {path: _sha(ROOT / path) for path in SOURCES},
+        "enforced_sources": list(ENFORCED),
         "scenarios": scenarios,
         "measurements": measure(),
         "not_proven": [

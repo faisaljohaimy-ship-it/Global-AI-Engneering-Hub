@@ -1656,10 +1656,28 @@ class EvidenceTests(unittest.TestCase):
         module = importlib.util.module_from_spec(probe)
         probe.loader.exec_module(module)
         self.assertEqual(set(self.record["sources"]), set(module.SOURCES), "the record binds every probe source")
-        for path, digest in self.record["sources"].items():
+        self.assertEqual(self.record["enforced_sources"], list(module.ENFORCED))
+        for path in module.ENFORCED:
             with self.subTest(path=path):
-                self.assertEqual(hashlib.sha256((ROOT / path).read_bytes()).hexdigest(), digest,
+                self.assertEqual(hashlib.sha256((ROOT / path).read_bytes()).hexdigest(), self.record["sources"][path],
                                  "re-run scripts/probe_f1_claude_host.py after changing this file")
+        # Shared inputs are recorded, not enforced: another lane may change them without a probe run.
+        stale = [path for path in module.SHARED
+                 if hashlib.sha256((ROOT / path).read_bytes()).hexdigest() != self.record["sources"][path]]
+        self.assertLessEqual(set(stale), set(module.SHARED))
+
+    def test_only_claude_lane_files_are_enforced(self):
+        """Cross-lane review L1-02: pinning shared files made every Codex or Dot change fail `test`."""
+        probe = importlib.util.spec_from_file_location("f1_probe", ROOT / "scripts/probe_f1_claude_host.py")
+        module = importlib.util.module_from_spec(probe)
+        probe.loader.exec_module(module)
+        for path in module.ENFORCED:
+            with self.subTest(path=path):
+                self.assertTrue(path.startswith(".claude/f1-automatic/") or path == "scripts/probe_f1_claude_host.py")
+        self.assertFalse(set(module.ENFORCED) & set(module.SHARED))
+        for path in ("governance/policies/skill-fabric.json", "engineering_os/automatic.py",
+                     "engineering_os/gaie_router.py", "engineering_os/orchestration.py"):
+            self.assertIn(path, module.SHARED)
 
     def test_the_host_enforced_the_gate_and_injected_only_where_expected(self):
         scenarios = self.record["scenarios"]

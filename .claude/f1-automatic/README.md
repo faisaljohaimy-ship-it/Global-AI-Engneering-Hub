@@ -116,7 +116,8 @@ python3 -m engineering_os.orchestration --state-dir "$S" create --spec item.json
 python3 -m engineering_os.orchestration --state-dir "$S" claim --task ITEM --version 1 \
   --actor dev-1 --engine codex --role development            # prints the lease id
 python3 -I -B .claude/f1-automatic/hook.py grant --task ITEM --state-dir "$S" --lease LEASE \
-  --path docs/x.md --path src/mod --command "python3 -m unittest tests.test_mod"   # prints sha256 and a receipt
+  --path docs/x.md --path src/mod --command "python3 -m engineering_os.agent_team role development --json" \
+  --command "python3 -m unittest tests.test_mod"   # prints sha256 and a receipt
 # ... the gaie-specialist (Claude Code) or gaie_specialist (Codex) works the item ...
 python3 -I -B .claude/f1-automatic/hook.py hand-in --expect SHA256   # exit 0 only for in-scope; prints a receipt
 python3 -I -B .claude/f1-automatic/hook.py revoke --expect SHA256    # removes the grant
@@ -124,6 +125,15 @@ python3 -m engineering_os.orchestration --state-dir "$S" submit --task ITEM --ve
   --actor dev-1 --engine codex --role development --lease LEASE --receipts receipts.json
 # independent reviewers (testing, security, release) record their decisions with `review`
 ```
+
+Grant every command the specialist must run, word for word. Its own instructions
+(`.claude/agents/gaie-specialist.md`) start with the role check
+`python3 -m engineering_os.agent_team role ROLE --json` and end with its tests and a
+commit; the gate refuses any command not in the grant, and a commit message needs
+quotes, which a granted command cannot hold. So grant the role check and the test
+commands, and commit the specialist's work yourself after `revoke`. A live run with a
+real model (`docs/evidence/f1-claude-live.json`) showed the refusal when the role check
+was not granted: the specialist went on and wrote the granted file, one turn later.
 
 `grant` checks the store: the task must be active under that lease for at least
 another minute, on the branch checked out here, and its paths must cover every
@@ -282,3 +292,27 @@ model and no network. The record covers what the host did: which hooks it ran, w
 calls it refused, a grant bound to an orchestration lease, the main session and a
 specialist with `hook.py` broken (it cannot compile) and with `hook.py` cut short (it
 loads and decides nothing), the latency, and the context size.
+
+The record holds the digest of every input the probe ran on. Only the gate files in this
+folder and `scripts/probe_f1_claude_host.py` are enforced: change one and the evidence
+test fails until the probe runs again. The shared inputs (the skill and route policies,
+`engineering_os`, the shared agent definition, the frozen default settings) are recorded
+for provenance only, so a Codex or Dot change to them never needs a Claude-lane probe
+run to pass CI; the record then describes its `base_revision`, not the current tree.
+
+## Enabling it in a checkout, and the live check
+
+`python3 -I scripts/install_f1_claude_auto.py` copies this folder's `settings.json`, as
+committed at HEAD, to the git-ignored `.claude/settings.local.json`. Every Claude Code
+session started in the checkout then applies F1 from its first message, without
+`--settings`. `--check` reports `already-enabled`, `stale` or `not-enabled`; running it
+again after `git pull` replaces a copy it made, so `settings.json` and `hook.py` stay
+from the same commit; `--remove` rolls back. Other local settings are never overwritten.
+A cloud environment can run the same command in its setup script, since each container
+starts fresh.
+
+`docs/evidence/f1-claude-live.json` records `scripts/probe_f1_claude_live.py`: four fresh
+`claude -p` sessions with a real model (it needs `--confirm-model-use`): an ordinary
+Arabic question, an Arabic and an English engineering request, and the whole protocol
+above, orchestrated by the live model. It keeps checks, tool names, gate refusals and
+digests, never transcript text, and `--evaluate` re-checks saved transcripts offline.
