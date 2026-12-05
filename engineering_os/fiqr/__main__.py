@@ -1,0 +1,107 @@
+"""Command line for FIQR. Every command is offline and only reads its inputs, except `bench --out`."""
+
+import argparse
+import hashlib
+import json
+import pathlib
+import sys
+
+from engineering_os import orchestration
+from engineering_os.fiqr import bench, contract, portfolio, qaoa, schedule, solvers
+from engineering_os.fiqr.problem import AssignmentProblem, ProblemError
+
+MAX_INPUT = 4 * 1024 * 1024
+ASSIGNMENT = dict(solvers.SOLVERS, **{"qaoa-simulated": qaoa.solve_qaoa})
+
+
+def _load(path):
+    data = pathlib.Path(path).read_bytes()
+    if len(data) > MAX_INPUT:
+        raise ValueError(f"{path} is larger than {MAX_INPUT} bytes")
+    return orchestration.load_json(data.decode("utf-8")), data
+
+
+def _print(value):
+    print(json.dumps(value, indent=2, sort_keys=True, ensure_ascii=False, allow_nan=False))
+
+
+def _capacity(values):
+    capacity = {}
+    for value in values:
+        engine, _, slots = value.partition("=")
+        if not engine or not slots.isdigit() or engine in capacity:
+            raise ValueError("--capacity takes ENGINE=SLOTS once per engine")
+        capacity[engine] = int(slots)
+    return capacity
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(prog="python3 -m engineering_os.fiqr", description=__doc__)
+    commands = parser.add_subparsers(dest="command", required=True)
+    check = commands.add_parser("validate-task", help="validate F1QuantumTask records (a JSON object or list)")
+    check.add_argument("path")
+    check.add_argument("--allowed-root", action="append")
+    plan = commands.add_parser("plan", help="schedule a JSON list of tasks; prints a proposal, runs nothing")
+    plan.add_argument("path")
+    plan.add_argument("--capacity", action="append", required=True, metavar="ENGINE=SLOTS")
+    plan.add_argument("--solver", choices=sorted(schedule.SOLVERS), default="critical-path-sgs")
+    plan.add_argument("--budget", type=float)
+    solve = commands.add_parser("solve", help="solve an assignment problem JSON")
+    solve.add_argument("path")
+    solve.add_argument("--solver", choices=sorted(ASSIGNMENT), default="greedy+local-search")
+    solve.add_argument("--seed", type=int, default=0)
+    run = commands.add_parser("bench", help="run the benchmark lab")
+    run.add_argument("--quick", action="store_true")
+    run.add_argument("--seed", type=int, default=20261205)
+    run.add_argument("--out")
+    select = commands.add_parser("select", help="select a solver from a benchmark record")
+    select.add_argument("--evidence", required=True)
+    select.add_argument("--suite", required=True)
+    select.add_argument("--max-ms", type=float, required=True)
+    select.add_argument("--max-cost-usd", type=float, default=0.0)
+    select.add_argument("--min-feasibility", type=float, default=0.9)
+    select.add_argument("--min-trials", type=int, default=10)
+    args = parser.parse_args(argv)
+    try:
+        if args.command == "validate-task":
+            value, _ = _load(args.path)
+            if isinstance(value, list):
+                tasks = [contract.validate_task(item, args.allowed_root) for item in value]
+                _print({"tasks": tasks, "graph": contract.validate_graph(value)})
+            else:
+                _print(contract.validate_task(value, args.allowed_root))
+        elif args.command == "plan":
+            value, _ = _load(args.path)
+            if not isinstance(value, list):
+                raise ValueError("plan takes a JSON list of tasks")
+            problem = schedule.from_tasks(value, _capacity(args.capacity), budget=args.budget)
+            result = schedule.SOLVERS[args.solver](problem)
+            result["note"] = "a proposal only: no agent was started and no repository was changed"
+            _print(result)
+            return 0 if result["plan"] is not None else 1
+        elif args.command == "solve":
+            value, _ = _load(args.path)
+            result = ASSIGNMENT[args.solver](AssignmentProblem.from_json(value), seed=args.seed)
+            _print(result)
+            return 0 if result["assignment"] is not None else 1
+        elif args.command == "bench":
+            record = bench.run(quick=args.quick, seed=args.seed)
+            if args.out:
+                digest = bench.write(record, args.out)
+                print(f"{args.out} sha256 {digest}")
+            else:
+                _print(record)
+        elif args.command == "select":
+            record, raw = _load(args.evidence)
+            candidates = portfolio.candidates_from_evidence(record, hashlib.sha256(raw).hexdigest(), args.suite)
+            _print(portfolio.select_solver(candidates, max_ms=args.max_ms, max_cost_usd=args.max_cost_usd,
+                                           min_feasibility=args.min_feasibility, min_trials=args.min_trials))
+    except (contract.ContractError, ProblemError, schedule.ScheduleError, portfolio.PortfolioError,
+            orchestration.CoordinationError, ValueError, OSError) as exc:
+        print(f"fiqr: {exc}", file=sys.stderr)
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
