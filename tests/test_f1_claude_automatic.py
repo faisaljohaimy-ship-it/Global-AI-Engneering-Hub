@@ -27,7 +27,9 @@ ORDINARY = ("ما عاصمة فرنسا؟", "What is the capital of France?", "�
             # A catalog word is never prefix-stripped into a match (review finding L1).
             "هل يعمل الذكاء الاصطناعي ليل نهار؟", "كم سعر الكاش اليوم؟",
             # A trigger group named only by an everyday word adds nothing (second review, M5).
-            "هل تجاوز المنتج العربي التوقعات؟")
+            "هل تجاوز المنتج العربي التوقعات؟",
+            # One prompt word behind its own unit and two glossary groups counts once (third review).
+            "هل تحب الأسلوب السينمائي؟")
 ENGINEERING = {
     "اعمل مراجعة أمنية لسلسلة التوريد والتبعيات": "skills/security-review/SKILL.md",
     "Add a security review of the dependency supply chain": "skills/security-review/SKILL.md",
@@ -249,24 +251,35 @@ class FailureModeTests(unittest.TestCase):
                 hook_path.write_text(text, encoding="utf-8")
                 # Plain text is not a decision: the fallback refuses the subagent's call.
                 self.assertEqual(self.gate(self.sub)[0], verdict)
+        # A hook.py that reads the event and decides nothing (an older one, or settings.json
+        # and hook.py from different commits) leaves nothing to read: every call is refused,
+        # with its own message.
+        hook_path.write_text("import sys; sys.stdin.read(); print('allow')\n", encoding="utf-8")
+        for data in (self.main, self.sub):
+            code, out, err = self.gate(data)
+            self.assertEqual((code, out), (2, ""))
+            self.assertIn("F1: hook.py read the event and gave no decision", err)
         fallback = self.project / ".claude/f1-automatic/fallback.py"
         hook_path.write_text("", encoding="utf-8")
         fallback.write_text("print('pass')\n", encoding="utf-8")
         self.assertEqual(self.gate(self.main)[0], 2, "only the word main-session lets the fallback pass a call")
 
     def test_the_fallback_names_the_main_session_and_refuses_subagents_as_a_process(self):
-        for data, expected in ((self.main, (0, "main-session\n")), (self.sub, (2, "")), (b"", (2, ""))):
+        for data, expected, reason in ((self.main, (0, "main-session\n"), ""),
+                                       (self.sub, (2, ""), "F1: hook.py failed to load"),
+                                       (b"", (2, ""), "F1: hook.py read the event and gave no decision")):
             with self.subTest(data=data[:40]):
                 result = subprocess.run([sys.executable, "-I", "-B", str(MODE / "fallback.py")], input=data,
                                         capture_output=True, timeout=60)
                 self.assertEqual((result.returncode, result.stdout.decode()), expected)
+                self.assertEqual(result.stderr.decode().startswith(reason), True, result.stderr.decode())
 
     def test_the_fallback_reads_the_whole_event_in_pieces(self):
         import io
         fallback = _fallback()
         self.assertEqual(fallback.main(io.BytesIO(self.main)), 0)
-        self.assertEqual(fallback.main(io.BytesIO(self.sub)), 2)
-        self.assertEqual(fallback.main(io.BytesIO(b"")), 2, "nothing left to read: the event was consumed")
+        self.assertEqual(fallback.main(io.BytesIO(self.sub)), fallback.SUBAGENT)
+        self.assertEqual(fallback.main(io.BytesIO(b"")), fallback.UNREAD, "nothing left to read: the event was consumed")
         self.addCleanup(setattr, fallback, "CHUNK", fallback.CHUNK)
         for chunk in range(1, len(fallback.KEY) + 2):
             fallback.CHUNK = chunk
@@ -278,7 +291,7 @@ class FailureModeTests(unittest.TestCase):
             def read(self, size=-1):
                 raise OSError("read failed")
 
-        self.assertEqual(fallback.main(Broken()), 2)
+        self.assertEqual(fallback.main(Broken()), fallback.UNREAD)
 
 
 class PromptTests(unittest.TestCase):
@@ -299,6 +312,15 @@ class PromptTests(unittest.TestCase):
                 self.assertIn("1. " + path, text)
                 self.assertLessEqual(text.count("skills/"), hook.SHORTLIST)
                 self.assertLessEqual(len(text.encode("utf-8")), 1024)
+
+    def test_each_counted_term_needs_a_prompt_word_of_its_own(self):
+        # Third review: «السينمائي» stood behind three units and counted three times; a
+        # two-word phrase («الذكاء الاصطناعي») must still count once.
+        for origins, expected in (([], 0), ([{0}], 1), ([{0}, {0}, {0}], 1), ([{0, 1}], 1), ([{0, 1}, {0, 1}], 2),
+                                  ([{0}, {1}], 2), ([{0, 1}, {0}], 2), ([{0}, {0, 1}, {1}], 2)):
+            with self.subTest(origins=origins):
+                self.assertEqual(hook._distinct_terms([frozenset(o) for o in origins], 2), expected)
+        self.assertEqual(hook._distinct_terms([frozenset({0}), frozenset({0, 1}), frozenset({1, 2})], 3), 3)
 
     def test_the_glossary_reaches_the_skill_the_reviewers_named(self):
         _, _, router = hook._engine()
@@ -1024,8 +1046,15 @@ events = {
              "tool_input": {"file_path": "docs/x.md"}, "agent_id": "a", "agent_type": "gaie-specialist"},
 }
 if mode == "lease":
+    import tempfile
     space = runpy.run_path(hook_path, run_name="f1_hook")
-    space["_checkout_on_path"](space["MODE_DIR"].parents[1])
+    state = tempfile.mkdtemp()
+    with open(os.path.join(state, "state.json"), "w") as handle:
+        handle.write("{}")
+    try:
+        space["lease_binding"](state, "item-1", "0" * 32, ["docs"], root=root)
+    except ValueError:
+        pass  # no such lease; the store's code was imported to find that out
     import engineering_os.orchestration
 else:
     sys.stdin = io.TextIOWrapper(io.BytesIO(json.dumps(events.get(mode, {})).encode()))
@@ -1037,8 +1066,7 @@ else:
             pass
 inside = sorted({os.path.relpath(m.__file__, root) for m in list(sys.modules.values())
                  if getattr(m, "__file__", None) and os.path.abspath(m.__file__).startswith(root + os.sep)})
-stdlib = os.path.dirname(os.__file__)
-print(json.dumps({"inside": inside, "after_stdlib": root not in sys.path or sys.path.index(root) > sys.path.index(stdlib)}))
+print(json.dumps({"inside": inside, "off_path": root not in sys.path and "" not in sys.path}))
 """
         seen = set()
         for mode in ("start", "prompt", "shortlist", "lease", "tool"):
@@ -1047,7 +1075,7 @@ print(json.dumps({"inside": inside, "after_stdlib": root not in sys.path or sys.
                                         capture_output=True, timeout=120, cwd=ROOT)
                 self.assertEqual(result.returncode, 0, result.stderr.decode()[-2000:])
                 report = json.loads(result.stdout.decode().strip().splitlines()[-1])
-                self.assertTrue(report["after_stdlib"], "the checkout is appended after the standard library")
+                self.assertTrue(report["off_path"], "the checkout never goes on sys.path")
                 if mode == "tool":
                     self.assertEqual(report["inside"], [], "the tool gate loads no checkout code")
                 for rel in report["inside"]:
@@ -1055,6 +1083,106 @@ print(json.dumps({"inside": inside, "after_stdlib": root not in sys.path or sys.
                     self.assertTrue(hook._protected(rel), f"{rel} is imported by the hooks but a grant may name it")
         self.assertIn("engineering_os/automatic.py", seen)
         self.assertIn("engineering_os/orchestration.py", seen)
+
+    def test_the_checkout_finder_serves_only_the_hub_packages(self):
+        # Third review: with the checkout appended to sys.path, a file at its top level
+        # stood in for an optional standard module this interpreter lacks (_uuid, _ctypes).
+        fake = pathlib.Path(tempfile.mkdtemp()).resolve()
+        self.addCleanup(shutil.rmtree, fake)
+        for name in ("engineering_os", "scripts"):
+            (fake / name).mkdir()
+            (fake / name / "__init__.py").write_text("", encoding="utf-8")
+        for name in ("zz_f1_probe.py", "_uuid.py", "json.py"):
+            (fake / name).write_text("raise SystemExit('checkout module imported')\n", encoding="utf-8")
+        snippet = r"""
+import importlib.util, json, runpy, sys
+space = runpy.run_path(sys.argv[1], run_name="f1_hook")
+space["_import_checkout"](sys.argv[2])
+space["_import_checkout"](sys.argv[2])
+import engineering_os, scripts, json as stdlib_json
+report = {"finders": sum(type(f).__name__ == "_CheckoutFinder" for f in sys.meta_path),
+          "hub": [engineering_os.__file__, scripts.__file__], "json": stdlib_json.__file__,
+          "zz": importlib.util.find_spec("zz_f1_probe") is not None, "on_path": sys.argv[2] in sys.path}
+try:
+    import _uuid
+    report["uuid"] = _uuid.__file__ if hasattr(_uuid, "__file__") else "builtin"
+except ImportError:
+    report["uuid"] = None
+print(json.dumps(report))
+"""
+        result = subprocess.run([sys.executable, "-I", "-B", "-c", snippet, str(HOOK), str(fake)],
+                                capture_output=True, timeout=60, cwd=fake)
+        self.assertEqual(result.returncode, 0, result.stderr.decode()[-2000:])
+        report = json.loads(result.stdout.decode().strip().splitlines()[-1])
+        self.assertEqual(report["finders"], 1, "added once")
+        self.assertEqual(report["hub"], [str(fake / "engineering_os/__init__.py"), str(fake / "scripts/__init__.py")])
+        self.assertFalse(report["json"].startswith(str(fake)))
+        self.assertFalse(report["zz"], "no other top-level name is served from the checkout")
+        self.assertFalse(report["on_path"])
+        self.assertFalse(str(report["uuid"]).startswith(str(fake)))
+
+    def test_a_file_name_that_is_not_utf8_never_breaks_hand_in(self):
+        # Third review: the receipt digest failed on such a name, after the try, and the
+        # traceback left the grant in place.
+        import contextlib
+        import io
+        record, digest = self.grant()
+        with open(os.path.join(bytes(self.root), b"docs/\xff.txt"), "wb") as handle:
+            handle.write(b"x")
+        self.assertEqual(hook.hand_in(self.root, digest)["status"], "in-scope")
+        with open(os.path.join(bytes(self.root), b"\xfe.txt"), "wb") as handle:
+            handle.write(b"x")
+        result = hook.hand_in(self.root, digest)
+        self.assertEqual((result["status"], result["outside"]), ("out-of-scope", ["\udcfe.txt"]))
+        self.assertEqual(result["receipt"]["kind"], "f1-hand-in")
+        self.addCleanup(setattr, hook, "ROOT", hook.ROOT)
+        hook.ROOT = self.root
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = hook.main(["hand-in", "--expect", digest])
+        printed = json.loads(out.getvalue())
+        self.assertEqual((code, printed["status"], printed["revoked"]), (1, "out-of-scope", True))
+        self.assertFalse(hook.grant_file(self.root).exists())
+
+    def test_an_unusable_lock_file_never_keeps_a_grant_alive(self):
+        # Third review: revoke took the lock first, so a grant.lock that is a link, a FIFO
+        # or a directory left the grant active after a failed hand-in.
+        import contextlib
+        import io
+        from unittest import mock
+        self.addCleanup(setattr, hook, "ROOT", hook.ROOT)
+        hook.ROOT = self.root
+        for kind in ("symlink", "fifo", "directory"):
+            for how in ("revoke", "hand-in"):
+                with self.subTest(kind=kind, how=how):
+                    record, digest = self.grant()
+                    lock = hook.grant_file(self.root).parent / "grant.lock"
+                    lock.unlink()
+                    if kind == "symlink":
+                        lock.symlink_to(self.root / "README.md")
+                    elif kind == "fifo":
+                        os.mkfifo(lock)
+                    else:
+                        lock.mkdir()
+                    if how == "revoke":
+                        self.assertTrue(hook.revoke(self.root, digest))
+                    else:
+                        out = io.StringIO()
+                        with mock.patch.object(hook, "_changed", side_effect=OSError("disk")), \
+                                contextlib.redirect_stdout(out):
+                            code = hook.main(["hand-in", "--expect", digest])
+                        printed = json.loads(out.getvalue())
+                        self.assertEqual((code, printed["status"], printed["revoked"]), (1, "hand-in-error", True))
+                    self.assertFalse(hook.grant_file(self.root).exists())
+                    (lock.rmdir if kind == "directory" else lock.unlink)()
+        # A folder that is itself a link is still refused, lock or not.
+        folder = hook.grant_file(self.root).parent
+        shutil.rmtree(folder)
+        elsewhere = pathlib.Path(tempfile.mkdtemp()).resolve()
+        self.addCleanup(shutil.rmtree, elsewhere)
+        folder.symlink_to(elsewhere)
+        with self.assertRaises(ValueError):
+            hook.revoke(self.root)
 
     def test_git_names_are_compared_without_case(self):
         # Second review, L3: a case-insensitive file system aliases .GIT and .GitIgnore.

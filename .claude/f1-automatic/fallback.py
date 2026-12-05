@@ -6,8 +6,10 @@ event is still unread on stdin. Exit 2 refuses the call when the event names
 "agent_id" anywhere, so a broken hook.py never lets a subagent through. Any other
 event, the main session's, prints "main-session" and exits 0: settings.json lets the
 call take the normal permission flow only on that word, so a fallback.py that is
-itself cut short refuses every call. An empty or unreadable stdin is refused: then
-the event was consumed before the failure and nothing shows whose it was.
+itself cut short refuses every call. An empty or unreadable stdin is refused with its
+own message: then hook.py read the event and gave no decision (an older or broken
+hook.py, or settings.json and hook.py from different commits), and nothing shows
+whose event it was.
 """
 
 import sys
@@ -15,6 +17,9 @@ import sys
 KEY = b'"agent_id"'
 CHUNK = 1024 * 1024
 PASS = "main-session"
+SUBAGENT, UNREAD = 2, 3  # main() results; both exit 2
+REASONS = {SUBAGENT: "hook.py failed to load; a subagent tool call is refused.",
+           UNREAD: "hook.py read the event and gave no decision (an older or broken hook.py); the call is refused."}
 
 
 def main(stream):
@@ -27,17 +32,16 @@ def main(stream):
             seen += len(block)
             window = tail + block
             if KEY in window:
-                return 2
+                return SUBAGENT
             tail = window[-len(KEY):]
     except BaseException:
-        return 2
-    return 0 if seen else 2
+        return UNREAD
+    return 0 if seen else UNREAD
 
 
 if __name__ == "__main__":
     code = main(sys.stdin.buffer)
     if code:
-        sys.stderr.write("F1: hook.py failed to load; a subagent tool call is refused.\n")
-    else:
-        sys.stdout.write(PASS + "\n")
-    sys.exit(code)
+        sys.stderr.write(f"F1: {REASONS[code]}\n")
+        sys.exit(2)
+    sys.stdout.write(PASS + "\n")

@@ -16,7 +16,7 @@ both engines.
 | Hook | Effect |
 |---|---|
 | `SessionStart` → `hook.py start` | Adds the shared start context (`engineering_os.automatic.START_CONTEXT`) plus a short Claude note: answer ordinary questions directly; for specialist work, claim the lease, grant, hand in, revoke, then review, one writer at a time; use Context7 only from the main session. |
-| `UserPromptSubmit` → `hook.py prompt` | Owner commands get the shared engine's route context, unchanged. Other prompts get at most three `skills/<id>/SKILL.md` paths from a local lexical index of the catalog. A prompt must match at least two catalog terms that are not everyday words. Ordinary questions match nothing and get no output. |
+| `UserPromptSubmit` → `hook.py prompt` | Owner commands get the shared engine's route context, unchanged. Other prompts get at most three `skills/<id>/SKILL.md` paths from a local lexical index of the catalog. A prompt must match at least two catalog terms that are not everyday words. Most ordinary questions match nothing and get no output; one that happens to use two catalog words ("What is the history of navigation?") can still get the note, which tells the model to ignore it when no skill fits. |
 | `PreToolUse` (`*`) → `hook.py tool` | Main session: `{}`, no decision, so the normal flow applies. `gaie-specialist`: reads are allowed; writes and patches only inside an active grant's paths; the shell only for an exact granted command; every other tool is refused. `gaie-verifier`: read tools only. A plugin's scoped name (`gaie:gaie-specialist`) and Codex's names (`gaie_specialist`, `gaie_verifier`) get the same role. Both may call `SubagentHandback` and `StructuredOutput`, which only return their report. Any subagent: Context7 tools are refused. |
 
 The prompt hooks are advisory. Any error prints nothing, output never repeats the
@@ -37,16 +37,25 @@ every call, `{}` or a deny, and exits 0. The command passes that object on only 
 run to the end: it is missing, has a syntax error, or was cut short. A file emptied
 between truncate and write, or cut at a line boundary before its entry point, still
 loads and exits 0 but prints nothing. In each case the event is still unread on stdin,
-and `fallback.py` (43 lines of standard library) decides. It refuses (exit 2) an event
+and `fallback.py` (47 lines of standard library) decides. It refuses (exit 2) an event
 that names `"agent_id"` anywhere, so a broken `hook.py` never lets a subagent through,
 and prints `main-session` for any other event. The command lets a call take the normal
 flow only on that word, so a `fallback.py` that is missing or cut short refuses every
-call, the main session's included. It also refuses an empty or unreadable stdin, which
-means the event was consumed before the failure.
+call, the main session's included. It also refuses an empty or unreadable stdin, with
+its own message ("hook.py read the event and gave no decision"): `hook.py` read the
+event and printed no decision, so nothing shows whose call it was.
+
+`settings.json` and `hook.py` must come from the same commit. A `hook.py` from before
+36016a2 prints nothing for an allowed call; under the current `settings.json` every
+call, the main session's included, is then refused with that message. The host reads
+`settings.json` when the session starts, so restore the matching `hook.py` (an atomic
+rename, as below), or restore both files and start a new session.
 
 Never edit `fallback.py` in a live session; edit `hook.py` in a copy, check it with
 `python3 -I -B`, and move it in with an atomic rename. While `hook.py` is broken, a
-main-session call whose tool input contains the text `"agent_id"` is refused as well.
+main-session call whose tool input has a key, or a string value, that is exactly
+`agent_id` (some MCP tools take an `agent_id` argument) is refused as well. Text that
+only contains the word is escaped inside a JSON string and is not refused.
 
 Inside `hook.py`, a subagent event it cannot read is refused. An empty event cannot be
 told apart, so it is refused for every session. An event larger than 32 MiB is not
@@ -73,8 +82,10 @@ Everyday words («عربي», «متاحة», «منتج», «ترجمة», "ara
 skills a prompt reaches, but never count toward the two terms. The two terms are two
 distinct prompt words that are not everyday words and that match the skill's terms or
 one of its trigger groups. A trigger group named only by an everyday word adds
-nothing, and a word counts once however many groups it names. So «ما أفضل منتج عربي؟»
-and «هل تجاوز المنتج العربي التوقعات؟» get nothing.
+nothing, and a word counts once however many units it stands behind: «السينمائي» is
+its own unit and names two glossary groups, and still counts once. So
+«ما أفضل منتج عربي؟», «هل تجاوز المنتج العربي التوقعات؟» and «هل تحب الأسلوب السينمائي؟»
+get nothing.
 
 ## One protocol for both engines
 
@@ -83,8 +94,10 @@ Claude Code and Codex follow the same steps. The coordination state is the priva
 command runs isolated, as `python3 -I -B`: the script's folder and the working
 directory stay off the import path. The prompt hooks, `shortlist` and `grant --lease`
 then import the shared engine from this checkout on purpose (`engineering_os`, and
-`scripts/security_scan.py` through it), appended after the standard library. The
-tool gate imports nothing from the checkout.
+`scripts/security_scan.py` through it). They do it through a finder placed after
+every standard one that serves only the packages `engineering_os` and `scripts`; the
+checkout never goes on `sys.path`, so no other file in it can stand in for a module
+the engine imports. The tool gate imports nothing from the checkout.
 
 ```bash
 S=$HOME/.gaie-orchestration                  # private, outside Git

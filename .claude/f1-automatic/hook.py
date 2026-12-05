@@ -16,8 +16,9 @@ start  (SessionStart) and prompt (UserPromptSubmit), main session only:
        advisory: any error prints nothing and exits 0, and settings.json adds
        `|| exit 0` so even a hook.py that cannot load never blocks a prompt. Both
        import the shared engine from this checkout (engineering_os and
-       scripts/security_scan.py), appended after the standard library on sys.path;
-       no grant may name those files (IMPORTED, SHADOWED).
+       scripts/security_scan.py) through a finder that serves only those two
+       packages, after the standard library; the checkout never goes on sys.path,
+       and no grant may name those files (IMPORTED, SHADOWED).
 
 tool   (PreToolUse), one policy for Claude Code and Codex tool names (tool-map.json):
        main session      `{}`: no decision, the normal permission flow applies.
@@ -124,6 +125,7 @@ GATE_FILES = (".claude/f1-automatic/hook.py", ".claude/f1-automatic/settings.jso
 # The checkout code the hooks import (start, prompt, shortlist, grant --lease). A
 # specialist who could write it would run code outside the gate before review.
 IMPORTED = ("engineering_os", "scripts/security_scan.py")
+CHECKOUT_PACKAGES = ("engineering_os", "scripts")  # the only top-level names imported from the checkout
 # A grant path may not be, hold or lie inside any of these.
 PROTECTED = GATE_FILES + (".claude/f1-automatic",) + IMPORTED
 # Nor may it start with one of these: a file there would be imported instead of, or
@@ -163,15 +165,31 @@ _STOPWORDS = (
 
 # --------------------------------------------------------------------- shared helpers
 
-def _checkout_on_path(root):
-    # Appended, never first: a file in the checkout must not stand in for a standard
-    # library module that the engine imports later.
-    if str(root) not in sys.path:
-        sys.path.append(str(root))
+class _CheckoutFinder:
+    """Find only the hub's own packages in the checkout, after every standard finder.
+
+    The checkout never goes on sys.path, so no other file in it can stand in for a
+    module the engine imports, not even an optional one this interpreter lacks
+    (_uuid, _ctypes). SHADOWED keeps grants away from the names these two resolve to.
+    """
+
+    def __init__(self, root):
+        self.root = str(root)
+
+    def find_spec(self, name, path=None, target=None):
+        if name not in CHECKOUT_PACKAGES:
+            return None
+        import importlib.machinery
+        return importlib.machinery.PathFinder.find_spec(name, [self.root])
+
+
+def _import_checkout(root):
+    if not any(isinstance(finder, _CheckoutFinder) and finder.root == str(root) for finder in sys.meta_path):
+        sys.meta_path.append(_CheckoutFinder(root))
 
 
 def _engine():
-    _checkout_on_path(ROOT)
+    _import_checkout(ROOT)
     from engineering_os import automatic, automatic_hooks, gaie_router
     return automatic, automatic_hooks, gaie_router
 
@@ -367,8 +385,29 @@ def build_index(root, router):
     return {"rows": rows, "stop": stop, "lexicon": _lexicon(root, router), "everyday": _everyday_words(router)}
 
 
+def _distinct_terms(origins, need):
+    """How many units can each take a prompt word no other takes (a matching), up to need."""
+    owner = {}
+
+    def place(number, seen):
+        for word in origins[number]:
+            if word not in seen:
+                seen.add(word)
+                if word not in owner or place(owner[word], seen):
+                    owner[word] = number
+                    return True
+        return False
+
+    placed = 0
+    for number in range(len(origins)):
+        if placed >= need:
+            break
+        placed += place(number, set())
+    return placed
+
+
 def _units(prompt, index, router):
-    """(query, units, everyday units).
+    """(query, units, everyday units, origin): origin maps a unit to the prompt words behind it.
 
     The query is every reading of every prompt word that is not a stopword. Units are one
     per prompt word (all its readings) and one per lexicon group the prompt names. A group's
@@ -378,23 +417,27 @@ def _units(prompt, index, router):
     """
     words = [forms for forms in _prompt_words(prompt[:MAX_PROMPT_CHARS], router) if not forms & index["stop"]]
     query = set().union(*words)
-    kinds = {}
+    kinds, origin = {}, {}
 
-    def add(unit, everyday):
+    def add(unit, everyday, behind):
         kinds[unit] = kinds.get(unit, True) and everyday
+        origin[unit] = origin.get(unit, frozenset()) | behind
 
-    for forms in words:
-        add(forms, bool(forms & index["everyday"]))
+    for number, forms in enumerate(words):
+        add(forms, bool(forms & index["everyday"]), frozenset({number}))
     for alternatives, latin, everyday in index["lexicon"]:
-        if any(all(word & query for word in alt) for alt in alternatives):
-            add(frozenset(latin), everyday)
+        named = [alt for alt in alternatives if all(word & query for word in alt)]
+        if named:
+            behind = frozenset(number for number, forms in enumerate(words)
+                               for alt in named for word in alt if word & forms)
+            add(frozenset(latin), everyday, behind)
     units = sorted(kinds, key=sorted)
-    return query, units, {unit for unit in units if kinds[unit]}
+    return query, units, {unit for unit in units if kinds[unit]}, origin
 
 
 def shortlist(prompt, index, router, limit=SHORTLIST):
     rows = index["rows"]
-    query, units, everyday = _units(prompt, index, router)
+    query, units, everyday, origin = _units(prompt, index, router)
     if not units or not rows:
         return []
     every = set().union(*units)
@@ -421,9 +464,12 @@ def shortlist(prompt, index, router, limit=SHORTLIST):
             hits += [group & (query | every) for group in row["triggers"]]
             pool = pool.union(*row["triggers"])
             bonus = 100.0
-        # The gate counts prompt words, each once: a trigger group named only by an
-        # everyday word («العربي») or a word already counted adds nothing.
-        if sum(1 for unit in units if unit & pool and unit not in everyday) < MIN_MATCHED_TERMS:
+        # Each counted term needs a prompt word of its own: a trigger group named only by
+        # an everyday word («العربي») adds nothing, a word behind several units
+        # («السينمائي»: its own and two glossary groups) counts once, and a phrase of two
+        # words («الذكاء الاصطناعي») is still one term.
+        if _distinct_terms([origin[unit] for unit in units if unit & pool and unit not in everyday],
+                           MIN_MATCHED_TERMS) < MIN_MATCHED_TERMS:
             continue
         score = bonus + sum(max(weight(term, norm) for term in hit) for hit in hits)
         scored.append((-round(score, 9), row["id"], row))
@@ -722,8 +768,9 @@ def grant_bytes(grant):
 
 
 def _canonical_sha(value):
-    return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
-                          .encode("utf-8")).hexdigest()
+    # ASCII escapes: a file name that is not UTF-8 (a lone surrogate after fsdecode) hashes too.
+    return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
+                          .encode("ascii")).hexdigest()
 
 
 @contextlib.contextmanager
@@ -757,7 +804,7 @@ def lease_binding(state_dir, task, lease_id, paths, root=ROOT, now=None):
     state_dir = pathlib.Path(state_dir).absolute()
     if not (state_dir / "state.json").is_file():
         raise ValueError("--state-dir holds no orchestration store")
-    _checkout_on_path(MODE_DIR.parents[1])  # the hub that ships this file ships the store's code
+    _import_checkout(MODE_DIR.parents[1])  # the hub that ships this file ships the store's code
     from engineering_os import orchestration
     try:
         record = orchestration.TaskStore(state_dir).snapshot()["tasks"].get(task)
@@ -846,8 +893,7 @@ def hand_in(root=ROOT, expect=None):
     """Check the work done under the grant. With expect, the grant file must still have that digest."""
     try:
         result = _hand_in(root, expect)
-    except (OSError, ValueError, subprocess.SubprocessError) as error:
-        # A listing that times out or a Git error proves nothing: the hand-in fails.
+    except Exception as error:  # a listing that times out, a Git error, a name it cannot read
         result = {"status": "hand-in-error", "error": type(error).__name__, "outside": [], "changed": []}
     result["receipt"] = {"kind": "f1-hand-in", "sha256": _canonical_sha(result)}
     return result
@@ -929,17 +975,29 @@ def revoke(root=ROOT, expect=None):
     The grant is removed either way: one that changed under its specialist must go too,
     and removing one can only refuse writes. With nothing there, returns True.
     """
+    try:
+        with _grant_lock(root) as folder:
+            return _revoke_in(root, folder, expect)
+    except (OSError, ValueError):
+        # The lock is only there to order writers. An unusable lock file must not keep a
+        # grant alive: remove it without the lock, unless the folder itself is unsafe.
+        folder = grant_file(root).parent
+        if not os.path.lexists(folder):
+            return True  # no folder, no grant
+        _plain_folder(folder)
+        return _revoke_in(root, folder, expect)
+
+
+def _revoke_in(root, folder, expect):
     matched = True
-    with _grant_lock(root) as folder:
-        target = folder / GRANT_NAME
-        if expect is not None:
-            try:
-                matched = hashlib.sha256(read_grant_bytes(root)).hexdigest() == expect
-            except FileNotFoundError:
-                return True
-            except (OSError, ValueError):
-                matched = False  # not a readable grant, so not the expected one; it goes too
-        _remove(target)
+    if expect is not None:
+        try:
+            matched = hashlib.sha256(read_grant_bytes(root)).hexdigest() == expect
+        except FileNotFoundError:
+            return True
+        except (OSError, ValueError):
+            matched = False  # not a readable grant, so not the expected one; it goes too
+    _remove(folder / GRANT_NAME)
     return matched
 
 
@@ -1136,7 +1194,10 @@ def main(argv):
         return 0
     if args.action == "hand-in":
         _digest_argument(parser, args.expect)
-        result = hand_in(ROOT, args.expect)
+        try:
+            result = hand_in(ROOT, args.expect)
+        except Exception as error:  # never leave the grant in place behind a traceback
+            result = {"status": "hand-in-error", "error": type(error).__name__, "outside": [], "changed": []}
         if result["status"] not in ("in-scope", "no-grant"):
             try:
                 revoke(ROOT)  # a failed hand-in ends the grant: the specialist cannot keep writing
