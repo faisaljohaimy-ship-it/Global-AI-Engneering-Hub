@@ -1,0 +1,551 @@
+{
+  "schema_version": 1,
+  "base_revision": "b683418c7883d00b638c09585ca0082d603466b4",
+  "recorded_at_utc": "2026-12-04T22:07:18.187228+00:00",
+  "owner": "Codex",
+  "scope": "Three existing catalogue tools and three new on-demand audit skills. Local synthetic qualification. No external model, MCP or production access.",
+  "environment": {
+    "kind": "Codex Cloud Linux x86_64",
+    "identity_sha256": "41b84da877e14229ff98c04aaee5bf4277b146db27f83e4eb62c5ae135ef2ff0"
+  },
+  "coordination": {
+    "pull_request": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/73",
+    "observed_head": "ca4a7b0b046851a2cd66b11323a0f5519a8aef69",
+    "reserved_for_claude": [
+      "github/docs-drift",
+      "anthropic/session-report",
+      "opentelemetry/trace-check"
+    ],
+    "net_new_tool_ids": 0,
+    "existing_tools_qualified": 3,
+    "new_skills": 3
+  },
+  "observations": [
+    {
+      "id": "astral-sh/ruff",
+      "source_sha256": "78f523001480eff7a7185e16e7bdcb29e192890f25300c281e0f90631509e5b9",
+      "status": "passed",
+      "installed": true,
+      "evidence": "ruff-python-names",
+      "version": "0.17.6"
+    },
+    {
+      "id": "skill:python-name-lint-review",
+      "source_sha256": "b5e6d517bd60da7ffc76ffded0f0babe6de67234a99fec93e16c4ce3de2085b2",
+      "status": "passed",
+      "installed": null,
+      "evidence": "ruff-python-names",
+      "version": null
+    },
+    {
+      "id": "hypothesisWorks/hypothesis",
+      "source_sha256": "568c056fc94eabebeea52221ac3a773fa7c0df9ac7f538cc02805c234869ea2b",
+      "status": "passed",
+      "installed": true,
+      "evidence": "hypothesis-integer-buckets",
+      "version": "6.170.28"
+    },
+    {
+      "id": "skill:property-based-integer-contract-review",
+      "source_sha256": "37a8c162904b7da4d4f3d8fbbb728f613151e2e066c49f5e635b4d332a324c15",
+      "status": "passed",
+      "installed": null,
+      "evidence": "hypothesis-integer-buckets",
+      "version": null
+    },
+    {
+      "id": "open-policy-agent/opa",
+      "source_sha256": "0ac016f05727fc1e1beb185b0fdedda88d66724c517946e3aeb951c6457fccce",
+      "status": "passed",
+      "installed": true,
+      "evidence": "opa-rego-table",
+      "version": "1.23.0"
+    },
+    {
+      "id": "skill:rego-decision-table-review",
+      "source_sha256": "9f30425145251501ef1e9fc1ab0d412d1ab87e982eba1f07ef72d7e524a34fd1",
+      "status": "passed",
+      "installed": null,
+      "evidence": "opa-rego-table",
+      "version": null
+    }
+  ],
+  "proofs": {
+    "ruff-python-names": {
+      "publisher": "Astral",
+      "source": "https://github.com/astral-sh/ruff/releases/tag/0.17.6",
+      "revision": "a7ba68b4919e56b6af949a42b2da38fe4eec67a9",
+      "license": "MIT",
+      "asset_url": "https://files.pythonhosted.org/packages/be/48/3df7d81249fd69ee6a49519b149fb5d11e13118fd7d0e8d65329a237087b/ruff-0.17.6-py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+      "asset_sha256": "aa3b08254a732acba246891089a152c47c5733dc36b8ecb76ce8602f8326e5e4",
+      "binary_sha256": "8fb6a01bcc4c3e610aeb445642d4dbd928889bb0aee66aad50bbf9606414757d",
+      "cost": "Local CPU only",
+      "permissions": "Read at most 256 KiB of authorized UTF-8 .py or .pyi source. Rejected escapes are never passed to the analyzer. Run Ruff on stdin without project mount, config, writes, network, or execution of input Python.",
+      "advisory_scan": {
+        "python_requires_dist": [],
+        "pypi_osv_exact": [
+          {}
+        ],
+        "publisher_rust_sbom_osv_exact": {
+          "queries": 330,
+          "results": 330,
+          "findings": [
+            {
+              "name": "crossbeam-epoch",
+              "version": "0.9.18",
+              "ids": [
+                "RUSTSEC-2026-0204"
+              ]
+            },
+            {
+              "name": "paste",
+              "version": "1.0.15",
+              "ids": [
+                "RUSTSEC-2024-0436"
+              ]
+            },
+            {
+              "name": "proc-macro-error2",
+              "version": "2.0.1",
+              "ids": [
+                "RUSTSEC-2026-0173"
+              ]
+            },
+            {
+              "name": "rustix",
+              "version": "1.1.5",
+              "ids": [
+                "RUSTSEC-2026-0486"
+              ]
+            },
+            {
+              "name": "url",
+              "version": "2.5.8",
+              "ids": [
+                "RUSTSEC-2026-0592"
+              ]
+            }
+          ]
+        },
+        "scope_review": "Five Rust matches concern pointer formatting, two unmaintained macro crates, filesystem xattrs and nested URL origins. Qualification covers trusted local source with fixed bounded stdin lint, isolated empty filesystem, no network and timeout. No approval for broader Ruff or language-server operation."
+      },
+      "publisher_evidence": "Pinned official manylinux wheel, F401 and F821 specification and published Rust SBOM. Runtime fixture separately verified in F1.",
+      "status": "passed",
+      "environment_scope": "local Linux x86-64 with Bubblewrap network isolation",
+      "tracked_sources": {
+        "scripts/probe_python_name_lint.py": "f9350f5fd4d77fb6b5103a0e6e38236b9d6d2a0546394e9e86e029709c561f08",
+        "skills/python-name-lint-review/SKILL.md": "45e427ef998cdc971fc5292c7cac2601bafbdc5d2d9c8e2c3c7931a63275ba19",
+        "tools/ruff-python-name-lint/README.md": "8d903a15d967d008a48694f49cba1404500e846a874a0505c1db7eaeba1765af",
+        "tools/ruff-python-name-lint/check.py": "b9d39d32893919277fe7d0067d38f044b18a3ab5d092661a558c8f313dab4675",
+        "tools/ruff-python-name-lint/requirements.lock": "91e28992a35227f5e390f018309c296eeb077cb09020ae5546709f697ac22399"
+      },
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "valid": {
+            "exit": 0,
+            "status": "passed",
+            "version": "0.17.6",
+            "findings": 0,
+            "diagnostics": []
+          },
+          "findings": {
+            "exit": 1,
+            "status": "findings",
+            "version": "0.17.6",
+            "findings": 2,
+            "diagnostics": [
+              {
+                "code": "F401",
+                "message": "`collections` imported but unused",
+                "column": 8,
+                "row": 1
+              },
+              {
+                "code": "F821",
+                "message": "Undefined name `missing_value`",
+                "column": 7,
+                "row": 2
+              }
+            ]
+          },
+          "relative-escape": {
+            "exit": 2,
+            "status": "unavailable",
+            "reason": "entry must be a Python file inside the authorized workspace"
+          },
+          "symlink-escape": {
+            "exit": 2,
+            "status": "unavailable",
+            "reason": "entry must be a Python file inside the authorized workspace"
+          }
+        },
+        "files_unchanged": true
+      }
+    },
+    "hypothesis-integer-buckets": {
+      "publisher": "HypothesisWorks",
+      "source": "https://github.com/HypothesisWorks/hypothesis/blob/9563f0f2fea9c418ea6e20e0c226e5391445fb05/hypothesis-python/src/hypothesis/core.py",
+      "revision": "9563f0f2fea9c418ea6e20e0c226e5391445fb05",
+      "license": "MPL-2.0 runtime and Apache-2.0 dependency; original F1 wrapper and skill",
+      "package_pins": [
+        {
+          "name": "hypothesis",
+          "version": "6.170.28",
+          "pypi": "https://pypi.org/project/hypothesis/6.170.28/",
+          "source_revision": "9563f0f2fea9c418ea6e20e0c226e5391445fb05",
+          "license": "MPL-2.0",
+          "license_source": "https://github.com/HypothesisWorks/hypothesis/blob/9563f0f2fea9c418ea6e20e0c226e5391445fb05/LICENSE.txt",
+          "attribution": "David R. MacIver and Hypothesis contributors",
+          "sha256": "bbc2cbc924274a6899a4f1ff668e67460cdd172d71b56bf57740f46488e3c547",
+          "url": "https://files.pythonhosted.org/packages/22/50/127cddd92534d678d41789517de9110ae5960e3d802ff2253dec93abc7d1/hypothesis-6.170.28-cp311-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl"
+        },
+        {
+          "name": "sortedcontainers",
+          "version": "2.4.0",
+          "pypi": "https://pypi.org/project/sortedcontainers/2.4.0/",
+          "source_revision": "a1f52d6713dd2c2713a881d4f4d86ed68ff71cab",
+          "license": "Apache-2.0",
+          "license_source": "https://github.com/grantjenks/python-sortedcontainers/blob/a1f52d6713dd2c2713a881d4f4d86ed68ff71cab/LICENSE",
+          "attribution": "Grant Jenks",
+          "sha256": "a163dcaede0f1c021485e957a39245190e74249897e2ae4b2aa38595db237ee0",
+          "url": "https://files.pythonhosted.org/packages/32/46/9cb0e58b2deb7f82b84065f37f3bffeb12413f947f9388e4cac22c4621ce/sortedcontainers-2.4.0-py2.py3-none-any.whl"
+        }
+      ],
+      "incremental_cost": 0,
+      "permissions": "Local read-only data/workspace; only regular bounded JSON inputs; no project imports, user executables, network, accounts or credentials. Temporary writable directory only for fixtures.",
+      "advisory_scan": {
+        "provider": "OSV PyPI exact-version querybatch",
+        "advisories": []
+      },
+      "publisher_evidence": "https://hypothesis.readthedocs.io/en/latest/reference/api.html#hypothesis.find",
+      "publisher_scope": "Hypothesis finds and shrinks examples for a strategy and predicate. The integer partition property and its live replay are original F1 evidence.",
+      "status": "passed",
+      "environment_scope": "local Linux x86-64 with Bubblewrap network isolation",
+      "tracked_sources": {
+        "scripts/probe_hypothesis_integer_contract.py": "52f6dbdbec239c8514d396ea4adfe6477c8c7993a726332bd2e4ff1036c8058d",
+        "skills/property-based-integer-contract-review/SKILL.md": "53258f072967eee21928c783595d92e06fa9c30ddb154ed8964940030be4a362",
+        "tools/hypothesis-integer-contract/README.md": "60adc00858c2a5da7014686ecf452e9cefbd89b7e825dce9554e94085865ac3b",
+        "tools/hypothesis-integer-contract/check.py": "4b6710e4bad42ee9637e8b39ce48383a6b1fac81a200b3a55f1a5d252098d818",
+        "tools/hypothesis-integer-contract/requirements.lock": "d3a1e18418ae4e95c8fe72ce893439b7104f3e4c0a769ea9852cbf877c6249d7"
+      },
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "complete": {
+            "exit": 0,
+            "result": {
+              "sampled": 128,
+              "status": "no-counterexample",
+              "version": "6.170.28"
+            }
+          },
+          "gap": {
+            "exit": 1,
+            "result": {
+              "counterexample": 11,
+              "initial": 50,
+              "matching_buckets": 0,
+              "sampled": 18,
+              "status": "counterexample",
+              "version": "6.170.28"
+            }
+          },
+          "gap_replay": {
+            "exit": 1,
+            "result": {
+              "counterexample": 11,
+              "initial": 50,
+              "matching_buckets": 0,
+              "sampled": 18,
+              "status": "counterexample",
+              "version": "6.170.28"
+            }
+          },
+          "malformed": {
+            "exit": 2,
+            "result": null
+          },
+          "outside": {
+            "exit": 2,
+            "result": null
+          },
+          "duplicate": {
+            "exit": 2,
+            "result": null
+          },
+          "nested": {
+            "exit": 2,
+            "result": null
+          }
+        }
+      }
+    },
+    "opa-rego-table": {
+      "publisher": "Open Policy Agent contributors, CNCF graduated project",
+      "source": "https://github.com/open-policy-agent/opa/tree/7c0ba9de299900febb624e46c8255fdf97847b12",
+      "revision": "7c0ba9de299900febb624e46c8255fdf97847b12",
+      "license": "Apache-2.0",
+      "license_source": "https://github.com/open-policy-agent/opa/blob/7c0ba9de299900febb624e46c8255fdf97847b12/LICENSE",
+      "asset": {
+        "download": "https://github.com/open-policy-agent/opa/releases/download/v1.23.0/opa_linux_amd64_static",
+        "release": "https://github.com/open-policy-agent/opa/releases/tag/v1.23.0",
+        "size": 64806307,
+        "sha256": "5a3fe2aee94c370a5cdf59acca2101e2a48ae17d2cf911d45f0af6cdd3fe4e6a",
+        "official_checksum_file": "https://github.com/open-policy-agent/opa/releases/download/v1.23.0/opa_linux_amd64_static.sha256",
+        "checksum_file_sha256": "c26227025713c45ad072a64c67b9dddc7394938018197640eb95a13af8754787",
+        "github_release_asset_id": 797118114,
+        "signed_asset": "No signature artifact was published for this binary. Verified both publisher checksum file and GitHub release asset digest.",
+        "maintenance": "Publisher marked the _static suffix deprecated and says the regular executable is statically linked too. Qualify the replacement separately."
+      },
+      "cost": "Local CPU and disk, zero incremental provider usage.",
+      "permissions": "Read a bounded synthetic JSON fixture and the reviewed Linux x86-64 OPA executable from approved local paths. Write a private temporary copy with fixed pure Rego. No network, credentials, arbitrary workspace policy execution, hosts, service or deployment.",
+      "advisory_scan": {
+        "scope": "Exact compiled binary build metadata, including the base module, 84 dependency modules, and Go standard library. OSV does not establish symbol reachability or absence of unknown vulnerabilities. Runtime was restricted to fixed pure Rego with the network disabled.",
+        "build_revision": "7c0ba9de299900febb624e46c8255fdf97847b12",
+        "modified": false,
+        "compiler": "go1.27.4",
+        "osv_module_versions_queried": 86,
+        "detected": 0,
+        "osv_report_sha256": "412430168ae04d3a523edda92ccfa47b405628215daa816ba476873067d32d51"
+      },
+      "publisher_evidence": "https://github.com/open-policy-agent/opa/blob/7c0ba9de299900febb624e46c8255fdf97847b12/docs/docs/policy-testing.md",
+      "publisher_scope": "Publisher source documents OPA unit test behavior; release publishes hashes. F1 separately tested role and action decisions, a changed-policy mismatch, and scope refusals.",
+      "status": "passed",
+      "environment_scope": "local Linux x86-64 with Bubblewrap network isolation",
+      "tracked_sources": {
+        "scripts/probe_opa_decision_table.py": "ec409a802795520ac55555d6f1a7e594f40a81593260423de7402199cddf4d95",
+        "skills/rego-decision-table-review/SKILL.md": "120b3db2e3a8588bd6514fd06ae2e6f36bc8b5b6cbc6c925549a7bcd793b42a3",
+        "tools/opa-decision-table/README.md": "b45bf322a59de13c37d4374eb8b5e1769323b5fe2f338d3da7199f85eebe1ed8",
+        "tools/opa-decision-table/check.py": "5722bf0074837ff7ef253c4b29cb27726b0c972ff1c5af435821199a787944c7",
+        "tools/opa-decision-table/policy.rego": "aca8bf82840257af78611868d37381e5822900e0d6e143ebb1867890f61fa639",
+        "tools/opa-decision-table/policy_test.rego": "f9e746bd5a7cfcee760a15d0b0fde206ed0946e235abbfbd65c0705ac9e6ee15"
+      },
+      "execution": {
+        "matched": {
+          "evaluated": 3,
+          "exit": 0,
+          "failed": [],
+          "version": "1.23.0"
+        },
+        "nested_invalid_table_rejected": 2,
+        "outside_workspace_rejected": 2,
+        "status": "passed",
+        "unexpected_allow": {
+          "evaluated": 3,
+          "exit": 1,
+          "failed": [
+            "guest-preview-deny"
+          ],
+          "version": "1.23.0"
+        },
+        "unpinned_binary_rejected": 2
+      }
+    }
+  },
+  "withheld": {
+    "microsoft/markitdown": {
+      "schema_version": 1,
+      "id": "microsoft/markitdown",
+      "kind": "tool",
+      "disposition": "deferred",
+      "publisher": "Microsoft",
+      "gap": "Convert authorized documents with structural features such as headings, tables or links into local Markdown. A plain-text-only acceptance would not establish this value.",
+      "catalog": {
+        "revision": "b683418c7883d00b638c09585ca0082d603466b4",
+        "status": "discovered",
+        "revision_pinned_in_catalog": false,
+        "reviews_in_catalog": "pending"
+      },
+      "coordination": {
+        "manifest": "intake/claude/manifest.json",
+        "pr": 73,
+        "checked_ref": "refs/codex/f1-wave2/73",
+        "markitdown_proposed_or_claimed": false,
+        "related_scope": "Claude documents/media review lane; Codex canonical index ownership"
+      },
+      "publisher_release": {
+        "tag": "v0.1.10",
+        "published_at": "2026-12-03T05:00:58Z",
+        "commit": "06dd724d5ea980f03a25de87a02f5d25c68addd3",
+        "source": "https://github.com/microsoft/markitdown/releases/tag/v0.1.10",
+        "license": "MIT",
+        "license_url": "https://github.com/microsoft/markitdown/blob/06dd724d5ea980f03a25de87a02f5d25c68addd3/LICENSE",
+        "license_notice": "Copyright (c) Microsoft Corporation."
+      },
+      "publication_metadata": {
+        "source": "https://pypi.org/pypi/markitdown/0.1.10/json",
+        "requires_python": ">=3.10,<3.15",
+        "file": "markitdown-0.1.10-py3-none-any.whl",
+        "file_sha256": "06972598b8181beac613fb4187625516f88f9c541a62db667a53f0b7edba7a1d",
+        "file_size_bytes": 102706,
+        "wheel_verified_in_execution": false
+      },
+      "permissions": {
+        "publisher_security": "https://github.com/microsoft/markitdown/blob/06dd724d5ea980f03a25de87a02f5d25c68addd3/README.md#security-considerations",
+        "narrow_api": "https://github.com/microsoft/markitdown/blob/06dd724d5ea980f03a25de87a02f5d25c68addd3/packages/markitdown/src/markitdown/_markitdown.py#L434-L481",
+        "classifier": "https://github.com/microsoft/markitdown/blob/06dd724d5ea980f03a25de87a02f5d25c68addd3/packages/markitdown/src/markitdown/_markitdown.py#L805-L843",
+        "constructor": "https://github.com/microsoft/markitdown/blob/06dd724d5ea980f03a25de87a02f5d25c68addd3/packages/markitdown/src/markitdown/_markitdown.py#L170-L201",
+        "notes": "convert_stream reads the supplied stream, invokes local Magika classification even with explicit metadata, and by default MarkItDown also constructs a Requests session. The public convert and convert_uri entry points can access files or network URLs using process privileges. Plugins are off by default."
+      },
+      "base_dependencies": {
+        "source": "https://github.com/microsoft/markitdown/blob/06dd724d5ea980f03a25de87a02f5d25c68addd3/packages/markitdown/pyproject.toml#L21-L37",
+        "required": [
+          "beautifulsoup4",
+          "certifi>=2026.10.19",
+          "charset-normalizer",
+          "defusedxml",
+          "magika>=0.6.1,<2",
+          "markdownify",
+          "requests"
+        ],
+        "compatible_native_artifact_observations": [
+          {
+            "package": "magika",
+            "version": "1.0.3",
+            "linux_x86_64_wheel_bytes": 16244594,
+            "source": "https://pypi.org/pypi/magika/1.0.3/json"
+          },
+          {
+            "package": "onnxruntime",
+            "version": "1.32.0",
+            "python": "3.12",
+            "linux_x86_64_wheel_bytes": 27780211,
+            "source": "https://pypi.org/pypi/onnxruntime/1.32.0/json"
+          }
+        ],
+        "cost": "No service charge is required for local stream conversion. The default package needs CPU/RAM for the content classifier and native dependencies; hosted services, plugins and optional formats are out of scope."
+      },
+      "publisher_evidence": [
+        "https://github.com/microsoft/markitdown/blob/06dd724d5ea980f03a25de87a02f5d25c68addd3/.github/workflows/tests.yml",
+        "https://github.com/microsoft/markitdown/blob/06dd724d5ea980f03a25de87a02f5d25c68addd3/packages/markitdown/tests/test_module_vectors.py"
+      ],
+      "runtime_test": {
+        "status": "not-run",
+        "install_status": "not-installed",
+        "reason": "Stream conversion invokes the local classifier, which conflicts with the model-free scope, and requires a native transitive runtime. No wheels downloaded and no publisher code invoked. Plain text alone has no demonstrated win over bounded UTF-8 reading."
+      },
+      "before_reconsideration": "Coordinate with the documents/media lane. Specify structural synthetic Markdown fixtures with expected heading/table/link recovery and wrong-type, path and URL refusal. Permit the local classifier explicitly and separately review and pin the complete wheel graph, or choose a model-free implementation. Validate via an allowlisted seekable stream in a read-only, no-network sandbox."
+    },
+    "zizmorcore/zizmor": {
+      "publisher_review": "https://github.com/zizmorcore/zizmor/releases/tag/v1.33.1",
+      "latest_reviewed": "1.33.1",
+      "latest_revision": "0af0be985a4cae71ecfaa64ef574a94b35dc722a",
+      "latest_wheel_sha256": "49eb92a95347e7da58c3123e4d5b297dbb6fe8ecc328e9db68df14c08e25e151",
+      "latest_publisher_sbom_scan": {
+        "dependencies_checked": 329,
+        "findings": [
+          {
+            "package": {
+              "name": "crossbeam-epoch",
+              "ecosystem": "crates.io"
+            },
+            "version": "0.9.18",
+            "advisories": [
+              "RUSTSEC-2026-0204"
+            ]
+          },
+          {
+            "package": {
+              "name": "h2",
+              "ecosystem": "crates.io"
+            },
+            "version": "0.4.13",
+            "advisories": [
+              "RUSTSEC-2026-0258"
+            ]
+          },
+          {
+            "package": {
+              "name": "memmap2",
+              "ecosystem": "crates.io"
+            },
+            "version": "0.5.10",
+            "advisories": [
+              "RUSTSEC-2026-0186"
+            ]
+          },
+          {
+            "package": {
+              "name": "pin-utils",
+              "ecosystem": "crates.io"
+            },
+            "version": "0.1.0",
+            "advisories": [
+              "RUSTSEC-2026-0441"
+            ]
+          },
+          {
+            "package": {
+              "name": "quinn-proto",
+              "ecosystem": "crates.io"
+            },
+            "version": "0.11.16",
+            "advisories": [
+              "RUSTSEC-2026-0338",
+              "RUSTSEC-2026-0339",
+              "RUSTSEC-2026-0340",
+              "RUSTSEC-2026-0341",
+              "RUSTSEC-2026-0342",
+              "RUSTSEC-2026-0523",
+              "RUSTSEC-2026-0524"
+            ]
+          },
+          {
+            "package": {
+              "name": "quinn-udp",
+              "ecosystem": "crates.io"
+            },
+            "version": "0.5.14",
+            "advisories": [
+              "RUSTSEC-2026-0538"
+            ]
+          },
+          {
+            "package": {
+              "name": "rustix",
+              "ecosystem": "crates.io"
+            },
+            "version": "1.1.4",
+            "advisories": [
+              "RUSTSEC-2026-0486"
+            ]
+          },
+          {
+            "package": {
+              "name": "url",
+              "ecosystem": "crates.io"
+            },
+            "version": "2.5.8",
+            "advisories": [
+              "RUSTSEC-2026-0592"
+            ]
+          }
+        ]
+      },
+      "runtime_tested_version": {
+        "status": "passed",
+        "version": "1.32.0",
+        "cases": {
+          "pinned": {
+            "exit": 0,
+            "diagnostics": []
+          },
+          "unpinned": {
+            "exit": 14,
+            "diagnostics": [
+              "unpinned-uses"
+            ]
+          },
+          "scope_refused": {
+            "symlink": 2,
+            "outside": 2
+          },
+          "wrong_build_refused": 2,
+          "input_unchanged": true
+        }
+      },
+      "disposition": "Kept outside the index and on-demand routes. A fixed synthetic action-pinning case ran in 1.32.0. Both reviewed releases still have dependency advisories."
+    }
+  }
+}
