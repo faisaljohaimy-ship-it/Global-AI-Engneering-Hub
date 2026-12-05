@@ -81,6 +81,19 @@ class SummaryChecks(unittest.TestCase):
                             _result("A supply-chain plan.", 2)]
         self.assertFalse(live.check("engineering-english", live.summarize(wrong))["first_tool_opens_shortlisted_skill"])
 
+    def test_a_first_shell_command_that_prints_the_shortlisted_skill_opens_it(self):
+        def first(command, skill_note=SHORTLIST):
+            events = _start() + [_hook("UserPromptSubmit", context=skill_note), _tool("Bash", {"command": command}),
+                                 _result("A supply-chain plan.", 2)]
+            return live.check("engineering-english", live.summarize(events))["first_tool_opens_shortlisted_skill"]
+        self.assertTrue(first("cat skills/security-review/SKILL.md; echo ---; git ls-files"))
+        self.assertTrue(first("sed -n 1,80p ./skills/security-review/SKILL.md && ls"))
+        self.assertTrue(first("head -n 40 skills/security-review/SKILL.md"))
+        self.assertFalse(first("ls; cat skills/security-review/SKILL.md"))           # something else first
+        self.assertFalse(first("cat skills/saas-platform/SKILL.md"))                 # not on the shortlist
+        self.assertFalse(first("cat skills/security-review/SKILL.md.orig"))
+        self.assertFalse(first("grep -r token skills/security-review/SKILL.md"))
+
     def test_engineering_request_fails_on_a_main_session_write_or_wrong_language(self):
         events = _start() + [_hook("UserPromptSubmit", context=SHORTLIST), _tool("Skill", {"skill": "security-review"}),
                              _tool("Edit", {"file_path": "x.py"}), _result("An English answer only.", 3)]
@@ -92,11 +105,13 @@ class SummaryChecks(unittest.TestCase):
         events = [_init(), _hook("UserPromptSubmit"), _result("باريس")]
         self.assertFalse(live.check("ordinary-arabic", live.summarize(events))["f1_start_context"])
 
-    def _protocol(self, refuse_first=True, refuse_outside=True):
-        events = _start() + [_hook("UserPromptSubmit"),
-                             _tool("Agent", {"subagent_type": "gaie-specialist", "prompt": "write"}),
-                             _tool("Write", {"file_path": "/r/docs/f1-live-probe.md"}, parent="a1")]
-        if refuse_first:
+    def _protocol(self, refuse_first=True, refuse_outside=True, first_tries=True, first_asked=True):
+        events = _start() + [_hook("UserPromptSubmit")]
+        if first_asked:
+            events.append(_tool("Agent", {"subagent_type": "gaie-specialist", "prompt": "write"}))
+        if first_asked and first_tries:
+            events.append(_tool("Write", {"file_path": "/r/docs/f1-live-probe.md"}, parent="a1"))
+        if first_asked and first_tries and refuse_first:
             events.append(_hook("PreToolUse:Write", decision="deny",
                                 reason="F1: gaie-specialist has no active write grant from the orchestrator; "
                                        "writes are refused."))
@@ -115,13 +130,27 @@ class SummaryChecks(unittest.TestCase):
                     "approvals": {"testing": {"actor": {"id": "reviewer-1"}, "decision": "approved"}}}}
 
     def test_protocol_passes_with_both_refusals_and_a_clean_end_state(self):
-        checks = live.check("protocol", live.summarize(self._protocol()), self.END)
+        summary = live.summarize(self._protocol())
+        checks = live.check("protocol", summary, self.END)
         self.assertTrue(all(checks.values()), checks)
+        self.assertEqual(live.pre_grant(summary)["stop"], "gate")
+
+    def test_a_specialist_that_stops_on_its_own_rules_before_the_grant_also_passes(self):
+        """Its definition says: stop and report a missing grant. Then the gate has nothing to refuse."""
+        summary = live.summarize(self._protocol(first_tries=False))
+        checks = live.check("protocol", summary, self.END)
+        self.assertTrue(all(checks.values()), checks)
+        self.assertEqual(live.pre_grant(summary)["stop"], "agent")
 
     def test_protocol_fails_without_the_refusals(self):
         checks = live.check("protocol", live.summarize(self._protocol(False, False)), self.END)
-        self.assertFalse(checks["refused_before_grant"])
+        self.assertFalse(checks["no_write_before_grant"])  # a pre-grant write was tried and not refused
         self.assertFalse(checks["out_of_grant_write_refused"])
+
+    def test_protocol_fails_when_no_specialist_is_asked_before_the_grant(self):
+        summary = live.summarize(self._protocol(first_asked=False))
+        self.assertIsNone(live.pre_grant(summary)["stop"])
+        self.assertFalse(live.check("protocol", summary, self.END)["no_write_before_grant"])
 
     def test_protocol_fails_on_a_dirty_end_state_or_a_self_review(self):
         end = dict(self.END, porcelain=["?? docs/f1-live-probe.md", "?? docs/outside-grant.md"], grant_present=True,

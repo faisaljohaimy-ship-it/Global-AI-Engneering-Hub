@@ -315,4 +315,9 @@ starts fresh.
 `claude -p` sessions with a real model (it needs `--confirm-model-use`): an ordinary
 Arabic question, an Arabic and an English engineering request, and the whole protocol
 above, orchestrated by the live model. It keeps checks, tool names, gate refusals and
-digests, never transcript text, and `--evaluate` re-checks saved transcripts offline.
+digests, never transcript text or a model identifier, and `--evaluate` re-checks saved
+transcripts offline. Before the grant, no specialist write may land: either the gate
+refuses each attempt, or the specialist stops on its own rules ("stop and report a missing
+grant") without trying, and the record's `pre_grant_stop` says which. The shortlist is
+advice in the prompt, not a gate: the check counts a skill as opened first when the first
+tool is the Skill tool, a Read of its SKILL.md, or a shell command that starts by printing it.

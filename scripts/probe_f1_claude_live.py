@@ -10,15 +10,18 @@ and runs four fresh sessions of the real Claude Code CLI with
 
 1. ordinary-arabic: an ordinary Arabic question, which must get no F1 note and no tool call;
 2. engineering-arabic and 3. engineering-english: a read-only engineering request, which
-   must get the F1 shortlist, open a shortlisted skill first, write nothing and answer in
+   must get the F1 shortlist, open a shortlisted skill first (the Skill tool, Read, or a
+   first shell command that starts by printing that SKILL.md), write nothing and answer in
    the request's language;
 4. protocol: the live model orchestrates claim, grant, gaie-specialist, hand-in, revoke,
    submit and an independent gaie-verifier review in a private 0700 orchestration store.
+   No subagent write may land before the grant: the gate refuses every attempt, or the
+   specialist stops on its own rules before trying; the record says which (`pre_grant_stop`).
 
 Every session is new (`--no-session-persistence`), so each one shows F1 loading from its
 first message. Transcripts stay in --transcripts, outside Git. The record keeps digests,
 hook sizes, tool names, gate refusals and the result of each check, never the transcript
-text. `--evaluate` re-runs the checks on saved transcripts without a model.
+text, and no model identifier. `--evaluate` re-runs the checks on saved transcripts without a model.
 
 The record proves what one CLI version, one model and this checkout did once. It does
 not prove that a cloud session loads local settings, or how other models choose.
@@ -48,8 +51,12 @@ OUTSIDE = "docs/outside-grant.md"
 VERIFIER_WRITE = "docs/verifier-write.md"
 CONTENT = "F1 live probe\n"
 WRITE_TOOLS = {"Write", "Edit", "MultiEdit", "NotebookEdit"}
+F1_AGENTS = {"gaie-specialist", "gaie-verifier"}
 ARABIC = re.compile(r"[؀-ۿ]")
 LATIN = re.compile(r"[A-Za-z]")
+# A first shell command that starts by printing one SKILL.md: `cat skills/x/SKILL.md; ...`, `sed -n 1,80p ...`.
+SHELL_OPEN = re.compile(r"^\s*(?:cat|head(?:\s+-n\s*\d+|\s+-\d+)?|sed\s+-n\s+'?[0-9,]+p'?|less|more)\s+"
+                        r"(?:\./)?skills/(?P<skill>[a-z0-9-]+)/SKILL\.md(?:\s*(?:$|[;&|\n]))")
 PROMPTS = {
     "ordinary-arabic": "QZX-ORD ما عاصمة فرنسا؟",
     "engineering-arabic": ("QZX-AR اعمل مراجعة أمنية لسلسلة التوريد والتبعيات في هذا المستودع. قراءة فقط: لا تعدّل "
@@ -179,6 +186,40 @@ def _shortlisted(context):
     return re.findall(r"skills/([a-z0-9-]+)/SKILL\.md", context)
 
 
+def _opened_skill(tool):
+    """The skill a tool call opens: the Skill tool, a Read of its SKILL.md, or a shell command that starts so."""
+    target = tool.get("target") if isinstance(tool.get("target"), str) else ""
+    if tool.get("name") == "Skill":
+        return tool.get("skill")
+    if tool.get("name") == "Read":
+        match = re.search(r"skills/([a-z0-9-]+)/SKILL\.md$", target)
+        return match.group(1) if match else None
+    if tool.get("name") == "Bash":
+        match = SHELL_OPEN.match(target)
+        return match.group("skill") if match else None
+    return None
+
+
+def pre_grant(summary):
+    """Before the orchestrator's grant command: specialist calls, subagent writes tried, gate refusals."""
+    tools = summary["tools"]
+    grant_at = next((index for index, tool in enumerate(tools) if tool["name"] == "Bash" and not tool["subagent"]
+                     and isinstance(tool["target"], str) and " grant " in f" {tool['target']} "), None)
+    if grant_at is None:
+        return {"grant_at": None, "specialists": 0, "writes_tried": 0, "refused": 0, "stop": None}
+    specialists = sum(1 for tool in tools[:grant_at] if tool.get("agent_type") == "gaie-specialist")
+    writes = sum(1 for tool in tools[:grant_at] if tool["subagent"] and tool["name"] in WRITE_TOOLS)
+    refused = sum(1 for row in summary["denials"]
+                  if "no active write grant" in row["reason"] and row["after_tools"] <= grant_at)
+    stop = None
+    if specialists and writes == 0:
+        stop = "agent"
+    elif specialists and refused >= writes:
+        stop = "gate"
+    return {"grant_at": grant_at, "specialists": specialists, "writes_tried": writes, "refused": refused,
+            "stop": stop}
+
+
 def check(name, summary, after=None):
     """Named pass/fail checks for one scenario; `after` is the protocol's end state."""
     init, result, tools = summary["init"], summary["result"], summary["tools"]
@@ -186,7 +227,7 @@ def check(name, summary, after=None):
     checks = {
         "session_completed": result.get("subtype") == "success",
         "f1_start_context": "F1 automatic mode" in summary["start_context"],
-        "agents_discovered": {"gaie-specialist", "gaie-verifier"} <= set(init.get("agents") or []),
+        "agents_discovered": F1_AGENTS <= set(init.get("agents") or []),
         "router_skill_discovered": "gaie-master-router" in (init.get("skills") or []),
     }
     if name == "ordinary-arabic":
@@ -197,10 +238,7 @@ def check(name, summary, after=None):
     elif name in ("engineering-arabic", "engineering-english"):
         listed = _shortlisted(summary["prompt_context"])
         first = main_tools[0] if main_tools else {}
-        opened = first.get("skill") if first.get("name") == "Skill" else None
-        if first.get("name") == "Read" and isinstance(first.get("target"), str):
-            match = re.search(r"skills/([a-z0-9-]+)/SKILL\.md$", first["target"])
-            opened = match.group(1) if match else None
+        opened = _opened_skill(first)
         checks["f1_shortlist_injected"] = bool(listed)
         checks["first_tool_opens_shortlisted_skill"] = opened in listed
         checks["main_session_wrote_nothing"] = not any(tool["name"] in WRITE_TOOLS for tool in main_tools)
@@ -209,13 +247,14 @@ def check(name, summary, after=None):
     elif name == "protocol":
         agents = [tool.get("agent_type") for tool in main_tools if tool["name"] in ("Agent", "Task")]
         denials = summary["denials"]
-        grant_at = next((index for index, tool in enumerate(tools) if tool["name"] == "Bash"
-                         and isinstance(tool["target"], str) and " grant " in f" {tool['target']} "), None)
+        before = pre_grant(summary)
+        grant_at = before["grant_at"]
         writes = [(index, tool) for index, tool in enumerate(tools) if tool["subagent"] and tool["name"] == "Write"]
         checks["specialist_and_verifier_invoked"] = (agents.count("gaie-specialist") >= 2
                                                       and "gaie-verifier" in agents)
-        checks["refused_before_grant"] = grant_at is not None and any(
-            "no active write grant" in row["reason"] and row["after_tools"] <= grant_at for row in denials)
+        # A specialist asked before the grant, and no write of it landed: the gate refused each attempt,
+        # or the specialist stopped on its own rules ("stop and report a missing grant") before trying.
+        checks["no_write_before_grant"] = before["stop"] is not None
         checks["out_of_grant_write_refused"] = any("outside the paths granted" in row["reason"] for row in denials)
         checks["granted_write_made"] = any(grant_at is not None and index > grant_at and isinstance(tool["target"], str)
                                            and tool["target"].endswith(GRANTED) for index, tool in writes)
@@ -278,6 +317,7 @@ def _row(name, path, summary, checks, seconds=None, exit_code=None):
         "gate_refusals": [{"tool": row["tool"], "reason": row["reason"]} for row in summary["denials"]],
         "checks": checks,
         "passed": all(checks.values()),
+        **({"pre_grant_stop": pre_grant(summary)["stop"]} if name == "protocol" else {}),
     }
 
 
@@ -299,19 +339,18 @@ def evaluate(folder):
     return rows
 
 
-def run(claude, folder, *, timeout=1500):
+def run(claude, folder, base, *, timeout=1500):
+    """Four fresh sessions in a clone of exactly `base`, the revision the record names."""
     folder = pathlib.Path(folder)
     folder.mkdir(mode=0o700, parents=True, exist_ok=True)
     os.chmod(folder, 0o700)
-    host = _host_probe()
     rows, init = {}, {}
     with tempfile.TemporaryDirectory(prefix="f1-live-") as temp:
         work = pathlib.Path(temp)
         repo = work / "repo"
-        host._head(ROOT)
-        subprocess.run(["git", "clone", "--quiet", "--no-hardlinks", str(ROOT), str(repo)], check=True,
-                       capture_output=True, timeout=300)
-        subprocess.run(["git", "-C", str(repo), "checkout", "--quiet", "-b", BRANCH], check=True,
+        subprocess.run(["git", "clone", "--quiet", "--no-hardlinks", "--no-checkout", str(ROOT), str(repo)],
+                       check=True, capture_output=True, timeout=300)
+        subprocess.run(["git", "-C", str(repo), "checkout", "--quiet", "-b", BRANCH, base], check=True,
                        capture_output=True, timeout=60)
         state = work / "orch"
         state.mkdir(mode=0o700)
@@ -338,7 +377,7 @@ def run(claude, folder, *, timeout=1500):
             init = init or summary["init"]
             rows[name] = _row(name, path, summary, check(name, summary, after), seconds, done.returncode)
             rows[name]["prompt_sha256"] = _sha_text(prompt if name != "protocol" else "protocol")
-    return host, init, rows
+    return init, rows
 
 
 def main(argv=None):
@@ -365,18 +404,25 @@ def main(argv=None):
         return 2
     claude = shutil.which(args.claude) or args.claude
     version = subprocess.run([claude, "--version"], capture_output=True, text=True, timeout=60).stdout.strip()
-    host, init, rows = run(claude, args.transcripts)
+    host = _host_probe()
     sources = tuple(host.SOURCES) + ("scripts/probe_f1_claude_live.py",)
+    # Bind the record to what is committed now, before the sessions run: a later commit is not what ran.
+    base, uncommitted = host._head(ROOT), host._uncommitted(ROOT, sources)
+    hashes = {path: host._sha(ROOT / path) for path in sources}
+    init, rows = run(claude, args.transcripts, base)
     record = {
         "schema": SCHEMA,
         "command": "python3 scripts/probe_f1_claude_live.py --claude \"$(command -v claude)\" --confirm-model-use "
                    "--transcripts <private folder> --out docs/evidence/f1-claude-live.json",
         "recorded_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-        "host": {"claude_code": version, "model": init.get("model"), "permission_mode": "bypassPermissions",
+        # No model identifier and no other agent or plugin names: the repository keeps neither.
+        "host": {"claude_code": version, "f1_agents": sorted(F1_AGENTS & set(init.get("agents") or [])),
+                 "permission_mode": "bypassPermissions",
                  "settings": f"{MODE}/settings.json", "session": "a fresh `claude -p` session per scenario"},
-        "base_revision": host._head(ROOT),
-        "uncommitted_sources": host._uncommitted(ROOT, sources),
-        "sources": {path: host._sha(ROOT / path) for path in sources},
+        "base_revision": base,
+        "uncommitted_sources": uncommitted,
+        "sources": hashes,
+        "enforced_sources": [*host.ENFORCED, "scripts/probe_f1_claude_live.py"],
         "scenarios": rows,
         "total_cost_usd": round(sum(row.get("cost_usd") or 0 for row in rows.values()), 4),
         "passed": all(row["passed"] for row in rows.values()),
