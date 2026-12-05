@@ -1,0 +1,31 @@
+{
+  "schema": "gaie.f1.tool-map.v1",
+  "about": "One scope policy for Claude Code and Codex subagents. hook.py reads this file for every subagent tool call; a missing or malformed map refuses every subagent call, GAIE or not, and never touches the main session. Names are the tool_name each host puts in its PreToolUse event. A tool not listed here is refused for both GAIE roles.",
+  "roles": {
+    "gaie-specialist": "specialist",
+    "gaie_specialist": "specialist",
+    "gaie-verifier": "verifier",
+    "gaie_verifier": "verifier"
+  },
+  "classes": {
+    "read": "Allowed for the specialist and the verifier.",
+    "report": "Returns the agent's own report to the invoking session; allowed for every agent.",
+    "write": "Specialist only: the path in the named field must lie inside the active grant's paths.",
+    "patch": "Specialist only: every Add, Update, Delete and Move to path in the patch must lie inside the grant's paths.",
+    "shell": "Specialist only: the command in the named field must equal a granted command word for word."
+  },
+  "tools": {
+    "Read": {"class": "read", "engines": ["claude-code"]},
+    "Grep": {"class": "read", "engines": ["claude-code"]},
+    "Glob": {"class": "read", "engines": ["claude-code"]},
+    "SubagentHandback": {"class": "report", "engines": ["claude-code"]},
+    "StructuredOutput": {"class": "report", "engines": ["claude-code"]},
+    "Write": {"class": "write", "field": "file_path", "engines": ["claude-code"]},
+    "Edit": {"class": "write", "field": "file_path", "engines": ["claude-code"]},
+    "MultiEdit": {"class": "write", "field": "file_path", "engines": ["claude-code"]},
+    "NotebookEdit": {"class": "write", "field": "notebook_path", "engines": ["claude-code"]},
+    "apply_patch": {"class": "patch", "field": "command", "engines": ["codex"]},
+    "Bash": {"class": "shell", "field": "command", "engines": ["claude-code", "codex"]}
+  },
+  "refused_for_every_subagent": "context7"
+}

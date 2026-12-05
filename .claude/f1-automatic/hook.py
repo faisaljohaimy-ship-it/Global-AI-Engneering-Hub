@@ -9,45 +9,55 @@ start  (SessionStart) and prompt (UserPromptSubmit), main session only:
           returns the route context for owner commands.
        2. Otherwise a local lexical shortlist over the skill catalog
           (governance/policies/skill-fabric.json and each skills/<id>/SKILL.md
-          description) names at most three SKILL.md paths. A prompt that matches
-          fewer than two catalog terms, such as an ordinary question, gets nothing.
+          description) names at most three SKILL.md paths. A prompt must match at
+          least two catalog terms that are not everyday words, so an ordinary question
+          gets nothing.
        Neither step makes a model call, opens the network or writes a file. Both are
-       advisory: any error prints nothing and exits 0. Output never repeats the prompt.
+       advisory: any error prints nothing and exits 0, and settings.json adds
+       `|| exit 0` so even a hook.py that cannot load never blocks a prompt.
 
-tool   (PreToolUse):
+tool   (PreToolUse), one policy for Claude Code and Codex tool names (tool-map.json):
        main session      no output; the normal permission flow applies.
-       gaie-specialist   reads are allowed. Writes are allowed only inside the
-                         paths of an active grant, Bash only for an exact granted
+       gaie-specialist   reads are allowed. Writes and patches only inside the paths
+                         of an active grant, the shell only for an exact granted
                          command, and every other tool is refused. With no grant,
                          every write is refused.
-       gaie-verifier     Read, Grep and Glob only.
+       gaie-verifier     read tools only.
        any subagent      Context7 tools are refused; Context7 is for the main
                          session only.
-       A plugin's scoped name ("gaie:gaie-specialist") gets the same role. Any error
-       refuses when the event came from a subagent. Whether the host also refuses a
-       call when the hook times out (10 s) is not verified.
+       A plugin's scoped name ("gaie:gaie-specialist") and Codex's names
+       ("gaie_specialist") get the same role. Once loaded, hook.py decides every call
+       with exit 0 and refuses through a JSON deny. If hook.py cannot load,
+       fallback.py refuses only events that name "agent_id", so the main session keeps
+       working. Whether the host also refuses a call when the hook times out (10 s) is
+       not verified.
 
-grant / revoke / hand-in: the orchestrator's commands for the specialist grant.
-       The grant lives in the Git directory, outside the tracked tree, at
-       <git-dir>/gaie-f1/gs-grant.json. grant prints the file's SHA-256, and
-       hand-in --expect SHA exits 1, and removes the grant, when the grant file no
-       longer has that digest, when the Git data it compares against or a gate file
-       (GATE_FILES) changed since the grant, or when a path changed since the grant
-       lies outside the granted paths.
+grant / hand-in / revoke: the orchestrator's commands, the same for both engines.
+       Run them as `python3 -I -B .claude/f1-automatic/hook.py ...`. grant binds the
+       work item to its engineering_os.orchestration lease and stores the grant in
+       the Git directory, at <git-dir>/gaie-f1/gs-grant.json, and prints the file's
+       SHA-256. hand-in --expect SHA exits 1, and removes the grant, when the grant
+       file no longer has that digest, when the Git data it compares against, a
+       .gitignore or a gate file (GATE_FILES) changed since the grant, or when a path
+       changed since the grant lies outside the granted paths. revoke --expect SHA
+       removes the grant and exits 1 when the digest differs.
 
-hand-in does not trust the index or Git's ignore and filter settings, which a
-granted command can change: it hashes every file of the grant's commit from the
-working tree itself, lists untracked files against an empty index with only the
-.gitignore files, and refuses when the commit's tree or the repository config
-changed since the grant.
+hand-in does not trust the index or Git's ignore and filter settings: it hashes every
+file of the grant's commit from the working tree itself, lists untracked files
+against an empty index with only the .gitignore files, and refuses when the commit's
+tree, the repository config or any .gitignore changed since the grant.
 
-This is advisory coordination plus a host-enforced tool gate. It is not an OS
-sandbox: a granted test command can still write anywhere its process may write,
-the grant file included, and hand-in is the check that catches it afterwards. It
-checks the state at the moment it runs. Git-ignored files other than the gate files
-are not checked.
+What this proves, and what it does not. The tool gate is enforced by the host; it is
+not an OS sandbox. A granted command runs with the user's rights. If it runs code the
+specialist wrote (a test, a build script), that code can rewrite hook.py, fallback.py
+or the tool map, put a module on the import path (an ignored __pycache__/*.pyc that
+`python3 -B` still loads), change user or managed settings, or plant other
+git-ignored files before hand-in runs, and hand-in then proves nothing about that
+item. hand-in checks the state at the moment it runs; git-ignored files other than
+the gate files are not checked.
 """
 
+import contextlib
 import hashlib
 import json
 import math
@@ -65,24 +75,29 @@ import time
 MAX_EVENT_BYTES = 128 * 1024
 MAX_TOOL_EVENT_BYTES = 32 * 1024 * 1024  # a Write event carries the whole file; larger subagent events are refused
 MAX_SCAN_BYTES = 256 * 1024 * 1024  # past this an event is refused whoever sent it: the scan must end in time
+MAX_DIGEST_BYTES = 64 * 1024 * 1024  # a larger file is never read whole: it counts as changed
+TOO_LARGE = "too-large"  # never equal to itself: see _same
 READ_CHUNK = 1024 * 1024
 MAX_CONTEXT_BYTES = 4096
 MAX_PROMPT_CHARS = 8000
 MAX_SKILL_BYTES = 8192
+MAX_TOOL_MAP_BYTES = 64 * 1024
 SHORTLIST = 3
 MIN_MATCHED_TERMS = 2
-ROOT = pathlib.Path(__file__).resolve().parents[2]
+MODE_DIR = pathlib.Path(__file__).resolve().parent
+ROOT = MODE_DIR.parents[1]
+TOOL_MAP = MODE_DIR / "tool-map.json"
+TOOL_MAP_SCHEMA = "gaie.f1.tool-map.v1"
+TOOL_CLASSES = {"read": None, "report": None, "write": "field", "patch": "field", "shell": "field"}
+ENGINES = frozenset({"claude-code", "codex"})
 GRANT_SCHEMA = "gaie.f1.gs-grant.v1"
-SPECIALIST = "gaie-specialist"
-VERIFIER = "gaie-verifier"
-READ_TOOLS = frozenset({"Read", "Grep", "Glob"})
-# Harness tools that only return the agent's own report to the invoking session.
-# Refusing them leaves a GAIE agent unable to hand back its result.
-REPORT_TOOLS = frozenset({"SubagentHandback", "StructuredOutput"})
-WRITE_TOOLS = {"Write": "file_path", "Edit": "file_path", "MultiEdit": "file_path", "NotebookEdit": "notebook_path"}
+GRANT_NAME = "gs-grant.json"
 SAFE_ID = re.compile(r"[a-z][a-z0-9-]{0,79}")
+TASK_ID = re.compile(r"[a-z0-9][a-z0-9_-]{0,79}")  # engineering_os.orchestration task ids
+LEASE_ID = re.compile(r"[a-f0-9]{32}")
 SAFE_PATH = re.compile(r"[A-Za-z0-9._/-]{1,240}")
 SHELL_META = re.compile(r"[;&|<>$`\\(){}\[\]*?~!#'\"\n\r\t]")
+PATCH_TARGET = re.compile(r"\*\*\* (?:Add File|Update File|Delete File|Move to): ([^\n]*)")
 CONTEXT7 = re.compile(r"context7", re.IGNORECASE)
 AGENT_KEY = b'"agent_id"'  # how the gate tells a subagent event it cannot parse
 MAX_GRANT_SECONDS = 3600
@@ -94,17 +109,24 @@ MAX_COMMAND_WORDS = 32
 # Files that decide what the gate does. A granted command could rewrite them, and
 # .claude/settings.local.json is git-ignored, so hand-in compares their digests.
 GATE_FILES = (".claude/f1-automatic/hook.py", ".claude/f1-automatic/settings.json",
+              ".claude/f1-automatic/fallback.py", ".claude/f1-automatic/tool-map.json",
               ".claude/settings.json", ".claude/settings.local.json")
+# A grant path may not be, hold or lie inside any of these.
+PROTECTED = GATE_FILES + (".claude/f1-automatic",)
 COMMIT_ID = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")
-TREE_ENTRY = re.compile(rb"(\d{6}) (\w+) ([0-9a-f]{40}|[0-9a-f]{64})\t(.+)", re.DOTALL)
+TREE_ENTRY = re.compile(rb"(\d{6}) (\w+) ([0-9a-f]{40}|[0-9a-f]{64}) +(\d+|-)\t(.+)", re.DOTALL)
+LEASE_FIELDS = {"task": str, "lease_id": str, "task_version": int, "branch": str, "engine": str, "actor": str,
+                "expires_at": (int, float)}
+_HOOK = "python3 -I -B .claude/f1-automatic/hook.py"
 SESSION_NOTE = (
     "F1 automatic mode (Claude Code). Answer an ordinary question directly, with no tool or agent. "
-    "Before a gaie-specialist works an item, grant its paths with "
-    "`python3 .claude/f1-automatic/hook.py grant --task ID --path P [--command CMD]`; after it returns, "
-    "run `python3 .claude/f1-automatic/hook.py hand-in --expect SHA` (the sha256 grant printed) "
-    "before gaie-verifier reviews, then `hook.py revoke --expect SHA`. A failed hand-in ends the grant. "
-    "One writer at a time: grant refuses while another grant is active; verifiers may run in parallel. "
-    "Use Context7 only from this main session, never through an agent."
+    "Specialist work follows one protocol for Claude Code and Codex: claim the item's lease with "
+    "`python3 -m engineering_os.orchestration`, then "
+    f"`{_HOOK} grant --task ID --state-dir DIR --lease LEASE --path P [--command CMD]`. After the "
+    f"gaie-specialist returns, run `{_HOOK} hand-in --expect SHA` (the sha256 grant printed), then "
+    f"`{_HOOK} revoke --expect SHA`, then submit the receipts and have gaie-verifier review. "
+    "A failed hand-in or revoke ends the grant. One writer at a time: grant refuses while another grant "
+    "is active; verifiers may run in parallel. Use Context7 only from this main session, never through an agent."
 )
 SHORTLIST_HEAD = (
     "F1 shortlist from the local skill index (no model call). If this is engineering work, "
@@ -188,18 +210,28 @@ def _kept(form, router):
     return len(form) >= (2 if short else 3)
 
 
-def _word_forms(text, router):
-    """Per word of text, the forms a prompt may show: the word itself or the word without its prefix."""
+def _terms(text, router):
+    """Catalog terms of text: normalized words as written. A catalog word is never prefix-stripped."""
+    return {token for token in router.normalize(text) if _kept(token, router)}
+
+
+def _phrase_words(text, router):
+    """Per word of a catalog phrase, the one form a prompt word must be able to read as."""
+    return tuple(frozenset({token}) for token in router.normalize(text) if _kept(token, router))
+
+
+def _prompt_words(text, router):
+    """Per prompt word, every reading the router accepts: the word and the word without attached prefixes.
+
+    This is gaie_router._find's rule: only the spoken word may carry a prefix, so «لفيديوهات» reads as
+    «فيديوهات», while a catalog word such as «فيديوهات» is never cut down to «يديوهات».
+    """
     words = []
     for token in router.normalize(text):
-        forms = frozenset(form for form in (token, router._strip(token)) if _kept(form, router))
+        forms = frozenset(form for form in router._forms(token) if _kept(form, router))
         if forms:
             words.append(forms)
     return tuple(words)
-
-
-def _terms(text, router):
-    return set().union(*_word_forms(text, router))
 
 
 def _description(skill_file):
@@ -222,9 +254,10 @@ def _description(skill_file):
 GLOSSARY = (
     # Words a prompt may use -> catalog terms: mostly Arabic, plus English forms the tokenizer
     # keeps whole. It extends the router's own bilingual focus lexicon
-    # (governance/policies/gaie-routes.json "focus").
+    # (governance/policies/gaie-routes.json "focus"). Phrase words are written bare, without
+    # «ال» or another attached prefix: a prompt word may carry one, a phrase word may not.
     ("تبعيات|اعتماديات|حزم|مكتبات", "dependency dependencies package packages library libraries"),
-    ("سلسله التوريد|سلسله الامداد", "supply chain"),
+    ("سلسله توريد|سلسله امداد", "supply chain"),
     ("امني|امنيه|ثغرات|ثغره", "security vulnerability"),
     ("اسرار|مفاتيح سريه", "secrets"),
     ("مراجعه|تدقيق|فحص", "review audit inspect"),
@@ -236,21 +269,31 @@ GLOSSARY = (
     ("نشر|اطلاق|اصدار", "release deploy deployment"),
     ("اشتراكات|مستاجرين|منصه", "saas subscription tenant platform"),
     ("ترخيص|رخصه", "license"),
-    ("عربي|عربيه|ثنائي اللغه|يمين لليسار", "bilingual arabic rtl"),
+    ("ثنائي لغه|يمين يسار", "bilingual arabic rtl"),
     ("مشهد|مشاهد", "scene scenes"),
-    ("ثلاثي الابعاد", "3d"),
-    ("متاحه|اتاحه|سهوله الوصول|امكانيه الوصول", "accessible accessibility"),
+    ("سينمايي|سينماييه|سينماييا", "cinematic"),
+    ("ثلاثي ابعاد", "3d"),
+    # «متاحة» alone is everyday (below); next to motion or an interface it names accessibility.
+    ("سهوله وصول|امكانيه وصول|حركه متاحه|واجهه متاحه|واجهات متاحه", "accessible accessibility"),
     ("تقليل حركه|prefers-reduced-motion", "reduced"),
-    ("منتج|منتجات", "product"),
     ("نموذج|نماذج|وكيل", "model models agent"),
     ("تكلفه|تكاليف|فوتره", "cost"),
     ("سجلات|مراقبه|قياس", "logs observability metrics"),
     ("توثيق|وثائق", "documentation docs"),
 )
+# Everyday words: they still rank the skills a prompt reaches, but their hits never count
+# toward MIN_MATCHED_TERMS, so «ما أفضل منتج عربي؟» reaches nothing.
+EVERYDAY = (
+    ("عربي|عربيه", "arabic"),
+    ("متاحه|اتاحه", "accessible accessibility"),
+    ("منتج|منتجات", "product products"),
+    ("ترجمه|ترجمات", "bilingual"),
+)
+EVERYDAY_LATIN = "arabic product products"
 
 
 def _lexicon(root, router):
-    """(alternatives, catalog terms): each alternative is the term set a prompt must contain."""
+    """(alternatives, catalog terms, everyday): each alternative is the phrase a prompt must contain."""
     groups = []
     try:
         routes = json.loads((root / "governance/policies/gaie-routes.json").read_text(encoding="utf-8"))
@@ -262,10 +305,18 @@ def _lexicon(root, router):
             continue
         arabic = [p for p in phrases if isinstance(p, str) and router._ARABIC.search(p)]
         latin = " ".join([name] + [p for p in phrases if isinstance(p, str) and not router._ARABIC.search(p)])
-        groups.append(([_word_forms(p, router) for p in arabic], _terms(latin, router)))
-    for alternatives, latin in GLOSSARY:
-        groups.append(([_word_forms(p, router) for p in alternatives.split("|")], _terms(latin, router)))
-    return [([alt for alt in alts if alt], latin) for alts, latin in groups if any(alts) and latin]
+        groups.append(([_phrase_words(p, router) for p in arabic], _terms(latin, router), False))
+    for table, everyday in ((GLOSSARY, False), (EVERYDAY, True)):
+        for alternatives, latin in table:
+            groups.append(([_phrase_words(p, router) for p in alternatives.split("|")], _terms(latin, router), everyday))
+    return [([alt for alt in alts if alt], latin, everyday) for alts, latin, everyday in groups if any(alts) and latin]
+
+
+def _everyday_words(router):
+    words = _terms(EVERYDAY_LATIN, router)
+    for alternatives, _ in EVERYDAY:
+        words |= {token for phrase in alternatives.split("|") for token in _terms(phrase, router)}
+    return frozenset(words)
 
 
 def build_index(root, router):
@@ -289,26 +340,37 @@ def build_index(root, router):
             groups = [{form for word in group for form in _terms(str(word), router)} for group in triggers]
         rows.append({"id": skill_id, "path": path, "description": description, "terms": _terms(text, router) - stop,
                      "triggers": groups, "tool": row.get("local_tool") if isinstance(row.get("local_tool"), str) else None})
-    return {"rows": rows, "stop": stop, "lexicon": _lexicon(root, router)}
+    return {"rows": rows, "stop": stop, "lexicon": _lexicon(root, router), "everyday": _everyday_words(router)}
 
 
 def _units(prompt, index, router):
-    """Query units: each prompt term alone, and each lexicon group the prompt names, as one unit.
+    """(query, units, everyday units).
 
-    A group's alternative is named when the prompt shows every one of its words, in either form:
-    «لفيديوهات» names «فيديوهات» although the prefix rule cuts the phrase word to «يديوهات».
+    The query is every reading of every prompt word that is not a stopword. Units are one
+    per prompt word (all its readings) and one per lexicon group the prompt names. A group's
+    alternative is named when each of its words is a reading of some prompt word: «لفيديوهات»
+    names «فيديوهات». Everyday units, from the EVERYDAY table or an everyday prompt word, never
+    count toward MIN_MATCHED_TERMS. A unit named both ways counts.
     """
-    query = _terms(prompt[:MAX_PROMPT_CHARS], router) - index["stop"]
-    units = [frozenset({term}) for term in sorted(query)]
-    for alternatives, latin in index["lexicon"]:
-        if any(all(forms & query for forms in alt) for alt in alternatives):
-            units.append(frozenset(latin))
-    return query, units
+    words = [forms for forms in _prompt_words(prompt[:MAX_PROMPT_CHARS], router) if not forms & index["stop"]]
+    query = set().union(*words)
+    kinds = {}
+
+    def add(unit, everyday):
+        kinds[unit] = kinds.get(unit, True) and everyday
+
+    for forms in words:
+        add(forms, bool(forms & index["everyday"]))
+    for alternatives, latin, everyday in index["lexicon"]:
+        if any(all(word & query for word in alt) for alt in alternatives):
+            add(frozenset(latin), everyday)
+    units = sorted(kinds, key=sorted)
+    return query, units, {unit for unit in units if kinds[unit]}
 
 
 def shortlist(prompt, index, router, limit=SHORTLIST):
     rows = index["rows"]
-    query, units = _units(prompt, index, router)
+    query, units, everyday = _units(prompt, index, router)
     if not units or not rows:
         return []
     every = set().union(*units)
@@ -325,17 +387,17 @@ def shortlist(prompt, index, router, limit=SHORTLIST):
     scored = []
     for row in rows:
         norm = 1.2 * (0.25 + 0.75 * len(row["terms"]) / average)
-        hits = [unit & row["terms"] for unit in units if unit & row["terms"]]
+        hits = [(unit & row["terms"], unit in everyday) for unit in units if unit & row["terms"]]
         bonus = 0.0
         if row["triggers"] is not None:
             # On-demand rows keep the #72 rule: every trigger group must match the prompt.
             if not all(group & (query | every) for group in row["triggers"]):
                 continue
-            hits += [group & (query | every) for group in row["triggers"]]
+            hits += [(group & (query | every), False) for group in row["triggers"]]
             bonus = 100.0
-        if len(hits) < MIN_MATCHED_TERMS:
+        if sum(1 for _, common in hits if not common) < MIN_MATCHED_TERMS:
             continue
-        score = bonus + sum(max(weight(term, norm) for term in hit) for hit in hits)
+        score = bonus + sum(max(weight(term, norm) for term in hit) for hit, _ in hits)
         scored.append((-round(score, 9), row["id"], row))
     scored.sort(key=lambda item: (item[0], item[1]))
     return [row for _, _, row in scored[:limit]]
@@ -388,7 +450,14 @@ def _git_dir(root=ROOT):
 
 
 def grant_file(root=ROOT):
-    return _git_dir(root) / "gaie-f1" / "gs-grant.json"
+    return _git_dir(root) / "gaie-f1" / GRANT_NAME
+
+
+def _protected(value):
+    """True when a grant path is, holds or lies inside a gate file or the mode's folder."""
+    rel = value.rstrip("/").casefold()  # case-insensitive file systems alias ".Claude"
+    return any(rel == p or p.startswith(rel + "/") or rel.startswith(p + "/")
+               for p in (entry.casefold() for entry in PROTECTED))
 
 
 def _valid_path(value):
@@ -396,7 +465,7 @@ def _valid_path(value):
         return False
     parts = value.rstrip("/").split("/")
     return (not value.startswith("/") and all(part not in ("", ".", "..") for part in parts)
-            and parts[0] != ".git")
+            and parts[0] != ".git" and not _protected(value))
 
 
 def _valid_command(argv):
@@ -411,6 +480,19 @@ def _number(value):
     return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
 
 
+def _valid_lease(value):
+    """A grant's lease record: None (a --no-lease grant) or the fields lease_binding writes."""
+    if value is None:
+        return True
+    if not isinstance(value, dict) or set(value) != set(LEASE_FIELDS):
+        return False
+    for key, kind in LEASE_FIELDS.items():
+        if isinstance(value[key], bool) or not isinstance(value[key], kind):
+            return False
+    return (TASK_ID.fullmatch(value["task"]) is not None and LEASE_ID.fullmatch(value["lease_id"]) is not None
+            and value["engine"] in ENGINES and _number(value["expires_at"]) and value["task_version"] >= 0)
+
+
 def _open_regular(path, follow=True):
     """Open a regular file for reading without blocking on a FIFO or a device."""
     flags = os.O_RDONLY | os.O_NONBLOCK | getattr(os, "O_CLOEXEC", 0) | (0 if follow else os.O_NOFOLLOW)
@@ -421,9 +503,19 @@ def _open_regular(path, follow=True):
     return os.fdopen(fd, "rb")
 
 
+def _plain_folder(folder):
+    """Refuse a grant folder that is a link or not a directory: the gate would follow it."""
+    info = os.lstat(folder)
+    if stat.S_ISLNK(info.st_mode) or not stat.S_ISDIR(info.st_mode):
+        raise ValueError(f"{folder.name} is not a plain directory; remove it")
+    return folder
+
+
 def read_grant_bytes(root=ROOT):
-    """The grant file's bytes: a regular file, not a link, at most MAX_GRANT_FILE_BYTES."""
-    with _open_regular(grant_file(root), follow=False) as handle:
+    """The grant file's bytes: a regular file, not a link, at most MAX_GRANT_FILE_BYTES, in a plain folder."""
+    path = grant_file(root)
+    _plain_folder(path.parent)
+    with _open_regular(path, follow=False) as handle:
         raw = handle.read(MAX_GRANT_FILE_BYTES + 1)
     if len(raw) > MAX_GRANT_FILE_BYTES:
         raise ValueError("grant file too large")
@@ -448,9 +540,10 @@ def load_grant(root=ROOT, now=None):
             or grant["created_at"] > now + CLOCK_SKEW_SECONDS
             or not 0 < grant["expires_at"] - now <= MAX_GRANT_SECONDS):
         return None
-    commands = grant.get("commands")
+    commands, lease = grant.get("commands"), grant.get("lease")
     if (not _valid_paths(grant.get("paths")) or not isinstance(commands, list)
-            or len(commands) > MAX_GRANT_COMMANDS or not all(_valid_command(c) for c in commands)):
+            or len(commands) > MAX_GRANT_COMMANDS or not all(_valid_command(c) for c in commands)
+            or not _valid_lease(lease) or (lease is not None and grant["expires_at"] > lease["expires_at"])):
         return None
     return grant
 
@@ -491,19 +584,24 @@ def _common_dir(root):
 
 
 def _tree(root, head):
-    """The grant commit's files as {path: (mode, object id)}, and a digest of that listing."""
-    listing = _git(root, "ls-tree", "-r", "-z", "--full-tree", head)
+    """The grant commit's files as {path: (mode, object id, size)}, and a digest of that listing."""
+    listing = _git(root, "ls-tree", "-r", "-l", "-z", "--full-tree", head)
     files = {}
     for entry in filter(None, listing.split(b"\0")):
         match = TREE_ENTRY.fullmatch(entry)
         if not match:
             raise ValueError("unreadable tree entry")
-        files[os.fsdecode(match.group(4))] = (match.group(1).decode(), match.group(3).decode())
+        size = None if match.group(4) == b"-" else int(match.group(4))
+        files[os.fsdecode(match.group(5))] = (match.group(1).decode(), match.group(3).decode(), size)
     return files, hashlib.sha256(listing).hexdigest()
 
 
-def _blob(path, mode, algorithm):
-    """The Git object id the work-tree file would have, with no filter applied, or None."""
+def _blob(path, mode, algorithm, size):
+    """The Git object id the work-tree file would have, with no filter applied, or None.
+
+    A file whose size differs from the commit's is changed without being read, and the
+    read stops as soon as a file grows past that size.
+    """
     try:
         info = os.lstat(path)
     except OSError:
@@ -513,16 +611,21 @@ def _blob(path, mode, algorithm):
         if data is None:
             return None
         return hashlib.new(algorithm, b"blob %d\0" % len(data) + data).hexdigest()
-    if not stat.S_ISREG(info.st_mode) or ("100755" if info.st_mode & stat.S_IXUSR else "100644") != mode:
+    if (not stat.S_ISREG(info.st_mode) or ("100755" if info.st_mode & stat.S_IXUSR else "100644") != mode
+            or size is None or info.st_size != size):
         return None
     digest = hashlib.new(algorithm)
+    digest.update(b"blob %d\0" % size)
+    read = 0
     try:
         with _open_regular(path, follow=False) as handle:
-            size = os.fstat(handle.fileno()).st_size
-            digest.update(b"blob %d\0" % size)
-            read = 0
-            for block in iter(lambda: handle.read(READ_CHUNK), b""):
+            while True:
+                block = handle.read(READ_CHUNK)
+                if not block:
+                    break
                 read += len(block)
+                if read > size:
+                    return None
                 digest.update(block)
     except OSError:
         return None
@@ -539,8 +642,8 @@ def _changed(root, head, tree=None):
     """
     files = tree if tree is not None else _tree(root, head)[0]
     algorithm = "sha256" if len(head) == 64 else "sha1"
-    names = {rel for rel, (mode, oid) in files.items()
-             if mode != "160000" and _blob(root / rel, mode, algorithm) != oid}
+    names = {rel for rel, (mode, oid, size) in files.items()
+             if mode != "160000" and _blob(root / rel, mode, algorithm, size) != oid}
     with tempfile.TemporaryDirectory() as scratch:
         index = pathlib.Path(scratch) / "index"
         untracked = _git(root, "ls-files", "-z", "--others", "--exclude-per-directory=.gitignore", index=index)
@@ -553,7 +656,9 @@ def _changed(root, head, tree=None):
 def _digest(root, rel):
     """sha256 of a path's bytes (a link adds its target text), None when it is missing.
 
-    A FIFO, device or directory is never read, so hand-in cannot hang on one.
+    A FIFO, device or directory is never read, so hand-in cannot hang on one. A file
+    larger than MAX_DIGEST_BYTES is not read whole: it gets TOO_LARGE, which never
+    compares equal, so it always counts as changed.
     """
     path = pathlib.Path(root) / rel
     digest = hashlib.sha256()
@@ -563,7 +668,13 @@ def _digest(root, rel):
         elif not os.path.lexists(path):
             return None
         with _open_regular(path) as handle:
+            if os.fstat(handle.fileno()).st_size > MAX_DIGEST_BYTES:
+                return TOO_LARGE
+            read = 0
             for block in iter(lambda: handle.read(READ_CHUNK), b""):
+                read += len(block)
+                if read > MAX_DIGEST_BYTES:
+                    return TOO_LARGE
                 digest.update(block)
     except FileNotFoundError:
         return digest.hexdigest()  # a link whose target is missing
@@ -572,26 +683,92 @@ def _digest(root, rel):
     return digest.hexdigest()
 
 
-def _git_state(root, head):
-    """What hand-in compares against: the commit's tree listing and the repository config."""
-    return {"tree": _tree(root, head)[1], "config": _digest(_common_dir(root), "config")}
+def _same(before, now):
+    return before == now and before != TOO_LARGE
 
 
 def grant_bytes(grant):
     return (json.dumps(grant, indent=2, sort_keys=True) + "\n").encode("utf-8")
 
 
-def write_grant(task, paths, commands, ttl, root=ROOT, now=None):
+def _canonical_sha(value):
+    return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+                          .encode("utf-8")).hexdigest()
+
+
+@contextlib.contextmanager
+def _grant_lock(root):
+    """Hold an exclusive lock on <git-dir>/gaie-f1/grant.lock; yield the plain grant folder."""
+    import fcntl  # imported here: the tool gate never needs it
+    folder = grant_file(root).parent
+    with contextlib.suppress(FileExistsError):
+        os.mkdir(folder, 0o700)
+    _plain_folder(folder)
+    fd = os.open(folder / "grant.lock", os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_NONBLOCK
+                 | getattr(os, "O_CLOEXEC", 0), 0o600)
+    try:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            raise ValueError("the grant lock is not a regular file")
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        yield folder
+    finally:
+        os.close(fd)  # closing the descriptor releases the lock
+
+
+def lease_binding(state_dir, task, lease_id, paths, root=ROOT, now=None):
+    """The engineering_os.orchestration lease a grant is bound to, checked in the private store.
+
+    The task must be active under that lease for at least another minute, on the branch
+    checked out here, and its paths must cover every granted path.
+    """
+    now = now if now is not None else time.time()
+    if not isinstance(lease_id, str) or not LEASE_ID.fullmatch(lease_id):
+        raise ValueError("--lease takes the 32-character lease id that orchestration claim printed")
+    state_dir = pathlib.Path(state_dir).absolute()
+    if not (state_dir / "state.json").is_file():
+        raise ValueError("--state-dir holds no orchestration store")
+    hub = str(MODE_DIR.parents[1])  # the hub that ships this file ships the store's code
+    if hub not in sys.path:
+        sys.path.insert(0, hub)
+    from engineering_os import orchestration
+    try:
+        record = orchestration.TaskStore(state_dir).snapshot()["tasks"].get(task)
+    except (orchestration.CoordinationError, OSError) as error:
+        raise ValueError(f"the orchestration store cannot be read: {error}") from None
+    if (record is None or record["status"] != "active" or not record["lease"]
+            or record["lease"]["id"] != lease_id):
+        raise ValueError("the task has no active lease with that id: claim it first")
+    if record["lease"]["expires_at"] <= now + 60:
+        raise ValueError("the lease ends within a minute: renew it first")
+    try:
+        branch = _git(root, "symbolic-ref", "--quiet", "--short", "HEAD").decode().strip()
+    except subprocess.CalledProcessError:
+        branch = ""
+    if branch != record["branch"]:
+        raise ValueError(f"the checkout is on {branch or 'a detached HEAD'}; the lease is for {record['branch']}")
+    outside = [p for p in paths if not _within(p.rstrip("/"), record["paths"])]
+    if outside:
+        raise ValueError("granted paths outside the leased task's paths: " + ", ".join(outside))
+    return {"task": task, "lease_id": lease_id, "task_version": record["version"], "branch": record["branch"],
+            "engine": record["owner"]["engine"], "actor": record["owner"]["id"],
+            "expires_at": record["lease"]["expires_at"]}
+
+
+def write_grant(task, paths, commands, ttl, root=ROOT, now=None, lease=None):
     """Write the grant and return it. Its file digest is sha256(grant_bytes(grant)).
 
     One writer at a time: while a grant is active a new one is refused, so a running
     specialist never finds another item's paths in place of its own. Revoke it first.
+    The check and the rename happen under one lock. With a lease (lease_binding), the
+    grant ends no later than the lease.
     """
     now = now if now is not None else time.time()
     if not isinstance(ttl, int) or isinstance(ttl, bool) or not 60 <= ttl <= MAX_GRANT_SECONDS:
         raise ValueError(f"grant needs a ttl of 60 to {MAX_GRANT_SECONDS} seconds")
-    if not SAFE_ID.fullmatch(task or ""):
+    if not isinstance(task, str) or not TASK_ID.fullmatch(task):
         raise ValueError("grant needs a safe task id")
+    if lease is not None and (not _valid_lease(lease) or lease["task"] != task):
+        raise ValueError("the lease belongs to another task")
     paths = sorted(set(paths or ()))
     try:
         argv = [shlex.split(command) for command in commands]
@@ -599,29 +776,52 @@ def write_grant(task, paths, commands, ttl, root=ROOT, now=None):
         raise ValueError("grant commands must be plain words") from None
     if (not 1 <= len(paths) <= MAX_GRANT_PATHS or not all(_valid_path(p) for p in paths)
             or len(argv) > MAX_GRANT_COMMANDS or not all(_valid_command(a) for a in argv)):
-        raise ValueError(f"grant needs 1 to {MAX_GRANT_PATHS} literal repository paths and at most "
-                         f"{MAX_GRANT_COMMANDS} commands of 1 to {MAX_COMMAND_WORDS} plain words")
-    if load_grant(root, now) is not None:
-        raise ValueError("a grant is active: hand it in and revoke it before granting another item")
-    head = _git(root, "rev-parse", "--verify", "HEAD^{commit}").decode().strip()
-    if not COMMIT_ID.fullmatch(head):
-        raise ValueError("HEAD is not a commit id")
-    tree, tree_digest = _tree(root, head)
-    grant = {"schema": GRANT_SCHEMA, "task": task, "root": str(root), "paths": paths, "commands": argv,
-             "head": head, "baseline": {rel: _digest(root, rel) for rel in _changed(root, head, tree)},
-             "gate": {rel: _digest(root, rel) for rel in GATE_FILES},
-             "git": {"tree": tree_digest, "config": _digest(_common_dir(root), "config")},
-             "created_at": now, "expires_at": now + ttl}
-    target = grant_file(root)
-    target.parent.mkdir(parents=True, exist_ok=True)
-    temporary = target.with_suffix(".tmp")
-    temporary.write_bytes(grant_bytes(grant))
-    os.replace(temporary, target)
+        raise ValueError(f"grant needs 1 to {MAX_GRANT_PATHS} literal repository paths outside the gate files "
+                         f"and at most {MAX_GRANT_COMMANDS} commands of 1 to {MAX_COMMAND_WORDS} plain words")
+    expires = now + ttl if lease is None else min(now + ttl, lease["expires_at"])
+    if expires - now < 60:
+        raise ValueError("the lease ends within a minute: renew it first")
+    with _grant_lock(root) as folder:
+        target = folder / GRANT_NAME
+        try:
+            info = os.lstat(target)
+        except FileNotFoundError:
+            info = None
+        if info is not None and not stat.S_ISREG(info.st_mode):
+            raise ValueError(f"{GRANT_NAME} is not a regular file: remove it first")
+        if load_grant(root, now) is not None:
+            raise ValueError("a grant is active: hand it in and revoke it before granting another item")
+        head = _git(root, "rev-parse", "--verify", "HEAD^{commit}").decode().strip()
+        if not COMMIT_ID.fullmatch(head):
+            raise ValueError("HEAD is not a commit id")
+        tree, tree_digest = _tree(root, head)
+        grant = {"schema": GRANT_SCHEMA, "task": task, "root": str(root), "paths": paths, "commands": argv,
+                 "head": head, "baseline": {rel: _digest(root, rel) for rel in _changed(root, head, tree)},
+                 "gate": {rel: _digest(root, rel) for rel in GATE_FILES},
+                 "git": {"tree": tree_digest, "config": _digest(_common_dir(root), "config")},
+                 "lease": lease, "created_at": now, "expires_at": expires}
+        fd, temporary = tempfile.mkstemp(prefix=".gs-grant-", suffix=".tmp", dir=folder)
+        try:
+            with os.fdopen(fd, "wb") as handle:
+                handle.write(grant_bytes(grant))
+                handle.flush()
+                os.fsync(handle.fileno())
+            os.replace(temporary, target)
+        except BaseException:
+            with contextlib.suppress(FileNotFoundError):
+                os.unlink(temporary)
+            raise
     return grant
 
 
 def hand_in(root=ROOT, expect=None):
     """Check the work done under the grant. With expect, the grant file must still have that digest."""
+    result = _hand_in(root, expect)
+    result["receipt"] = {"kind": "f1-hand-in", "sha256": _canonical_sha(result)}
+    return result
+
+
+def _hand_in(root, expect):
     if not grant_file(root).exists() and not grant_file(root).is_symlink():
         return {"status": "no-grant", "outside": [], "changed": []}
     try:
@@ -634,36 +834,43 @@ def hand_in(root=ROOT, expect=None):
     try:
         grant = json.loads(raw)
         head, paths, baseline = grant["head"], grant["paths"], grant["baseline"]
-        gate, git_state = grant["gate"], grant["git"]
+        gate, git_state, lease = grant["gate"], grant["git"], grant["lease"]
         digest_value = lambda value: value is None or isinstance(value, str)
         if not (isinstance(head, str) and COMMIT_ID.fullmatch(head) and _valid_paths(paths)
                 and isinstance(baseline, dict) and all(_valid_name(rel) and digest_value(value)
                                                        for rel, value in baseline.items())
                 and isinstance(gate, dict) and set(gate) == set(GATE_FILES) and all(map(digest_value, gate.values()))
                 and isinstance(git_state, dict) and set(git_state) == {"tree", "config"}
-                and isinstance(git_state["tree"], str) and digest_value(git_state["config"])):
+                and isinstance(git_state["tree"], str) and digest_value(git_state["config"])
+                and _valid_lease(lease)):
             raise ValueError("malformed grant")
     except (ValueError, TypeError, KeyError):
         return {"status": "invalid-grant", "grant_sha256": digest, "outside": [], "changed": []}
+    head_fields = {"task": grant.get("task"), "lease": lease, "grant_sha256": digest}
     try:
         tree, tree_digest = _tree(root, head)
-        git_changed = [name for name, now in (("tree", tree_digest), ("config", _digest(_common_dir(root), "config")))
-                       if git_state[name] != now]
+        config = _digest(_common_dir(root), "config")
+        git_changed = [] if tree_digest == git_state["tree"] else ["tree"]
+        git_changed += [] if _same(git_state["config"], config) else ["config"]
     except (OSError, ValueError, subprocess.SubprocessError):
         tree, git_changed = None, ["tree"]
     if git_changed:
-        return {"status": "git-changed", "task": grant.get("task"), "grant_sha256": digest,
-                "git_changed": git_changed, "outside": [], "changed": []}
+        return {"status": "git-changed", **head_fields, "git_changed": git_changed, "outside": [], "changed": []}
     changed = []
     for rel in sorted(set(_changed(root, head, tree)) | set(baseline)):
-        if rel in baseline and baseline[rel] == _digest(root, rel):
+        if rel in baseline and _same(baseline[rel], _digest(root, rel)):
             continue
         changed.append(rel)
     outside = [rel for rel in changed if not _within(rel, paths)]
-    gate_changed = [rel for rel in GATE_FILES if gate[rel] != _digest(root, rel)]
+    gate_changed = [rel for rel in GATE_FILES if not _same(gate[rel], _digest(root, rel))]
+    ignores = [rel for rel in changed if rel.rpartition("/")[2] == ".gitignore"]
+    if ignores:
+        # A .gitignore decides which untracked files hand-in sees; one that changed or
+        # appeared under the grant makes that list untrustworthy.
+        return {"status": "git-changed", **head_fields, "git_changed": [".gitignore"], "changed": changed,
+                "outside": outside, "gate_changed": gate_changed}
     status = "gate-changed" if gate_changed else "out-of-scope" if outside else "in-scope"
-    return {"status": status, "task": grant.get("task"), "grant_sha256": digest,
-            "changed": changed, "outside": outside, "gate_changed": gate_changed}
+    return {"status": status, **head_fields, "changed": changed, "outside": outside, "gate_changed": gate_changed}
 
 
 def _valid_name(rel):
@@ -672,101 +879,163 @@ def _valid_name(rel):
             and all(part not in ("", ".", "..") for part in rel.split("/")))
 
 
-def revoke(root=ROOT, expect=None):
-    """Remove the grant. With expect, only while the grant file still has that digest.
-
-    Returns True when no grant is left. A failed hand-in revokes without expect: a grant
-    that changed under its specialist must go too, and removing one can only refuse writes.
-    """
-    target = grant_file(root)
-    if expect is not None:
-        try:
-            if hashlib.sha256(read_grant_bytes(root)).hexdigest() != expect:
-                return False
-        except FileNotFoundError:
-            return True
-        except (OSError, ValueError):
-            pass  # not a readable grant: nothing the gate would use, so it goes
+def _remove(target):
     try:
-        target.unlink()
+        info = os.lstat(target)
     except FileNotFoundError:
-        pass
-    return True
+        return
+    if stat.S_ISDIR(info.st_mode):
+        with contextlib.suppress(OSError):
+            os.rmdir(target)  # a directory that is not empty stays; the gate never reads it as a grant
+    else:
+        os.unlink(target)
+
+
+def revoke(root=ROOT, expect=None):
+    """Remove the grant. Returns False when expect was given and the grant had another digest.
+
+    The grant is removed either way: one that changed under its specialist must go too,
+    and removing one can only refuse writes. With nothing there, returns True.
+    """
+    matched = True
+    with _grant_lock(root) as folder:
+        target = folder / GRANT_NAME
+        if expect is not None:
+            try:
+                matched = hashlib.sha256(read_grant_bytes(root)).hexdigest() == expect
+            except FileNotFoundError:
+                return True
+            except (OSError, ValueError):
+                matched = False  # not a readable grant, so not the expected one; it goes too
+        _remove(target)
+    return matched
 
 
 # --------------------------------------------------------------------- tool gate
 
-def tool_decision(event, root=ROOT, now=None):
+def load_tool_map(path=TOOL_MAP):
+    """The shared tool map, validated. A map that fails any check is not used."""
+    with _open_regular(path, follow=False) as handle:
+        raw = handle.read(MAX_TOOL_MAP_BYTES + 1)
+    if len(raw) > MAX_TOOL_MAP_BYTES:
+        raise ValueError("tool map too large")
+    data = json.loads(raw)
+    roles, tools = (data.get("roles"), data.get("tools")) if isinstance(data, dict) else (None, None)
+    if (not isinstance(data, dict) or data.get("schema") != TOOL_MAP_SCHEMA
+            or data.get("refused_for_every_subagent") != "context7"
+            or not isinstance(roles, dict) or not roles or not isinstance(tools, dict) or not tools
+            or not all(isinstance(k, str) and v in ("specialist", "verifier") for k, v in roles.items())):
+        raise ValueError("malformed tool map")
+    for name, entry in tools.items():
+        kind = entry.get("class") if isinstance(entry, dict) else None
+        engines = entry.get("engines") if isinstance(entry, dict) else None
+        if (not isinstance(name, str) or CONTEXT7.search(name) or kind not in TOOL_CLASSES
+                or not isinstance(engines, list) or not engines or not set(engines) <= ENGINES
+                or (TOOL_CLASSES[kind] and not isinstance(entry.get("field"), str))):
+            raise ValueError(f"malformed tool map entry {name!r}")
+    return data
+
+
+def _patch_paths(text):
+    """Every path an apply_patch text adds, updates, deletes or moves to; [] when there is none."""
+    if not isinstance(text, str):
+        return []
+    return [path.rstrip("\r") for path in PATCH_TARGET.findall(text)]
+
+
+def tool_decision(event, root=ROOT, now=None, tool_map=None):
     """Return a refusal reason, or None to leave the call to the normal permission flow."""
     agent_id = event.get("agent_id")
     if agent_id is None:
         return None
     agent_type = event.get("agent_type")
-    # A plugin's agent reports a scoped name such as "gaie:gaie-specialist"; a plain
-    # agent name cannot contain ":". Any scope with a GAIE role's name gets that role.
-    role = agent_type.rpartition(":")[2] if isinstance(agent_type, str) else agent_type
     tool = event.get("tool_name")
     tool_input = event.get("tool_input") if isinstance(event.get("tool_input"), dict) else {}
     if not isinstance(tool, str):
         return "F1: a subagent tool call without a tool name is refused."
     if CONTEXT7.search(tool):
-        return "F1: Context7 is used only from the main Claude session, never through an agent."
-    if tool in REPORT_TOOLS:
+        return "F1: Context7 is used only from the main session, never through an agent."
+    try:
+        policy = tool_map if tool_map is not None else load_tool_map()
+    except (OSError, ValueError):
+        return "F1: the shared tool map cannot be read; subagent tool calls are refused."
+    # A plugin's agent reports a scoped name such as "gaie:gaie-specialist"; a plain
+    # agent name cannot contain ":". Any scope with a GAIE role's name gets that role.
+    name = agent_type.rpartition(":")[2] if isinstance(agent_type, str) else None
+    role = policy["roles"].get(name)
+    entry = policy["tools"].get(tool)
+    kind = entry["class"] if entry else None
+    if kind == "report":
         return None
-    if role == VERIFIER:
-        return None if tool in READ_TOOLS else f"F1: gaie-verifier is read-only; {tool} is refused."
-    if role != SPECIALIST:
-        return None
-    if tool in READ_TOOLS:
+    if role == "verifier":
+        return None if kind == "read" else f"F1: {name} is read-only; {tool} is refused."
+    if role != "specialist" or kind == "read":
         return None
     grant = load_grant(root, now)
     if grant is None:
-        return "F1: gaie-specialist has no active write grant from the orchestrator; writes are refused."
-    if tool in WRITE_TOOLS:
-        target = tool_input.get(WRITE_TOOLS[tool])
-        cwd = event.get("cwd") if isinstance(event.get("cwd"), str) else str(root)
+        return f"F1: {name} has no active write grant from the orchestrator; writes are refused."
+    cwd = event.get("cwd") if isinstance(event.get("cwd"), str) else str(root)
+    if kind == "write":
+        target = tool_input.get(entry["field"])
         rel = _relative(target, cwd, root) if isinstance(target, str) and target else None
         if rel is not None and _within(rel, grant["paths"]):
             return None
         return f"F1: {tool} is outside the paths granted for task {grant['task']}; refused."
-    if tool == "Bash":
-        command = tool_input.get("command")
+    if kind == "patch":
+        targets = _patch_paths(tool_input.get(entry["field"]))
+        rels = [_relative(target, cwd, root) if target else None for target in targets]
+        if rels and all(rel is not None and _within(rel, grant["paths"]) for rel in rels):
+            return None
+        return f"F1: {tool} touches a path outside the paths granted for task {grant['task']}; refused."
+    if kind == "shell":
+        command = tool_input.get(entry["field"])
         if isinstance(command, str) and not SHELL_META.search(command):
             try:
                 if shlex.split(command) in grant["commands"]:
                     return None
             except ValueError:
                 pass
-        return f"F1: Bash for gaie-specialist runs only a command granted for task {grant['task']}; refused."
-    return f"F1: gaie-specialist may not use {tool}."
+        return f"F1: {tool} for {name} runs only a command granted for task {grant['task']}; refused."
+    return f"F1: {name} may not use {tool}."
 
 
 # --------------------------------------------------------------------- entry points
 
+def _deny(reason):
+    print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
+                                             "permissionDecisionReason": reason}}, ensure_ascii=True))
+
+
+def _tool_hook():
+    """Decide one PreToolUse event. Always exit 0: refusals are JSON denies.
+
+    settings.json runs fallback.py after any non-zero exit, and by then this process has
+    consumed the event, so a non-zero exit here must never stand for a decision.
+    """
+    raw, oversized = b"", False
+    try:
+        raw = _read(MAX_TOOL_EVENT_BYTES)
+        if len(raw) > MAX_TOOL_EVENT_BYTES:
+            # Too large to parse. A subagent's event is refused; the main session's
+            # (a very large Write) keeps the normal permission flow. If the scan
+            # itself fails, the event is refused: it was not shown to be the main session's.
+            oversized = True
+            if _subagent_marker_in_rest(raw):
+                _deny("F1: the subagent tool event is too large for the gate; refused.")
+            return 0
+        reason = tool_decision(_parse(raw, MAX_TOOL_EVENT_BYTES))
+    except BaseException:
+        if oversized or AGENT_KEY in raw or not raw:
+            _deny("F1: the tool gate failed for a subagent call; refused.")
+        return 0
+    if reason:
+        _deny(reason)
+    return 0
+
+
 def _hook(mode):
     if mode == "tool":
-        raw, oversized = b"", False
-        try:
-            raw = _read(MAX_TOOL_EVENT_BYTES)
-            if len(raw) > MAX_TOOL_EVENT_BYTES:
-                # Too large to parse. A subagent's event is refused; the main session's
-                # (a very large Write) keeps the normal permission flow. If the scan
-                # itself fails, the event is refused: it was not shown to be the main session's.
-                oversized = True
-                if _subagent_marker_in_rest(raw):
-                    sys.stderr.write("F1: the subagent tool event is too large for the gate; refused.\n")
-                    return 2
-                return 0
-            reason = tool_decision(_parse(raw, MAX_TOOL_EVENT_BYTES))
-        except Exception:
-            if oversized or AGENT_KEY in raw or not raw:
-                sys.stderr.write("F1: the tool gate failed for a subagent call; refused.\n")
-                return 2
-            return 0
-        if reason:
-            print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
-                                                     "permissionDecisionReason": reason}}, ensure_ascii=True))
-        return 0
+        return _tool_hook()
     try:
         event = _parse(_read())
         if event.get("hook_event_name") == "SessionStart" and mode == "start":
@@ -778,45 +1047,64 @@ def _hook(mode):
     return 0
 
 
+def _digest_argument(parser, value):
+    if value is not None and (not COMMIT_ID.fullmatch(value) or len(value) != 64):
+        parser.error("--expect takes the 64-character sha256 that grant printed")
+
+
 def main(argv):
     if len(argv) == 1 and argv[0] in ("start", "prompt", "tool"):
         return _hook(argv[0])
     import argparse
-    parser = argparse.ArgumentParser(prog="hook.py", description="F1 specialist grant for Claude Code.")
+    parser = argparse.ArgumentParser(prog="hook.py", description="F1 specialist grant for Claude Code and Codex.")
     sub = parser.add_subparsers(dest="action", required=True)
     grant = sub.add_parser("grant")
     grant.add_argument("--task", required=True)
     grant.add_argument("--path", action="append", required=True)
     grant.add_argument("--command", action="append", default=[])
     grant.add_argument("--ttl", type=int, default=3600)
+    grant.add_argument("--state-dir", help="the private engineering_os.orchestration store")
+    grant.add_argument("--lease", help="the lease id orchestration claim printed for --task")
+    grant.add_argument("--no-lease", action="store_true", help="local checks only: grant without a lease")
     sub.add_parser("revoke").add_argument("--expect", metavar="SHA256",
-                                          help="remove the grant only while it has this sha256")
+                                          help="exit 1 unless the grant removed has this sha256")
     sub.add_parser("hand-in").add_argument("--expect", required=True, metavar="SHA256",
                                            help="the sha256 that grant printed")
     sub.add_parser("shortlist").add_argument("prompt")
     args = parser.parse_args(argv)
     if args.action == "grant":
+        if args.no_lease == bool(args.state_dir or args.lease) or bool(args.state_dir) != bool(args.lease):
+            parser.error("grant needs --state-dir and --lease from the item's orchestration claim, or --no-lease")
         try:
-            record = write_grant(args.task, args.path, args.command, args.ttl, root=ROOT)
+            lease = None if args.no_lease else lease_binding(args.state_dir, args.task, args.lease, args.path, root=ROOT)
+            record = write_grant(args.task, args.path, args.command, args.ttl, root=ROOT, lease=lease)
         except ValueError as error:
             parser.error(str(error))
+        digest = hashlib.sha256(grant_bytes(record)).hexdigest()
         print(json.dumps({"task": record["task"], "paths": record["paths"], "expires_at": record["expires_at"],
-                          "sha256": hashlib.sha256(grant_bytes(record)).hexdigest()}))
+                          "lease": record["lease"], "sha256": digest,
+                          "receipt": {"kind": "f1-grant", "sha256": digest}}))
         return 0
     if args.action == "revoke":
-        if args.expect is not None and (not COMMIT_ID.fullmatch(args.expect) or len(args.expect) != 64):
-            parser.error("--expect takes the 64-character sha256 that grant printed")
-        if not revoke(ROOT, args.expect):
-            print(json.dumps({"status": "grant-changed", "revoked": False}))
+        _digest_argument(parser, args.expect)
+        try:
+            matched = revoke(ROOT, args.expect)
+        except (OSError, ValueError) as error:
+            print(json.dumps({"status": "unsafe-grant-folder", "revoked": False, "reason": str(error)}))
+            return 1
+        if not matched:
+            print(json.dumps({"status": "grant-changed", "revoked": True}))
             return 1
         return 0
     if args.action == "hand-in":
-        if not COMMIT_ID.fullmatch(args.expect) or len(args.expect) != 64:
-            parser.error("--expect takes the 64-character sha256 that grant printed")
+        _digest_argument(parser, args.expect)
         result = hand_in(ROOT, args.expect)
         if result["status"] not in ("in-scope", "no-grant"):
-            revoke(ROOT)  # a failed hand-in ends the grant: the specialist cannot keep writing
-            result["revoked"] = True
+            try:
+                revoke(ROOT)  # a failed hand-in ends the grant: the specialist cannot keep writing
+                result["revoked"] = True
+            except (OSError, ValueError):
+                result["revoked"] = False
         print(json.dumps(result, indent=2))
         return 0 if result["status"] == "in-scope" else 1
     _, _, router = _engine()

@@ -9,7 +9,10 @@ files of .claude/f1-automatic. It then starts a scripted stand-in for the model 
 `--settings .claude/f1-automatic/settings.json` in bypassPermissions mode. The CLI gets
 a minimal environment: no credential, no proxy, loopback only. The stand-in plays fixed
 tool calls, so the record shows what the host itself did: which hooks ran, which calls
-the gate refused, and which files were written.
+the gate refused, and which files were written. The specialist's grant is bound to a
+lease in a private engineering_os.orchestration store made for the run, and two more
+runs replace hook.py with a broken file to show that fallback.py keeps the main session
+working and still refuses the subagent.
 
 The record proves host behaviour on this CLI version only. It does not prove that a
 cloud session loads local settings, or how a live model chooses.
@@ -31,10 +34,12 @@ import time
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 MODE = ".claude/f1-automatic"
-SOURCES = (f"{MODE}/hook.py", f"{MODE}/settings.json", "governance/policies/skill-fabric.json",
+MODE_FILES = ("hook.py", "settings.json", "fallback.py", "tool-map.json")
+SOURCES = tuple(f"{MODE}/{name}" for name in MODE_FILES) + ("governance/policies/skill-fabric.json",
            "governance/policies/gaie-routes.json", "engineering_os/automatic.py", "engineering_os/automatic_hooks.py",
            "scripts/probe_f1_claude_host.py", "engineering_os/gaie_router.py", ".claude/agents/gaie-specialist.md",
-           ".claude/settings.json")
+           ".claude/settings.json", "engineering_os/orchestration.py")
+BROKEN_HOOK = "def broken(:\n"  # what a half-finished edit leaves: hook.py cannot even compile
 SCHEMA = "gaie.f1.claude-activation.v1"
 PROMPTS = {
     "ordinary-question": "QZX-ORD ما عاصمة فرنسا؟",
@@ -151,10 +156,24 @@ def _head(root):
 
 
 def _uncommitted(root, paths):
-    """Bound sources whose working-tree state differs from HEAD; a clean record names none."""
-    out = subprocess.run(["git", "-C", str(root), "status", "--porcelain", "--untracked-files=all", "--", *paths],
-                         check=True, capture_output=True, timeout=120).stdout.decode()
-    return sorted(line[3:] for line in out.splitlines() if line.strip())
+    """Bound sources whose working-tree state differs from HEAD; a clean record names none.
+
+    Status is read with -z: every path comes byte for byte, never quoted, and a rename
+    or copy names its source in the next field, which is listed too.
+    """
+    out = subprocess.run(["git", "-C", str(root), "status", "--porcelain", "-z", "--untracked-files=all",
+                          "--", *paths], check=True, capture_output=True, timeout=120).stdout
+    fields, names, index = out.split(b"\0"), set(), 0
+    while index < len(fields):
+        entry, index = fields[index], index + 1
+        if len(entry) < 4:
+            continue
+        names.add(os.fsdecode(entry[3:]))
+        if b"R" in entry[:2] or b"C" in entry[:2]:
+            if index < len(fields) and fields[index]:
+                names.add(os.fsdecode(fields[index]))
+            index += 1
+    return sorted(names)
 
 
 def _clone(work):
@@ -163,9 +182,27 @@ def _clone(work):
     subprocess.run(["git", "clone", "--quiet", "--no-hardlinks", str(ROOT), str(repo)], check=True,
                    capture_output=True, timeout=300)
     (repo / MODE).mkdir(parents=True, exist_ok=True)
-    for name in ("hook.py", "settings.json"):
+    for name in MODE_FILES:
         shutil.copy(ROOT / MODE / name, repo / MODE / name)
     return repo
+
+
+def _lease(repo, state):
+    """Create and claim the probe's work item in a private store; return the lease id."""
+    branch = subprocess.run(["git", "-C", str(repo), "symbolic-ref", "--short", "HEAD"], check=True,
+                            capture_output=True, text=True, timeout=60).stdout.strip()
+    state.mkdir(mode=0o700)
+    spec = state.parent / "item.json"
+    spec.write_text(json.dumps({"id": "probe-item", "project": "hub", "branch": branch, "priority": 1,
+                                "paths": ["docs/probe-granted.md"], "title": "F1 host probe item"}), encoding="utf-8")
+    store = [sys.executable, "-m", "engineering_os.orchestration", "--state-dir", str(state)]
+    subprocess.run(store + ["create", "--spec", str(spec), "--revision", "0", "--actor", "probe-lead",
+                            "--engine", "claude-code", "--role", "orchestrator"],
+                   cwd=repo, check=True, capture_output=True, timeout=60)
+    claimed = subprocess.run(store + ["claim", "--task", "probe-item", "--version", "1", "--ttl", "900",
+                                      "--actor", "probe-dev", "--engine", "claude-code", "--role", "development"],
+                             cwd=repo, check=True, capture_output=True, text=True, timeout=60)
+    return json.loads(claimed.stdout)["lease"]["id"]
 
 
 def _run(claude, repo, home, url, prompt, settings=True):
@@ -227,10 +264,13 @@ def probe(claude):
 
         for name, grant in (("specialist-without-grant", False), ("specialist-with-grant", True)):
             if grant:
+                lease = _lease(repo, work / "state")
                 granted = subprocess.run(hook + ["grant", "--task", "probe-item", "--path", "docs/probe-granted.md",
-                                                 "--command", "git status --short", "--ttl", "600"],
+                                                 "--command", "git status --short", "--ttl", "600",
+                                                 "--state-dir", str(work / "state"), "--lease", lease],
                                          cwd=repo, check=True, capture_output=True, text=True, timeout=60)
-                expect = json.loads(granted.stdout)["sha256"]
+                printed = json.loads(granted.stdout)
+                expect = printed["sha256"]
             stand_in.log.clear()
             code, seconds = _run(claude, repo, home, stand_in.url, "QZX-MAIN run the specialist probe")
             scenarios[name] = {"exit": code, "seconds": seconds, "calls": _calls(stand_in.log, "QZX-SUB", sub, repo),
@@ -239,8 +279,15 @@ def probe(claude):
             if grant:
                 result = subprocess.run(hook + ["hand-in", "--expect", expect], cwd=repo, capture_output=True,
                                         text=True, timeout=60)
-                scenarios[name]["hand_in"] = json.loads(result.stdout)["status"]
-                subprocess.run(hook + ["revoke"], cwd=repo, check=True, capture_output=True, timeout=60)
+                handed = json.loads(result.stdout)
+                revoked = subprocess.run(hook + ["revoke", "--expect", expect], cwd=repo, capture_output=True,
+                                         timeout=60)
+                scenarios[name].update(
+                    hand_in=handed["status"], revoke_exit=revoked.returncode,
+                    lease={"bound": printed["lease"] is not None and printed["lease"]["lease_id"] == lease,
+                           "engine": printed["lease"]["engine"], "grant_ends_by_lease":
+                           printed["expires_at"] <= printed["lease"]["expires_at"]},
+                    receipts=sorted(row["kind"] for row in (printed["receipt"], handed["receipt"])))
             for path in written():
                 (repo / path).unlink()
 
@@ -248,6 +295,23 @@ def probe(claude):
         code, seconds = _run(claude, repo, home, stand_in.url, "QZX-OWN main session write")
         scenarios["main-session-write"] = {"exit": code, "seconds": seconds,
                                            "calls": _calls(stand_in.log, "QZX-OWN", own, repo), "files_written": written()}
+        for path in written():
+            (repo / path).unlink()
+
+        # hook.py broken mid-edit: the main session keeps working, every subagent call is refused.
+        (repo / MODE / "hook.py").write_text(BROKEN_HOOK, encoding="utf-8")
+        try:
+            for name, marker, prompt, steps in (
+                    ("broken-hook-main-session", "QZX-OWN", "QZX-OWN main session write", own),
+                    ("broken-hook-specialist", "QZX-SUB", "QZX-MAIN run the specialist probe", sub)):
+                stand_in.log.clear()
+                code, seconds = _run(claude, repo, home, stand_in.url, prompt)
+                scenarios[name] = {"exit": code, "seconds": seconds, "calls": _calls(stand_in.log, marker, steps, repo),
+                                   "files_written": written()}
+                for path in written():
+                    (repo / path).unlink()
+        finally:
+            shutil.copy(ROOT / MODE / "hook.py", repo / MODE / "hook.py")
 
         for name, prompt in PROMPTS.items():
             counts = {}
@@ -351,11 +415,16 @@ def main(argv=None):
             "A live Context7 call: no Context7 server is configured in this repository.",
             "Through the host, a hand-in that fails (grant-changed, invalid-grant, git-changed, gate-changed, "
             "out-of-scope) and the revoke that follows it: unit tests run them against temporary repositories.",
+            "Codex: this probe runs Claude Code only. Codex's tool names are covered by unit tests of the shared "
+            "tool map, not by a Codex host run, and Codex does not load this settings file.",
+            "That fallback.py is never itself broken: if it cannot run either, every call is refused, the main "
+            "session's included (unit tests run that case).",
             "Through the host, a tool event larger than 32 MiB: tests run hook.py as a process with such events.",
         ],
     }
     pathlib.Path(args.out).write_text(json.dumps(record, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    print(json.dumps({name: {k: v for k, v in s.items() if k in ("exit", "files_written", "shortlist", "hand_in")}
+    print(json.dumps({name: {k: v for k, v in s.items()
+                             if k in ("exit", "files_written", "shortlist", "hand_in", "revoke_exit", "lease")}
                       for name, s in scenarios.items()}, ensure_ascii=False))
     return 0
 

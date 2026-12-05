@@ -5,7 +5,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 -I -B \"$CLAUDE_PROJECT_DIR/.claude/f1-automatic/hook.py\" start",
+            "command": "python3 -I -B \"$CLAUDE_PROJECT_DIR/.claude/f1-automatic/hook.py\" start || exit 0",
             "timeout": 10
           }
         ]
@@ -16,7 +16,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 -I -B \"$CLAUDE_PROJECT_DIR/.claude/f1-automatic/hook.py\" prompt",
+            "command": "python3 -I -B \"$CLAUDE_PROJECT_DIR/.claude/f1-automatic/hook.py\" prompt || exit 0",
             "timeout": 10
           }
         ]
@@ -28,7 +28,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 -I -B \"$CLAUDE_PROJECT_DIR/.claude/f1-automatic/hook.py\" tool || exit 2",
+            "command": "python3 -I -B \"$CLAUDE_PROJECT_DIR/.claude/f1-automatic/hook.py\" tool || python3 -I -B \"$CLAUDE_PROJECT_DIR/.claude/f1-automatic/fallback.py\" || exit 2",
             "timeout": 10
           }
         ]
