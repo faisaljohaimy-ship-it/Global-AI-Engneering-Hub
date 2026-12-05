@@ -876,11 +876,15 @@ class CommandLine(unittest.TestCase):
             self.assertFalse((pathlib.Path(temp) / "o.json").exists())
 
     def test_transcripts_inside_the_checkout_are_refused(self):
-        done = subprocess.run([sys.executable, "-I", str(SCRIPT), "--claude", "claude", "--confirm-model-use",
-                               "--transcripts", str(ROOT / "docs"), "--out", "/dev/null"],
-                              capture_output=True, text=True, timeout=60)
-        self.assertEqual(done.returncode, 2)
-        self.assertIn("outside this checkout", done.stderr)
+        # --out names a writable file, so the refusal can only come from the transcripts check, whoever runs it.
+        with tempfile.TemporaryDirectory() as temp:
+            out = pathlib.Path(temp) / "o.json"
+            done = subprocess.run([sys.executable, "-I", str(SCRIPT), "--claude", "claude", "--confirm-model-use",
+                                   "--transcripts", str(ROOT / "docs"), "--out", str(out)],
+                                  capture_output=True, text=True, timeout=60)
+            self.assertEqual(done.returncode, 2)
+            self.assertIn("outside this checkout", done.stderr)
+            self.assertFalse(out.exists())
 
     def test_a_folder_with_earlier_runs_is_never_reused(self):
         """Review of #86: the transcripts of an earlier run are kept, and an existing folder keeps its mode."""
