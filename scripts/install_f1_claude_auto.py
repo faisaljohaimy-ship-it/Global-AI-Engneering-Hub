@@ -77,7 +77,8 @@ def is_f1_copy(document):
 
 def made_here(root, data):
     """True when `data` is byte for byte a committed version of the F1 settings: a copy this script made."""
-    blob = subprocess.run(["git", "-C", str(root), "hash-object", "--stdin"], input=data, capture_output=True,
+    blob = subprocess.run(["git", "-C", str(root), "-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null",
+                           "hash-object", "--stdin"], input=data, capture_output=True,
                           check=False, timeout=30)
     if blob.returncode != 0:
         return False

@@ -190,7 +190,8 @@ def _uncommitted(root, paths):
 def _clone(work):
     repo = work / "repo"
     _head(ROOT)  # the source must be a Git checkout
-    subprocess.run(["git", "clone", "--quiet", "--no-hardlinks", str(ROOT), str(repo)], check=True,
+    subprocess.run(["git", "-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null", "clone", "--quiet",
+                    "--no-hardlinks", str(ROOT), str(repo)], check=True,
                    capture_output=True, timeout=300)
     (repo / MODE).mkdir(parents=True, exist_ok=True)
     for name in MODE_FILES:

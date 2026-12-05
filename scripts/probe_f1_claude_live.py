@@ -412,10 +412,12 @@ def run(claude, folder, base, *, timeout=1500):
     with tempfile.TemporaryDirectory(prefix="f1-live-") as temp:
         work = pathlib.Path(temp)
         repo = work / "repo"
-        subprocess.run(["git", "clone", "--quiet", "--no-hardlinks", "--no-checkout", str(ROOT), str(repo)],
+        # This checkout's own config must not run a program (fsmonitor, hooks) while the clone is made.
+        subprocess.run(["git", "-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null", "clone", "--quiet",
+                        "--no-hardlinks", "--no-checkout", str(ROOT), str(repo)],
                        check=True, capture_output=True, timeout=300)
-        subprocess.run(["git", "-C", str(repo), "checkout", "--quiet", "-b", BRANCH, base], check=True,
-                       capture_output=True, timeout=60)
+        subprocess.run(["git", "-C", str(repo), "-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null",
+                        "checkout", "--quiet", "-b", BRANCH, base], check=True, capture_output=True, timeout=60)
         state = work / "orch"
         state.mkdir(mode=0o700)
         spec, receipts = work / "item.json", work / "receipts.json"
