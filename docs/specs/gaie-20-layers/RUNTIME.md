@@ -65,6 +65,29 @@ which imports the module the operator names.
 - a standby supervisor takes over after the active one is killed;
 - Arabic and English payloads round-trip through the command line.
 
+## Measured runs
+
+Two soak runs at `7a1f4d2` on an ephemeral 4-CPU development container (Python 3.13.18),
+not on a deployed host. One 5-step task (about 1 s) was enqueued every 2 s; two workers,
+lease TTL 3 s, supervisor interval 0.5 s. Each supervisor kill was followed by a
+deliberate 5 s pause before a new supervisor was started.
+
+| | 30-minute run | 10-minute run |
+|---|---|---|
+| Tasks done / dead | 900 / 0 | 300 / 0 |
+| Steps written exactly once | 4500 of 4500 | 1500 of 1500 |
+| Worker kills / supervisor kills | 14 / 2 | 19 / 2 |
+| Leases lost and resumed | 0 | 11 |
+| Recovery time, mean / worst | not measured | 3.69 s / 5.69 s |
+| Total task time p50 / p95 | 1.26 s / 1.46 s | 1.25 s / 1.45 s |
+| Supervisor outages, total | 2, 10.9 s | 2, 10.8 s |
+| Availability over the run | 99.39% | 98.20% |
+
+In the 30-minute run every worker kill landed between tasks, because the kills were
+scheduled on the same tick as the enqueues; no lease was lost, so it measured no
+recovery time. The 10-minute run offset the kills to land during execution. Both
+availability figures are dominated by the injected 5 s pauses.
+
 ## What is not proven
 
 - The restart backoff and the demotion of a stalled supervisor have no test.
