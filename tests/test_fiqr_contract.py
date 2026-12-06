@@ -235,6 +235,29 @@ class TransitionTests(unittest.TestCase):
         with self.assertRaises(ContractError):
             contract.renew(task(), token=0, now_ms=1, holder="x", lease_ms=10)
 
+    def test_a_renewal_never_shortens_a_lease(self):
+        """Codex review of 09c9e17: a task claimed at 100 with a lease of 1000 and renewed at 200 with a
+        lease of 10 expired at 210 instead of 1100, so it was stale at 300 with its first lease unspent."""
+        record = self.claim(task())
+        self.assertEqual(record["lease"]["expiresAt"], 1100)
+        short = contract.renew(record, token=1, now_ms=200, holder="claude-1", lease_ms=10)
+        self.assertEqual(short["lease"]["expiresAt"], 1100)
+        self.assertFalse(contract.stale(short, 300))
+        for lease, expires in ((899, 1100), (900, 1100), (901, 1101)):
+            with self.subTest(lease=lease):
+                renewed = contract.renew(record, token=1, now_ms=200, holder="claude-1", lease_ms=lease)
+                self.assertEqual(renewed["lease"]["expiresAt"], expires)
+
+    def test_an_attempt_at_its_limit_is_not_a_task(self):
+        """Codex review of 09c9e17: attempts count from 0 and a retry is refused once attempt + 1 reaches
+        maxAttempts, yet a queued record with attempt 1 of maxAttempts 1 passed and was claimed."""
+        for attempt, limit in ((1, 1), (3, 3), (2, 1)):
+            with self.subTest(attempt=attempt, limit=limit), self.assertRaisesRegex(ContractError, "attempt"):
+                self.claim(task(attempt=attempt, maxAttempts=limit))
+        for attempt, limit in ((0, 1), (2, 3)):
+            with self.subTest(attempt=attempt, limit=limit):
+                self.assertEqual(self.claim(task(attempt=attempt, maxAttempts=limit))["attempt"], attempt)
+
 
 def own(task_id, **changes):
     """A task on its own branch and in its own worktree."""

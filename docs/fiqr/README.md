@@ -28,7 +28,7 @@ No speedup or quantum advantage is claimed or implied.
      - finite cost and runtime limits, with `maxCostUsd` at most six decimals, the precision a plan counts money in;
      - the rule that a task's branch prefix matches its engine.
    - States: `queued`, `claimed`, `running`, `verifying`, `retry_wait`, `blocked`, `completed`, `failed`, `cancelled`.
-   - Every transition needs the current fencing token. A claim, and the expiry of a stale lease, issue a new token, so a holder that lost its lease is fenced out.
+   - Every transition needs the current fencing token. A claim, and the expiry of a stale lease, issue a new token, so a holder that lost its lease is fenced out. A renewal never shortens a lease. Attempts count from 0, so a record whose attempt has reached `maxAttempts` is refused.
    - Evidence belongs to one attempt. A queued task carries none, a claim starts with none, a retry clears it, and completion needs receipts recorded during the attempt that completes.
    - The clock is the caller's. These functions cannot tell a wrong clock from a right one, so whatever persists the records must pass one trusted, monotonic clock.
    - `validate_graph` refuses cycles, unknown dependencies, duplicate ids and plans of more than 1024 tasks (terminal ones included; the scheduler takes at most 256 live tasks). It returns a deterministic topological order and the pairs that must never run at the same time:
@@ -39,7 +39,7 @@ No speedup or quantum advantage is claimed or implied.
    - Hard constraints: eligibility (authorisation), engine quotas, separated pairs (work and its review never on one engine) and the budget.
    - Authorisation is structural: an unauthorised pair has no variable in any formulation, so no solver can pick it. It is never a penalty.
    - The QUBO encodes one-hot, separation and quotas (with exact binary slack) using a penalty weight larger than the objective's whole range, so its minimum is the constrained optimum. The tests check this by brute force.
-   - The budget is not encoded. Every decoded sample is judged by `problem.evaluate`, the one validator, and a sample that breaks any rule counts as infeasible. Nothing is repaired silently. The validator returns the kinds of rule a sample broke as data, not only as text, and the record counts, for each method, which rules its failed runs broke.
+   - The budget is not encoded. Every decoded sample is judged by `problem.evaluate`, the one validator, and a sample that breaks any rule counts as infeasible. Nothing is repaired silently. The validator returns the kinds of rule a sample broke as data, not only as text, and the record counts, for each method, which rules its failed runs broke. With a budget, every eligible pair needs its spend, and an explicit 0 is one: a pair left out is refused, not read as free.
    - Arithmetic is exact. Costs, spends, the budget and the load weight are finite numbers of magnitude at most 10^15, each read as the decimal it prints as (the rule schedules use for money), so 0.1 + 0.2 is exactly 0.3. The validator scales them to one common denominator and compares integers: the budget test and the comparison of two objectives have no tolerance. Exhaustive search keeps the first of equal optima.
 3. **Solvers (`solvers.py`, `qaoa.py`).** Families:
    - `classical-exact`: exhaustive search, a proof of optimality.
@@ -117,15 +117,15 @@ QAOA simulator against Qiskit 2\.6\.3 `Statevector` (6 qubits, p=2): largest pro
 
 | Solver | Family | Feasible | Optimal | Mean gap (95% CI) | p50 ms | p95 ms | Failed runs broke |
 |---|---|---|---|---|---|---|---|
-| exhaustive | classical-exact | 10/10 | 10 | 0.000 (0.000 to 0.000) | 0.04 | 0.10 | – |
-| greedy | classical-heuristic | 10/10 | 10 | 0.000 (0.000 to 0.000) | 0.02 | 0.08 | – |
-| greedy\+local-search | classical-heuristic | 10/10 | 10 | 0.000 (0.000 to 0.000) | 0.06 | 0.09 | – |
-| parallel-tempering | quantum-inspired | 10/10 | 10 | 0.000 (0.000 to 0.000) | 3.15 | 7.05 | – |
-| qaoa-simulated-p1 | quantum-simulation | 10/10 | 10 | 0.000 (0.000 to 0.000) | 6.90 | 8.80 | – |
-| qaoa-simulated-p1-cvar | quantum-simulation | 10/10 | 10 | 0.000 (0.000 to 0.000) | 7.59 | 8.39 | – |
-| qaoa-simulated-p2 | quantum-simulation | 10/10 | 10 | 0.000 (0.000 to 0.000) | 27.24 | 32.57 | – |
-| simulated-annealing | quantum-inspired | 10/10 | 10 | 0.000 (0.000 to 0.000) | 3.34 | 3.86 | – |
-| simulated-quantum-annealing | quantum-inspired | 10/10 | 9 | 0.014 (0.000 to 0.042) | 10.09 | 10.22 | – |
+| exhaustive | classical-exact | 10/10 | 10 | 0.000 (0.000 to 0.000) | 0.04 | 2.09 | – |
+| greedy | classical-heuristic | 10/10 | 10 | 0.000 (0.000 to 0.000) | 0.02 | 0.05 | – |
+| greedy\+local-search | classical-heuristic | 10/10 | 10 | 0.000 (0.000 to 0.000) | 0.05 | 0.08 | – |
+| parallel-tempering | quantum-inspired | 10/10 | 10 | 0.000 (0.000 to 0.000) | 3.18 | 3.28 | – |
+| qaoa-simulated-p1 | quantum-simulation | 10/10 | 10 | 0.000 (0.000 to 0.000) | 6.96 | 8.05 | – |
+| qaoa-simulated-p1-cvar | quantum-simulation | 10/10 | 10 | 0.000 (0.000 to 0.000) | 7.33 | 8.45 | – |
+| qaoa-simulated-p2 | quantum-simulation | 10/10 | 10 | 0.000 (0.000 to 0.000) | 32.80 | 33.22 | – |
+| simulated-annealing | quantum-inspired | 10/10 | 10 | 0.000 (0.000 to 0.000) | 2.98 | 4.27 | – |
+| simulated-quantum-annealing | quantum-inspired | 10/10 | 9 | 0.014 (0.000 to 0.042) | 10.37 | 11.74 | – |
 
 | Simulated QAOA | Ground-state probability | Ground state feasible | Feasible shots | Qubits | Bit strings sampled (share of all) | CX gates | Logical depth (estimate) |
 |---|---|---|---|---|---|---|---|
@@ -137,29 +137,29 @@ QAOA simulator against Qiskit 2\.6\.3 `Statevector` (6 qubits, p=2): largest pro
 
 | Solver | Family | Feasible | Optimal | Mean gap (95% CI) | p50 ms | p95 ms | Failed runs broke |
 |---|---|---|---|---|---|---|---|
-| exhaustive | classical-exact | 10/10 | 10 | 0.000 (0.000 to 0.000) | 25.28 | 43.28 | – |
+| exhaustive | classical-exact | 10/10 | 10 | 0.000 (0.000 to 0.000) | 25.39 | 44.99 | – |
 | greedy | classical-heuristic | 1/10 | 0 | 0.084 (0.084 to 0.084) | 0.04 | 0.07 | no assignment 9 |
-| greedy\+local-search | classical-heuristic | 1/10 | 1 | 0.000 (0.000 to 0.000) | 0.04 | 0.32 | no assignment 9 |
-| parallel-tempering | quantum-inspired | 2/10 | 0 | 0.191 (0.070 to 0.312) | 9.76 | 11.26 | budget 8, not one-hot 8 |
+| greedy\+local-search | classical-heuristic | 1/10 | 1 | 0.000 (0.000 to 0.000) | 0.04 | 0.35 | no assignment 9 |
+| parallel-tempering | quantum-inspired | 2/10 | 0 | 0.191 (0.070 to 0.312) | 13.26 | 18.75 | budget 8, not one-hot 8 |
 | qaoa-simulated-p1 | quantum-simulation | refused | | | | | |
-| simulated-annealing | quantum-inspired | 6/10 | 1 | 0.085 (0.032 to 0.155) | 11.59 | 13.45 | budget 4 |
-| simulated-quantum-annealing | quantum-inspired | 3/10 | 0 | 0.191 (0.105 to 0.286) | 58.06 | 59.99 | budget 6, not one-hot 1 |
+| simulated-annealing | quantum-inspired | 6/10 | 1 | 0.085 (0.032 to 0.155) | 15.80 | 17.77 | budget 4 |
+| simulated-quantum-annealing | quantum-inspired | 3/10 | 0 | 0.191 (0.105 to 0.286) | 45.84 | 51.89 | budget 6, not one-hot 1 |
 
 **schedule-12** (engines 2, jobs 12, slots 2): 10 instances, optimum proven for 10, proven infeasible 0.
 
 | Solver | Family | Feasible | Optimal | Mean gap (95% CI) | p50 ms | p95 ms | Failed runs broke |
 |---|---|---|---|---|---|---|---|
-| cp-sat | classical-exact | 10/10 | 10 | 0.000 (0.000 to 0.000) | 4.65 | 192.85 | – |
-| critical-path-sgs | classical-heuristic | 10/10 | 2 | 0.151 (0.069 to 0.235) | 0.19 | 0.25 | – |
-| sgs-annealing | quantum-inspired | 10/10 | 8 | 0.017 (0.000 to 0.041) | 155.91 | 179.32 | – |
+| cp-sat | classical-exact | 10/10 | 10 | 0.000 (0.000 to 0.000) | 5.25 | 4483.29 | – |
+| critical-path-sgs | classical-heuristic | 10/10 | 2 | 0.151 (0.069 to 0.235) | 0.15 | 0.22 | – |
+| sgs-annealing | quantum-inspired | 10/10 | 8 | 0.017 (0.000 to 0.041) | 150.37 | 179.15 | – |
 
 **schedule-30** (budget\_ratio 1\.3, engines 3, jobs 30, slots 2): 10 instances, optimum proven for 9, proven infeasible 0.
 
 | Solver | Family | Feasible | Optimal | Mean gap (95% CI) | p50 ms | p95 ms | Failed runs broke |
 |---|---|---|---|---|---|---|---|
-| cp-sat | classical-exact | 10/10 | 9 | 0.000 (0.000 to 0.000) | 14.79 | 7110.72 | – |
-| critical-path-sgs | classical-heuristic | 10/10 | 1 | 0.468 (0.259 to 0.689) | 0.76 | 0.93 | – |
-| sgs-annealing | quantum-inspired | 10/10 | 3 | 0.072 (0.026 to 0.121) | 653.90 | 736.07 | – |
+| cp-sat | classical-exact | 10/10 | 9 | 0.000 (0.000 to 0.000) | 15.97 | 7404.30 | – |
+| critical-path-sgs | classical-heuristic | 10/10 | 1 | 0.468 (0.259 to 0.689) | 0.78 | 0.96 | – |
+| sgs-annealing | quantum-inspired | 10/10 | 3 | 0.072 (0.026 to 0.121) | 541.96 | 681.07 | – |
 <!-- fiqr-report:end -->
 
 **What the numbers support.**
@@ -217,6 +217,6 @@ FIQR is not yet bound in `governance/layers.json`. Its tests are listed as `unbo
 
 Accepted limits:
 
-- CI installs neither OR-Tools nor Qiskit. There, the CP-SAT model and the Qiskit cross-check are skipped tests, and CP-SAT counts as not available. They were run on this host in the scratch virtual environment, where all 196 FIQR tests passed (six are skipped without them: five need OR-Tools, including the two CP-SAT seed tests and the validator's edge, and one needs Qiskit). CI checks the bounds that refuse a problem before OR-Tools is imported, but a change to the CP-SAT model itself is caught only where OR-Tools is installed.
+- CI installs neither OR-Tools nor Qiskit. There, the CP-SAT model and the Qiskit cross-check are skipped tests, and CP-SAT counts as not available. They were run on this host in the scratch virtual environment, where all 199 FIQR tests passed (six are skipped without them: five need OR-Tools, including the two CP-SAT seed tests and the validator's edge, and one needs Qiskit). CI checks the bounds that refuse a problem before OR-Tools is imported, but a change to the CP-SAT model itself is caught only where OR-Tools is installed.
 - Fencing tokens are integers below 2^53. A task would need about 9 × 10^15 claims or expiries to reach that, so overflow is not handled.
 - The clock is the caller's (see the contract section).

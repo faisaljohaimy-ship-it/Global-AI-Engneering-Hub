@@ -286,6 +286,11 @@ class RecordedEvidence(unittest.TestCase):
                 "this check refuses a record's seed only past the float range, about `2**1024`, and the instance "
                 "seeds, which count up from the seed, can pass `2**63 - 1`.",
                 "It reads each suite once, so its time grows linearly with the record.",
+                # Codex review of 09c9e17: the three rules it found unenforced are stated.
+                "With a budget, every eligible pair needs its spend, and an explicit 0 is one: a pair left out is "
+                "refused, not read as free.",
+                "A renewal never shortens a lease. Attempts count from 0, so a record whose attempt has reached "
+                "`maxAttempts` is refused.",
                 "`report` escapes each ASCII punctuation character but `-` of a string it prints with a backslash "
                 "(a `-` starts markup only at the start of a line, where `report` prints no string), so in "
                 "CommonMark, and in pandoc's reading of GitHub Markdown, no string adds a table cell or row, raw "

@@ -140,7 +140,10 @@ class AssignmentProblem:
         if len(set(separate)) != len(separate):
             raise ProblemError("duplicate separated pair")
         budget = None if self.budget is None else _finite(self.budget, "budget", 0)
-        if budget is not None and not spend:
+        # Codex review of 09c9e17: only an empty spend table was refused, and a missing spend counts as 0,
+        # so with a budget a pair left out of the table looked free and was returned as optimal. With a
+        # budget, every eligible pair needs its spend; an explicit 0 is a spend.
+        if budget is not None and any(pair not in spend for pair in cost):
             raise ProblemError("a budget needs the spend of each pair")
         object.__setattr__(self, "items", items)
         object.__setattr__(self, "engines", engines)

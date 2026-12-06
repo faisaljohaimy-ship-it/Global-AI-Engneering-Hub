@@ -961,7 +961,7 @@ class VerifyFixesAgainSolverTests(unittest.TestCase):
         removing it split decimal ties."""
         near = P.AssignmentProblem(items=("a", "b"), engines=("x", "y"),
                                    cost={("a", "x"): 1.0, ("a", "y"): 1.0000000000001, ("b", "x"): 5.0, ("b", "y"): 2.0},
-                                   spend={("a", "y"): 0.5, ("b", "y"): 0.5}, budget=0.5)
+                                   spend={("a", "x"): 0, ("a", "y"): 0.5, ("b", "x"): 0, ("b", "y"): 0.5}, budget=0.5)
         details = qaoa.solve_qaoa(near, seed=0, restarts=1, max_evals=10, shots=16)["details"]
         self.assertEqual((details["groundStates"], details["groundStateFeasible"]), (1, True))
         # 0.1 + 0.2 and 0.3 + 0.0 are equal decimals; their float QUBO energies differ in the last places.
@@ -986,7 +986,8 @@ class VerifyFixesAgainSolverTests(unittest.TestCase):
         does not encode, so `groundStateFeasible = True`, or `any` for `all`, survived every test."""
         def problem(cost):
             return P.AssignmentProblem(items=("a", "b"), engines=("x", "y"), cost=cost,
-                                       spend={("a", "x"): 1.0, ("b", "x"): 1.0}, budget=1.0, capacity={"x": 2, "y": 2})
+                                       spend={("a", "x"): 1.0, ("a", "y"): 0, ("b", "x"): 1.0, ("b", "y"): 0}, budget=1.0,
+                                       capacity={"x": 2, "y": 2})
         # The one cheapest assignment puts both items on x and spends 2.0 against a budget of 1.0.
         unique = problem({("a", "x"): 1.0, ("a", "y"): 2.0, ("b", "x"): 1.0, ("b", "y"): 2.0})
         # Two cheapest assignments: both on x (over budget) and a on y (within it).
@@ -996,6 +997,28 @@ class VerifyFixesAgainSolverTests(unittest.TestCase):
                 details = qaoa.solve_qaoa(case, seed=0, restarts=1, max_evals=10, shots=16)["details"]
                 self.assertEqual((details["groundStates"], details["groundStateFeasible"]), expected)
                 self.assertEqual(exact_ground_states(case), expected[0])
+
+    def test_a_budget_needs_the_spend_of_every_eligible_pair(self):
+        """Codex review of 09c9e17: a missing spend counted as 0, so with one task eligible for two engines,
+        a spend of 0.75 for the first alone and a budget of 0.50, the unpriced engine was returned as optimal
+        with a spend of 0.0. A budget now needs the spend of each eligible pair; an explicit 0 is one."""
+        def problem(spend, budget=0.5):
+            return P.AssignmentProblem(items=("t",), engines=("x", "y"), cost={("t", "x"): 1.0, ("t", "y"): 2.0},
+                                       spend=spend, budget=budget)
+        for spend in ({("t", "x"): 0.75}, {("t", "y"): 0.75}, {}):
+            with self.subTest(spend=spend), self.assertRaisesRegex(P.ProblemError, "^a budget needs the spend of each pair$"):
+                problem(spend)
+        priced = problem({("t", "x"): 0.75, ("t", "y"): 0.75})
+        self.assertEqual(solvers.solve_exhaustive(priced)["status"], "infeasible")
+        free = problem({("t", "x"): 0.75, ("t", "y"): 0})
+        result = solvers.solve_exhaustive(free)
+        self.assertEqual((result["status"], result["assignment"]), ("optimal", {"t": "y"}))
+        self.assertEqual(P.evaluate(free, {"t": "y"})["spend"], 0.0)
+        # Without a budget a partial table is still read, and a pair not eligible needs no spend.
+        self.assertEqual(problem({("t", "x"): 0.75}, budget=None).spend, {("t", "x"): 0.75})
+        one = P.AssignmentProblem(items=("t",), engines=("x", "y"), cost={("t", "x"): 1.0}, spend={("t", "x"): 0.25},
+                                  budget=0.5)
+        self.assertEqual(solvers.solve_exhaustive(one)["assignment"], {"t": "x"})
 
     def test_a_penalty_that_overflows_the_qubo_is_refused(self):
         """Verification of 4b29f85 (SOL-2): a finite penalty of 1e308 made coefficients infinite, and QAOA,

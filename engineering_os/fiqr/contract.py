@@ -249,7 +249,9 @@ def validate_task(record, allowed_roots=None):
         "engine": engine,
         "state": record["state"],
         "fencingToken": _integer(record["fencingToken"], "fencingToken", 0, 2**53 - 1),
-        "attempt": _integer(record["attempt"], "attempt", 0, max_attempts),
+        # Codex review of 09c9e17: attempts are counted from 0, and a retry is refused once attempt + 1
+        # reaches maxAttempts, yet a record with attempt equal to maxAttempts passed and could be claimed.
+        "attempt": _integer(record["attempt"], "attempt", 0, max_attempts - 1),
         "maxAttempts": max_attempts,
         "maxRuntimeMs": _integer(record["maxRuntimeMs"], "maxRuntimeMs", 1, MAX_RUNTIME_MS),
         "maxCostUsd": cost,
@@ -328,7 +330,7 @@ def transition(record, to_state, *, token, now_ms, holder=None, lease_ms=None,
 
 
 def renew(record, *, token, now_ms, holder, lease_ms):
-    """Extend an unexpired lease held by `holder`; the token stays the same."""
+    """Extend an unexpired lease held by `holder`, never shortening it; the token stays the same."""
     task = validate_task(record)
     now_ms = _integer(now_ms, "now", 0, 2**53 - 1)
     if task["state"] not in LEASED:
@@ -338,7 +340,9 @@ def renew(record, *, token, now_ms, holder, lease_ms):
     if stale(task, now_ms):
         raise ContractError("the lease has expired")
     result = copy.deepcopy(task)
-    result["lease"]["expiresAt"] = now_ms + _integer(lease_ms, "lease", 1, MAX_LEASE_MS)
+    # Codex review of 09c9e17: a renewal with a short lease moved the expiry earlier, so a live lease
+    # went stale before the time its holder had been given. A renewal never shortens a lease.
+    result["lease"]["expiresAt"] = max(task["lease"]["expiresAt"], now_ms + _integer(lease_ms, "lease", 1, MAX_LEASE_MS))
     return validate_task(result)
 
 
