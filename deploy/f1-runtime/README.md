@@ -32,7 +32,7 @@ sudo -u f1 python3 -m engineering_os.runtime --state-dir /var/lib/f1-runtime enq
 
 `Restart=always` restarts the supervisor after a crash and systemd starts it at
 boot. The supervisor restarts its workers, and its watchdog requeues a task whose
-worker died. A second instance pointed at the same state directory waits in
+worker died, or whose handler ran past the task's `max_run`. A second instance pointed at the same state directory waits in
 standby. For a second host, the state directory must be one shared local
 filesystem; the locks are not a consensus protocol.
 
@@ -40,7 +40,9 @@ filesystem; the locks are not a consensus protocol.
 
 The 48-hour run is evidence only when it is run on the deployed host:
 
-1. Start the service and record `status --json` (it carries the version and SHA).
+1. Start the service and record `status --json`. It carries the version; the SHA is
+   null when Git refuses the checkout for the `f1` user (a root-owned checkout), so
+   record `git -C /opt/f1/hub rev-parse HEAD` as root beside it.
 2. Enqueue work at intervals and leave the service running for 48 hours.
 3. During the run, kill a worker, kill the supervisor, reboot the host and drop
    the network; note the time of each.

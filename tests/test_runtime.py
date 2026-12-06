@@ -17,6 +17,34 @@ import unittest
 from engineering_os import runtime as rt
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
+SPEC = "tests.test_runtime:HANDLERS"
+
+
+def steps(ctx):
+    """Write ``steps`` numbered lines to ``log``, resuming from the checkpoint.
+
+    A line is appended before its checkpoint is saved, so a crash between the two
+    repeats the step; reading the log first makes the step idempotent.
+    """
+    payload = ctx.payload
+    log = pathlib.Path(payload["log"])
+    for step in range((ctx.checkpoint or {}).get("next", 0), int(payload["steps"])):
+        line = "%s %d" % (ctx.key, step)
+        if line not in (log.read_text().splitlines() if log.exists() else []):
+            with open(log, "a") as stream:
+                stream.write(line + "\n")
+                stream.flush()
+                os.fsync(stream.fileno())
+        ctx.save({"next": step + 1})
+        time.sleep(float(payload.get("pause", 0)))
+    return {"steps": int(payload["steps"])}
+
+
+def hang(ctx):
+    time.sleep(3600)
+
+
+HANDLERS = {"steps": steps, "hang": hang}
 
 
 class Clock:
@@ -50,6 +78,14 @@ class StoreTests(Base):
         os.chmod(loose, 0o755)
         with self.assertRaises(rt.RuntimeError_):
             rt.safe_state_dir(loose)
+        link = self.dir / "link"
+        link.symlink_to(self.state)
+        self.open()
+        with self.assertRaises(rt.RuntimeError_):
+            rt.safe_state_dir(link)
+        with self.assertRaises(rt.RuntimeError_):
+            rt.Runtime(self.dir / "absent", create=False)
+        self.assertFalse((self.dir / "absent").exists(), "a read does not create state")
         self.open()
         self.assertEqual(os.stat(self.state / "runtime.db").st_mode & 0o777, 0o600)
 
@@ -170,6 +206,66 @@ class StoreTests(Base):
         self.assertEqual(runtime.status()["breakers"][0]["state"], "open")
         self.assertIsNone(runtime.lease("w1"))
 
+    def test_generated_ids_cannot_be_taken_by_a_caller(self):
+        runtime = self.open()
+        with self.assertRaises(rt.RuntimeError_):
+            runtime.enqueue("noop", task_id="t00000001")
+        self.assertEqual([runtime.enqueue("noop")["id"] for _ in range(2)], ["t00000001", "t00000002"])
+
+    def test_a_queued_task_of_an_unknown_kind_is_dead_lettered_by_the_watchdog(self):
+        runtime = self.open()
+        runtime.enqueue("typo", task_id="k1")
+        runtime.enqueue("noop", task_id="k2")
+        runtime.reap(known_kinds={"noop"})
+        self.assertEqual((runtime.task("k1")["state"], runtime.task("k2")["state"]), ("dead", "queued"))
+        self.assertIn("typo", runtime.task("k1")["error"])
+
+    def test_a_handler_cannot_hold_a_lease_past_max_run(self):
+        runtime = self.open()
+        runtime.enqueue("noop", task_id="k1", max_run=10, max_attempts=1)
+        lease = runtime.lease("w1", ttl=6)
+        self.clock.now += 5
+        runtime.heartbeat("k1", "w1", lease["token"], ttl=6)
+        self.assertEqual(runtime.task("k1")["lease_expires"], 1010.0, "the lease is capped at max_run")
+        self.clock.now += 5
+        with self.assertRaises(rt.LeaseLost):
+            runtime.heartbeat("k1", "w1", lease["token"], ttl=6)
+        self.assertEqual(runtime.reap(), ["k1"])
+        self.assertEqual(runtime.task("k1")["state"], "dead")
+
+    def test_tasks_leased_before_the_breaker_opened_do_not_move_it(self):
+        runtime = self.open(breaker_threshold=2, breaker_cooldown=30)
+        for name in ("a", "b", "c", "d", "e", "f"):
+            runtime.enqueue("flaky", task_id=name)
+            self.clock.now += 1
+        leases = {name: runtime.lease("w-" + name) for name in ("a", "b", "c", "d")}
+        for name in ("a", "b"):
+            runtime.fail(name, "w-" + name, leases[name]["token"], "down", backoff=1000)
+        runtime.complete("c", "w-c", leases["c"]["token"])
+        self.assertEqual(runtime.status()["breakers"][0]["state"], "open", "a late success does not close it")
+        self.clock.now += 30
+        probe = runtime.lease("w1")
+        self.assertEqual(probe["id"], "e")
+        runtime.fail("d", "w-d", leases["d"]["token"], "down", backoff=1000)
+        self.assertEqual(runtime.status()["breakers"][0]["state"], "half_open", "a late failure does not reopen it")
+        self.clock.now += 100
+        self.assertIsNone(runtime.lease("w2"), "still exactly one probe")
+        runtime.complete("e", "w1", probe["token"])
+        self.assertEqual(runtime.lease("w2")["id"], "f")
+
+    def test_a_lock_token_is_never_issued_twice(self):
+        runtime = self.open()
+        self.assertEqual(runtime.acquire("deploy", "a", ttl=10), 1)
+        self.assertTrue(runtime.release("deploy", "a"))
+        self.assertEqual(runtime.acquire("deploy", "b", ttl=10), 2)
+        self.clock.now += 11
+        self.assertEqual(runtime.acquire("deploy", "a", ttl=10), 3)
+        self.assertTrue(runtime.release("deploy", "a"))
+        self.assertFalse(runtime.release("deploy", "a"))
+        self.assertEqual(runtime.acquire("deploy", "a", ttl=10), 4)
+        self.clock.now += 11
+        self.assertEqual(runtime.acquire("deploy", "a", ttl=10), 5, "an expired lock is a new acquisition")
+
     def test_lock_excludes_expires_and_fences(self):
         runtime = self.open()
         self.assertEqual(runtime.acquire("deploy", "a", ttl=10), 1)
@@ -186,6 +282,9 @@ class StoreTests(Base):
         self.assertIsNone(empty["latency_seconds"]["total"]["p95"])
         self.assertIsNone(empty["recovery"]["mttr_seconds"])
         self.assertFalse(empty["supervisor"]["running"])
+        self.assertIsNone(empty["supervisor"]["uptime_seconds"])
+        self.assertIsNone(empty["supervisor"]["availability"])
+        self.assertIn("not measured", rt.render(empty, {"version": "x", "sha": None}))
         self.assertFalse(empty["cost"]["measured"])
         for index, seconds in enumerate((1, 2, 3, 4)):
             runtime.enqueue("noop", task_id="k%d" % index)
@@ -282,7 +381,7 @@ class ProcessTests(Base):
     def test_a_killed_worker_is_replaced_and_the_task_resumes_from_its_checkpoint(self):
         runtime = self.open()
         runtime.enqueue("steps", {"log": str(self.log), "steps": 12, "pause": 0.1}, task_id="job")
-        first = self.start("worker", "--ttl", "1", "--id", "w1")
+        first = self.start("worker", "--ttl", "1", "--id", "w1", "--handlers", SPEC)
         self.assertTrue(wait_for(lambda: len(self.lines()) >= 4))
         first.send_signal(signal.SIGKILL)
         first.wait()
@@ -290,7 +389,7 @@ class ProcessTests(Base):
         self.assertEqual(before["state"], "leased")
         self.assertGreaterEqual(before["checkpoint"]["next"], 3)
         self.assertTrue(wait_for(lambda: runtime.reap() or runtime.task("job")["state"] == "queued", 10))
-        self.assertEqual(self.start("worker", "--ttl", "1", "--id", "w2", "--max-tasks", "1").wait(timeout=30), 0)
+        self.assertEqual(self.start("worker", "--ttl", "1", "--id", "w2", "--max-tasks", "1", "--handlers", SPEC).wait(timeout=30), 0)
         task = runtime.task("job")
         self.assertEqual((task["state"], task["attempts"], task["result"]), ("done", 2, {"steps": 12}))
         self.assert_exactly_once(["job"], 12)
@@ -303,7 +402,7 @@ class ProcessTests(Base):
         tasks = ["job%d" % index for index in range(6)]
         for task in tasks:
             runtime.enqueue("steps", {"log": str(self.log), "steps": 8, "pause": 0.05}, task_id=task)
-        supervisor = self.start("supervise", "--workers", "2", "--interval", "0.2", "--ttl", "1")
+        supervisor = self.start("supervise", "--workers", "2", "--interval", "0.2", "--ttl", "1", "--handlers", SPEC)
         self.assertTrue(wait_for(lambda: len(self.lines()) >= 5))
         victims = [row["pid"] for row in runtime.db.execute("SELECT pid FROM workers WHERE state='alive'")]
         self.assertTrue(victims)
@@ -314,17 +413,24 @@ class ProcessTests(Base):
                 pass
         self.assertTrue(wait_for(lambda: runtime.events("worker_exit")), "the supervisor saw the exits")
         self.assertTrue(wait_for(lambda: len(self.lines()) >= 20))
-        # the whole service dies: supervisor first, then every worker it left behind
+        # the supervisor dies; half of its workers are killed, the rest must leave on their own
+        orphans = [row["pid"] for row in runtime.db.execute("SELECT pid FROM workers WHERE state='alive'")]
         supervisor.send_signal(signal.SIGKILL)
         supervisor.wait()
-        for row in runtime.db.execute("SELECT pid FROM workers WHERE state='alive'").fetchall():
+
+        def gone(pid):
             try:
-                os.kill(row["pid"], signal.SIGKILL)
+                os.kill(pid, 0)
             except ProcessLookupError:
-                pass
-        time.sleep(1.0)
-        self.assertFalse(runtime.status()["supervisor"]["running"])
-        restarted = self.start("supervise", "--workers", "2", "--interval", "0.2", "--ttl", "1")
+                return True
+            return pathlib.Path("/proc/%d/stat" % pid).read_text().split(") ")[-1][0] == "Z"
+
+        living = [pid for pid in orphans if not gone(pid)]
+        self.assertTrue(living, "the supervisor had running workers")
+        os.kill(living[0], signal.SIGKILL)
+        self.assertTrue(wait_for(lambda: all(gone(pid) for pid in orphans), 20), "a worker outlived its supervisor")
+        self.assertTrue(wait_for(lambda: not runtime.status()["supervisor"]["running"], 10))
+        restarted = self.start("supervise", "--workers", "2", "--interval", "0.2", "--ttl", "1", "--handlers", SPEC)
         self.assertTrue(wait_for(lambda: runtime.status()["tasks"]["done"] == len(tasks), 60))
         status = runtime.status()
         self.assertEqual(status["tasks"], {"queued": 0, "leased": 0, "done": 6, "dead": 0})
@@ -334,6 +440,14 @@ class ProcessTests(Base):
         self.assertTrue(status["supervisor"]["running"])
         restarted.send_signal(signal.SIGTERM)
         self.assertEqual(restarted.wait(timeout=20), 0)
+
+    def test_a_hung_handler_loses_its_task_and_an_unknown_kind_is_dead_lettered(self):
+        runtime = self.open()
+        runtime.enqueue("hang", task_id="stuck", max_run=1.5, max_attempts=1)
+        runtime.enqueue("typo", task_id="unknown")
+        self.start("supervise", "--workers", "1", "--interval", "0.2", "--ttl", "1", "--handlers", SPEC)
+        self.assertTrue(wait_for(lambda: runtime.task("stuck")["state"] == "dead", 30))
+        self.assertEqual(runtime.task("unknown")["state"], "dead")
 
     def test_a_standby_supervisor_takes_over_when_the_active_one_is_killed(self):
         runtime = self.open()
