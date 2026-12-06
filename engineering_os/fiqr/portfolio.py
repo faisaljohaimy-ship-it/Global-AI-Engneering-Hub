@@ -209,6 +209,10 @@ def candidates_from_suite(entry, digest, available=None):
                 refused=stats["refusedRuns"]))
         except (KeyError, TypeError, AttributeError) as exc:
             raise PortfolioError(f"suite {suite!r}, solver {name!r}: malformed statistics ({exc!r})") from None
+        except PortfolioError as exc:
+            # Verification of 5e86870 (EV10-05): the candidate's own refusals (a negative mean
+            # gap, an unknown family) named no suite or solver.
+            raise PortfolioError(f"suite {suite!r}, solver {name!r}: {exc}") from None
     return result
 
 

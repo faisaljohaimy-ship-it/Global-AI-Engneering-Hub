@@ -36,6 +36,9 @@ from engineering_os.fiqr import qaoa, schedule, solvers
 SCHEMA = "fiqr.bench/1.2.0"
 # The most runs a record may count for one solver: `portfolio` reads trials as integers up to this.
 MAX_RUNS = 10 ** 12
+# Verification of 5e86870 (EV10-03): `bench --seed 10**309` ran and wrote a record whose seeds
+# are past the float range, which `report` and `select` refuse. A seed is a signed 64-bit integer.
+MAX_SEED = 2 ** 63 - 1
 COST = {"costUsd": 0.0, "costBasis": "local CPU only; no metered or paid service is called"}
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 SOURCES = ("engineering_os/fiqr/__init__.py", "engineering_os/fiqr/contract.py", "engineering_os/fiqr/problem.py",
@@ -311,6 +314,8 @@ def assignment_table(suite):
 
 def run(quick=False, seed=20261205):
     """Run every suite and return the evidence record (nothing is written here)."""
+    if type(seed) is not int or not -MAX_SEED <= seed <= MAX_SEED:
+        raise ValueError(f"the seed must be an integer from -{MAX_SEED} to {MAX_SEED}")
     reps = 3 if quick else 10
     suites = [
         _assignment_suite("assignment-small", ASSIGNMENT_SUITES["assignment-small"], range(seed, seed + reps),
@@ -382,8 +387,9 @@ def check_record(record):
 
     A record passes only if `report` can print it and `select` can read every one of its suites.
     Among others, it is refused when its suites are not a non-empty list of objects, a number
-    anywhere is not finite or is an integer past the float range, or a solver's counts, times,
-    gap or cost do not have the types and bounds `bench.run` writes.
+    anywhere is not finite or is an integer past the float range, or a solver's status, counts,
+    times, memory, gap or cost, or the means and ranges of its per-instance figures, do not have
+    the types and bounds `bench.run` writes.
     """
     if not isinstance(record, dict) or record.get("schema") != SCHEMA:
         raise ValueError(f"not a {SCHEMA} record")
@@ -400,8 +406,12 @@ def check_record(record):
         if name in names:
             raise _malformed(f"suite {name!r}", "two suites have this name")
         names.add(name)
-        for key in ("instances", "optimumKnown", "infeasibleInstances"):
-            _count(suite.get(key, 0), f"suite {name!r}: {key}")
+        counts = [_count(suite.get(key, 0), f"suite {name!r}: {key}")
+                  for key in ("instances", "optimumKnown", "infeasibleInstances")]
+        # Verification of 5e86870 (EV10-05): `bench` counts each instance as proven optimal,
+        # proven infeasible or neither, so the two counts never exceed the instances.
+        if counts[1] + counts[2] > counts[0]:
+            raise _malformed(f"suite {name!r}", "optimumKnown and infeasibleInstances exceed instances")
         for solver, stats in suite["solvers"].items():
             _check_statistics(stats, f"suite {name!r}, solver {solver!r}")
     from engineering_os.fiqr import portfolio  # portfolio imports this module, so not at the top
@@ -448,6 +458,8 @@ def _check_statistics(stats, where):
     if wall is not None:
         if not isinstance(wall, dict) or any(_real(wall.get(key), f"{where}: wallMs.{key}") < 0 for key in ("p50", "p95")):
             raise _malformed(where, "wallMs needs p50 and p95 of at least 0")
+        if wall["p50"] > wall["p95"]:
+            raise _malformed(where, "wallMs.p50 exceeds wallMs.p95")
     gap = stats.get("gap")
     if gap is not None:
         if not isinstance(gap, dict):
@@ -458,13 +470,33 @@ def _check_statistics(stats, where):
             raise _malformed(where, "gap.ci95 must be a pair of numbers")
         for value in interval:
             _real(value, f"{where}: gap.ci95")
-    if stats["status"] == "measured" and wall is None:
-        raise _malformed(where, "a measured solver needs wallMs")
+        if interval[0] > interval[1]:
+            raise _malformed(where, "gap.ci95 must run from low to high")
+        # Verification of 4b29f85 (F4): the README promised the types and ranges `bench` writes for
+        # every statistic, but gap.max, gap.n, cpuMsMean, peakKiBFirstInstance and
+        # provenInfeasibleRuns were unchecked. A gap is recorded only for a feasible run against a
+        # proven optimum, so n runs from 1 to the feasible runs, and every optimal run has a gap.
+        _real(gap.get("max"), f"{where}: gap.max")
+        if not 1 <= _count(gap.get("n"), f"{where}: gap.n") <= stats["feasible"] or stats["optimalHits"] > gap["n"]:
+            raise _malformed(where, "gap.n must run from the optimal runs (and 1) to the feasible runs")
+    elif stats["optimalHits"]:
+        raise _malformed(where, "optimal runs need a gap")
+    proven = _count(stats.get("provenInfeasibleRuns"), f"{where}: provenInfeasibleRuns")
+    cpu = stats.get("cpuMsMean")
+    if cpu is not None and _real(cpu, f"{where}: cpuMsMean") < 0:
+        raise _malformed(where, "cpuMsMean is negative")
+    peak = stats.get("peakKiBFirstInstance")
+    if peak is not None and _real(peak, f"{where}: peakKiBFirstInstance") < 0:
+        raise _malformed(where, "peakKiBFirstInstance is negative")
+    if stats["status"] == "measured" and (wall is None or cpu is None):
+        raise _malformed(where, "a measured solver needs wallMs and cpuMsMean")
     # Verification of 4b29f85: a solver marked refused but holding runs was printed as refused by
     # `report` and selected by `select`. `bench.run` records no run, time or gap for a solver it
     # did not measure, and a refused solver was refused at least once.
-    if stats["status"] != "measured" and (runs or wall is not None or gap is not None):
-        raise _malformed(where, f"status {stats['status']!r}, but a solver not measured has no runs, wallMs or gap")
+    # A gap there is refused above: with no runs there is no feasible run, and gap.n is at least 1.
+    if stats["status"] != "measured" and (runs or proven or wall is not None or cpu is not None):
+        raise _malformed(where, f"status {stats['status']!r}, but a solver not measured has no runs, "
+                                "proven-infeasible runs, wallMs, cpuMsMean or gap")
     if stats["status"] == "refused" and not stats["refusedRuns"]:
         raise _malformed(where, "a refused solver needs refusedRuns")
     broke = stats.get("failedRunsBreaking")
@@ -477,30 +509,44 @@ def _check_statistics(stats, where):
     _check_quantum_fields(stats, where)
 
 
+# The per-instance figures `bench` keeps as means and ranges: QAOA's, the QUBO size the annealers
+# solve, and CP-SAT's ratio of its plan to its lower bound. Shares run from 0 to 1, the counts are
+# integers in a range (their means are not), and every figure is at least 0. `groundStateFeasible`
+# is true or false on each instance, so its range is a pair of booleans and its mean a share.
+SHARES = frozenset({"groundStateProbability", "groundStateFeasible", "feasibleShotFraction", "bitstringCoverage"})
+COUNTS = frozenset({"qubits", "distinctBitstrings", "quboVariables", "cx", "logicalDepthEstimate", "evaluations"})
+
+
 def _check_quantum_fields(stats, where):
-    """The QAOA means and ranges `report` prints: shares in [0, 1], counts, and low <= high.
+    """The means and ranges of per-instance figures: shares from 0 to 1, counts, at least 0, low <= high.
 
     Verification of 4b29f85: `report` printed a share of 1e307 as "inf%" and qubits of -5 to -1.
+    Verification of 5e86870 (EV10-04): only the figures `report` prints were checked, so a range
+    of gate counts of -9 to -1, or of shares of 7 to 9, passed while the README promised the types
+    and ranges `bench` writes.
     """
     means, ranges = stats.get("means", {}), stats.get("ranges", {})
     if not isinstance(means, dict) or not isinstance(ranges, dict):
         raise _malformed(where, "means and ranges must be objects")
-    for key in ("groundStateProbability", "groundStateFeasible", "feasibleShotFraction"):
-        if key in means and not 0 <= _real(means[key], f"{where}: means.{key}") <= 1:
+    for key, value in means.items():
+        if key in SHARES and not 0 <= _real(value, f"{where}: means.{key}") <= 1:
             raise _malformed(where, f"means.{key} must be from 0 to 1")
-    for key in ("cx", "logicalDepthEstimate"):
-        if key in means and _real(means[key], f"{where}: means.{key}") < 0:
+        if _real(value, f"{where}: means.{key}") < 0:
             raise _malformed(where, f"means.{key} is negative")
-    for key, check in (("bitstringCoverage", _real), ("qubits", _count), ("distinctBitstrings", _count)):
-        if key not in ranges:
-            continue
-        span = ranges[key]
+    for key, span in ranges.items():
         if not isinstance(span, list) or len(span) != 2:
             raise _malformed(where, f"ranges.{key} must be a pair")
-        low, high = (check(value, f"{where}: ranges.{key}") for value in span)
-        if not low <= high or (key == "bitstringCoverage" and not 0 <= low <= high <= 1):
-            raise _malformed(where, f"ranges.{key} must run from low to high" +
-                             (" within 0 to 1" if key == "bitstringCoverage" else ""))
+        if key == "groundStateFeasible":
+            if not all(isinstance(value, bool) for value in span):
+                raise _malformed(where, f"ranges.{key} must be a pair of booleans")
+            low, high = span
+        else:
+            check = _count if key in COUNTS else _real
+            low, high = (check(value, f"{where}: ranges.{key}") for value in span)
+        if key in SHARES and not 0 <= low <= high <= 1:
+            raise _malformed(where, f"ranges.{key} must run from low to high within 0 to 1")
+        if not 0 <= low <= high:
+            raise _malformed(where, f"ranges.{key} must run from low to high, from at least 0")
 
 
 def _all_finite(value, depth=0):

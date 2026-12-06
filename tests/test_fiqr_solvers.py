@@ -1015,6 +1015,93 @@ class VerifyFixesAgainSolverTests(unittest.TestCase):
         self.assertEqual(qaoa.solve_qaoa(p, seed=0, restarts=1, max_evals=10, shots=16, penalty=1e200)["details"]
                          ["groundStates"], 1)
 
+    def test_a_penalty_past_the_float_range_or_the_weight_limit_is_refused(self):
+        """Verification of 5e86870: an integer or Fraction penalty past the float range raised
+        OverflowError (SOL-R10-1), and no test showed that the limit sums every coefficient: without the
+        offset, or the quadratic terms, or with the largest coefficient in place of the sum, every test
+        passed (SOL-R10-4)."""
+        p = P.AssignmentProblem(items=("a", "b"), engines=("x", "y"),
+                                cost={("a", "x"): 1.0, ("a", "y"): 3.0, ("b", "x"): 2.0, ("b", "y"): 5.0},
+                                capacity={"x": 1, "y": 1})
+        for penalty in (10 ** 309, Fraction(10 ** 400)):
+            with self.subTest(penalty=type(penalty).__name__):
+                with self.assertRaisesRegex(P.ProblemError, "penalty must be a positive finite number"):
+                    Formulation(p, penalty)
+                for solve in (lambda: qaoa.solve_qaoa(p, seed=0, restarts=1, max_evals=10, shots=16, penalty=penalty),
+                              lambda: solvers.solve_annealing(p, seed=0, sweeps=5, restarts=1, penalty=penalty),
+                              lambda: solvers.solve_tempering(p, seed=0, sweeps=5, replicas=2, penalty=penalty),
+                              lambda: solvers.solve_sqa(p, seed=0, sweeps=5, slices=2, penalty=penalty)):
+                    with self.assertRaisesRegex(P.ProblemError, "penalty must be a positive finite number"):
+                        solve()
+        # Each item alone on an engine of capacity 0: the penalty's linear terms cancel, so the offset
+        # (8 * 1e308, which is inf) is the whole weight.
+        items, engines = tuple(f"i{k}" for k in range(8)), tuple(f"e{k}" for k in range(8))
+        alone = P.AssignmentProblem(items=items, engines=engines, cost={pair: 1.0 for pair in zip(items, engines)},
+                                    capacity={engine: 0 for engine in engines})
+        # One item on 16 engines: 120 quadratic terms of 2 * lam, against 16 linear terms and the offset of
+        # lam each. At lam = 1e298 the sum (about 2.6e300) passes 1e300; the largest term and the linear
+        # terms with the offset (1.7e299) do not.
+        engines16 = tuple(f"e{k}" for k in range(16))
+        wide = P.AssignmentProblem(items=("a",), engines=engines16, cost={("a", engine): 1.0 for engine in engines16})
+        # One item on one engine: the offset and the linear term are lam each, so at 6e299 only their sum
+        # (1.2e300) passes 1e300.
+        single = P.AssignmentProblem(items=("a",), engines=("x",), cost={("a", "x"): 1.0})
+        for problem, penalty in ((alone, 1e308), (wide, 1e298), (single, 6e299)):
+            with self.subTest(penalty=penalty):
+                with self.assertRaisesRegex(P.ProblemError, "coefficients sum past 1e\\+300"):
+                    Formulation(problem, penalty)
+        self.assertEqual(Formulation(single, 4e299).penalty, 4e299)
+        # Test-strength lens of the verification of 5e86870 (TS-04): the limit's edge, where `p`'s coefficient
+        # magnitudes sum to 30 times the penalty (offset 4, linear 10, quadratic 16), and a problem whose
+        # coefficients, added with their signs in order, reach -inf at 5e307 (large negative linear terms
+        # follow the offset), so a sum without abs() let it through and QAOA and the annealers overflowed.
+        self.assertEqual(Formulation(p, 3.3333333e298).penalty, 3.3333333e298)
+        with self.assertRaisesRegex(P.ProblemError, "coefficients sum past 1e\\+300"):
+            Formulation(p, 3.3333334e298)
+        mixed = P.random_problem(1, items=2, engines=3)
+        for solve in (lambda: Formulation(mixed, 5e307),
+                      lambda: qaoa.solve_qaoa(mixed, seed=0, restarts=1, max_evals=10, shots=16, penalty=5e307),
+                      lambda: solvers.solve_annealing(mixed, seed=0, sweeps=5, restarts=1, penalty=5e307),
+                      lambda: solvers.solve_tempering(mixed, seed=0, sweeps=5, replicas=2, penalty=5e307)):
+            with self.assertRaisesRegex(P.ProblemError, "coefficients sum past 1e\\+300"):
+                solve()
+        form = Formulation(wide, 1e297)
+        q = form.qubo
+        self.assertLess(max(abs(v) for v in (q.offset, *q.linear, *q.quadratic.values())) * 50, 1e300)
+        self.assertGreater(sum(abs(v) for v in q.quadratic.values()), 10 * sum(abs(v) for v in (q.offset, *q.linear)))
+
+    def test_annealing_temperatures_stay_within_the_float_range(self):
+        """Verification of 5e86870 (SOL-R10-2): annealing and tempering step geometrically between the
+        penalty and a cold temperature, so a tiny or subnormal penalty made temperatures 0
+        (ZeroDivisionError), and a penalty near the limit over a tiny cost made them inf while the result
+        reported hot = penalty. Each case below breaks one bound only."""
+        def two(scale):
+            return P.AssignmentProblem(items=("a", "b"), engines=("x", "y"),
+                                       cost={("a", "x"): 1.0 * scale, ("a", "y"): 3.0 * scale,
+                                             ("b", "x"): 2.0 * scale, ("b", "y"): 5.0 * scale},
+                                       capacity={"x": 1, "y": 1})
+        one = P.AssignmentProblem(items=("a",), engines=("x",), cost={("a", "x"): 1e-12})
+        cases = ((two(1e10), 1e-300),  # hot / cold below the smallest normal float; cold / hot is inf
+                 (one, 1e299),         # cold / hot below the smallest normal float; hot / cold is finite
+                 (one, 4e299),         # hot / cold is inf
+                 (one, 1e-310),        # a subnormal penalty, with both ratios finite
+                 (two(1e3), 5e-324))   # the reproducer's ZeroDivisionError
+        for problem, penalty in cases:
+            for solve in (solvers.solve_annealing, solvers.solve_tempering):
+                with self.subTest(penalty=penalty, solver=solve.__name__):
+                    with self.assertRaisesRegex(P.ProblemError, "temperature ladder outside the float range"):
+                        solve(problem, seed=0, sweeps=3, penalty=penalty)
+        # Just inside the bounds, every temperature used is finite and above zero, and hot is the penalty.
+        for problem, penalty in ((one, 1e298), (two(1e3), 1e-300), (one, 3e-308)):
+            for solve, size in ((solvers.solve_annealing, {"restarts": 1}), (solvers.solve_tempering, {"replicas": 4})):
+                with self.subTest(penalty=penalty, solver=solve.__name__):
+                    seen = []
+                    sweep = solvers._Chain.sweep
+                    with mock.patch.object(solvers._Chain, "sweep", lambda chain, t: (seen.append(t), sweep(chain, t))):
+                        result = solve(problem, seed=0, sweeps=3, penalty=penalty, **size)
+                    self.assertTrue(seen and all(0 < t < math.inf and 0 < 1 / t < math.inf for t in seen), seen)
+                    self.assertEqual(result["params"]["hot"], penalty)
+
     def test_the_budget_message_is_exact_for_any_decimal_denominator(self):
         """Every earlier case had a power-of-10 denominator, where min and max of the twos and fives agree."""
         p = P.AssignmentProblem(items=("a", "b"), engines=("x",), cost={("a", "x"): 1, ("b", "x"): 1},

@@ -106,7 +106,12 @@ class Formulation:
         self.pairs = problem.pairs()
         self.index = {pair: k for k, pair in enumerate(self.pairs)}
         self.safe = safe_penalty(problem)
-        self.penalty = self.safe if penalty is None else float(penalty)
+        try:
+            self.penalty = self.safe if penalty is None else float(penalty)
+        except OverflowError:
+            # Verification of 5e86870 (SOL-R10-1): an integer or Fraction past the float range
+            # raised OverflowError here, as a float near the limit once did in the solvers.
+            raise ProblemError("penalty must be a positive finite number") from None
         if not math.isfinite(self.penalty) or self.penalty <= 0:
             raise ProblemError("penalty must be a positive finite number")
         labels = [f"x[{item},{engine}]" for item, engine in self.pairs]

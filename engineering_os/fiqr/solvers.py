@@ -13,6 +13,7 @@ any rule is counted as infeasible and never repaired silently.
 """
 
 import math
+import sys
 import random
 
 from engineering_os.fiqr.problem import ProblemError, exhaustive, judge
@@ -169,8 +170,17 @@ def solve_local_search(problem, seed=None):
 def _temperatures(form, hot=None, cold=None):
     costs = [abs(v) for v in form.problem.cost.values() if v] or [1.0]
     hot = form.penalty if hot is None else hot
-    cold = 0.01 * (sum(costs) / len(costs)) if cold is None else cold
-    return hot, max(cold, 1e-9)
+    cold = max(0.01 * (sum(costs) / len(costs)) if cold is None else cold, 1e-9)
+    # Verification of 5e86870 (SOL-R10-2): annealing and tempering step geometrically between
+    # these, so a ratio outside the float range made temperatures 0 (ZeroDivisionError) or inf
+    # (a tiny or subnormal penalty, or a penalty near the QUBO's limit over a tiny cost). Within
+    # these bounds every temperature and its inverse are finite and above zero (each ratio at
+    # least the smallest normal float keeps the other finite).
+    tiny = sys.float_info.min
+    if not (hot / cold >= tiny and cold / hot >= tiny and hot >= tiny):
+        raise ProblemError(f"the penalty {hot!r} and the cold temperature {cold!r} give a temperature "
+                           "ladder outside the float range")
+    return hot, cold
 
 
 class _Chain:
