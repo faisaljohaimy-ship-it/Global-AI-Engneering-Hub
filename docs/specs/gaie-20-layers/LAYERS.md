@@ -312,7 +312,7 @@ Responsibilities:
 - Report the twenty-layer architecture and each layer's receipt-backed status.
 - Invoke every engine, the layer registry included, only under a grant the Security Governor allows.
 
-- **Contracts (interfaces):** `engineering_os.control:architecture`, `engineering_os.control:capabilities`, `engineering_os.control:health`, `engineering_os.intelligence:dispatch`, `hub:audit`, `engineering_os.layers:architecture`, `engineering_os.layers:status`, `engineering_os.control_plane:invoke`, `engineering_os.adapters:layers`, `engineering_os.adapters:orchestrator`, `engineering_os.adapters:security_audit`, `engineering_os.adapters:requirements`, `engineering_os.adapters:cinematic_production`, `engineering_os.adapters:release_engine`, `engineering_os.adapters:independent_assurance`
+- **Contracts (interfaces):** `engineering_os.control:architecture`, `engineering_os.control:capabilities`, `engineering_os.control:health`, `engineering_os.intelligence:dispatch`, `hub:audit`, `engineering_os.layers:architecture`, `engineering_os.layers:status`, `engineering_os.control_plane:invoke`, `engineering_os.adapters:layers`, `engineering_os.adapters:orchestrator`, `engineering_os.adapters:security_audit`, `engineering_os.adapters:requirements`, `engineering_os.adapters:cinematic_production`, `engineering_os.adapters:release_engine`, `engineering_os.adapters:independent_assurance`, `engineering_os.capability_index:build`, `engineering_os.readiness:snapshot`
 - **Inputs:** CLI commands; engine operation requests; registry files
 - **Outputs:** JSON projections; layer status table; engine results
 - **Depends on:** L01, L03
