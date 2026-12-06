@@ -175,7 +175,9 @@ def run(claude, folder, base, *, timeout=600):
               "sources": {path: hashlib.sha256((ROOT / path).read_bytes()).hexdigest() for path in SOURCES}}
     with tempfile.TemporaryDirectory(prefix="f1-installed-") as work:
         repo = pathlib.Path(work) / "repo"
-        subprocess.run([*GIT, "clone", "-q", "--no-hardlinks", str(ROOT), str(repo)], check=True)
+        # --no-local: a plain local clone of a shallow checkout copies the objects but drops the shallow
+        # boundary, and the installer's history search then fails, so it refuses to remove its own copy.
+        subprocess.run([*GIT, "clone", "-q", "--no-local", str(ROOT), str(repo)], check=True)
         subprocess.run([*GIT, "-C", str(repo), "checkout", "-q", "--detach", base], check=True)
         home = pathlib.Path(os.path.expanduser("~"))
         before = {"project": f1_hooks(repo / ".claude/settings.json"), "local": f1_hooks(repo / LOCAL),
