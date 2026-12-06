@@ -1,0 +1,187 @@
+{
+  "bundled_native": {
+    "OpenSSL": {
+      "license": "Apache-2.0",
+      "license_sha256": "7d5450cb2d142651b8afa315b5f238efc805dad827d91ba367d8516bc9d49e7a",
+      "observation": "Version string observed in the Cryptography OpenSSL binding from the locked wheel.",
+      "revision": "e6d19b7ea82019f3b12f1dc6c291e4d7bda36e39",
+      "source": "https://github.com/openssl/openssl/releases/tag/openssl-4.1.1",
+      "version": "4.1.1"
+    },
+    "libffi": {
+      "build_workflow": "https://github.com/python-cffi/cffi/blob/fd33e7700f0ebafe6f30bd5053f13327221b77a2/.github/workflows/ci.yaml",
+      "license": "MIT",
+      "license_sha256": "67894089811f93fca47a76f85e017da6f8582d4ba0905963c6e0f1ad6df7a195",
+      "observation": "The CFFI Linux build workflow pins libffi 3.4.6 and the observed extension defines its statically linked renamed call.",
+      "revision": "3d0ce1e6fcf19f853894862abcbac0ae78a7be60",
+      "source": "https://github.com/libffi/libffi/releases/tag/v3.4.6",
+      "version": "3.4.6"
+    }
+  },
+  "host_packages": {
+    "libbz2-1.0": {
+      "source": "bzip2",
+      "source_version": "1.0.8-6",
+      "version": "1.0.8-6"
+    },
+    "libc6": {
+      "source": "glibc",
+      "source_version": "2.41-12+deb13u4",
+      "version": "2.41-12+deb13u4"
+    },
+    "libexpat1": {
+      "source": "expat",
+      "source_version": "2.9.0-1~deb13u1",
+      "version": "2.9.0-1~deb13u1"
+    },
+    "libgcc-s1": {
+      "source": "gcc-14",
+      "source_version": "14.2.0-19",
+      "version": "14.2.0-19"
+    },
+    "liblzma5": {
+      "source": "xz-utils",
+      "source_version": "5.8.1-1+deb13u2",
+      "version": "5.8.1-1+deb13u2"
+    },
+    "libpython3.13-stdlib": {
+      "source": "python3.13",
+      "source_version": "3.13.5-2+deb13u5",
+      "version": "3.13.5-2+deb13u5"
+    },
+    "libssl3t64": {
+      "source": "openssl",
+      "source_version": "3.5.7-1~deb13u3",
+      "version": "3.5.7-1~deb13u3"
+    },
+    "libzstd1": {
+      "source": "libzstd",
+      "source_version": "1.5.7+dfsg-1",
+      "version": "1.5.7+dfsg-1"
+    },
+    "python3.13-minimal": {
+      "source": "python3.13",
+      "source_version": "3.13.5-2+deb13u5",
+      "version": "3.13.5-2+deb13u5"
+    },
+    "zlib1g": {
+      "source": "zlib",
+      "source_version": "1:1.3.dfsg+really1.3.1-1+deb13u1",
+      "version": "1:1.3.dfsg+really1.3.1-1+deb13u1"
+    }
+  },
+  "mapped_code_sha256": {
+    "/usr/bin/python3.13": "889c603f0d17cb54060951bcf4c4f9b8c9ebd9e52b392c70209bbb9755d797d9",
+    "/usr/lib/python3.13/lib-dynload/_bz2.cpython-313-x86_64-linux-gnu.so": "03d72a4d9ef7ade86971407b45790bf4aa66050f18f496b0c039b7af1689c4e2",
+    "/usr/lib/python3.13/lib-dynload/_hashlib.cpython-313-x86_64-linux-gnu.so": "fe5ccb577d81444ca5f592e7484cd43088dcc7c555736a26c9aa9f95f8e052ed",
+    "/usr/lib/python3.13/lib-dynload/_lzma.cpython-313-x86_64-linux-gnu.so": "5256bdb6fb1df2b0d8354aa1ba56114b1e5057c54d50e6f74c05144c74ee117a",
+    "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2": "c8438e4fde1934e61c88311633f00949ff645d5c04cdb8671fa3d78164d2f307",
+    "/usr/lib/x86_64-linux-gnu/libbz2.so.1.0.4": "c630f057efedc12f848710d71f40283895591e5b4608539f387895c64e0553da",
+    "/usr/lib/x86_64-linux-gnu/libc.so.6": "9792e3cbb541c8f44c7acf5f14f4022ea62998ecc787d326bed4d8b6547dfd92",
+    "/usr/lib/x86_64-linux-gnu/libcrypto.so.3": "8ae56f0a9481280a68c19f59809cd242a07a91ad7142944d21a878221992244b",
+    "/usr/lib/x86_64-linux-gnu/libexpat.so.1.13.0": "36e7e50d21edcabed383bfddc594bb261c1c7cce456afdf23c5f53e849cda67c",
+    "/usr/lib/x86_64-linux-gnu/libgcc_s.so.1": "30c61ab012a4241bed033725a09b61f5fdd3bb7df95ee852d0b096520524c7af",
+    "/usr/lib/x86_64-linux-gnu/liblzma.so.5.8.1": "7ca392e92ebb94b6f8ee094cbd5243185e4452377b94acc657f7ba8c8f9dda2c",
+    "/usr/lib/x86_64-linux-gnu/libm.so.6": "6d567d53e895273ca14a1f9dc164fc6c8d39aed2f60aa46a733c2784228915f3",
+    "/usr/lib/x86_64-linux-gnu/libpthread.so.0": "85e21f7dba0394411d00959176fd18b470e575b0b05f1f4f41e5636802ce0500",
+    "/usr/lib/x86_64-linux-gnu/libz.so.1.3.1": "6c13931760210e8b391b63a337dfe4071346c4ad6e3827694edb7b6989bb16dd",
+    "/usr/lib/x86_64-linux-gnu/libzstd.so.1.5.7": "27f07c9a49c2c956bcfb64cd4712976586a66facbf15fc7f09bc37413b5f2b21",
+    "runtime/lib/python3.13/site-packages/_cffi_backend.cpython-313-x86_64-linux-gnu.so": "dac8151545022cc3561fbb7a8fffacf68fdb7273a9418552d6a18dda5e986a34",
+    "runtime/lib/python3.13/site-packages/cryptography/hazmat/bindings/_rust.abi3.so": "a4293d463889c7d16c69908e36d32a3ee2c983cfe76eb24ff207bdf9a1a3d424"
+  },
+  "packages": [
+    {
+      "filename": "pdfminer_six-20260107-py3-none-any.whl",
+      "license": "MIT",
+      "license_file_sha256": {
+        "LICENSE": "f01e5d699a33766b5caf4a5099f2856aba4f3f75ea1df05dc0572b34b4bea8f2"
+      },
+      "name": "pdfminer.six",
+      "publisher_dependencies": [
+        "charset-normalizer>=2.0.0",
+        "cryptography>=36.0.0",
+        "Pillow; extra == \"image\""
+      ],
+      "sha256": "366585ba97e80dffa8f00cebe303d2f381884d8637af4ce422f1df3ef38111a9",
+      "url": "https://files.pythonhosted.org/packages/20/8b/28c4eaec9d6b036a52cb44720408f26b1a143ca9bce76cc19e8f5de00ab4/pdfminer_six-20260107-py3-none-any.whl",
+      "version": "20260107"
+    },
+    {
+      "filename": "charset_normalizer-3.5.3-py3-none-any.whl",
+      "license": "MIT",
+      "license_file_sha256": {
+        "LICENSE": "6d0d41bfe170ac6c7dc248c9a63e254d0fb45a60d50a8257d0af92c6e249b887"
+      },
+      "name": "charset-normalizer",
+      "publisher_dependencies": [],
+      "sha256": "96e268b0cbda016ac519513294fcd17032264085b600abaac58b93049477e132",
+      "url": "https://files.pythonhosted.org/packages/d2/0d/07ab8eb9b7015274353eac2add4067bde1ab1b51912bbae505392905eedd/charset_normalizer-3.5.3-py3-none-any.whl",
+      "version": "3.5.3"
+    },
+    {
+      "filename": "cryptography-51.0.1-cp311-abi3-manylinux_2_34_x86_64.whl",
+      "license": "Apache-2.0 OR BSD-3-Clause",
+      "license_file_sha256": {
+        "LICENSE": "3e0c7c091a948b82533ba98fd7cbb40432d6f1a9acbf85f5922d2f99a93ae6bb",
+        "LICENSE.APACHE": "aac73b3148f6d1d7111dbca32099f68d26c644c6813ae1e4f05f6579aa2663fe",
+        "LICENSE.BSD": "602c4c7482de6479dd2e9793cda275e5e63d773dacd1eca689232ab7008fb4fb"
+      },
+      "name": "cryptography",
+      "publisher_dependencies": [
+        "cffi>=2.0.0; platform_python_implementation != \"PyPy\"",
+        "cffi>=2.1.1; python_full_version >= \"3.15\" and platform_python_implementation != \"PyPy\"",
+        "typing-extensions>=4.13.2; python_full_version < \"3.11\"",
+        "bcrypt>=3.1.5; extra == \"ssh\""
+      ],
+      "sha256": "17805e0fa1d90997b0841d4091e7f96b333af9ad5807f6dfee3ea2e630f5ed54",
+      "url": "https://files.pythonhosted.org/packages/fa/c2/26ca25185c0c1c42b6fbb1ec514c6fdf139be1d791c9071fd36d88987503/cryptography-51.0.1-cp311-abi3-manylinux_2_34_x86_64.whl",
+      "version": "51.0.1"
+    },
+    {
+      "filename": "cffi-2.1.1-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+      "license": "MIT-0",
+      "license_file_sha256": {
+        "LICENSE": "5ba24ddc57067f9249add644c3afc41a5d6dc37e23433ef759d95df370b0af63"
+      },
+      "name": "cffi",
+      "publisher_dependencies": [
+        "pycparser; implementation_name != \"PyPy\""
+      ],
+      "sha256": "a931079504ecc49efed7744c476a5c343a92fabf66dec2db95edb1b2fdc770e2",
+      "url": "https://files.pythonhosted.org/packages/95/95/86342356ff5953b3fb06f7ef7c5bee212d45e770abc7218d451b9148313c/cffi-2.1.1-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+      "version": "2.1.1"
+    },
+    {
+      "filename": "pycparser-3.12-py3-none-any.whl",
+      "license": "BSD-3-Clause",
+      "license_file_sha256": {
+        "LICENSE": "0a9e78156ae8b96caf1b4f11ac2df424b83de29736f9e757630548a6272fdf90"
+      },
+      "name": "pycparser",
+      "publisher_dependencies": [],
+      "sha256": "a076f3f489b39b43ed13563a1dafe42447445bec2e294154ec5c57fcdda4c85e",
+      "url": "https://files.pythonhosted.org/packages/b6/ae/315bbeee126a769cbde43cf4908acb4b40408d8bf8bbf334dd7368d8dadf/pycparser-3.12-py3-none-any.whl",
+      "version": "3.12"
+    }
+  ],
+  "publisher": {
+    "license": "MIT",
+    "license_sha256": "f01e5d699a33766b5caf4a5099f2856aba4f3f75ea1df05dc0572b34b4bea8f2",
+    "license_url": "https://github.com/pdfminer/pdfminer.six/blob/9e1243c4ad000bf9bbe60e81fc8dde2fccc0ed3b/LICENSE",
+    "name": "PDFMiner.six maintainers",
+    "revision": "9e1243c4ad000bf9bbe60e81fc8dde2fccc0ed3b",
+    "source": "https://github.com/pdfminer/pdfminer.six/tree/9e1243c4ad000bf9bbe60e81fc8dde2fccc0ed3b"
+  },
+  "runtime": {
+    "architecture": "x86_64",
+    "os": "Debian 13",
+    "package_scope": "Python 3.13 applicable mandatory wheels. No optional Pillow extra.",
+    "python": "CPython 3.13.5"
+  },
+  "sandbox": {
+    "inherited_environment": "cleared",
+    "network": "separate network namespace",
+    "source_and_runtime": "read-only",
+    "temporary_directory": "private tmpfs"
+  }
+}

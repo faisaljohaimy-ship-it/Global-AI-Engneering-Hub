@@ -1,0 +1,1077 @@
+{
+  "schema_version": 1,
+  "base_revision": "10eaa9f62596ebce2205d0d8a5ca7704daab18ed",
+  "recorded_at_utc": "2026-12-05T00:07:19.341198+00:00",
+  "scope": "Source-bound local fixture execution in the specified isolated environments. No external inference or protected connectors.",
+  "environment": {
+    "kind": "Codex Cloud Linux x86_64",
+    "identity_sha256": "41b84da877e14229ff98c04aaee5bf4277b146db27f83e4eb62c5ae135ef2ff0"
+  },
+  "coordination": {
+    "claude_intake": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/73",
+    "separate_items": [
+      "github/docs-drift",
+      "anthropic/session-report",
+      "opentelemetry/trace-check"
+    ],
+    "existing_tool_ids_qualified": 0,
+    "new_tool_ids": 6,
+    "new_skills": 6
+  },
+  "proofs": {
+    "github-workflow-static-validation": {
+      "input_unchanged": true,
+      "publisher": "rhysd",
+      "license": "MIT",
+      "license_source": "https://github.com/rhysd/actionlint/blob/914e7df21a07ef503a81201c76d2b11c789d3fca/LICENSE.txt",
+      "attribution": "Copyright (c) 2021 rhysd",
+      "publisher_evidence": "https://github.com/rhysd/actionlint/blob/914e7df21a07ef503a81201c76d2b11c789d3fca/docs/usage.md#L37-L43",
+      "publisher_cli": "https://github.com/rhysd/actionlint/blob/914e7df21a07ef503a81201c76d2b11c789d3fca/command.go#L130-L148",
+      "release": "https://github.com/rhysd/actionlint/releases/tag/v1.7.12",
+      "tag": "v1.7.12",
+      "release_published": "2026-03-30T17:49:21Z",
+      "source_signing": "The official tag points directly at the pinned source revision; GitHub reports its commit unsigned.",
+      "asset_url": "https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz",
+      "asset_sha256": "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8",
+      "asset_size": 2353908,
+      "publisher_checksum_url": "https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_checksums.txt",
+      "publisher_checksum_sha256": "433028cf0ba3c42163ea1a668dedce30fcdbe84fe912b1a5e288c006eab8a4f5",
+      "binary_sha256": "c872d6db8c6bf83a8eaa704fc93999f027d55dffbc63b8a6abdccb47df5f4cd4",
+      "binary_bytes": 6074530,
+      "asset_verification": "Local release archive digest matched both the publisher checksum text and GitHub release asset metadata. Extracted only the exact executable and license members.",
+      "advisory_scope": "Exact Actionlint source commit and Go module v1.7.12 yielded zero OSV entries in a targeted lookup. The separate exact-binary dependency inventory recorded 44 advisory matches and is retained below.",
+      "dedup": "Baseline YAML parity and Biome format checks do not validate GitHub Actions job references, runner labels or expressions. No actionlint entry in wave7 catalog.",
+      "permissions": "One explicitly authorized read-only regular UTF-8 workflow snapshot up to 128 KiB. Sole executable mounted by verified read-only descriptor in Bubblewrap. ShellCheck and Pyflakes disabled. Output codes and coordinates only.",
+      "runtime": "Static Linux x86-64 official release, private process and network isolation, empty working directory and clean environment.",
+      "incremental_service_cost": 0,
+      "dependency_audit": {
+        "inventory_reference": "Wave 3 private evidence config/actionlint/advisories.json",
+        "inventory_sha256": "664a6e9705986d61de69e350f5f3c787c85090fa457275acdc7aef7b44f876bc",
+        "reviewed_release_binary_sha256": "c872d6db8c6bf83a8eaa704fc93999f027d55dffbc63b8a6abdccb47df5f4cd4",
+        "matches": 44,
+        "affected_modules": [
+          {
+            "name": "stdlib",
+            "version": "v1.26.1",
+            "advisory_ids": [
+              "GO-2026-4864",
+              "GO-2026-4865",
+              "GO-2026-4866",
+              "GO-2026-4869",
+              "GO-2026-4870",
+              "GO-2026-4918",
+              "GO-2026-4946",
+              "GO-2026-4947",
+              "GO-2026-4970",
+              "GO-2026-4971",
+              "GO-2026-4976",
+              "GO-2026-4977",
+              "GO-2026-4980",
+              "GO-2026-4981",
+              "GO-2026-4982",
+              "GO-2026-4986",
+              "GO-2026-5026",
+              "GO-2026-5037",
+              "GO-2026-5038",
+              "GO-2026-5039",
+              "GO-2026-5856",
+              "GO-2026-5942",
+              "GO-2026-5972",
+              "GO-2026-6088",
+              "GO-2026-6089",
+              "GO-2026-6090",
+              "GO-2026-6091",
+              "GO-2026-6218",
+              "GO-2026-6599",
+              "GO-2026-6600",
+              "GO-2026-6603",
+              "GO-2026-6604",
+              "GO-2026-6605",
+              "GO-2026-6607",
+              "GO-2026-6608",
+              "GO-2026-6609",
+              "GO-2026-6610",
+              "GO-2026-6611",
+              "GO-2026-6612",
+              "GO-2026-6613",
+              "GO-2026-6617",
+              "GO-2026-6809",
+              "GO-2026-6859"
+            ]
+          },
+          {
+            "name": "golang.org/x/sys",
+            "version": "v0.42.0",
+            "advisory_ids": [
+              "GO-2026-5024"
+            ]
+          }
+        ],
+        "modules_with_no_matches_in_that_inventory": [
+          {
+            "name": "github.com/rhysd/actionlint",
+            "version": "v1.7.12+dirty"
+          },
+          {
+            "name": "github.com/bmatcuk/doublestar/v4",
+            "version": "v4.10.0"
+          },
+          {
+            "name": "github.com/clipperhouse/uax29/v2",
+            "version": "v2.7.0"
+          },
+          {
+            "name": "github.com/fatih/color",
+            "version": "v1.19.0"
+          },
+          {
+            "name": "github.com/mattn/go-colorable",
+            "version": "v0.1.14"
+          },
+          {
+            "name": "github.com/mattn/go-isatty",
+            "version": "v0.0.20"
+          },
+          {
+            "name": "github.com/mattn/go-runewidth",
+            "version": "v0.0.21"
+          },
+          {
+            "name": "github.com/mattn/go-shellwords",
+            "version": "v1.0.12"
+          },
+          {
+            "name": "github.com/robfig/cron/v3",
+            "version": "v3.0.1"
+          },
+          {
+            "name": "go.yaml.in/yaml/v4",
+            "version": "v4.0.0-rc.3"
+          },
+          {
+            "name": "golang.org/x/sync",
+            "version": "v0.20.0"
+          }
+        ],
+        "scope": "One bounded local YAML document over stdin in an empty isolated Bubblewrap mount and network namespace. Only the verified static executable and private runtime mounts are present. ShellCheck and Pyflakes are disabled. The qualification measures this data-only fixture path.",
+        "package_clearance": false,
+        "advisory_reachability": "Independent review pending."
+      },
+      "single_document_guard": {
+        "upstream_observation": "Actionlint accepted the valid first document before a malformed second document or an appended YAML version directive in synthetic fixtures.",
+        "validation": "The adapter refuses additional column-zero document starts, directives after a document starts, and non-comment or non-blank data after an end marker before passing bytes to Actionlint.",
+        "leading_document": "One leading UTF-8 BOM and one optional start marker, plus an optional closing marker with trailing comments or blank lines.",
+        "preserved_inputs": "Indented scalar marker lines are data."
+      },
+      "upstream_license_sha256": "03a26b06d224380a02bf100e05fff3b2dfc71b14d4e2fa685ec9963a87563c22",
+      "independent_advisory_scope": "Static inspection of the exact binary found no affected network, remote parsing, archive, operating-system root or relative URL resolution entry points from the known inventory. The scoped parser receives one bounded local workflow through stdin; no auxiliary linters, network, mounted project, or step execution. This assessment is not a complete call graph or global advisory clearance.",
+      "skill": "github-workflow-static-validation",
+      "tool": "rhysd/actionlint",
+      "version": "1.7.12",
+      "revision": "914e7df21a07ef503a81201c76d2b11c789d3fca",
+      "source": "https://github.com/rhysd/actionlint/tree/914e7df21a07ef503a81201c76d2b11c789d3fca",
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "valid-workflow": {
+            "exit": 0,
+            "diagnostic_count": 0,
+            "diagnostics": [],
+            "status": "passed",
+            "version": "1.7.12"
+          },
+          "unknown-job": {
+            "exit": 1,
+            "diagnostic_count": 1,
+            "diagnostics": [
+              {
+                "code": "job-needs",
+                "column": 3,
+                "line": 4
+              }
+            ],
+            "status": "invalid",
+            "version": "1.7.12"
+          },
+          "undefined-expression": {
+            "exit": 1,
+            "diagnostic_count": 1,
+            "diagnostics": [
+              {
+                "code": "expression",
+                "column": 17,
+                "line": 8
+              }
+            ],
+            "status": "invalid",
+            "version": "1.7.12"
+          },
+          "invalid-runner-label": {
+            "exit": 1,
+            "diagnostic_count": 1,
+            "diagnostics": [
+              {
+                "code": "runner-label",
+                "column": 14,
+                "line": 5
+              }
+            ],
+            "status": "invalid",
+            "version": "1.7.12"
+          },
+          "leading-bom-and-start-marker": {
+            "exit": 0,
+            "diagnostic_count": 0,
+            "diagnostics": [],
+            "status": "passed",
+            "version": "1.7.12"
+          },
+          "end-marker-and-comment": {
+            "exit": 0,
+            "diagnostic_count": 0,
+            "diagnostics": [],
+            "status": "passed",
+            "version": "1.7.12"
+          },
+          "markers-in-indented-scalar": {
+            "exit": 0,
+            "diagnostic_count": 0,
+            "diagnostics": [],
+            "status": "passed",
+            "version": "1.7.12"
+          },
+          "multiple-documents": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "expected one YAML document"
+          },
+          "content-after-end-marker": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "expected one YAML document"
+          },
+          "late-yaml-directive": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "expected one YAML document"
+          },
+          "inline-content-after-end-marker": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "expected one YAML document"
+          },
+          "interior-bom": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "expected one YAML document"
+          },
+          "crlf-multiple-documents": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "expected one YAML document"
+          },
+          "oversize": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "scope or reviewed runtime unavailable"
+          },
+          "outside": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "scope or reviewed runtime unavailable"
+          },
+          "linked": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "scope or reviewed runtime unavailable"
+          },
+          "wrong-executable": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "scope or reviewed runtime unavailable"
+          }
+        }
+      },
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_actionlint_workflow_validation.py": "d8669a4adde3d43b9443ff377ae36e5afc492d95b35c40db322169bfea35ffda",
+        "skills/github-workflow-static-validation/SKILL.md": "f180d7828e64a908ae8c350935f9c1222f629dcc821c8ac791adea9bb1216589",
+        "tools/actionlint-workflow-validation/LICENSE.actionlint": "d9fdb00a737bec410dece2dbd1359975ef9b8df2d31e48c0f60e9f0571f9d599",
+        "tools/actionlint-workflow-validation/README.md": "a48f843a31b5f7c9384eb0ce2474022691809e4a9afbefd9c7e19dad05da6120",
+        "tools/actionlint-workflow-validation/check.py": "01f06dcce939bff60658f763423f22daa68ef17686116bbae3243e0b8c6ba819"
+      }
+    },
+    "spdx-license-policy-review": {
+      "license": "Apache-2.0; boolean.py BSD-2-Clause",
+      "license_source": "https://github.com/aboutcode-org/license-expression/blob/a3c00c09986bcca1240afd5b1844b56de3f581c1/apache-2.0.LICENSE",
+      "attribution": "nexB Inc. and license-expression contributors; Sebastian Kraemer and boolean.py contributors",
+      "publisher_evidence": "https://github.com/aboutcode-org/license-expression/blob/a3c00c09986bcca1240afd5b1844b56de3f581c1/README.rst",
+      "publisher_scope": "Syntax, symbol and exception validation from the pinned AboutCode parser (vendored SPDX 3.26 index). F1 adds explicit allowlist AND/OR/WITH evaluation.",
+      "dedup": "No tool or standalone expression decision in wave8 base 85d88f08d48a2088486d6946ff3678550d6e31a4 or #73. REUSE checks attribution and text presence. CycloneDX generates dependency inventory.",
+      "permissions": "Read one authorized JSON policy up to 16 KiB. Local typed parsing only, no network, rendering, scan, license acquisition or account changes.",
+      "cost_incremental_usd": 0,
+      "runtime": "CPython 3.12.14 Linux x86_64, private hash-pinned wheels, bwrap with read-only host and isolated network",
+      "advisory_scan": {
+        "provider": "OSV exact PyPI versions",
+        "advisories": []
+      },
+      "package_pins": [
+        {
+          "name": "license-expression",
+          "version": "30.4.4",
+          "revision": "a3c00c09986bcca1240afd5b1844b56de3f581c1",
+          "license": "Apache-2.0",
+          "url": "https://files.pythonhosted.org/packages/af/40/791891d4c0c4dab4c5e187c17261cedc26285fd41541577f900470a45a4d/license_expression-30.4.4-py3-none-any.whl",
+          "sha256": "421788fdcadb41f049d2dc934ce666626265aeccefddd25e162a26f23bcbf8a4"
+        },
+        {
+          "name": "boolean.py",
+          "version": "5.0",
+          "revision": "8a443837e68dc027004294fb17fe1857cf783410",
+          "license": "BSD-2-Clause",
+          "license_source": "https://github.com/bastikr/boolean.py/blob/8a443837e68dc027004294fb17fe1857cf783410/LICENSE.txt",
+          "url": "https://files.pythonhosted.org/packages/e5/ca/78d423b324b8d77900030fa59c4aa9054261ef0925631cd2501dd015b7b7/boolean_py-5.0-py3-none-any.whl",
+          "sha256": "ef28a70bd43115208441b53a045d1549e2f0ec6e3d08a9d142cbc41c1938e8d9"
+        }
+      ],
+      "skill": "spdx-license-policy-review",
+      "tool": "aboutcode-org/license-expression",
+      "version": "30.4.4",
+      "revision": "a3c00c09986bcca1240afd5b1844b56de3f581c1",
+      "source": "https://github.com/aboutcode-org/license-expression/tree/a3c00c09986bcca1240afd5b1844b56de3f581c1",
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "alternative_allowed": {
+            "exit": 0,
+            "report": {
+              "results": [
+                {
+                  "allowed": true,
+                  "expression": "(MIT AND GPL-2.0-only) OR Apache-2.0"
+                }
+              ],
+              "version": "30.4.4"
+            }
+          },
+          "conjunction_denied": {
+            "exit": 1,
+            "report": {
+              "results": [
+                {
+                  "allowed": false,
+                  "expression": "MIT AND GPL-2.0-only"
+                }
+              ],
+              "version": "30.4.4"
+            }
+          },
+          "exception_denied": {
+            "exit": 1,
+            "report": {
+              "results": [
+                {
+                  "allowed": false,
+                  "expression": "Apache-2.0 WITH LLVM-exception"
+                }
+              ],
+              "version": "30.4.4"
+            }
+          },
+          "exception_allowed": {
+            "exit": 0,
+            "report": {
+              "results": [
+                {
+                  "allowed": true,
+                  "expression": "Apache-2.0 WITH LLVM-exception"
+                }
+              ],
+              "version": "30.4.4"
+            }
+          },
+          "invalid_symbol": {
+            "exit": 2,
+            "report": null
+          },
+          "composite_policy_entry": {
+            "exit": 2,
+            "report": null
+          },
+          "outside": {
+            "exit": 2,
+            "report": null
+          }
+        }
+      },
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_spdx_license_policy.py": "a95e43f7fa302e9b246a543f9661bc4af7bc6c9efd4c9ca1e413aa2784824900",
+        "skills/spdx-license-policy-review/SKILL.md": "f8219ef1c858534b63c511f083443765c4018f6a1b60bf4cb786979622dc2ab6",
+        "tools/spdx-license-policy/check.py": "3136faece63bda2e1f9187606657b64beabd1ad155ec373cadcbca1cd44b2768"
+      }
+    },
+    "xz-stream-integrity-review": {
+      "compressed_bytes": 132,
+      "decoded_byte_cap": 1,
+      "decoded_files_written": 0,
+      "decoder_memory_cap": 1,
+      "digest_mismatch": 1,
+      "outside_workspace": 2,
+      "truncated_input": 1,
+      "valid": {
+        "decoded_bytes": 7168,
+        "exit": 0,
+        "matched": true,
+        "sha256": "7ed7b8a0f4eca02d31aa59c574af46e14e948d01b8c2b103f71741a11e4baf01",
+        "version": "5.8.1-1+deb13u2"
+      },
+      "owner": "Codex",
+      "license": "0BSD for the qualified Linux xz and liblzma components; Debian source contains separately licensed ancillary files",
+      "license_source": "https://metadata.ftp-master.debian.org/changelogs/main/x/xz-utils/xz-utils_5.8.1-1+deb13u2_copyright",
+      "attribution": "Lasse Collin, XZ contributors and Debian xz-utils maintainers",
+      "publisher_evidence": "https://github.com/tukaani-project/xz/blob/a522a226545730551f7e7c2685fab27cf567746c/src/xz/xz.1",
+      "publisher_scope": "Official xz command semantics. F1 separately qualified specific, signed Debian runtime byte pins and privately generated bounded fixtures.",
+      "dedup": "Zstd and XZ are different compression formats with distinct versioned decoders and resource flags. Archive and ELF checks do not decompress or verify XZ stream digests.",
+      "permissions": "Read one authorized .xz file up to 8 MiB and pinned executable and library. Decode into a bounded pipe with a 16 MiB decoder memory cap and an operator byte cap at most 16 MiB. No decoded file, archive extraction, networking or services.",
+      "runtime": "Linux x86_64, synthetic fixtures in a private no-network bwrap with read-only root and pin-verified Debian runtime.",
+      "security_review": {
+        "debian_osv_ids": [],
+        "argv": "xz --format=xz --decompress --stdout --memlimit-decompress=16MiB --threads=1 -- artifact.xz"
+      },
+      "debian": {
+        "archive": "trixie",
+        "archive_signature_keyring": "debian-archive-keyring.pgp",
+        "signature_verifier": "sqv",
+        "InRelease_sha256": "bfacad4ca61899ce20d4a0d439f29339f66541561b67506364efb88e27dee870",
+        "Packages.xz_sha256": "be3d7d96a040eda0505c1808cccc67f183bbc05dff0842c50f88e6c396557412",
+        "packages": [
+          {
+            "name": "liblzma5",
+            "version": "5.8.1-1+deb13u2",
+            "architecture": "amd64",
+            "digest": "b38acab30f295bf1066a6632e31cbd0a1980f2924b38040cda131d5dea5384ec",
+            "size": 309696,
+            "url": "https://deb.debian.org/debian/pool/main/x/xz-utils/liblzma5_5.8.1-1+deb13u2_amd64.deb"
+          },
+          {
+            "name": "xz-utils",
+            "version": "5.8.1-1+deb13u2",
+            "architecture": "amd64",
+            "digest": "66b060ef2f09722c947ba019da5e9a63f6bac9d7bf90b32339a72c0390acc53f",
+            "size": 659760,
+            "url": "https://deb.debian.org/debian/pool/main/x/xz-utils/xz-utils_5.8.1-1+deb13u2_amd64.deb"
+          }
+        ],
+        "runtime_files": [
+          {
+            "package": "xz-utils_5.8.1-1+deb13u2_amd64.deb",
+            "member": "usr/bin/xz",
+            "runtime": "xz",
+            "bytes": 105160,
+            "sha256": "133d08171b67ba0216b26bfd523b91442a91a1a9a253ba016849b85b6f70d088"
+          },
+          {
+            "package": "liblzma5_5.8.1-1+deb13u2_amd64.deb",
+            "member": "usr/lib/x86_64-linux-gnu/liblzma.so.5.8.1",
+            "runtime": "liblzma.so.5",
+            "bytes": 198832,
+            "sha256": "7ca392e92ebb94b6f8ee094cbd5243185e4452377b94acc657f7ba8c8f9dda2c"
+          }
+        ]
+      },
+      "cost_incremental_usd": 0,
+      "skill": "xz-stream-integrity-review",
+      "tool": "tukaani-project/xz",
+      "version": "5.8.1-1+deb13u2",
+      "revision": "a522a226545730551f7e7c2685fab27cf567746c",
+      "source": "https://github.com/tukaani-project/xz/tree/a522a226545730551f7e7c2685fab27cf567746c",
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "valid": {
+            "decoded_bytes": 7168,
+            "exit": 0,
+            "matched": true,
+            "sha256": "7ed7b8a0f4eca02d31aa59c574af46e14e948d01b8c2b103f71741a11e4baf01",
+            "version": "5.8.1-1+deb13u2"
+          },
+          "digest_mismatch": 1,
+          "truncated_input": 1,
+          "decoded_byte_cap": 1,
+          "decoder_memory_cap": 1,
+          "outside_workspace": 2
+        }
+      },
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_xz_stream_integrity.py": "9dcd8470e0907c857d90f6a967d761395d8c6165548d22ccb63fd4946dbecd01",
+        "skills/xz-stream-integrity-review/SKILL.md": "0682195162599952c98ddb97466f3623b309652b66ff4d0374a4eb86b7bfcde3",
+        "tools/debian-xz-integrity/README.md": "3fad2b8a97a26c081ede94124a54aacfd2d7776eb2fa44518941cc2e5b4e85e5",
+        "tools/debian-xz-integrity/check.py": "f9009efdc7b0be5f6129f79052d2d7ef30cae440979c4b9051366348c5f97379"
+      }
+    },
+    "debian-package-metadata-review": {
+      "files_extracted": 0,
+      "invalid_package": 2,
+      "metadata_mismatch": 1,
+      "outside_workspace": 2,
+      "valid": {
+        "dpkg_version": "1.22.22",
+        "exit": 0,
+        "expected": {
+          "Architecture": "all",
+          "Package": "sample-widget",
+          "Version": "1.0-1"
+        },
+        "matched": true,
+        "observed": {
+          "Architecture": "all",
+          "Package": "sample-widget",
+          "Version": "1.0-1"
+        }
+      },
+      "owner": "Codex",
+      "license": "GPL-2.0-or-later dpkg-deb, bundled library notices remain with each Debian package",
+      "license_source": "https://github.com/guillemj/dpkg/blob/58e5927f9f2103e94574d92edbd93e41ab93384a/COPYING",
+      "attribution": "Debian dpkg maintainers and contributors",
+      "publisher_evidence": "https://github.com/guillemj/dpkg/blob/58e5927f9f2103e94574d92edbd93e41ab93384a/src/deb/extract.c",
+      "publisher_scope": "Signed upstream tag, source of --ctrl-tarfile streaming mode and signed Debian runtime packages. F1 verified bounded gzip control input, single-paragraph exact identity comparisons, recognized case-insensitive field names and rejected continuation lines on Package, Version or Architecture while accepting Description continuation.",
+      "dedup": "Wheel verification checks Python ZIP/RECORD metadata; this checks Debian binary package control identity. GNU tar listing was excluded after Debian tracker review of CVE-2026-5704.",
+      "permissions": "Read one authorized Debian binary archive up to 4 MiB, stage the six exact native runtime files, and inspect a control tar stream capped at 256 KiB. One regular control member read in memory. No maintainer code, source patching, payload extraction, network or installation.",
+      "runtime": "Debian Linux amd64; pinned binary and five non-glibc libraries, no-network bwrap read-only root, only private scratch and temp writable.",
+      "security_review": {
+        "dpkg_debian_osv_ids": [
+          "DEBIAN-CVE-2026-91094"
+        ],
+        "libbz2_debian_osv_ids": [
+          "DEBIAN-CVE-2026-42250"
+        ],
+        "review": "dpkg advisory concerns extracting a quilt source package, while this adapter accepts only format 2.0 binary packages and streams their control metadata. Only plain and gzip control streams are allowed; bzip2 control input and archive extraction are outside the command path. libzstd security archive version is 1.5.7+dfsg-1+deb13u1 and no zstd control stream is accepted.",
+        "argv": "dpkg-deb --ctrl-tarfile artifact.deb"
+      },
+      "debian": {
+        "archive_signature_keyring": "debian-archive-keyring.pgp",
+        "signature_verifier": "sqv",
+        "verified_indices": {
+          "debian": {
+            "InRelease": "bfacad4ca61899ce20d4a0d439f29339f66541561b67506364efb88e27dee870",
+            "Release": "85db0e6a65df5e63f8fc362ea469eac0f123df5b639a7eefdd08435cac082e83",
+            "Packages.xz": "be3d7d96a040eda0505c1808cccc67f183bbc05dff0842c50f88e6c396557412"
+          },
+          "trixie-security": {
+            "InRelease": "72363c6a6bb429734f3cd48f24b1574cf2375a8ae0467a2141867af1d0e0803f",
+            "Release": "326dff45c256c0ac4435e4d5acfab9db1e386b03babb1f5607c9bbe721be11ae",
+            "Packages.xz": "5f82e7361acf676ba6df160cb4f38d24c8cfd420a5753ffd083fc5ab8bc89d6a"
+          }
+        },
+        "packages": [
+          {
+            "name": "libbz2-1.0",
+            "version": "1.0.8-6",
+            "architecture": "amd64",
+            "digest": "cba4cda04244b5e481bb15524bc3c983a7d1b6f330013b9b381706a2fcb65310",
+            "size": 37912,
+            "url": "https://deb.debian.org/debian/pool/main/b/bzip2/libbz2-1.0_1.0.8-6_amd64.deb",
+            "archive": "debian",
+            "index_sha256": "be3d7d96a040eda0505c1808cccc67f183bbc05dff0842c50f88e6c396557412"
+          },
+          {
+            "name": "dpkg",
+            "version": "1.22.22",
+            "architecture": "amd64",
+            "digest": "3e800c6d75e8e709007ed1c356e5fa8509a75c1694fb0a1183709abc9cfdc1f3",
+            "size": 1537216,
+            "url": "https://deb.debian.org/debian/pool/main/d/dpkg/dpkg_1.22.22_amd64.deb",
+            "archive": "debian",
+            "index_sha256": "be3d7d96a040eda0505c1808cccc67f183bbc05dff0842c50f88e6c396557412"
+          },
+          {
+            "name": "libmd0",
+            "version": "1.1.0-2+b1",
+            "architecture": "amd64",
+            "digest": "7244ec3839b61fac0c1884fe08aaa040f26e8f1f35f1f5d3482eacefd30d1b44",
+            "size": 36272,
+            "url": "https://deb.debian.org/debian/pool/main/libm/libmd/libmd0_1.1.0-2+b1_amd64.deb",
+            "archive": "debian",
+            "index_sha256": "be3d7d96a040eda0505c1808cccc67f183bbc05dff0842c50f88e6c396557412"
+          },
+          {
+            "name": "libzstd1",
+            "version": "1.5.7+dfsg-1+deb13u1",
+            "architecture": "amd64",
+            "digest": "23a6f8a774d5dceda5f759b4ecdcdd652dfbefbf8271912e6a7ab0ee3250dc75",
+            "size": 304140,
+            "url": "https://deb.debian.org/debian-security/pool/updates/main/libz/libzstd/libzstd1_1.5.7+dfsg-1+deb13u1_amd64.deb",
+            "archive": "trixie-security",
+            "index_sha256": "5f82e7361acf676ba6df160cb4f38d24c8cfd420a5753ffd083fc5ab8bc89d6a"
+          },
+          {
+            "name": "zlib1g",
+            "version": "1:1.3.dfsg+really1.3.1-1+deb13u1",
+            "architecture": "amd64",
+            "digest": "8c27c342230503b73dfde629642c3b352e87b554e06d60cf58772f236a305ceb",
+            "size": 88720,
+            "url": "https://deb.debian.org/debian-security/pool/updates/main/z/zlib/zlib1g_1.3.dfsg+really1.3.1-1+deb13u1_amd64.deb",
+            "archive": "trixie-security",
+            "index_sha256": "5f82e7361acf676ba6df160cb4f38d24c8cfd420a5753ffd083fc5ab8bc89d6a"
+          },
+          {
+            "name": "liblzma5",
+            "version": "5.8.1-1+deb13u2",
+            "architecture": "amd64",
+            "digest": "b38acab30f295bf1066a6632e31cbd0a1980f2924b38040cda131d5dea5384ec",
+            "size": 309696,
+            "url": "https://deb.debian.org/debian/pool/main/x/xz-utils/liblzma5_5.8.1-1+deb13u2_amd64.deb"
+          }
+        ],
+        "runtime_files": [
+          {
+            "package": "dpkg",
+            "member": "usr/bin/dpkg-deb",
+            "runtime": "dpkg-deb",
+            "bytes": 182816,
+            "sha256": "5346e5fdfdc81d58bbc9d2a3de20ff3738dc479cdb04cc52b91503cbb13440eb"
+          },
+          {
+            "package": "libbz2-1.0",
+            "member": "usr/lib/x86_64-linux-gnu/libbz2.so.1.0.4",
+            "runtime": "libbz2.so.1.0",
+            "bytes": 74688,
+            "sha256": "c630f057efedc12f848710d71f40283895591e5b4608539f387895c64e0553da"
+          },
+          {
+            "package": "libmd0",
+            "member": "usr/lib/x86_64-linux-gnu/libmd.so.0.1.0",
+            "runtime": "libmd.so.0",
+            "bytes": 59472,
+            "sha256": "1c8c51474c0eb67dabd9f1605097eb58195cdabef64427ae17cfcd2053c37479"
+          },
+          {
+            "package": "libzstd1",
+            "member": "usr/lib/x86_64-linux-gnu/libzstd.so.1.5.7",
+            "runtime": "libzstd.so.1",
+            "bytes": 825336,
+            "sha256": "2b6086dc619ad12d716a5a6a6cec162b7ff9a71bd772b1d07b51751c503afefd"
+          },
+          {
+            "package": "zlib1g",
+            "member": "usr/lib/x86_64-linux-gnu/libz.so.1.3.1",
+            "runtime": "libz.so.1",
+            "bytes": 125376,
+            "sha256": "6c13931760210e8b391b63a337dfe4071346c4ad6e3827694edb7b6989bb16dd"
+          },
+          {
+            "package": "liblzma5_5.8.1-1+deb13u2_amd64.deb",
+            "member": "usr/lib/x86_64-linux-gnu/liblzma.so.5.8.1",
+            "runtime": "liblzma.so.5",
+            "bytes": 198832,
+            "sha256": "7ca392e92ebb94b6f8ee094cbd5243185e4452377b94acc657f7ba8c8f9dda2c"
+          }
+        ],
+        "host_glibc_baseline": "libc6 2.41-12+deb13u4 amd64"
+      },
+      "cost_incremental_usd": 0,
+      "mixed_line_endings": 2,
+      "split_control_paragraph": 2,
+      "trailing_comment": 2,
+      "unicode_line_separator": 2,
+      "valid_crlf": 0,
+      "valid_trailing_whitespace": 0,
+      "duplicate_case_variant": 2,
+      "duplicate_extension_case_variant": 2,
+      "valid_lowercase_fields": 0,
+      "continued_version": 2,
+      "valid_description_continuation": 0,
+      "skill": "debian-package-metadata-review",
+      "tool": "guillemj/dpkg",
+      "version": "1.22.22",
+      "revision": "58e5927f9f2103e94574d92edbd93e41ab93384a",
+      "source": "https://github.com/guillemj/dpkg/tree/58e5927f9f2103e94574d92edbd93e41ab93384a",
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "valid": {
+            "dpkg_version": "1.22.22",
+            "exit": 0,
+            "expected": {
+              "Architecture": "all",
+              "Package": "sample-widget",
+              "Version": "1.0-1"
+            },
+            "matched": true,
+            "observed": {
+              "Architecture": "all",
+              "Package": "sample-widget",
+              "Version": "1.0-1"
+            }
+          },
+          "valid_crlf": 0,
+          "valid_trailing_whitespace": 0,
+          "metadata_mismatch": 1,
+          "invalid_package": 2,
+          "split_control_paragraph": 2,
+          "unicode_line_separator": 2,
+          "mixed_line_endings": 2,
+          "trailing_comment": 2,
+          "outside_workspace": 2,
+          "duplicate_case_variant": 2,
+          "duplicate_extension_case_variant": 2,
+          "valid_lowercase_fields": 0,
+          "continued_version": 2,
+          "valid_description_continuation": 0
+        }
+      },
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_debian_package_metadata.py": "6796d4e5c7566605a56471ab0186320c01945e6b8f1f71ba54cae89142060307",
+        "skills/debian-package-metadata-review/SKILL.md": "d06fe35156b6c21aed0d4b4357d6720e79b3e7bb04ab043e433bae803115c478",
+        "tools/debian-binary-package-contract/README.md": "5ec754ee1e20452902ec91b3a854b302f5c325224e83d1db3f4e72f3e212066a",
+        "tools/debian-binary-package-contract/check.py": "765c3d9afb2992cc95e56abd1994ac3e646f6f5759b2eb1498a52ee3262ff42d"
+      }
+    },
+    "pkgconfig-package-contract-review": {
+      "skill": "pkgconfig-package-contract-review",
+      "tool": "pkgconf/pkgconf",
+      "version": "3.0.11",
+      "revision": "f4e5305910aed8100c5b51ec4c73fd8fd1cb73a9",
+      "source": "https://github.com/pkgconf/pkgconf/releases/tag/pkgconf-3.0.11",
+      "license": "ISC",
+      "publisher": "The pkgconf authors",
+      "publisher_evidence": "Official source archive and ISC license with exact upstream release. Reviewed release build targets and independently verified pkgconf version and metadata query results.",
+      "cost": "Local CPU only",
+      "permissions": "Read one approved contract and up to 32 bounded UTF-8 .pc files without symlinks or NUL. Empty-root networkless process uses fixed /pc metadata and env-only mode. No compiler, linker or application command is run during review.",
+      "artifact": "https://github.com/pkgconf/pkgconf/releases/download/pkgconf-3.0.11/pkgconf-3.0.11.tar.gz",
+      "artifact_sha256": "a3d4173954eeab43ccc9f48f2fff1dd73ea0303972587ca6d9201f0b4fa6f4ee",
+      "binary_sha256": "9bffdd1e0b6f181051cb0aea4a48673e4efc12ea29bd3c26f0d64d6fd717f73d",
+      "advisories": {
+        "publisher_advisories": "https://github.com/pkgconf/pkgconf/security/advisories",
+        "reviewed": [
+          "GHSA-fr7f-m8jv-4qcm",
+          "GHSA-qcp5-98c5-hvh7"
+        ],
+        "scope": "Both official advisory ranges exclude exactly 3.0.11. Linked libpkgconf is from the verified source release. Scope is private text metadata queries."
+      },
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "exact-metadata": {
+            "exit": 0,
+            "version": "3.0.11",
+            "status": "passed",
+            "observed": {
+              "package": "f1-app",
+              "version": "1.2.3",
+              "requires": [
+                "f1-core >= 2.0.0"
+              ],
+              "requires_private": [
+                "f1-private >= 1.0.0"
+              ]
+            },
+            "expected": {
+              "package": "f1-app",
+              "version": "1.2.3",
+              "requires": [
+                "f1-core >= 2.0.0"
+              ],
+              "requires_private": [
+                "f1-private >= 1.0.0"
+              ]
+            }
+          },
+          "version-drift": {
+            "exit": 1,
+            "version": "3.0.11",
+            "status": "metadata-findings",
+            "observed": {
+              "package": "f1-app",
+              "version": "1.2.3",
+              "requires": [
+                "f1-core >= 2.0.0"
+              ],
+              "requires_private": [
+                "f1-private >= 1.0.0"
+              ]
+            },
+            "expected": {
+              "package": "f1-app",
+              "version": "1.2.2",
+              "requires": [
+                "f1-core >= 2.0.0"
+              ],
+              "requires_private": [
+                "f1-private >= 1.0.0"
+              ]
+            }
+          },
+          "unsatisfied-private-requirement": {
+            "exit": 1,
+            "version": "3.0.11",
+            "status": "requirements-unavailable",
+            "package": "f1-app"
+          },
+          "nul-byte-refused": {
+            "exit": 2,
+            "status": "unavailable",
+            "reason": "pkg-config metadata must not contain NUL bytes"
+          },
+          "metadata-link-refused": {
+            "exit": 2,
+            "status": "unavailable"
+          }
+        },
+        "files_unchanged": true
+      },
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_pkgconf_contract.py": "9c57e2102708aa39dd246528dd6b3fb1600dd412bd7e9eeeed933981542f0ce4",
+        "skills/pkgconfig-package-contract-review/SKILL.md": "4a8870177102af60cb93f12bf2fbd03df77a98d260e0148a03a38ef043155610",
+        "tools/pkgconf-contract/README.md": "e2ff54392c5ba85047661418a70fce6eee1429f8226b6b7f977cd1aeff3b872c",
+        "tools/pkgconf-contract/check.py": "bd79785c533c65fb313f1b522822323f4393a343f0ea64d173d78c6afca35349"
+      }
+    },
+    "ninja-target-inventory-review": {
+      "skill": "ninja-target-inventory-review",
+      "tool": "ninja-build/ninja",
+      "version": "1.13.2",
+      "revision": "3441b633c2fe2c494e958780ba0f4227b1327634",
+      "source": "https://github.com/ninja-build/ninja/releases/tag/v1.13.2",
+      "license": "Apache-2.0",
+      "publisher": "The Ninja project",
+      "publisher_evidence": "Official Linux release, source ToolTargets dispatch and RUN_AFTER_LOAD semantics. F1 separately proves no manifest regeneration recipe invocation and exact escaped target handling.",
+      "cost": "Local CPU only",
+      "permissions": "Read one authorized bounded standalone manifest and JSON target list. Reject include, subninja and NUL bytes. Execute fixed -t targets all after parse in no-network sandbox, with only a manifest snapshot and no shell or recipe environment.",
+      "artifact": "https://github.com/ninja-build/ninja/releases/download/v1.13.2/ninja-linux.zip",
+      "artifact_sha256": "5749cbc4e668273514150a80e387a957f933c6ed3f5f11e03fb30955e2bbead6",
+      "binary_sha256": "607e668f90dd6cd82e1a42ae572647ad1b1fd43063964295b9547836d8c15d99",
+      "advisories": {
+        "publisher_advisories": "https://github.com/ninja-build/ninja/security/advisories",
+        "published_repo_advisories_found": 0,
+        "dynamic_libraries": [
+          "libstdc++.so.6",
+          "libm.so.6",
+          "libgcc_s.so.1",
+          "libc.so.6"
+        ],
+        "host_packages": {
+          "libc6": "2.41-12+deb13u4",
+          "libstdc++6": "14.2.0-19",
+          "libgcc-s1": "14.2.0-19"
+        },
+        "scope": "Fixed standalone manifest introspection only; no build commands, file generation or chained config load."
+      },
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "exact-targets": {
+            "exit": 0,
+            "status": "passed",
+            "version": "1.13.2",
+            "targets": [
+              "build.ninja",
+              "bundle",
+              "report space"
+            ],
+            "missing": [],
+            "unexpected": []
+          },
+          "target-drift": {
+            "exit": 1,
+            "status": "target-findings",
+            "version": "1.13.2",
+            "targets": [
+              "build.ninja",
+              "bundle",
+              "debug-export"
+            ],
+            "missing": [
+              "report space"
+            ],
+            "unexpected": [
+              "debug-export"
+            ]
+          },
+          "external-manifest-refused": {
+            "exit": 2,
+            "status": "unavailable",
+            "reason": "only standalone manifests without include or subninja directives are supported"
+          },
+          "nul-byte-refused": {
+            "exit": 2,
+            "status": "unavailable",
+            "reason": "Ninja manifest must not contain NUL bytes"
+          }
+        },
+        "input_unchanged": true
+      },
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_ninja_target_inventory.py": "68dd6ca0dae8fee10308cc5cad545962d9112976eea375ccea758f690c9d454c",
+        "skills/ninja-target-inventory-review/SKILL.md": "1891ce7dc0d04f97d9e9c6599e74fcdb4cb530eebf15384485f1933f274e6cff",
+        "tools/ninja-target-inventory/README.md": "41dfafa94e1ef9ac10ddde6ea63cb4fcd4362bd020c854bf60eef851c44397fb",
+        "tools/ninja-target-inventory/check.py": "450f54c525d28ae6e22438671dbed9caced1369887d3e88b192a21f351682b72"
+      }
+    }
+  },
+  "observations": [
+    {
+      "id": "skill:github-workflow-static-validation",
+      "source_sha256": "7fb75b9a78062b7cf9329b9e0023506f398619f43f85d8223fca0243a459da78",
+      "status": "passed",
+      "evidence": "github-workflow-static-validation",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "rhysd/actionlint",
+      "source_sha256": "f0acd86da6848655b02751477ef41fd59c0da0a771a03e1983ffa0257e711a60",
+      "status": "passed",
+      "evidence": "github-workflow-static-validation",
+      "installed": true,
+      "version": "1.7.12"
+    },
+    {
+      "id": "skill:spdx-license-policy-review",
+      "source_sha256": "cd08cbab4170241bf961bf052932b4baff0cdcb35fd01d1dd44e16aeed38a038",
+      "status": "passed",
+      "evidence": "spdx-license-policy-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "aboutcode-org/license-expression",
+      "source_sha256": "a2947436a699bbca2047d26cc13e08ed61527b9fc767ad36fa94d9b5f98eec03",
+      "status": "passed",
+      "evidence": "spdx-license-policy-review",
+      "installed": true,
+      "version": "30.4.4"
+    },
+    {
+      "id": "skill:xz-stream-integrity-review",
+      "source_sha256": "3bcba609238fd6cc88558b9c7acd2ebe288e3da8572e23468329141b42b43703",
+      "status": "passed",
+      "evidence": "xz-stream-integrity-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "tukaani-project/xz",
+      "source_sha256": "2eb766cf3a6d39d73b2052bfc19d804d6c068ed6008bf9dc9bded924c1acefa9",
+      "status": "passed",
+      "evidence": "xz-stream-integrity-review",
+      "installed": true,
+      "version": "5.8.1-1+deb13u2"
+    },
+    {
+      "id": "skill:debian-package-metadata-review",
+      "source_sha256": "5828142a854a298ce4fc04a85974c7e0593864ff81ce91c49526901c78299d7b",
+      "status": "passed",
+      "evidence": "debian-package-metadata-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "guillemj/dpkg",
+      "source_sha256": "96c6d000be02a411a8b46df17c7f2b23bbc0f351f78dd757f935c6704335bcca",
+      "status": "passed",
+      "evidence": "debian-package-metadata-review",
+      "installed": true,
+      "version": "1.22.22"
+    },
+    {
+      "id": "skill:pkgconfig-package-contract-review",
+      "source_sha256": "a6e4a829832c357aa6037c4045b880ade1fb9d16e9a2e497219f93412207b5eb",
+      "status": "passed",
+      "evidence": "pkgconfig-package-contract-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "pkgconf/pkgconf",
+      "source_sha256": "0c5768a3d765e2eb7168ec495fff988d159782935c3b76b3e88b4b2b1238b1cf",
+      "status": "passed",
+      "evidence": "pkgconfig-package-contract-review",
+      "installed": true,
+      "version": "3.0.11"
+    },
+    {
+      "id": "skill:ninja-target-inventory-review",
+      "source_sha256": "1051c1f9387395f4325d6ce4d0166e60a5537060edabdec900f578bceb733dbb",
+      "status": "passed",
+      "evidence": "ninja-target-inventory-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "ninja-build/ninja",
+      "source_sha256": "d686f8f471cf7b35b9feae4d02072bce04c2547af3ad1133a17b3bd54d370fcb",
+      "status": "passed",
+      "evidence": "ninja-target-inventory-review",
+      "installed": true,
+      "version": "1.13.2"
+    }
+  ],
+  "local_routes": [
+    {
+      "prompt": "Audit GitHub Actions workflow syntax in this repository",
+      "skill": "github-workflow-static-validation",
+      "tool": "rhysd/actionlint"
+    },
+    {
+      "prompt": "افحص صيغة سير عمل GitHub في هذا المستودع",
+      "skill": "github-workflow-static-validation",
+      "tool": "rhysd/actionlint"
+    },
+    {
+      "prompt": "Audit SPDX expression allowlist in this repository",
+      "skill": "spdx-license-policy-review",
+      "tool": "aboutcode-org/license-expression"
+    },
+    {
+      "prompt": "افحص سياسة تعبير SPDX في هذا المستودع",
+      "skill": "spdx-license-policy-review",
+      "tool": "aboutcode-org/license-expression"
+    },
+    {
+      "prompt": "Audit XZ stream integrity in this repository",
+      "skill": "xz-stream-integrity-review",
+      "tool": "tukaani-project/xz"
+    },
+    {
+      "prompt": "افحص سلامة ملف XZ في هذا المستودع",
+      "skill": "xz-stream-integrity-review",
+      "tool": "tukaani-project/xz"
+    },
+    {
+      "prompt": "Audit Debian package metadata in this repository",
+      "skill": "debian-package-metadata-review",
+      "tool": "guillemj/dpkg"
+    },
+    {
+      "prompt": "افحص بيانات حزمة Debian في هذا المستودع",
+      "skill": "debian-package-metadata-review",
+      "tool": "guillemj/dpkg"
+    },
+    {
+      "prompt": "Audit pkgconf package requirements in this repository",
+      "skill": "pkgconfig-package-contract-review",
+      "tool": "pkgconf/pkgconf"
+    },
+    {
+      "prompt": "افحص متطلبات حزمة pkgconf في هذا المستودع",
+      "skill": "pkgconfig-package-contract-review",
+      "tool": "pkgconf/pkgconf"
+    },
+    {
+      "prompt": "Audit Ninja target inventory in this repository",
+      "skill": "ninja-target-inventory-review",
+      "tool": "ninja-build/ninja"
+    },
+    {
+      "prompt": "افحص جرد أهداف Ninja في هذا المستودع",
+      "skill": "ninja-target-inventory-review",
+      "tool": "ninja-build/ninja"
+    }
+  ]
+}

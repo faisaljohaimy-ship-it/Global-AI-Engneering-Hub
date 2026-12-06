@@ -1,0 +1,2376 @@
+{
+  "schema_version": 1,
+  "base_revision": "230f675cc0340d644bf19abca080ffe8899743fd",
+  "recorded_at_utc": "2026-12-05T01:21:53.026881+00:00",
+  "scope": "Source-bound local fixture execution in the specified isolated environments. No external inference or protected connectors.",
+  "environment": {
+    "kind": "Codex Cloud Linux x86_64",
+    "identity_sha256": "41b84da877e14229ff98c04aaee5bf4277b146db27f83e4eb62c5ae135ef2ff0"
+  },
+  "coordination": {
+    "claude_intake": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/73",
+    "separate_items": [
+      "github/docs-drift",
+      "anthropic/session-report",
+      "opentelemetry/trace-check"
+    ],
+    "existing_tool_ids_qualified": 1,
+    "new_tool_ids": 6,
+    "new_skills": 7
+  },
+  "proofs": {
+    "jcs-json-digest-review": {
+      "inputs_unchanged": true,
+      "version": "0.1.4",
+      "wheel_sha256": "520d690b448ecf0703691c76e1a34a24ddcd4fc5bc41d589cb7c58ec651bcd48",
+      "owner": "codex",
+      "source": "https://github.com/trailofbits/rfc8785.py/tree/4d9b161f6054301d98d0566e813d020fb019ee10",
+      "revision": "4d9b161f6054301d98d0566e813d020fb019ee10",
+      "publisher": "Trail of Bits",
+      "publisher_evidence": "https://pypi.org/project/rfc8785/0.1.4/",
+      "publisher_scope": "Terminal library computes RFC 8785 canonical bytes. The adapter accepts bounded synthetic JSON with a stricter safe integral domain and emits a digest.",
+      "attribution": "Trail of Bits rfc8785.py; the adapter does not redistribute the wheel.",
+      "license": "Apache-2.0",
+      "license_source": "https://github.com/trailofbits/rfc8785.py/blob/4d9b161f6054301d98d0566e813d020fb019ee10/LICENSE",
+      "package_pins": {
+        "rfc8785-0.1.4-py3-none-any.whl": {
+          "filename": "rfc8785-0.1.4-py3-none-any.whl",
+          "url": "https://files.pythonhosted.org/packages/4d/78/119878110660b2ad709888c8a1614fce7e2fab39080ab960656dc8605bf6/rfc8785-0.1.4-py3-none-any.whl",
+          "size": 9240,
+          "sha256": "520d690b448ecf0703691c76e1a34a24ddcd4fc5bc41d589cb7c58ec651bcd48"
+        },
+        "rfc8785-0.1.4.tar.gz": {
+          "filename": "rfc8785-0.1.4.tar.gz",
+          "url": "https://files.pythonhosted.org/packages/ef/2f/fa1d2e740c490191b572d33dbca5daa180cb423c24396b856f5886371d8b/rfc8785-0.1.4.tar.gz",
+          "size": 14321,
+          "sha256": "e545841329fe0eee4f6a3b44e7034343100c12b4ec566dc06ca9735681deb4da"
+        }
+      },
+      "wheel_and_source_comparison": {
+        "rfc8785/__init__.py": "fa44927afd547caf7547247078bcf28863d1e69caf116d258c532b3f20ffd154",
+        "rfc8785/_impl.py": "c25bc3a046528482d53bee3487b837f31dd9c05f33e8f13288c7aab320932cec",
+        "rfc8785-0.1.4.dist-info/LICENSE": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594"
+      },
+      "publisher_provenance": {
+        "source_tag": "v0.1.4",
+        "verified_git_commit": "4d9b161f6054301d98d0566e813d020fb019ee10",
+        "source_commit_signature_status": "GitHub verified",
+        "wheel_attestation": "PyPI integrity endpoint returned HTTP 404. Wheel distribution SHA and matching complete runtime Python modules were verified."
+      },
+      "advisory_scan": {
+        "pypi_exact": "rfc8785==0.1.4",
+        "osv_ids": [],
+        "osv_response_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+        "public_repo_security_advisory_count": 0,
+        "scope": "Exact package query and publisher advisory listing only. No mandatory third-party package dependencies."
+      },
+      "runtime": {
+        "python": "CPython 3.12.14 Linux amd64",
+        "python_executable_sha256": "fa67443527ed9647f760d807e2a38f26340757123e643c4639cf273ed15d5ea7",
+        "isolation": "Read-only Bubblewrap, unshared network namespace, cleared environment, exact wheel loaded from a private file descriptor, input passed over stdin, CPU and AS limits."
+      },
+      "dedup": "Typed JSON normalization and digest with JCS UTF-16 key ordering and ECMAScript number format. Existing jq dotted queries and RFC 6902 patch rollback do not implement this operation.",
+      "permissions": "Read one authorized independently stored JSON fixture and one exact reviewed wheel. Networkless child sees only the pinned runtime and fixture bytes from stdin.",
+      "cost_incremental_usd": 0,
+      "mandatory_python_dependencies": [],
+      "proof_sha256": "0bf2091047cd1bfd0e9a2e88e2a96d6f10c7fae09a51cc5b02147fbf17a64ddb",
+      "skill": "jcs-json-digest-review",
+      "tool": "trailofbits/rfc8785.py",
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "binary64_overflow": {
+            "exit": 2,
+            "reason": "input is outside the bounded UTF-8 JSON and safe numeric domain",
+            "status": "refused"
+          },
+          "binary64_underflow": {
+            "exit": 2,
+            "reason": "input is outside the bounded UTF-8 JSON and safe numeric domain",
+            "status": "refused"
+          },
+          "byte_limit": {
+            "exit": 2,
+            "reason": "file is empty or exceeds its byte limit",
+            "status": "refused"
+          },
+          "digest_mismatch": {
+            "canonical_bytes": 38,
+            "canonical_sha256": "427636b3cab00a5e1c3c05bc1ed464e1442377e8f01fde90c240d8988a69d1be",
+            "exit": 1,
+            "status": "digest-mismatch",
+            "version": "0.1.4"
+          },
+          "duplicate_members": {
+            "exit": 2,
+            "reason": "input is outside the bounded UTF-8 JSON and safe numeric domain",
+            "status": "refused"
+          },
+          "escape_equivalent_duplicate": {
+            "exit": 2,
+            "reason": "input is outside the bounded UTF-8 JSON and safe numeric domain",
+            "status": "refused"
+          },
+          "external_directory_symlink": {
+            "exit": 2,
+            "reason": "could not read the scoped input or run the isolated canonicalizer",
+            "status": "refused"
+          },
+          "external_hardlink": {
+            "exit": 2,
+            "reason": "expected a regular file stored independently",
+            "status": "refused"
+          },
+          "external_symlink": {
+            "exit": 2,
+            "reason": "could not read the scoped input or run the isolated canonicalizer",
+            "status": "refused"
+          },
+          "invalid_digest": {
+            "exit": 2,
+            "reason": "expected SHA-256 must contain 64 lowercase hexadecimal digits",
+            "status": "refused"
+          },
+          "malformed_utf8": {
+            "exit": 2,
+            "reason": "input is outside the bounded UTF-8 JSON and safe numeric domain",
+            "status": "refused"
+          },
+          "nesting_limit": {
+            "exit": 2,
+            "reason": "input is outside the bounded UTF-8 JSON and safe numeric domain",
+            "status": "refused"
+          },
+          "nonfinite": {
+            "exit": 2,
+            "reason": "input is outside the bounded UTF-8 JSON and safe numeric domain",
+            "status": "refused"
+          },
+          "outside_workspace": {
+            "exit": 2,
+            "reason": "expected a relative JSON fixture under the authorized workspace",
+            "status": "refused"
+          },
+          "reordered_equivalent_json": {
+            "canonical_bytes": 38,
+            "canonical_sha256": "427636b3cab00a5e1c3c05bc1ed464e1442377e8f01fde90c240d8988a69d1be",
+            "exit": 0,
+            "status": "matched",
+            "version": "0.1.4"
+          },
+          "safe_numeric_boundary": {
+            "canonical_bytes": 40,
+            "canonical_sha256": "0cf8d403f671f3a171c5c9c14323db9d839ed897eeec7a28674e60ee15f4173b",
+            "exit": 0,
+            "status": "matched",
+            "version": "0.1.4"
+          },
+          "standalone_json_value": {
+            "canonical_bytes": 4,
+            "canonical_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+            "exit": 0,
+            "status": "canonicalized",
+            "version": "0.1.4"
+          },
+          "tampered_wheel": {
+            "exit": 2,
+            "reason": "wheel digest does not match the reviewed canonicalizer",
+            "status": "refused"
+          },
+          "unpaired_surrogate": {
+            "exit": 2,
+            "reason": "input is outside the bounded UTF-8 JSON and safe numeric domain",
+            "status": "refused"
+          },
+          "unsafe_integer": {
+            "exit": 2,
+            "reason": "input is outside the bounded UTF-8 JSON and safe numeric domain",
+            "status": "refused"
+          },
+          "unsafe_integral_float": {
+            "exit": 2,
+            "reason": "input is outside the bounded UTF-8 JSON and safe numeric domain",
+            "status": "refused"
+          },
+          "utf16_order_and_negative_zero": {
+            "canonical_bytes": 38,
+            "canonical_sha256": "427636b3cab00a5e1c3c05bc1ed464e1442377e8f01fde90c240d8988a69d1be",
+            "exit": 0,
+            "status": "matched",
+            "version": "0.1.4"
+          }
+        }
+      },
+      "reviewed_intake_sha256": "da2a36b1cb6cf7b490e9fa914c83e35677e20b3558dd956877a8402242a08bd6",
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_jcs_json_digest.py": "a53072b5896ebcc0d210ab3217af19b60c25dcbda2b2a42f68a37bb2be985e2a",
+        "skills/jcs-json-digest-review/SKILL.md": "4c98fcd904c529ea16df52fd701a05fca3727a20a1a87a11bce2ee4befb9c111",
+        "tools/jcs-json-digest/README.md": "0ddf60bd946dec5ab68471c4c0c82b70145dead7a93bee42c94fe6357bfa9a89",
+        "tools/jcs-json-digest/check.py": "956a1b41da23e5956662ce400b402c442021a4678b2dd639fc8c804335ebe172",
+        "tools/jcs-json-digest/worker.py": "2ee45868a8d8c6bcfa0d544eb06bef45403c5be4846ad6624d368e15acb33116"
+      }
+    },
+    "rapidfuzz-label-ranking-review": {
+      "version": "3.14.7",
+      "revision": "9eda587d993b86f04ba2433d4e07ddcb1a2b851a",
+      "source": "https://github.com/rapidfuzz/RapidFuzz/tree/9eda587d993b86f04ba2433d4e07ddcb1a2b851a",
+      "publisher": "RapidFuzz maintainers, rapidfuzz/RapidFuzz",
+      "publisher_scope": "Compiled RapidFuzz Levenshtein distance for short NFC synthetic strings. F1 attaches a deterministic original-index tie rule.",
+      "publisher_evidence": {
+        "release": "https://pypi.org/project/RapidFuzz/3.14.7/",
+        "git_source": "https://github.com/rapidfuzz/RapidFuzz/tree/9eda587d993b86f04ba2433d4e07ddcb1a2b851a",
+        "initial_release_revision": "007c4066c1de773aa9bf117a59ee7b03ec65541a",
+        "attested_build_tag": "v3.14.7-1",
+        "build_commit_signature": "GitHub reports the attested source commit unsigned",
+        "attestation_sha256": "3005adbd6d2a82737e9a800c93e5fe7db68e7d367de0c6af23866af3c6a8c8a7",
+        "supplied_certificate_sha256": "53457e2a3178da8d25d2cc3aa69f7b834095a13b954d6010a0f800c8a8deb768",
+        "wheel_source_license_match": true,
+        "attestation_scope": "Verified DSSE using the supplied certificate, verified exact wheel digest and workflow SAN refs/tags/v3.14.7-1 and build commit extension. Independent Fulcio chain and Rekor inclusion checks were outside this observation."
+      },
+      "package_pins": [
+        {
+          "name": "RapidFuzz",
+          "version": "3.14.7",
+          "filename": "rapidfuzz-3.14.7-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+          "sha256": "9f23fb5bdaabb26ce2bac59b116a62afce2e1e7c699ebdb77e83d20d49cbd99f",
+          "url": "https://files.pythonhosted.org/packages/b5/0f/b140f44d5dda6bd15944ce0de53902259d7599f651dd43a53b6303984ead/rapidfuzz-3.14.7-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+          "license": "MIT"
+        }
+      ],
+      "license": "MIT",
+      "license_source": "https://github.com/rapidfuzz/RapidFuzz/blob/9eda587d993b86f04ba2433d4e07ddcb1a2b851a/LICENSE",
+      "attribution": "RapidFuzz and its native source dependencies retain their upstream notices. Preserve publisher terms when redistributing artifacts.",
+      "advisory_scan": {
+        "date_utc": "2026-12-05",
+        "queries": [
+          {
+            "query": {
+              "package": {
+                "name": "RapidFuzz",
+                "ecosystem": "PyPI"
+              },
+              "version": "3.14.7"
+            },
+            "ids": []
+          },
+          {
+            "query": {
+              "commit": "194bcb34134a96e831e7eda2d6400e50c4390e46"
+            },
+            "ids": []
+          },
+          {
+            "query": {
+              "commit": "130f7952469c01eef8d7b635710bf9a8043f3172"
+            },
+            "ids": []
+          },
+          {
+            "query": {
+              "package": {
+                "name": "python3.13",
+                "ecosystem": "Debian:13"
+              },
+              "version": "3.13.5-2+deb13u5"
+            },
+            "ids": [
+              "DEBIAN-CVE-2025-12781",
+              "DEBIAN-CVE-2025-15366",
+              "DEBIAN-CVE-2025-15367",
+              "DEBIAN-CVE-2026-103995",
+              "DEBIAN-CVE-2026-114583",
+              "DEBIAN-CVE-2026-115557",
+              "DEBIAN-CVE-2026-115559",
+              "DEBIAN-CVE-2026-115791",
+              "DEBIAN-CVE-2026-116566",
+              "DEBIAN-CVE-2026-12003",
+              "DEBIAN-CVE-2026-12345",
+              "DEBIAN-CVE-2026-124249",
+              "DEBIAN-CVE-2026-15308",
+              "DEBIAN-CVE-2026-15310",
+              "DEBIAN-CVE-2026-15806",
+              "DEBIAN-CVE-2026-16052",
+              "DEBIAN-CVE-2026-17084",
+              "DEBIAN-CVE-2026-18503",
+              "DEBIAN-CVE-2026-19445",
+              "DEBIAN-CVE-2026-19552",
+              "DEBIAN-CVE-2026-19553",
+              "DEBIAN-CVE-2026-19672",
+              "DEBIAN-CVE-2026-3479",
+              "DEBIAN-CVE-2026-7210",
+              "DEBIAN-CVE-2026-82049",
+              "DEBIAN-CVE-2026-87910"
+            ]
+          },
+          {
+            "query": {
+              "package": {
+                "name": "glibc",
+                "ecosystem": "Debian:13"
+              },
+              "version": "2.41-12+deb13u4"
+            },
+            "ids": [
+              "DEBIAN-CVE-2010-4756",
+              "DEBIAN-CVE-2018-20796",
+              "DEBIAN-CVE-2019-1010022",
+              "DEBIAN-CVE-2019-1010023",
+              "DEBIAN-CVE-2019-1010024",
+              "DEBIAN-CVE-2019-1010025",
+              "DEBIAN-CVE-2019-9192",
+              "DEBIAN-CVE-2026-100290",
+              "DEBIAN-CVE-2026-115819",
+              "DEBIAN-CVE-2026-121757",
+              "DEBIAN-CVE-2026-121758",
+              "DEBIAN-CVE-2026-124024",
+              "DEBIAN-CVE-2026-126765",
+              "DEBIAN-CVE-2026-18374",
+              "DEBIAN-CVE-2026-19499",
+              "DEBIAN-CVE-2026-19542",
+              "DEBIAN-CVE-2026-5435",
+              "DEBIAN-CVE-2026-6238",
+              "DEBIAN-CVE-2026-6368",
+              "DEBIAN-CVE-2026-6791",
+              "DEBIAN-CVE-2026-77117",
+              "DEBIAN-CVE-2026-80489",
+              "DEBIAN-CVE-2026-84243",
+              "DEBIAN-CVE-2026-8674",
+              "DEBIAN-CVE-2026-86805",
+              "DEBIAN-CVE-2026-89092",
+              "DEBIAN-CVE-2026-95818",
+              "DEBIAN-CVE-2026-97399"
+            ]
+          },
+          {
+            "query": {
+              "package": {
+                "name": "expat",
+                "ecosystem": "Debian:13"
+              },
+              "version": "2.9.0-1~deb13u1"
+            },
+            "ids": [
+              "DEBIAN-CVE-2025-66382",
+              "DEBIAN-CVE-2026-113351",
+              "DEBIAN-CVE-2026-115506",
+              "DEBIAN-CVE-2026-117610",
+              "DEBIAN-CVE-2026-118370",
+              "DEBIAN-CVE-2026-124317",
+              "DEBIAN-CVE-2026-128241",
+              "DEBIAN-CVE-2026-134703",
+              "DEBIAN-CVE-2026-137951",
+              "DEBIAN-CVE-2026-137992",
+              "DEBIAN-CVE-2026-139881",
+              "DEBIAN-CVE-2026-141595",
+              "DEBIAN-CVE-2026-141596"
+            ]
+          },
+          {
+            "query": {
+              "package": {
+                "name": "zlib",
+                "ecosystem": "Debian:13"
+              },
+              "version": "1:1.3.dfsg+really1.3.1-1+deb13u1"
+            },
+            "ids": []
+          },
+          {
+            "query": {
+              "package": {
+                "name": "gcc-14",
+                "ecosystem": "Debian:13"
+              },
+              "version": "14.2.0-19"
+            },
+            "ids": [
+              "DEBIAN-CVE-2026-102010",
+              "DEBIAN-CVE-2026-114690",
+              "DEBIAN-CVE-2026-114691",
+              "DEBIAN-CVE-2026-115455",
+              "DEBIAN-CVE-2026-115456",
+              "DEBIAN-CVE-2026-125709",
+              "DEBIAN-CVE-2026-95619"
+            ]
+          },
+          {
+            "query": {
+              "package": {
+                "name": "xz-utils",
+                "ecosystem": "Debian:13"
+              },
+              "version": "5.8.1-1+deb13u2"
+            },
+            "ids": []
+          },
+          {
+            "query": {
+              "package": {
+                "name": "bzip2",
+                "ecosystem": "Debian:13"
+              },
+              "version": "1.0.8-6"
+            },
+            "ids": [
+              "DEBIAN-CVE-2026-42250"
+            ]
+          }
+        ],
+        "scope": "Exact RapidFuzz release and native source gitlinks yielded no OSV matches. Debian runtime advisory debt is recorded separately. The operation uses bounded synthetic labels in an isolated local fixture."
+      },
+      "dedup": "This operation scores explicit synthetic labels with Unicode edit distance and positional tie handling. F1 snapshot citation retrieval locates source text and verifies its line digest.",
+      "permissions": "One scoped, single-link relative JSON fixture up to 4096 bytes. Two to eight plain synthetic label strings up to 64 code points each after NFC. Integer ranked indices and distances in the report. Runtime/source read-only and temporary workspace private with no networking.",
+      "runtime": "Debian 13 x86-64 CPython 3.13.5, official RapidFuzz 3.14.7 wheel, compiled metrics_cpp Levenshtein. No mandatory external Python dependency.",
+      "runtime_manifest_sha256": "01adbf367d262a77007285d1a22cac5c306f1e70795bfba000b80949e14e9f72",
+      "case_replay_sha256": "a1d4e5dc276cc42e5ab1b9e73b184454f0f6f726cac0095fadde3f7e31cfa8a4",
+      "cost_incremental_usd": 0,
+      "skill": "rapidfuzz-label-ranking-review",
+      "tool": "rapidfuzz/RapidFuzz",
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "arabic_ties": {
+            "exit": 0,
+            "report": {
+              "backend": "metrics_cpp",
+              "distances": [
+                0,
+                1,
+                1,
+                2
+              ],
+              "order": [
+                2,
+                0,
+                1,
+                3
+              ],
+              "status": "passed",
+              "version": "3.14.7"
+            }
+          },
+          "english_ties": {
+            "exit": 0,
+            "report": {
+              "backend": "metrics_cpp",
+              "distances": [
+                0,
+                1,
+                1,
+                2
+              ],
+              "order": [
+                1,
+                0,
+                2,
+                3
+              ],
+              "status": "passed",
+              "version": "3.14.7"
+            }
+          },
+          "arabic_nfc": {
+            "exit": 0,
+            "report": {
+              "backend": "metrics_cpp",
+              "distances": [
+                0,
+                1,
+                1
+              ],
+              "order": [
+                0,
+                1,
+                2
+              ],
+              "status": "passed",
+              "version": "3.14.7"
+            }
+          },
+          "max_distance": {
+            "exit": 0,
+            "report": {
+              "backend": "metrics_cpp",
+              "distances": [
+                0,
+                64
+              ],
+              "order": [
+                1,
+                0
+              ],
+              "status": "passed",
+              "version": "3.14.7"
+            }
+          },
+          "english_case_preserved": {
+            "exit": 0,
+            "report": {
+              "backend": "metrics_cpp",
+              "distances": [
+                0,
+                1,
+                1
+              ],
+              "order": [
+                1,
+                0,
+                2
+              ],
+              "status": "passed",
+              "version": "3.14.7"
+            }
+          },
+          "tie_order_mismatch": {
+            "exit": 1,
+            "report": {
+              "backend": "metrics_cpp",
+              "distances": [
+                0,
+                1,
+                1,
+                2
+              ],
+              "order": [
+                2,
+                0,
+                1,
+                3
+              ],
+              "status": "ranking-mismatch",
+              "version": "3.14.7"
+            }
+          },
+          "distance_mismatch": {
+            "exit": 1,
+            "report": {
+              "backend": "metrics_cpp",
+              "distances": [
+                0,
+                1,
+                1,
+                2
+              ],
+              "order": [
+                1,
+                0,
+                2,
+                3
+              ],
+              "status": "ranking-mismatch",
+              "version": "3.14.7"
+            }
+          },
+          "duplicate_after_nfc": {
+            "exit": 2,
+            "report": null
+          },
+          "control_character": {
+            "exit": 2,
+            "report": null
+          },
+          "invalid_permutation": {
+            "exit": 2,
+            "report": null
+          },
+          "invalid_distance": {
+            "exit": 2,
+            "report": null
+          },
+          "oversize_label": {
+            "exit": 2,
+            "report": null
+          },
+          "duplicate_json_key": {
+            "exit": 2,
+            "report": null
+          },
+          "oversize_fixture": {
+            "exit": 2,
+            "report": null
+          },
+          "outside": {
+            "exit": 2,
+            "report": null
+          },
+          "absolute": {
+            "exit": 2,
+            "report": null
+          },
+          "symlink": {
+            "exit": 2,
+            "report": null
+          },
+          "directory_symlink": {
+            "exit": 2,
+            "report": null
+          },
+          "hardlink": {
+            "exit": 2,
+            "report": null
+          },
+          "fifo": {
+            "exit": 2,
+            "report": null
+          }
+        }
+      },
+      "reviewed_intake_sha256": "94432224f4c256416ffdbe8ac83345fd795710cff614fc54d058ea977b75b8f5",
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_rapidfuzz_label_ranking.py": "add35f5da8f780de424923d686cf9e68a819b9b257231fe6d00a945d3692d0f2",
+        "skills/rapidfuzz-label-ranking-review/SKILL.md": "2159c148b36338637bd2edb20c9bbb1731b0c46f11190c763937403022270195",
+        "tools/rapidfuzz-label-ranking/README.md": "761683ccbf80c481b3698d4735b1fd8f21f5abf3591f80a87c2fbc2165d5246b",
+        "tools/rapidfuzz-label-ranking/check.py": "61f05e623fcfd25729104570fc6101d8b9c6b9fed62c943e070c1f7650c071b9",
+        "tools/rapidfuzz-label-ranking/requirements.lock": "f76b95cec21eb7efcea4b3f938f587ad6480e7e375001aecb7017290a8740cbb",
+        "tools/rapidfuzz-label-ranking/runtime-lock.json": "01adbf367d262a77007285d1a22cac5c306f1e70795bfba000b80949e14e9f72"
+      }
+    },
+    "onnx-matmul-shape-review": {
+      "advisory_scan": {
+        "mapped_host_package_advisories": [
+          {
+            "name": "glibc",
+            "reported_ids": [
+              "DEBIAN-CVE-2010-4756",
+              "DEBIAN-CVE-2018-20796",
+              "DEBIAN-CVE-2019-1010022",
+              "DEBIAN-CVE-2019-1010023",
+              "DEBIAN-CVE-2019-1010024",
+              "DEBIAN-CVE-2019-1010025",
+              "DEBIAN-CVE-2019-9192",
+              "DEBIAN-CVE-2026-100290",
+              "DEBIAN-CVE-2026-115819",
+              "DEBIAN-CVE-2026-121757",
+              "DEBIAN-CVE-2026-121758",
+              "DEBIAN-CVE-2026-124024",
+              "DEBIAN-CVE-2026-126765",
+              "DEBIAN-CVE-2026-18374",
+              "DEBIAN-CVE-2026-19499",
+              "DEBIAN-CVE-2026-19542",
+              "DEBIAN-CVE-2026-5435",
+              "DEBIAN-CVE-2026-6238",
+              "DEBIAN-CVE-2026-6368",
+              "DEBIAN-CVE-2026-6791",
+              "DEBIAN-CVE-2026-77117",
+              "DEBIAN-CVE-2026-80489",
+              "DEBIAN-CVE-2026-84243",
+              "DEBIAN-CVE-2026-8674",
+              "DEBIAN-CVE-2026-86805",
+              "DEBIAN-CVE-2026-89092",
+              "DEBIAN-CVE-2026-95818",
+              "DEBIAN-CVE-2026-97399"
+            ],
+            "version": "2.41-12+deb13u4"
+          },
+          {
+            "name": "gcc-14",
+            "reported_ids": [
+              "DEBIAN-CVE-2026-102010",
+              "DEBIAN-CVE-2026-114690",
+              "DEBIAN-CVE-2026-114691",
+              "DEBIAN-CVE-2026-115455",
+              "DEBIAN-CVE-2026-115456",
+              "DEBIAN-CVE-2026-125709",
+              "DEBIAN-CVE-2026-95619"
+            ],
+            "version": "14.2.0-19"
+          }
+        ],
+        "onnx_git_commit_matches": [],
+        "openblas": {
+          "detected_numpy_blas": "scipy-openblas 0.3.34.237.2",
+          "scipy_openblas64_pypi_matches": []
+        },
+        "provider": "OSV queries on exact wheel releases, upstream commit, wheel-declared native components and previously recorded exact same host runtime",
+        "scope": "The proof pins the wheel SBOM and mapped libraries. A bounded graph metadata check in isolation is distinct from arbitrary model deserialization, operator execution and broad host runtime security clearance.",
+        "wheel_native_sbom_components": [
+          {
+            "advisory_matches": [],
+            "commit": "9ac7062b1860d895fb5a8cbf58c3e9ef8f674b5f",
+            "name": "abseil-cpp",
+            "tag": "20250127.0",
+            "version": "20250127.0"
+          },
+          {
+            "advisory_matches": [],
+            "commit": "74211c0dfc2777318ab53c2cd2c317a2ef9012de",
+            "name": "protobuf",
+            "tag": "v31.1",
+            "version": "31.1"
+          },
+          {
+            "advisory_matches": [],
+            "commit": "a47983000e9dda68177fc1fd426f7147d785c2c0",
+            "name": "nanobind",
+            "tag": "v2.15.0",
+            "version": "2.15.0"
+          }
+        ],
+        "wheel_native_sbom_sha256": "a9fcc48029795d6f93239846db8ed5f443bf2f2f0db3829b964929dd3da28c97",
+        "wheel_package_matches": {
+          "ml-dtypes": [],
+          "numpy": [],
+          "onnx": [],
+          "protobuf": [],
+          "typing-extensions": []
+        }
+      },
+      "attribution": "ONNX Project contributors. Installed wheels retain the publisher license and third-party notices.",
+      "cost_incremental_usd": 0,
+      "dedup": "The existing onnx/onnx discovery row receives operational evidence for static graph shape inference. This is separate from the ONNX Runtime execution entry and Arrow/PyArrow shape or data operations.",
+      "license": "Apache-2.0",
+      "license_source": "https://github.com/onnx/onnx/blob/e1ac8e74b620bbdc7ba07f0440806bd93f651a28/LICENSE",
+      "native_closure": {
+        "host_and_interpreter": [
+          {
+            "file": "/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
+            "origin": "host-library",
+            "sha256": "c8438e4fde1934e61c88311633f00949ff645d5c04cdb8671fa3d78164d2f307"
+          },
+          {
+            "file": "/lib/x86_64-linux-gnu/libc.so.6",
+            "origin": "host-library",
+            "sha256": "9792e3cbb541c8f44c7acf5f14f4022ea62998ecc787d326bed4d8b6547dfd92"
+          },
+          {
+            "file": "/lib/x86_64-linux-gnu/libdl.so.2",
+            "origin": "host-library",
+            "sha256": "295fa521a03cd2faa99974f378c9e23dd622021ec7d32bcad4f8ea61aec8a872"
+          },
+          {
+            "file": "/lib/x86_64-linux-gnu/libgcc_s.so.1",
+            "origin": "host-library",
+            "sha256": "30c61ab012a4241bed033725a09b61f5fdd3bb7df95ee852d0b096520524c7af"
+          },
+          {
+            "file": "/lib/x86_64-linux-gnu/libm.so.6",
+            "origin": "host-library",
+            "sha256": "6d567d53e895273ca14a1f9dc164fc6c8d39aed2f60aa46a733c2784228915f3"
+          },
+          {
+            "file": "/lib/x86_64-linux-gnu/libpthread.so.0",
+            "origin": "host-library",
+            "sha256": "85e21f7dba0394411d00959176fd18b470e575b0b05f1f4f41e5636802ce0500"
+          },
+          {
+            "file": "/lib/x86_64-linux-gnu/librt.so.1",
+            "origin": "host-library",
+            "sha256": "7b7b84d1aedda0e0b2bdfc68844362782132180b8f02be1300e21e77572e514b"
+          },
+          {
+            "file": "/lib/x86_64-linux-gnu/libstdc++.so.6.0.33",
+            "origin": "host-library",
+            "sha256": "972bb2a18b71140dab0240f8a1f68ab3fb1d56bcd4c4f824a91b70888faf5a00"
+          },
+          {
+            "file": "/lib/x86_64-linux-gnu/libutil.so.1",
+            "origin": "host-library",
+            "sha256": "e3981d10efd152a53f083e38f5f9ddde7a049c85d0ab388a5eec91b52fc98a11"
+          },
+          {
+            "file": "bin/python3.12",
+            "origin": "cpython",
+            "sha256": "fa67443527ed9647f760d807e2a38f26340757123e643c4639cf273ed15d5ea7"
+          }
+        ],
+        "numpy_build_dependencies": {
+          "blas": {
+            "name": "scipy-openblas",
+            "version": "0.3.34.237.2"
+          },
+          "lapack": {
+            "name": "scipy-openblas",
+            "version": "0.3.34.237.2"
+          }
+        },
+        "protobuf_implementation": "python",
+        "status": "passed",
+        "wheel_license_member_sha256": {
+          "ml-dtypes": {
+            "ml_dtypes-0.7.0.dist-info/licenses/LICENSE": "de744f9027b165db1f266656266b030191a8fb135ffb8615c60021bb37030351",
+            "ml_dtypes-0.7.0.dist-info/licenses/LICENSE.eigen": "3f3d9e0024b1921b067d6f7f88deb4a60cbe7a78e76c64e3f1d7fc3b779b9d04"
+          },
+          "numpy": {
+            "numpy-2.5.5.dist-info/licenses/LICENSE.txt": "8c3433f4b8b93e30a2b54a376ef8d0576a3e1e8d14b14eb288da0a75e0c99627",
+            "numpy-2.5.5.dist-info/licenses/numpy/_core/include/numpy/libdivide/LICENSE.txt": "fbc539f47d0cf83bc61378080fb873d5c14630126cacbfe754035c3926daa5ec",
+            "numpy-2.5.5.dist-info/licenses/numpy/_core/src/common/pythoncapi-compat/COPYING": "3f2c1ffa76383a55ae0aac01c9737cd70050dff63e1f026694fbe9d662573c98",
+            "numpy-2.5.5.dist-info/licenses/numpy/_core/src/highway/LICENSE": "e340270d4f64384569a91d546acb5b094d69ce47f0c015db77abb74dc6f815af",
+            "numpy-2.5.5.dist-info/licenses/numpy/_core/src/multiarray/dragon4_LICENSE.txt": "f7b14309e5f54e5022b26448eefd419988ada2aec01d3c1162d84a0ea8f21f2c",
+            "numpy-2.5.5.dist-info/licenses/numpy/_core/src/npysort/x86-simd-sort/LICENSE.md": "211e7d737d6179a08f791ebb0a99897ce7cd2457410c542876d125576edfe910",
+            "numpy-2.5.5.dist-info/licenses/numpy/_core/src/umath/svml/LICENSE": "c17011467b4fe6e20fbfbeda4df09e58c2bca5480a063e55735a4000a379aad9",
+            "numpy-2.5.5.dist-info/licenses/numpy/fft/pocketfft/LICENSE.md": "a85ca13fdf90160b64a0698215868c13b74d835ad0a4e2ba44713b8c5058a056",
+            "numpy-2.5.5.dist-info/licenses/numpy/linalg/lapack_lite/LICENSE.txt": "a14cc25e10d40a3aa705b7de2fb764a6535d8ee9b2db4e1724900585457dfd55",
+            "numpy-2.5.5.dist-info/licenses/numpy/ma/LICENSE": "05f3b88351988ecfad10abe92c0c50e5875c6452d5009a0084cc291551ffcca6",
+            "numpy-2.5.5.dist-info/licenses/numpy/random/LICENSE.md": "103166b62b80443afb9eb3488e052ea06be0cff566b908f199e561fde49af19f",
+            "numpy-2.5.5.dist-info/licenses/numpy/random/src/distributions/LICENSE.md": "469778be8f33d54e1bcaab28c281cc472916d2d273f835e55bc487d30503face",
+            "numpy-2.5.5.dist-info/licenses/numpy/random/src/mt19937/LICENSE.md": "0e111337b25494a773106695f0e799f642b8567aaacca4f116a74a8177179156",
+            "numpy-2.5.5.dist-info/licenses/numpy/random/src/pcg64/LICENSE.md": "e7d4f4fb20358f314210a892ae17351e04993813646f697ec387385ca2a36918",
+            "numpy-2.5.5.dist-info/licenses/numpy/random/src/philox/LICENSE.md": "6f5828a57223d4cc7f8ea505a2623e7b978b242752c1515e355f46ba2cec1800",
+            "numpy-2.5.5.dist-info/licenses/numpy/random/src/sfc64/LICENSE.md": "9d4098846018319cd68e228ee6220361787f73bccbf00237a85e4fc9621b998f",
+            "numpy-2.5.5.dist-info/licenses/numpy/random/src/splitmix64/LICENSE.md": "268b0ca06759d31ea3ca68dd35f20e877916e927b1c2a835e4592a3c4354b1f9"
+          },
+          "onnx": {
+            "onnx-1.23.2.dist-info/licenses/LICENSE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+            "onnx-1.23.2.dist-info/licenses/NOTICE": "a4a6f2d7c4df16d4478df326169800219a6b4f51ce6f9a86074cc467e8adab28"
+          },
+          "protobuf": {},
+          "typing-extensions": {
+            "typing_extensions-4.16.0.dist-info/licenses/LICENSE": "3b2f81fe21d181c499c59a256c8e1968455d6689d269aa85373bfb6af41da3bf"
+          }
+        },
+        "wheel_native_files": [
+          {
+            "component": "onnx",
+            "file": "onnx/onnx_cpp2py_export.abi3.so",
+            "matches_installed_mapping_and_wheel_record": true,
+            "sha256": "9885c622a164db12d518b4c57f2b6fbc7b5042c32c99f4c3ba8a6436985c6b27"
+          },
+          {
+            "component": "numpy",
+            "file": "numpy.libs/libscipy_openblas64_-4b78795a.so",
+            "matches_installed_mapping_and_wheel_record": true,
+            "sha256": "ad494a874a8241624183202c0313c67605d648c3b3d6807d899bd6b350347472"
+          },
+          {
+            "component": "numpy",
+            "file": "numpy/_core/_multiarray_umath.cpython-312-x86_64-linux-gnu.so",
+            "matches_installed_mapping_and_wheel_record": true,
+            "sha256": "1650f5b6a42b0022f9821b475725469237dbc77595f1d5c7ae7bbc0288002095"
+          },
+          {
+            "component": "numpy",
+            "file": "numpy/linalg/_umath_linalg.cpython-312-x86_64-linux-gnu.so",
+            "matches_installed_mapping_and_wheel_record": true,
+            "sha256": "bbb371a2756b95b972eab4127f90f470a0e801bd88879e0555fde7537fb27b1e"
+          },
+          {
+            "component": "ml-dtypes",
+            "file": "ml_dtypes/_ml_dtypes_ext.cpython-312-x86_64-linux-gnu.so",
+            "matches_installed_mapping_and_wheel_record": true,
+            "sha256": "99d98d972f53cd52f8f6b558b4134c644b678e03593033302996cef3da3416e9"
+          }
+        ]
+      },
+      "package_pins": [
+        {
+          "attestation": {
+            "certificate_identity": "https://github.com/onnx/onnx/.github/workflows/create_release.yml@refs/heads/rel-1.23.2",
+            "envelope_signature_against_supplied_certificate_verified": true,
+            "name": "onnx",
+            "publisher": {
+              "environment": "pypi-release",
+              "kind": "GitHub",
+              "repository": "onnx/onnx",
+              "workflow": "create_release.yml"
+            },
+            "pypi_provenance_available": true,
+            "statement_sha256": "58d68642b841c620f45ddffabe4cc5ea941e99661227354e993538615c20f84b",
+            "wheel_subject_matched": true
+          },
+          "filename": "onnx-1.23.2-cp312-abi3-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+          "license_expression": "Apache-2.0",
+          "name": "onnx",
+          "requires_dist": [
+            "numpy>=1.23.2",
+            "protobuf>=6.31.1",
+            "typing_extensions>=4.7.1",
+            "ml_dtypes>=0.5.4",
+            "Pillow>=12.2.0; extra == \"reference\""
+          ],
+          "sha256": "7abf381d278f31ac62487fddedc9dd42da842dce94d5d43536836ee3efdf4a2b",
+          "size": 8881633,
+          "url": "https://files.pythonhosted.org/packages/87/56/21509a657f9a73ab0ca307d325043f49ca6c4ff6bf79edeb9e159190d44d/onnx-1.23.2-cp312-abi3-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+          "version": "1.23.2",
+          "wheel_license_member_sha256": {
+            "onnx-1.23.2.dist-info/licenses/LICENSE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+            "onnx-1.23.2.dist-info/licenses/NOTICE": "a4a6f2d7c4df16d4478df326169800219a6b4f51ce6f9a86074cc467e8adab28"
+          }
+        },
+        {
+          "attestation": {
+            "certificate_identity": "https://github.com/numpy/numpy-release/.github/workflows/wheels.yml@refs/heads/maintenance/2.5.x",
+            "envelope_signature_against_supplied_certificate_verified": true,
+            "name": "numpy",
+            "publisher": {
+              "environment": "pypi",
+              "kind": "GitHub",
+              "repository": "numpy/numpy-release",
+              "workflow": "wheels.yml"
+            },
+            "pypi_provenance_available": true,
+            "statement_sha256": "a6a3d0dc380f479f302b3eb00c05f158a0bafca116919f8b1e0425621f6a8530",
+            "wheel_subject_matched": true
+          },
+          "filename": "numpy-2.5.5-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+          "license_expression": "BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0",
+          "name": "numpy",
+          "requires_dist": null,
+          "sha256": "704d819265e5d1064d932968e9ee85fff2103ccc78c05b878c06943ba27b8507",
+          "size": 15720599,
+          "url": "https://files.pythonhosted.org/packages/99/61/522b973ba38987b22a4a71beaed2ea6ac9fd4f687baaa2bc9a45100625e0/numpy-2.5.5-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+          "version": "2.5.5",
+          "wheel_license_member_sha256": {
+            "numpy-2.5.5.dist-info/licenses/LICENSE.txt": "8c3433f4b8b93e30a2b54a376ef8d0576a3e1e8d14b14eb288da0a75e0c99627",
+            "numpy-2.5.5.dist-info/licenses/numpy/_core/include/numpy/libdivide/LICENSE.txt": "fbc539f47d0cf83bc61378080fb873d5c14630126cacbfe754035c3926daa5ec",
+            "numpy-2.5.5.dist-info/licenses/numpy/_core/src/common/pythoncapi-compat/COPYING": "3f2c1ffa76383a55ae0aac01c9737cd70050dff63e1f026694fbe9d662573c98",
+            "numpy-2.5.5.dist-info/licenses/numpy/_core/src/highway/LICENSE": "e340270d4f64384569a91d546acb5b094d69ce47f0c015db77abb74dc6f815af",
+            "numpy-2.5.5.dist-info/licenses/numpy/_core/src/multiarray/dragon4_LICENSE.txt": "f7b14309e5f54e5022b26448eefd419988ada2aec01d3c1162d84a0ea8f21f2c",
+            "numpy-2.5.5.dist-info/licenses/numpy/_core/src/npysort/x86-simd-sort/LICENSE.md": "211e7d737d6179a08f791ebb0a99897ce7cd2457410c542876d125576edfe910",
+            "numpy-2.5.5.dist-info/licenses/numpy/_core/src/umath/svml/LICENSE": "c17011467b4fe6e20fbfbeda4df09e58c2bca5480a063e55735a4000a379aad9",
+            "numpy-2.5.5.dist-info/licenses/numpy/fft/pocketfft/LICENSE.md": "a85ca13fdf90160b64a0698215868c13b74d835ad0a4e2ba44713b8c5058a056",
+            "numpy-2.5.5.dist-info/licenses/numpy/linalg/lapack_lite/LICENSE.txt": "a14cc25e10d40a3aa705b7de2fb764a6535d8ee9b2db4e1724900585457dfd55",
+            "numpy-2.5.5.dist-info/licenses/numpy/ma/LICENSE": "05f3b88351988ecfad10abe92c0c50e5875c6452d5009a0084cc291551ffcca6",
+            "numpy-2.5.5.dist-info/licenses/numpy/random/LICENSE.md": "103166b62b80443afb9eb3488e052ea06be0cff566b908f199e561fde49af19f",
+            "numpy-2.5.5.dist-info/licenses/numpy/random/src/distributions/LICENSE.md": "469778be8f33d54e1bcaab28c281cc472916d2d273f835e55bc487d30503face",
+            "numpy-2.5.5.dist-info/licenses/numpy/random/src/mt19937/LICENSE.md": "0e111337b25494a773106695f0e799f642b8567aaacca4f116a74a8177179156",
+            "numpy-2.5.5.dist-info/licenses/numpy/random/src/pcg64/LICENSE.md": "e7d4f4fb20358f314210a892ae17351e04993813646f697ec387385ca2a36918",
+            "numpy-2.5.5.dist-info/licenses/numpy/random/src/philox/LICENSE.md": "6f5828a57223d4cc7f8ea505a2623e7b978b242752c1515e355f46ba2cec1800",
+            "numpy-2.5.5.dist-info/licenses/numpy/random/src/sfc64/LICENSE.md": "9d4098846018319cd68e228ee6220361787f73bccbf00237a85e4fc9621b998f",
+            "numpy-2.5.5.dist-info/licenses/numpy/random/src/splitmix64/LICENSE.md": "268b0ca06759d31ea3ca68dd35f20e877916e927b1c2a835e4592a3c4354b1f9"
+          }
+        },
+        {
+          "attestation": {
+            "name": "protobuf",
+            "pypi_provenance_available": false
+          },
+          "filename": "protobuf-7.36.2-py3-none-any.whl",
+          "license_expression": "BSD-3-Clause (wheel legacy license field)",
+          "name": "protobuf",
+          "requires_dist": null,
+          "sha256": "bdb3a345d48db958e6ce1f18e508beb0cc981d64f24088427549c866cd039f1e",
+          "size": 179806,
+          "url": "https://files.pythonhosted.org/packages/e4/04/d52c7016b04b6c5108f26691f9d33ec82a9b65d041f1a9c771137693d618/protobuf-7.36.2-py3-none-any.whl",
+          "version": "7.36.2",
+          "wheel_license_member_sha256": {}
+        },
+        {
+          "attestation": {
+            "certificate_identity": "https://github.com/python/typing_extensions/.github/workflows/publish.yml@refs/tags/4.16.0",
+            "envelope_signature_against_supplied_certificate_verified": true,
+            "name": "typing-extensions",
+            "publisher": {
+              "environment": "publish",
+              "kind": "GitHub",
+              "repository": "python/typing_extensions",
+              "workflow": "publish.yml"
+            },
+            "pypi_provenance_available": true,
+            "statement_sha256": "31553ff9aa6b2a397a990a4b0babc8f50c1a1811cb70e4ada32452cd12b7195f",
+            "wheel_subject_matched": true
+          },
+          "filename": "typing_extensions-4.16.0-py3-none-any.whl",
+          "license_expression": "PSF-2.0",
+          "name": "typing-extensions",
+          "requires_dist": null,
+          "sha256": "481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8",
+          "size": 45571,
+          "url": "https://files.pythonhosted.org/packages/49/d3/b8441a820a491ddfc024b0b0cf0393375b75ea13866d9c66727e54c2fc80/typing_extensions-4.16.0-py3-none-any.whl",
+          "version": "4.16.0",
+          "wheel_license_member_sha256": {
+            "typing_extensions-4.16.0.dist-info/licenses/LICENSE": "3b2f81fe21d181c499c59a256c8e1968455d6689d269aa85373bfb6af41da3bf"
+          }
+        },
+        {
+          "attestation": {
+            "certificate_identity": "https://github.com/jax-ml/ml_dtypes/.github/workflows/wheels.yml@refs/tags/v0.7.0",
+            "envelope_signature_against_supplied_certificate_verified": true,
+            "name": "ml-dtypes",
+            "publisher": {
+              "environment": "release",
+              "kind": "GitHub",
+              "repository": "jax-ml/ml_dtypes",
+              "workflow": "wheels.yml"
+            },
+            "pypi_provenance_available": true,
+            "statement_sha256": "17b5e63af3b497c5eb2731f6e27752bb61f20170e16ca7b10c7727c92dbfd3e6",
+            "wheel_subject_matched": true
+          },
+          "filename": "ml_dtypes-0.7.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+          "license_expression": "Apache-2.0",
+          "name": "ml-dtypes",
+          "requires_dist": [
+            "numpy>=2.0.0",
+            "numpy>=2.1.0; python_version >= \"3.13\"",
+            "numpy>=2.3.0; python_version >= \"3.14\"",
+            "absl-py; extra == \"dev\"",
+            "pytest; extra == \"dev\"",
+            "pytest-xdist; extra == \"dev\"",
+            "pylint>=2.6.0; extra == \"dev\"",
+            "pyink; extra == \"dev\""
+          ],
+          "sha256": "3c4e47f553a04d33886160a9600e2313e5bee8c1c3da997baa23c8fecbfab189",
+          "size": 463670,
+          "url": "https://files.pythonhosted.org/packages/98/cc/d6949ae90ff708e8b9f1889f4e6bdb74c31b2603fa29936a97b52dd784fa/ml_dtypes-0.7.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+          "version": "0.7.0",
+          "wheel_license_member_sha256": {
+            "ml_dtypes-0.7.0.dist-info/licenses/LICENSE": "de744f9027b165db1f266656266b030191a8fb135ffb8615c60021bb37030351",
+            "ml_dtypes-0.7.0.dist-info/licenses/LICENSE.eigen": "3f3d9e0024b1921b067d6f7f88deb4a60cbe7a78e76c64e3f1d7fc3b779b9d04"
+          }
+        }
+      ],
+      "permissions": "One authorized synthetic JSON fixture of at most 4 KiB with ASCII dimension name and bounded integers. The graph is built internally without tensors or initializers. Read-only mounts and distinct network and PID namespaces. The proof uses no supplied model, model runtime, provider, cloud, credentials or repository writes.",
+      "publisher": "ONNX Project",
+      "publisher_evidence": "https://github.com/onnx/onnx/blob/e1ac8e74b620bbdc7ba07f0440806bd93f651a28/onnx/shape_inference.py",
+      "publisher_scope": "Native ONNX strict shape inference on a fixed in-memory rank-two MatMul at opset 18, with type checking enabled and data propagation disabled.",
+      "revision": "e1ac8e74b620bbdc7ba07f0440806bd93f651a28",
+      "runtime": "CPython 3.12.14/Linux x86_64. Pure Python protobuf 7.36.2, exact native ONNX, NumPy and ml_dtypes wheels and mapped host dependencies. OpenBLAS pinned through NumPy wheel and linked only by package import for this static shape check.",
+      "source": "https://github.com/onnx/onnx",
+      "source_authentication": {
+        "github_commit_reported_verified": true,
+        "upstream_commit": "e1ac8e74b620bbdc7ba07f0440806bd93f651a28",
+        "wheel_provenance_scope": "For four wheels, subject digest and DSSE signature were verified against the PyPI-supplied certificate. This does not independently validate the Fulcio chain or Rekor inclusion. The protobuf pure Python wheel is pinned by the official PyPI digest.",
+        "wheel_shape_inference_and_init_match_upstream_files": true
+      },
+      "version": "1.23.2",
+      "skill": "onnx-matmul-shape-review",
+      "tool": "onnx/onnx",
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "arbitrary_model_refused": {
+            "exit": 2,
+            "report": null
+          },
+          "boolean_width_refused": {
+            "exit": 2,
+            "report": null
+          },
+          "duplicate_field_refused": {
+            "exit": 2,
+            "report": null
+          },
+          "excess_dimension_refused": {
+            "exit": 2,
+            "report": null
+          },
+          "external_directory_symlink_refused": {
+            "exit": 2,
+            "report": null
+          },
+          "external_hardlink_refused": {
+            "exit": 2,
+            "report": null
+          },
+          "external_symlink_refused": {
+            "exit": 2,
+            "report": null
+          },
+          "incompatible_inner_dimensions": {
+            "exit": 0,
+            "report": {
+              "element_type": null,
+              "graph": "synthetic-rank-two-matmul",
+              "opset": 18,
+              "outcome": "incompatible",
+              "shape": null,
+              "status": "matched",
+              "version": "1.23.2"
+            }
+          },
+          "incorrect_expected_outcome": {
+            "exit": 1,
+            "report": {
+              "element_type": null,
+              "graph": "synthetic-rank-two-matmul",
+              "opset": 18,
+              "outcome": "incompatible",
+              "shape": null,
+              "status": "mismatch",
+              "version": "1.23.2"
+            }
+          },
+          "incorrect_expected_shape": {
+            "exit": 1,
+            "report": {
+              "element_type": "float32",
+              "graph": "synthetic-rank-two-matmul",
+              "opset": 18,
+              "outcome": "inferred",
+              "shape": [
+                "batch",
+                5
+              ],
+              "status": "mismatch",
+              "version": "1.23.2"
+            }
+          },
+          "invalid_symbol_refused": {
+            "exit": 2,
+            "report": null
+          },
+          "keeps_named_batch": {
+            "exit": 0,
+            "report": {
+              "element_type": "float32",
+              "graph": "synthetic-rank-two-matmul",
+              "opset": 18,
+              "outcome": "inferred",
+              "shape": [
+                "batch",
+                5
+              ],
+              "status": "matched",
+              "version": "1.23.2"
+            }
+          },
+          "outside_workspace_refused": {
+            "exit": 2,
+            "report": null
+          },
+          "preserves_different_symbol": {
+            "exit": 0,
+            "report": {
+              "element_type": "float32",
+              "graph": "synthetic-rank-two-matmul",
+              "opset": 18,
+              "outcome": "inferred",
+              "shape": [
+                "feature_2",
+                1024
+              ],
+              "status": "matched",
+              "version": "1.23.2"
+            }
+          }
+        }
+      },
+      "reviewed_intake_sha256": "63aa21e3714f3b800413dc549d3a931f03d2b6a5116ae3d50f5dcb5ff9f99d85",
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_onnx_matmul_shape.py": "a64c0f6c766b17f2d42f67ad3dd3c76074e142337126aa5ebcdc6bcbb425e6fa",
+        "skills/onnx-matmul-shape-review/SKILL.md": "c617538b455439aff7b649f0687fe65805f279d8b973ef4c9270b14c29626123",
+        "tools/onnx-matmul-shape/README.md": "72c39656a8c08ffe1b9558c37807d27a953546ebfcb2f96feb0010ed4dec8dcb",
+        "tools/onnx-matmul-shape/check.py": "5dff454bac923b8119718589db485f8a2353f71130c5527aee8d303724ae09ef",
+        "tools/onnx-matmul-shape/requirements.lock": "bdd112082609f1f2da54a10ff1fb326d4ea70af3656a518b57ccf646d619ef62"
+      }
+    },
+    "buildifier-build-format-review": {
+      "binary_sha256": "470844069d710d0b7740e55007071c63e4d00be89a833dce5d1a91790e84dc28",
+      "inputs_unchanged": true,
+      "native_version": {
+        "source_revision": "82285db8e1af42013d863701e44735b1e07bdefe",
+        "version": "10.2.0"
+      },
+      "owner": "codex",
+      "source": "https://github.com/bazel-contrib/buildtools/tree/82285db8e1af42013d863701e44735b1e07bdefe",
+      "revision": "82285db8e1af42013d863701e44735b1e07bdefe",
+      "version": "10.2.0",
+      "license": "Apache-2.0",
+      "license_source": "https://github.com/bazel-contrib/buildtools/blob/82285db8e1af42013d863701e44735b1e07bdefe/LICENSE",
+      "license_sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "attribution": "Buildifier by the Bazel Buildtools contributors. F1 preserves the upstream source attribution and references the official binary by digest.",
+      "publisher": "Bazel Buildtools project",
+      "publisher_evidence": "https://github.com/bazel-contrib/buildtools/releases/tag/v10.2.0",
+      "publisher_scope": "GitHub immutable release metadata, verified tagged source commit and the downloaded static Linux amd64 asset. Native version/revision output and runtime behavior replayed locally.",
+      "runtime": "Static Linux amd64 executable, Python stdlib, util-linux prlimit, Bubblewrap. Read-only mount and empty network namespaces, cleared environment and no external process or config exposed to Buildifier.",
+      "asset": {
+        "kind": "standalone ELF",
+        "name": "buildifier-linux-amd64",
+        "size": 10125846,
+        "sha256": "470844069d710d0b7740e55007071c63e4d00be89a833dce5d1a91790e84dc28",
+        "url": "https://github.com/bazel-contrib/buildtools/releases/download/v10.2.0/buildifier-linux-amd64",
+        "digest_source": "https://api.github.com/repos/bazel-contrib/buildtools/releases/assets/684766749",
+        "release_id": 426581124,
+        "release_immutable": true,
+        "release_published_at": "2026-10-28T11:26:12Z"
+      },
+      "advisory_scan": {
+        "provider": "OSV Go exact-version queries and upstream GitHub advisories",
+        "exact_coordinates": [
+          "stdlib@1.27.1",
+          "github.com/golang/protobuf@v1.5.4",
+          "google.golang.org/protobuf@v1.36.10",
+          "github.com/bazel-contrib/buildtools/v10@v10.2.0",
+          "github.com/bazelbuild/buildtools@v10.2.0"
+        ],
+        "public_github_advisories": 0,
+        "exact_matches": [
+          {
+            "id": "GO-2026-6599",
+            "package": "stdlib",
+            "version": "1.27.1",
+            "summary": "Reset context tracking on consecutive template expressions in html/template",
+            "scope": "HTML template escape analysis; the native branch performs BUILD parsing and formatting."
+          },
+          {
+            "id": "GO-2026-6600",
+            "package": "stdlib",
+            "version": "1.27.1",
+            "summary": "Recognize yield as regexp preceder keyword in html/template",
+            "scope": "HTML template escape analysis; the native branch performs BUILD parsing and formatting."
+          },
+          {
+            "id": "GO-2026-6603",
+            "package": "stdlib",
+            "version": "1.27.1",
+            "summary": "HTTP/2 server memory exhaustion due to Trailer headers in net/http",
+            "scope": "HTTP framing, header parsing, HTTP/2 or HTTP server/client behavior; no network or HTTP input is provided."
+          },
+          {
+            "id": "GO-2026-6604",
+            "package": "stdlib",
+            "version": "1.27.1",
+            "summary": "Root.Mkdir(All) can follow junctions out of the root on Windows in os",
+            "scope": "Windows Root.Mkdir(All) behavior; the executed release and isolated path are Linux amd64."
+          },
+          {
+            "id": "GO-2026-6605",
+            "package": "stdlib",
+            "version": "1.27.1",
+            "summary": "HTTP/1 client connection desynchronization after CONNECT rejection in net/http",
+            "scope": "HTTP framing, header parsing, HTTP/2 or HTTP server/client behavior; no network or HTTP input is provided."
+          },
+          {
+            "id": "GO-2026-6607",
+            "package": "stdlib",
+            "version": "1.27.1",
+            "summary": "Reject malformed ECH outer extension references in crypto/tls",
+            "scope": "TLS ECH handling; no socket or TLS protocol runs on this input path."
+          },
+          {
+            "id": "GO-2026-6608",
+            "package": "stdlib",
+            "version": "1.27.1",
+            "summary": "Memory limit bypass when parsing MIME headers in net/textproto, mime/multipart",
+            "scope": "MIME header parsing; the native input is one bounded UTF-8 BUILD fixture."
+          },
+          {
+            "id": "GO-2026-6609",
+            "package": "stdlib",
+            "version": "1.27.1",
+            "summary": "Lack of limit on size of parsed Range headers in net/http",
+            "scope": "HTTP framing, header parsing, HTTP/2 or HTTP server/client behavior; no network or HTTP input is provided."
+          },
+          {
+            "id": "GO-2026-6610",
+            "package": "stdlib",
+            "version": "1.27.1",
+            "summary": "HTTP/2 transport accepts malformed framing-related headers in net/http",
+            "scope": "HTTP framing, header parsing, HTTP/2 or HTTP server/client behavior; no network or HTTP input is provided."
+          },
+          {
+            "id": "GO-2026-6611",
+            "package": "stdlib",
+            "version": "1.27.1",
+            "summary": "Excessive CPU consumption from repeated initial window changes in net/http",
+            "scope": "HTTP framing, header parsing, HTTP/2 or HTTP server/client behavior; no network or HTTP input is provided."
+          },
+          {
+            "id": "GO-2026-6612",
+            "package": "stdlib",
+            "version": "1.27.1",
+            "summary": "Double flow control refund on HTTP/2 server streams in net/http",
+            "scope": "HTTP framing, header parsing, HTTP/2 or HTTP server/client behavior; no network or HTTP input is provided."
+          },
+          {
+            "id": "GO-2026-6613",
+            "package": "stdlib",
+            "version": "1.27.1",
+            "summary": "HTTP/1 server connection desynchronization after 2xx CONNECT response in net/http",
+            "scope": "HTTP framing, header parsing, HTTP/2 or HTTP server/client behavior; no network or HTTP input is provided."
+          },
+          {
+            "id": "GO-2026-6617",
+            "package": "stdlib",
+            "version": "1.27.1",
+            "summary": "HTTP/2 server crash due to HPACK encoder race in net/http",
+            "scope": "HTTP framing, header parsing, HTTP/2 or HTTP server/client behavior; no network or HTTP input is provided."
+          },
+          {
+            "id": "GO-2026-6809",
+            "package": "stdlib",
+            "version": "1.27.1",
+            "summary": "Distrust compromised intermediate certificates in crypto/x509",
+            "scope": "Certificate distrust; authentication and certificate validation are outside the selected execution path."
+          },
+          {
+            "id": "GO-2026-6859",
+            "package": "stdlib",
+            "version": "1.27.1",
+            "summary": "HTTP/1 server crash due to MaxBytesReader header race in net/http",
+            "scope": "HTTP framing, header parsing, HTTP/2 or HTTP server/client behavior; no network or HTTP input is provided."
+          }
+        ],
+        "response_sha256": "793ad2b1a213cf447c7239e604f70f18113c5f4297e0294829cc2b81881ebdf8",
+        "scope": "Limited to recoverable Go build-info coordinates and current and historic Buildtools repository identities. Match details are retained. Scope covers the bounded Linux fixture branch and is not a general security clearance."
+      },
+      "permissions": "Read the pinned executable and one bounded BUILD fixture in an explicitly authorized root. Create only temporary immutable child inputs and bounded reports. No Bazel execution, load resolution, builds, network access, environment configuration, or provider access.",
+      "dedup": "Canonical formatting for Bazel BUILD syntax. Distinct grammar and native formatter from OpenTofu HCL checks, Hadolint Dockerfile policy, and shfmt/ShellCheck POSIX/Bash tooling.",
+      "cost_incremental_usd": 0,
+      "proof_sha256": "7150a843c8b55fddfa7c760e089b7fd4c278e599b9f4b693e19b6da97e60ad79",
+      "skill": "buildifier-build-format-review",
+      "tool": "bazelbuild/buildtools",
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "absolute_path_refused": {
+            "exit": 2,
+            "reason": "select BUILD or BUILD.bazel at the authorized root",
+            "status": "refused"
+          },
+          "bad_syntax": {
+            "exit": 2,
+            "line": 3,
+            "reason": "Buildifier rejected BUILD syntax",
+            "status": "refused"
+          },
+          "build_dot_bazel": {
+            "canonical_sha256": "7f0f24088002570d7dbe3d4b57ab55dacc6a431590b799118b16d6246c13ca17",
+            "exit": 0,
+            "source_revision": "82285db8e1af42013d863701e44735b1e07bdefe",
+            "status": "matched",
+            "version": "10.2.0"
+          },
+          "canonical": {
+            "canonical_sha256": "7f0f24088002570d7dbe3d4b57ab55dacc6a431590b799118b16d6246c13ca17",
+            "exit": 0,
+            "source_revision": "82285db8e1af42013d863701e44735b1e07bdefe",
+            "status": "matched",
+            "version": "10.2.0"
+          },
+          "control_comment_refused": {
+            "exit": 2,
+            "reason": "the fixed format policy refuses Buildifier control markers",
+            "status": "refused"
+          },
+          "empty_refused": {
+            "exit": 2,
+            "reason": "BUILD file is empty or exceeds 16 KiB",
+            "status": "refused"
+          },
+          "fifo_fixture_refused": {
+            "exit": 2,
+            "reason": "select an independently stored regular BUILD file",
+            "status": "refused"
+          },
+          "format_drift": {
+            "canonical_sha256": "7f0f24088002570d7dbe3d4b57ab55dacc6a431590b799118b16d6246c13ca17",
+            "exit": 1,
+            "first_difference_line": 4,
+            "source_revision": "82285db8e1af42013d863701e44735b1e07bdefe",
+            "status": "drift",
+            "version": "10.2.0"
+          },
+          "hardlink_fixture_refused": {
+            "exit": 2,
+            "reason": "select an independently stored regular BUILD file",
+            "status": "refused"
+          },
+          "invalid_utf8": {
+            "exit": 2,
+            "reason": "BUILD file must be UTF-8 without NUL bytes",
+            "status": "refused"
+          },
+          "nul_refused": {
+            "exit": 2,
+            "reason": "BUILD file must be UTF-8 without NUL bytes",
+            "status": "refused"
+          },
+          "oversize_refused": {
+            "exit": 2,
+            "reason": "BUILD file is empty or exceeds 16 KiB",
+            "status": "refused"
+          },
+          "parent_path_refused": {
+            "exit": 2,
+            "reason": "select BUILD or BUILD.bazel at the authorized root",
+            "status": "refused"
+          },
+          "repository_and_environment_config_ignored": {
+            "canonical_sha256": "7f0f24088002570d7dbe3d4b57ab55dacc6a431590b799118b16d6246c13ca17",
+            "exit": 1,
+            "first_difference_line": 4,
+            "source_revision": "82285db8e1af42013d863701e44735b1e07bdefe",
+            "status": "drift",
+            "version": "10.2.0"
+          },
+          "same_drift_again": {
+            "canonical_sha256": "7f0f24088002570d7dbe3d4b57ab55dacc6a431590b799118b16d6246c13ca17",
+            "exit": 1,
+            "first_difference_line": 4,
+            "source_revision": "82285db8e1af42013d863701e44735b1e07bdefe",
+            "status": "drift",
+            "version": "10.2.0"
+          },
+          "source_is_parsed_not_evaluated": {
+            "canonical_sha256": "e4b70470845dc6961282fcb54c72813865c107fa1301d8353b8a4b03745c82a6",
+            "exit": 0,
+            "source_revision": "82285db8e1af42013d863701e44735b1e07bdefe",
+            "status": "matched",
+            "version": "10.2.0"
+          },
+          "symlink_fixture_refused": {
+            "exit": 2,
+            "reason": "scoped input or isolated Buildifier unavailable",
+            "status": "refused"
+          },
+          "symlink_workspace_refused": {
+            "exit": 2,
+            "reason": "scoped input or isolated Buildifier unavailable",
+            "status": "refused"
+          },
+          "tampered_binary_refused": {
+            "exit": 2,
+            "reason": "digest does not match the reviewed Buildifier release",
+            "status": "refused"
+          }
+        }
+      },
+      "reviewed_intake_sha256": "ee93067d9baa1f5a4ee274d83471199dc8e86698512e63a5f650b3f102c026cd",
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_buildifier_format_check.py": "0e1c796154faca4e33dbac4cefc95c6990e47d99a76a1b969616319cf1430067",
+        "skills/buildifier-build-format-review/SKILL.md": "12e29d9cfd46394243a0fd4faa0703292282971775062806289f50a5b6afad32",
+        "tools/buildifier-format-check/README.md": "43db2e3481a97fd31234ef50d83052c1e8a031341da6869bb16ef4fe78b6b900",
+        "tools/buildifier-format-check/check.py": "c19df1347528a9b93c62d431c183745c609d65c4e0612a668d31c69fd1bf836c"
+      }
+    },
+    "freezegun-clock-restoration-review": {
+      "version": "1.5.5",
+      "source": "https://github.com/spulec/freezegun/tree/c9bf52c5aa12ea1b5b8647a136a92504ea071f2f",
+      "revision": "c9bf52c5aa12ea1b5b8647a136a92504ea071f2f",
+      "license": "Apache-2.0",
+      "license_source": "https://github.com/spulec/freezegun/blob/c9bf52c5aa12ea1b5b8647a136a92504ea071f2f/LICENSE",
+      "attribution": "Freezegun from its contributors, including Steve Pulec. F1 delivers MIT-authored adapter, probe and skill documentation; publisher wheels are acquired separately.",
+      "publisher": "spulec/freezegun contributors and PyPI Trusted Publishing release workflow",
+      "publisher_evidence": "https://pypi.org/project/freezegun/1.5.5/",
+      "publisher_scope": "GitHub tag 1.5.5 points to the unsigned source commit. The wheel contains four Python modules and a license all byte-identical to that source. The official PyPI provenance DSSE subject digest and signature verify with its supplied certificate, without independent Fulcio root or Rekor inclusion verification. Publisher evidence identifies the distribution; the local receipt establishes F1 execution.",
+      "distribution_verification": {
+        "tag": "1.5.5",
+        "source_commit_signature": "unsigned",
+        "python_modules_and_license": "exact source match",
+        "provenance_url": "https://pypi.org/integrity/freezegun/1.5.5/freezegun-1.5.5-py3-none-any.whl/provenance",
+        "provenance_sha256": "718bdade1625998d3c5256c570ff8bfb9f4c80b03eeb00efeae854819ada2996",
+        "workflow": "https://github.com/spulec/freezegun/.github/workflows/release.yml@refs/heads/master",
+        "dsse_payload_signature": "OpenSSL verified with supplied certificate public key",
+        "fulcio_root_and_rekor_inclusion": "not independently verified"
+      },
+      "dedup": {
+        "registry_id": "new",
+        "tool_scope": "Deterministic wall/monotonic/performance clock hold, explicit advances and patch restoration in a dedicated worker. dateutil classifies real timezone gaps and folds. pytest runs fixed tests and does not provide the measured process-clock fixture."
+      },
+      "runtime": "Linux amd64 pinned Debian CPython 3.13.5-2+deb13u5. Bubblewrap denies host networking and mounts only the pinned runtime, standard library, reviewed worker, staged fixture and reviewed pure Python wheels.",
+      "permissions": [
+        "read a single named bounded synthetic JSON clock fixture from its explicit workspace",
+        "read and verify three externally acquired pinned official wheels",
+        "run a transient dedicated Python process in a fresh no-network namespace with read-only mounts and temporary staged files"
+      ],
+      "permission_scope": "No application imports or processes, credentials, network export, model or provider access. The context intentionally changes selected timezone-aware UTC and clock references only inside the worker. The probe confirms restoration of date, datetime and three sampled time functions.",
+      "cost_incremental_usd": 0,
+      "package_pins": [
+        {
+          "name": "freezegun",
+          "version": "1.5.5",
+          "wheel": "freezegun-1.5.5-py3-none-any.whl",
+          "url": "https://files.pythonhosted.org/packages/5e/2e/b41d8a1a917d6581fc27a35d05561037b048e47df50f27f8ac9c7e27a710/freezegun-1.5.5-py3-none-any.whl",
+          "sha256": "cd557f4a75cf074e84bc374249b9dd491eaeacd61376b9eb3c423282211619d2",
+          "bytes": 19266,
+          "license": "Apache-2.0",
+          "source": "https://github.com/spulec/freezegun/tree/c9bf52c5aa12ea1b5b8647a136a92504ea071f2f",
+          "requirement": "python-dateutil>=2.7",
+          "provenance": "https://pypi.org/integrity/freezegun/1.5.5/freezegun-1.5.5-py3-none-any.whl/provenance"
+        },
+        {
+          "name": "python-dateutil",
+          "version": "4.0.0",
+          "wheel": "python_dateutil-4.0.0-py3-none-any.whl",
+          "url": "https://files.pythonhosted.org/packages/2f/a9/52b89563d154433d79b51ed1eb4842bf7334cb2696891a7fe135618853d7/python_dateutil-4.0.0-py3-none-any.whl",
+          "sha256": "a5e246f79eb80475e691bf93862cead98decd8a498cf53ba0516fcdc0f50dc1c",
+          "upstream_commit": "a78cbd81d5d03b5f126eb36edb92bca78972c804",
+          "upstream_commit_signature_verified": false,
+          "pypi_workflow_certificate_identity": "https://github.com/dateutil/dateutil/.github/workflows/publish.yml@refs/tags/4.0.0",
+          "dsse_signature_verified_against_supplied_certificate": true,
+          "independent_fulcio_chain_or_rekor_inclusion_verified": false,
+          "metadata_license": "BSD-3-Clause",
+          "requires_dist": [
+            "tzdata"
+          ]
+        },
+        {
+          "name": "tzdata",
+          "version": "2026.6",
+          "wheel": "tzdata-2026.6-py2.py3-none-any.whl",
+          "url": "https://files.pythonhosted.org/packages/0a/66/9a06c2227fedfd4919f0eaaa8b94377d9730882a7e4f95823c9a331ab5e1/tzdata-2026.6-py2.py3-none-any.whl",
+          "sha256": "0a10eec6e13ef16b627fabed9a5f2ba61a62b1c67f327305f4e7e412a70b4aec",
+          "upstream_commit": "0d4342c29e1f64211181cf8ad2276cfa59c094ce",
+          "upstream_commit_signature_verified": true,
+          "pypi_workflow_certificate_identity": "https://github.com/python/tzdata/.github/workflows/publish.yml@refs/tags/2026.6",
+          "dsse_signature_verified_against_supplied_certificate": true,
+          "independent_fulcio_chain_or_rekor_inclusion_verified": false,
+          "metadata_license": "Apache-2.0",
+          "requires_dist": []
+        }
+      ],
+      "advisory_scan": {
+        "provider": "OSV PyPI",
+        "exact_package_results": {
+          "freezegun:1.5.5": [],
+          "python-dateutil:4.0.0": [],
+          "tzdata:2026.6": []
+        },
+        "closure_review": "Bounded UTC fixture and pinned pure Python wheels with reviewed license/mandatory dependencies; supplied zone data shipped only to satisfy the dependency closure."
+      },
+      "replay": {
+        "command": "/usr/bin/python3.13 -I -S -B deliver/scripts/probe_freezegun_clock_contract.py \"$PWD/wheels\"",
+        "equivalent_repeat_output": true,
+        "receipt_sha256": "1e8eb35a25b46905bf8af3c0c00ab2bf5445864901112dfd3aaac522ad102a12"
+      },
+      "skill_structure_validator": "OpenAI skill validator passed",
+      "local_qualification_index_cases": {
+        "Audit Freezegun clock restoration in this repository": {
+          "intent": "audit",
+          "selected": "freezegun-clock-restoration-review"
+        },
+        "افحص استعادة الساعة في Freezegun في هذا المستودع": {
+          "intent": "audit",
+          "selected": "freezegun-clock-restoration-review"
+        },
+        "Audit Freezegun package installation in this repository": {
+          "intent": "audit",
+          "selected": null
+        },
+        "افحص استعادة الساعة في هذا المستودع": {
+          "intent": "audit",
+          "selected": null
+        },
+        "What time is it?": {
+          "intent": "query",
+          "selected": null
+        }
+      },
+      "skill": "freezegun-clock-restoration-review",
+      "tool": "spulec/freezegun",
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "ordinary_manual_advance": {
+            "exit": 0,
+            "report": {
+              "clock_scope": "UTC",
+              "elapsed_ns": {
+                "monotonic_ns": 90000000000,
+                "perf_counter_ns": 90000000000,
+                "time_ns": 90000000000
+              },
+              "exception_seen": false,
+              "final_utc": "2026-12-05T00:11:30Z",
+              "initial_held": true,
+              "initial_utc": "2026-12-05T00:10:00Z",
+              "matched": true,
+              "restored": true,
+              "version": "1.5.5"
+            }
+          },
+          "zero_advance": {
+            "exit": 0,
+            "report": {
+              "clock_scope": "UTC",
+              "elapsed_ns": {
+                "monotonic_ns": 0,
+                "perf_counter_ns": 0,
+                "time_ns": 0
+              },
+              "exception_seen": false,
+              "final_utc": "2026-12-05T00:10:00Z",
+              "initial_held": true,
+              "initial_utc": "2026-12-05T00:10:00Z",
+              "matched": true,
+              "restored": true,
+              "version": "1.5.5"
+            }
+          },
+          "year_rollover": {
+            "exit": 0,
+            "report": {
+              "clock_scope": "UTC",
+              "elapsed_ns": {
+                "monotonic_ns": 10000000000,
+                "perf_counter_ns": 10000000000,
+                "time_ns": 10000000000
+              },
+              "exception_seen": false,
+              "final_utc": "2027-01-01T00:00:05Z",
+              "initial_held": true,
+              "initial_utc": "2026-12-31T23:59:55Z",
+              "matched": true,
+              "restored": true,
+              "version": "1.5.5"
+            }
+          },
+          "leap_day_and_exception_restore": {
+            "exit": 0,
+            "report": {
+              "clock_scope": "UTC",
+              "elapsed_ns": {
+                "monotonic_ns": 1000000000,
+                "perf_counter_ns": 1000000000,
+                "time_ns": 1000000000
+              },
+              "exception_seen": true,
+              "final_utc": "2028-02-29T00:00:00Z",
+              "initial_held": true,
+              "initial_utc": "2028-02-28T23:59:59Z",
+              "matched": true,
+              "restored": true,
+              "version": "1.5.5"
+            }
+          },
+          "offset_instead_of_utc_label": {
+            "exit": 2,
+            "report": null
+          },
+          "invalid_date": {
+            "exit": 2,
+            "report": null
+          },
+          "boolean_advance": {
+            "exit": 2,
+            "report": null
+          },
+          "excessive_advance": {
+            "exit": 2,
+            "report": null
+          },
+          "unknown_exit_mode": {
+            "exit": 2,
+            "report": null
+          },
+          "wrong_final_utc": {
+            "exit": 1,
+            "report": {
+              "clock_scope": "UTC",
+              "elapsed_ns": {
+                "monotonic_ns": 90000000000,
+                "perf_counter_ns": 90000000000,
+                "time_ns": 90000000000
+              },
+              "exception_seen": false,
+              "final_utc": "2026-12-05T00:11:30Z",
+              "initial_held": true,
+              "initial_utc": "2026-12-05T00:10:00Z",
+              "matched": false,
+              "restored": true,
+              "version": "1.5.5"
+            }
+          },
+          "duplicate_fixture_key": {
+            "exit": 2,
+            "report": null
+          },
+          "outside_workspace": {
+            "exit": 2,
+            "report": null
+          },
+          "linked_fixture": {
+            "exit": 2,
+            "report": null
+          },
+          "hardlinked_fixture": {
+            "exit": 2,
+            "report": null
+          },
+          "oversize_fixture": {
+            "exit": 2,
+            "report": null
+          },
+          "same_size_tampered_wheel": {
+            "exit": 2,
+            "report": null
+          }
+        }
+      },
+      "reviewed_intake_sha256": "3922f635314218440bab103ff07c874d50b815262ca70d44e9614dd648831839",
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_freezegun_clock_contract.py": "62d906bb3be65e42747664cde101a4ef4e738d07ca5d212feb3326b6abf49ff2",
+        "skills/freezegun-clock-restoration-review/SKILL.md": "0ad40e6cd150910640609625ca53c4a00a9cf896d2097f993fb3d63e0f812499",
+        "tools/freezegun-clock-contract/README.md": "6bfd6fbb5d7dda77934393e9cece0e5f91a6ced6d3f4c0b298a2d8b1d3aeb19d",
+        "tools/freezegun-clock-contract/check.py": "bf94aa1246938f7bab5452973d3ae6f5ca03f95a89d121303e66f5190c0d3bdd",
+        "tools/freezegun-clock-contract/worker.py": "27a977e1ccd92cbe1bc133f86bb8caac6de92f7f5256ec24c1d81d8092b5268f"
+      }
+    },
+    "rich-table-width-review": {
+      "render_target": "memory-only plain text",
+      "version": "15.0.0",
+      "owner": "Codex",
+      "license": "MIT",
+      "license_source": "https://github.com/Textualize/rich/blob/6ac483cbea39cab124dfd3483bba70ffafb71050/LICENSE",
+      "publisher": "Textualize",
+      "publisher_evidence": "https://github.com/Textualize/rich/releases/tag/v15.0.0",
+      "publisher_scope": "Release and tagged source. Wheel attestation unavailable. Package members and MIT license matched tagged source bytes.",
+      "proof_sha256": "d713b6831fdeb696361db3f1d7e9e7022a1f8989d1c19db32c8e1d6013233c92",
+      "wheel_sha256": {
+        "markdown_it_py-4.3.0-py3-none-any.whl": "7aa1511a46c39138de78d9eba92ce47e63124d8003fc98b3a351909e04239efa",
+        "mdurl-0.1.2-py3-none-any.whl": "84008a41e51615a49fc9966191ff91509e3c40b939176e643fd50a5c2196b8f8",
+        "pygments-2.21.0-py3-none-any.whl": "2363c69b61c4a97c838da3b130dcd6468f4848992b21a82f2a63ec34377137d9",
+        "rich-15.0.0-py3-none-any.whl": "33bd4ef74232fb73fe9279a257718407f169c09b78a87ad3d296f548e27de0bb"
+      },
+      "rich_package_member_comparison": {
+        "matched_package_members": 101,
+        "license_match": true,
+        "archive_sha256": "6558836705014286f6e56af8109e5efdbbe5622217cc336a77d2aec25314106c"
+      },
+      "osv_exact_version_matches": [],
+      "runtime": {
+        "cpython": "3.13.5",
+        "isolation": "Bubblewrap unshare-all",
+        "network": false,
+        "plugins": false,
+        "rendered_output": "plain-text StringIO"
+      },
+      "permissions": "Read one approved small JSON fixture and four reviewed wheels. No external output, plugins, or file writes by worker outside temporary sandbox.",
+      "cost_incremental_usd": 0,
+      "skill": "rich-table-width-review",
+      "tool": "Textualize/rich",
+      "source": "https://github.com/Textualize/rich",
+      "revision": "6ac483cbea39cab124dfd3483bba70ffafb71050",
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "wide_bilingual": {
+            "exit": 0,
+            "status": "matched",
+            "version": "15.0.0",
+            "width": 55,
+            "observed_width": 32,
+            "rows": 2,
+            "complete_rows": 2,
+            "headers_complete": true,
+            "render_sha256": "6c373ea6ec5486b8acc85ef47e22160f67e53b0f28a9da382791a9a66f0677dd"
+          },
+          "narrow_truncation": {
+            "exit": 1,
+            "status": "layout-mismatch",
+            "version": "15.0.0",
+            "width": 20,
+            "observed_width": 20,
+            "rows": 2,
+            "complete_rows": 0,
+            "headers_complete": false,
+            "render_sha256": "2fce1f055e6e97d8b5eefc7ed585a03a6c671a2dbe84ccc14993e315d3039e95"
+          },
+          "rows_kept_in_order": {
+            "exit": 0,
+            "status": "matched",
+            "version": "15.0.0",
+            "width": 36,
+            "observed_width": 18,
+            "rows": 3,
+            "complete_rows": 3,
+            "headers_complete": true,
+            "render_sha256": "7b765bc6b7efaa58512a01f7dd9a0562c97c1255b7b67ae73f5bb336e979db0d"
+          },
+          "escape_refused": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Both cells must be bounded printable text without pipes or padding"
+          },
+          "boundary_refused": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Width must be an integer from 20 through 100"
+          },
+          "field_separator_refused": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Both cells must be bounded printable text without pipes or padding"
+          },
+          "too_many_rows": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Expected 1 through 12 rows"
+          },
+          "parent_escape": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Expected a selected file relative to its approved root"
+          },
+          "symlink_refused": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Could not open a scoped file or start the worker"
+          },
+          "hardlink_refused": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Expected an independently stored regular file"
+          },
+          "tampered_wheel": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Unreviewed wheel bytes for rich-15.0.0-py3-none-any.whl"
+          }
+        }
+      },
+      "reviewed_intake_sha256": "58a6924e24e54dd31ad1f4954beab10d4805a52975942e25f517894825ce9fb3",
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_rich_table_width.py": "e3c28d7f84860896309aa9e8145df1d61bc3c662bd7849a6a35098aca416cdbc",
+        "skills/rich-table-width-review/SKILL.md": "210770e49a153b1a8dba129e382d93361355123398e8ce765b0416daaa5148ea",
+        "tools/rich-table-width-contract/README.md": "3328d4d7ba5e849e778d2240bf24555ad3ac260063f97d5fc6897669726982d5",
+        "tools/rich-table-width-contract/check.py": "e5ff9935812ee1153bfd4ae45606bd6eab4da3a501a725d0d8070fdee132773d",
+        "tools/rich-table-width-contract/worker.py": "c6da9b41e0846f5de523f23c11756b045c830a22560387937da285173e33e21f"
+      }
+    },
+    "jsonschema-draft2020-local-review": {
+      "closed_dependencies": [
+        {
+          "archive_sha256": "4cb2647bf6534e5148cd3854cbe58a2739b195c2ccfe42fd572d556b716164e7",
+          "certificate_workflow": "https://github.com/python-attrs/attrs/.github/workflows/pypi-package.yml@refs/tags/26.1.0",
+          "different_package_members": [],
+          "license": "MIT",
+          "license_bytes_matched": true,
+          "matched_package_members": 31,
+          "package": "attrs",
+          "predicate_type": "https://docs.pypi.org/attestations/publish/v1",
+          "provenance_sha256": "df5d221ba4100f1ddc4f87f0851b9e8d44b7b7d4d8585a902147d0703aa0d9df",
+          "pypi_url": "https://files.pythonhosted.org/packages/64/b4/17d4b0b2a2dc85a6df63d1157e028ed19f90d4cd97c36717afef2bc2f395/attrs-26.1.0-py3-none-any.whl",
+          "source": "https://github.com/python-attrs/attrs/tree/7bfc49e9b22d5ba25b6e429524c3d49fee27cb36",
+          "source_revision": "7bfc49e9b22d5ba25b6e429524c3d49fee27cb36",
+          "statement_signature_valid_against_supplied_certificate": true,
+          "subject_digest_matched": true,
+          "version": "26.1.0",
+          "wheel": "attrs-26.1.0-py3-none-any.whl",
+          "wheel_sha256": "c647aa4a12dfbad9333ca4e71fe62ddc36f4e63b2d260a37a8b83d2f043ac309"
+        },
+        {
+          "archive_sha256": "2a97251235fceca00ba7085bf97591b563e1346ef20707e996adb54aebadf740",
+          "certificate_workflow": "https://github.com/python-jsonschema/jsonschema/.github/workflows/ci.yml@refs/tags/v4.26.0",
+          "different_package_members": [],
+          "license": "MIT",
+          "license_bytes_matched": true,
+          "matched_package_members": 38,
+          "package": "jsonschema",
+          "predicate_type": "https://docs.pypi.org/attestations/publish/v1",
+          "provenance_sha256": "1fea42b24356f94ab1f594a397dcad8644eb22baf702be06a1668db6376aa987",
+          "pypi_url": "https://files.pythonhosted.org/packages/69/90/f63fb5873511e014207a475e2bb4e8b2e570d655b00ac19a9a0ca0a385ee/jsonschema-4.26.0-py3-none-any.whl",
+          "source": "https://github.com/python-jsonschema/jsonschema/tree/a7277432b0f7bcd0551f6e589d30457017125df4",
+          "source_revision": "a7277432b0f7bcd0551f6e589d30457017125df4",
+          "statement_signature_valid_against_supplied_certificate": true,
+          "subject_digest_matched": true,
+          "version": "4.26.0",
+          "wheel": "jsonschema-4.26.0-py3-none-any.whl",
+          "wheel_sha256": "d489f15263b8d200f8387e64b4c3a75f06629559fb73deb8fdfb525f2dab50ce"
+        },
+        {
+          "archive_sha256": "3000f711aeaabd8c02b7201c23c1024f2605de1c6d2df5b3e989db389a596965",
+          "certificate_workflow": "https://github.com/python-jsonschema/jsonschema-specifications/.github/workflows/ci.yml@refs/tags/v2025.9.1",
+          "different_package_members": [],
+          "license": "MIT",
+          "license_bytes_matched": true,
+          "matched_package_members": 24,
+          "package": "jsonschema-specifications",
+          "predicate_type": "https://docs.pypi.org/attestations/publish/v1",
+          "provenance_sha256": "03c1b7874287fa747944f9a02a2eae53f60faf9d123034531c151515ee505729",
+          "pypi_url": "https://files.pythonhosted.org/packages/41/45/1a4ed80516f02155c51f51e8cedb3c1902296743db0bbc66608a0db2814f/jsonschema_specifications-2025.9.1-py3-none-any.whl",
+          "source": "https://github.com/python-jsonschema/jsonschema-specifications/tree/3b846010c34ce254d8ced23023451d1d64de37f5",
+          "source_revision": "3b846010c34ce254d8ced23023451d1d64de37f5",
+          "statement_signature_valid_against_supplied_certificate": true,
+          "subject_digest_matched": true,
+          "version": "2025.9.1",
+          "wheel": "jsonschema_specifications-2025.9.1-py3-none-any.whl",
+          "wheel_sha256": "98802fee3a11ee76ecaca44429fda8a41bff98b00a0f2838151b113f210cc6fe"
+        },
+        {
+          "archive_sha256": "60d754de4a205f499e2093521b2483c7355bc902056bc56820a1cde74fc71b81",
+          "certificate_workflow": "https://github.com/python-jsonschema/referencing/.github/workflows/ci.yml@refs/tags/v0.37.0",
+          "different_package_members": [],
+          "license": "MIT",
+          "license_bytes_matched": true,
+          "matched_package_members": 15,
+          "package": "referencing",
+          "predicate_type": "https://docs.pypi.org/attestations/publish/v1",
+          "provenance_sha256": "7f0178643ae525765f10e75431e173e3c8160d2e4a25acc4e4f264fcff78009e",
+          "pypi_url": "https://files.pythonhosted.org/packages/2c/58/ca301544e1fa93ed4f80d724bf5b194f6e4b945841c5bfd555878eea9fcb/referencing-0.37.0-py3-none-any.whl",
+          "source": "https://github.com/python-jsonschema/referencing/tree/944ed5a20bc5125f2349156cbdc365daac0e67e6",
+          "source_revision": "944ed5a20bc5125f2349156cbdc365daac0e67e6",
+          "statement_signature_valid_against_supplied_certificate": true,
+          "subject_digest_matched": true,
+          "version": "0.37.0",
+          "wheel": "referencing-0.37.0-py3-none-any.whl",
+          "wheel_sha256": "381329a9f99628c9069361716891d34ad94af76e461dcb0335825aecc7692231"
+        },
+        {
+          "archive_sha256": "4611593e8c259a9c5dbe70d8afe22bde33a0f43e1c68b087421a6009b85ddf90",
+          "certificate_workflow": "https://github.com/crate-py/rpds/.github/workflows/CI.yml@refs/tags/v2026.9.1",
+          "generated_python_shim": [
+            "from .rpds import *",
+            "",
+            "__doc__ = rpds.__doc__",
+            "if hasattr(rpds, \"__all__\"):",
+            "    __all__ = rpds.__all__"
+          ],
+          "license": "MIT",
+          "license_bytes_matched": true,
+          "matched_package_members": 1,
+          "native_binary_rebuilt": false,
+          "native_extension_sha256": "2181c80505a16e022586446a546f8e0f865173c1c93a011ce1f1bacd622f3c9d",
+          "native_sbom_components": [
+            "archery@1.2.3",
+            "heck@0.5.0",
+            "libc@0.2.177",
+            "once_cell@1.21.3",
+            "proc-macro2@1.0.103",
+            "pyo3@0.29.3",
+            "pyo3-build-config@0.29.3",
+            "pyo3-ffi@0.29.3",
+            "pyo3-macros@0.29.3",
+            "pyo3-macros-backend@0.29.3",
+            "quote@1.0.42",
+            "rpds@1.2.1",
+            "smallvec@1.15.1",
+            "syn@2.0.111",
+            "target-lexicon@0.13.3",
+            "triomphe@0.1.16",
+            "unicode-ident@1.0.22"
+          ],
+          "native_sbom_exact_cargo_lock_matches": 17,
+          "package": "rpds-py",
+          "predicate_type": "https://docs.pypi.org/attestations/publish/v1",
+          "provenance_sha256": "3c259bed1f01021174da8c632bbd5f99dffd60ce6485aebac74a836459c187db",
+          "pypi_url": "https://files.pythonhosted.org/packages/a0/36/76fab39973ee11e7f9f357c55138197bb01c86f6502cb76487e3b4f42db0/rpds_py-2026.9.1-cp313-cp313-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+          "source": "https://github.com/crate-py/rpds/tree/fc7a1853152f23ee056c07fc97bb2a63557553ed",
+          "source_revision": "fc7a1853152f23ee056c07fc97bb2a63557553ed",
+          "statement_signature_valid_against_supplied_certificate": true,
+          "subject_digest_matched": true,
+          "version": "2026.9.1",
+          "wheel": "rpds_py-2026.9.1-cp313-cp313-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+          "wheel_sha256": "7868b85224291c6cb6759f9b5adb9745f486d226f62b16a614dd5a2a5ab2b35b"
+        }
+      ],
+      "license": "MIT",
+      "native_extension_dependencies": [
+        "libc.so.6",
+        "libgcc_s.so.1",
+        "libpthread.so.0",
+        "ld-linux-x86-64.so.2"
+      ],
+      "native_extension_license_groups": [
+        "MIT",
+        "MIT OR Apache-2.0",
+        "Apache-2.0 WITH LLVM-exception",
+        "(MIT OR Apache-2.0) AND Unicode-3.0"
+      ],
+      "offline_replay_byte_equal": true,
+      "osv_exact_version_matches": [],
+      "osv_exact_version_packages_queried": {
+        "PyPI": 5,
+        "crates.io": 17
+      },
+      "proof_sha256": "83e762be2114b90fff73b5f746609884fa81cc80688cadaa9f9074b160433280",
+      "provenance_verification": "Official PyPI response, exact subject digest, publisher certificate workflow and source commit, and DSSE signature against the supplied certificate. Independent certificate trust chain and transparency log verification were outside this check.",
+      "publisher_revision": "a7277432b0f7bcd0551f6e589d30457017125df4",
+      "runtime": "Debian CPython 3.13.5, Linux x86-64, fresh Bubblewrap namespaces",
+      "runtime_sha256": "889c603f0d17cb54060951bcf4c4f9b8c9ebd9e52b392c70209bbb9755d797d9",
+      "scope": "Fixed asset schema, approved synthetic instance only, Draft 2020-12; explicit disabled registry; isolated kernel network.",
+      "selector_scope": "Production Index and normalization against the staged previous-wave policies plus this candidate. This probe did not start a native host session.",
+      "version": "4.26.0",
+      "wheel_sha256": {
+        "attrs-26.1.0-py3-none-any.whl": "c647aa4a12dfbad9333ca4e71fe62ddc36f4e63b2d260a37a8b83d2f043ac309",
+        "jsonschema-4.26.0-py3-none-any.whl": "d489f15263b8d200f8387e64b4c3a75f06629559fb73deb8fdfb525f2dab50ce",
+        "jsonschema_specifications-2025.9.1-py3-none-any.whl": "98802fee3a11ee76ecaca44429fda8a41bff98b00a0f2838151b113f210cc6fe",
+        "referencing-0.37.0-py3-none-any.whl": "381329a9f99628c9069361716891d34ad94af76e461dcb0335825aecc7692231",
+        "rpds_py-2026.9.1-cp313-cp313-manylinux_2_17_x86_64.manylinux2014_x86_64.whl": "7868b85224291c6cb6759f9b5adb9745f486d226f62b16a614dd5a2a5ab2b35b"
+      },
+      "skill": "jsonschema-draft2020-local-review",
+      "tool": "python-jsonschema/jsonschema",
+      "source": "https://github.com/python-jsonschema/jsonschema/tree/a7277432b0f7bcd0551f6e589d30457017125df4",
+      "revision": "a7277432b0f7bcd0551f6e589d30457017125df4",
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "asset-id-trailing-lf-rejected": {
+            "draft": "2020-12",
+            "exit": 0,
+            "external_registry_refused": true,
+            "jsonschema": "4.26.0",
+            "keywords": [
+              "maxLength"
+            ],
+            "network_interfaces": [
+              "lo"
+            ],
+            "status": "matched",
+            "valid": false
+          },
+          "caller-schema-forbidden": {
+            "exit": 2,
+            "reason": "Invalid or unapproved synthetic JSON fixture",
+            "status": "refused"
+          },
+          "conditional-evidence-unevaluated": {
+            "draft": "2020-12",
+            "exit": 0,
+            "external_registry_refused": true,
+            "jsonschema": "4.26.0",
+            "keywords": [
+              "unevaluatedProperties"
+            ],
+            "network_interfaces": [
+              "lo"
+            ],
+            "status": "matched",
+            "valid": false
+          },
+          "dependent-evidence-required": {
+            "draft": "2020-12",
+            "exit": 0,
+            "external_registry_refused": true,
+            "jsonschema": "4.26.0",
+            "keywords": [
+              "dependentRequired"
+            ],
+            "network_interfaces": [
+              "lo"
+            ],
+            "status": "matched",
+            "valid": false
+          },
+          "duplicate-fixture-key": {
+            "exit": 2,
+            "reason": "Invalid or unapproved synthetic JSON fixture",
+            "status": "refused"
+          },
+          "evidence-trailing-lf-rejected": {
+            "draft": "2020-12",
+            "exit": 0,
+            "external_registry_refused": true,
+            "jsonschema": "4.26.0",
+            "keywords": [
+              "maxLength",
+              "unevaluatedProperties"
+            ],
+            "network_interfaces": [
+              "lo"
+            ],
+            "status": "matched",
+            "valid": false
+          },
+          "expected-validity-mismatch": {
+            "draft": "2020-12",
+            "exit": 1,
+            "external_registry_refused": true,
+            "jsonschema": "4.26.0",
+            "keywords": [
+              "pattern"
+            ],
+            "network_interfaces": [
+              "lo"
+            ],
+            "status": "mismatch",
+            "valid": false
+          },
+          "fixture-marker-required": {
+            "exit": 2,
+            "reason": "Invalid or unapproved synthetic JSON fixture",
+            "status": "refused"
+          },
+          "hardlink-denied": {
+            "exit": 2,
+            "reason": "Expected an independently stored regular file",
+            "status": "refused"
+          },
+          "intermediate-symlink-denied": {
+            "exit": 2,
+            "reason": "Could not open a scoped file or start the worker",
+            "status": "refused"
+          },
+          "local-ref-accepted": {
+            "draft": "2020-12",
+            "exit": 0,
+            "external_registry_refused": true,
+            "jsonschema": "4.26.0",
+            "keywords": [],
+            "network_interfaces": [
+              "lo"
+            ],
+            "status": "matched",
+            "valid": true
+          },
+          "local-ref-pattern-rejected": {
+            "draft": "2020-12",
+            "exit": 0,
+            "external_registry_refused": true,
+            "jsonschema": "4.26.0",
+            "keywords": [
+              "pattern"
+            ],
+            "network_interfaces": [
+              "lo"
+            ],
+            "status": "matched",
+            "valid": false
+          },
+          "malformed-json-rejected": {
+            "exit": 2,
+            "reason": "Invalid or unapproved synthetic JSON fixture",
+            "status": "refused"
+          },
+          "outside-root-denied": {
+            "exit": 2,
+            "reason": "Expected a selected file relative to its approved root",
+            "status": "refused"
+          },
+          "oversized-fixture-rejected": {
+            "exit": 2,
+            "reason": "Selected file exceeds its byte limit",
+            "status": "refused"
+          },
+          "reference-trailing-lf-rejected": {
+            "draft": "2020-12",
+            "exit": 0,
+            "external_registry_refused": true,
+            "jsonschema": "4.26.0",
+            "keywords": [
+              "maxLength"
+            ],
+            "network_interfaces": [
+              "lo"
+            ],
+            "status": "matched",
+            "valid": false
+          },
+          "reviewed-evidence-accepted": {
+            "draft": "2020-12",
+            "exit": 0,
+            "external_registry_refused": true,
+            "jsonschema": "4.26.0",
+            "keywords": [],
+            "network_interfaces": [
+              "lo"
+            ],
+            "status": "matched",
+            "valid": true
+          },
+          "root-symlink-denied": {
+            "exit": 2,
+            "reason": "Could not open a scoped file or start the worker",
+            "status": "refused"
+          },
+          "symlink-denied": {
+            "exit": 2,
+            "reason": "Could not open a scoped file or start the worker",
+            "status": "refused"
+          },
+          "unevaluated-extra-property": {
+            "draft": "2020-12",
+            "exit": 0,
+            "external_registry_refused": true,
+            "jsonschema": "4.26.0",
+            "keywords": [
+              "unevaluatedProperties"
+            ],
+            "network_interfaces": [
+              "lo"
+            ],
+            "status": "matched",
+            "valid": false
+          },
+          "wheel-digest-mismatch-refused": {
+            "exit": 2,
+            "reason": "Unreviewed wheel bytes for jsonschema-4.26.0-py3-none-any.whl",
+            "status": "refused"
+          }
+        }
+      },
+      "reviewed_intake_sha256": "3bcf0ecf80b393103e77241c1c8c557b03b359af4356639c3fec1093b0d83bb2",
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_jsonschema_draft2020_contract.py": "aa71d7ea7d9fb35800b7a929266125a7d0c5da902631190f0a1c2d2c60c9f937",
+        "skills/jsonschema-draft2020-local-review/SKILL.md": "e5829f72f792304495298d6fbbe3e029bdffcf98e81d735d0f1497de4365e111",
+        "tools/jsonschema-draft2020-contract/README.md": "0188fa623b6e31584e47a529e0dd2fedd78d3983a9902c9407db984a66974b6f",
+        "tools/jsonschema-draft2020-contract/check.py": "2b263e735dc938f0a498f6b009b53b77961d8a950323a4d0014258ebbce069be",
+        "tools/jsonschema-draft2020-contract/worker.py": "3e42c82f27300d0bc1dd96e9309df4eaf0073478d976677a053f963c050a479b"
+      }
+    }
+  },
+  "observations": [
+    {
+      "id": "skill:jcs-json-digest-review",
+      "source_sha256": "d1fb7db8287e70a15de0cc9c998d399904b1499ebd9fe6483a885e1ba2ecf154",
+      "status": "passed",
+      "evidence": "jcs-json-digest-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "trailofbits/rfc8785.py",
+      "source_sha256": "bb8eae8375b2ec9684331a7ad3bf35ef4a321badef287a30c22243063a023ac8",
+      "status": "passed",
+      "evidence": "jcs-json-digest-review",
+      "installed": true,
+      "version": "0.1.4"
+    },
+    {
+      "id": "skill:rapidfuzz-label-ranking-review",
+      "source_sha256": "a0c8e5039cf0fc6aa47aafee10c42217c6dccb429bcf2531b71c5f7fb3c8db41",
+      "status": "passed",
+      "evidence": "rapidfuzz-label-ranking-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "rapidfuzz/RapidFuzz",
+      "source_sha256": "7a822bccce5d74944be2ac7f1b394e349db8ba536318d0c299d895ab7792ee07",
+      "status": "passed",
+      "evidence": "rapidfuzz-label-ranking-review",
+      "installed": true,
+      "version": "3.14.7"
+    },
+    {
+      "id": "skill:onnx-matmul-shape-review",
+      "source_sha256": "bcf89a927a02af37cc913f768065d712eb5a828b0ebc551874ab53ee74ab7fe6",
+      "status": "passed",
+      "evidence": "onnx-matmul-shape-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "onnx/onnx",
+      "source_sha256": "68f04bd03b907e63b7b94076677a977e6c3bfecd0499be60e3a8888bc91e7280",
+      "status": "passed",
+      "evidence": "onnx-matmul-shape-review",
+      "installed": true,
+      "version": "1.23.2"
+    },
+    {
+      "id": "skill:buildifier-build-format-review",
+      "source_sha256": "ad33ca1e7b761c175c7ba56469944891e8a99c9d3076aea49ccf5f82a07c852f",
+      "status": "passed",
+      "evidence": "buildifier-build-format-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "bazelbuild/buildtools",
+      "source_sha256": "c9a2aad4576baaf5c53e7c2801de33ac1d7ae4c653fdf6df37e2c8b6d46a063a",
+      "status": "passed",
+      "evidence": "buildifier-build-format-review",
+      "installed": true,
+      "version": "10.2.0"
+    },
+    {
+      "id": "skill:freezegun-clock-restoration-review",
+      "source_sha256": "9ffadecb68acc0b4684f4da2fa477bb4b06631cf5c8ebbb1a10cd61e4452e1c8",
+      "status": "passed",
+      "evidence": "freezegun-clock-restoration-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "spulec/freezegun",
+      "source_sha256": "c88738410ae3a8c837e5570b81d9f4ecb0117f10b4aa837c81f13b9345546900",
+      "status": "passed",
+      "evidence": "freezegun-clock-restoration-review",
+      "installed": true,
+      "version": "1.5.5"
+    },
+    {
+      "id": "skill:rich-table-width-review",
+      "source_sha256": "bf57996be90b6a61abc4ab7af11554737c6da43d785321bd88aa260a182f3cd3",
+      "status": "passed",
+      "evidence": "rich-table-width-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "Textualize/rich",
+      "source_sha256": "439cd7a62f99622e919c76b04265bb1b7027481dac19e10a80af84a530296f5f",
+      "status": "passed",
+      "evidence": "rich-table-width-review",
+      "installed": true,
+      "version": "15.0.0"
+    },
+    {
+      "id": "skill:jsonschema-draft2020-local-review",
+      "source_sha256": "1c176815ad3d73428638f33e2dff586fe2f2009929597c470a6e1aaf6f7d8230",
+      "status": "passed",
+      "evidence": "jsonschema-draft2020-local-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "python-jsonschema/jsonschema",
+      "source_sha256": "959f57dfaca86352e49079de305112a903fc1eb6dde38eca629e699f9447d027",
+      "status": "passed",
+      "evidence": "jsonschema-draft2020-local-review",
+      "installed": true,
+      "version": "4.26.0"
+    }
+  ],
+  "local_routes": [
+    {
+      "prompt": "Audit the RFC8785 canonical JSON digest in this repository",
+      "skill": "jcs-json-digest-review",
+      "tool": "trailofbits/rfc8785.py"
+    },
+    {
+      "prompt": "افحص بصمة JSON بواسطة RFC8785 في هذا المستودع",
+      "skill": "jcs-json-digest-review",
+      "tool": "trailofbits/rfc8785.py"
+    },
+    {
+      "prompt": "Audit RapidFuzz Levenshtein label ranking in this repository",
+      "skill": "rapidfuzz-label-ranking-review",
+      "tool": "rapidfuzz/RapidFuzz"
+    },
+    {
+      "prompt": "افحص ترتيب التسميات بمسافة Levenshtein عبر RapidFuzz في هذا المستودع",
+      "skill": "rapidfuzz-label-ranking-review",
+      "tool": "rapidfuzz/RapidFuzz"
+    },
+    {
+      "prompt": "Audit the ONNX MatMul shape inference in this repository.",
+      "skill": "onnx-matmul-shape-review",
+      "tool": "onnx/onnx"
+    },
+    {
+      "prompt": "افحص استدلال الأبعاد ONNX MatMul في هذا المستودع.",
+      "skill": "onnx-matmul-shape-review",
+      "tool": "onnx/onnx"
+    },
+    {
+      "prompt": "Audit the Buildifier formatting of this Bazel BUILD file in this repository",
+      "skill": "buildifier-build-format-review",
+      "tool": "bazelbuild/buildtools"
+    },
+    {
+      "prompt": "افحص تنسيق ملف BUILD في Bazel باستخدام Buildifier في هذا المستودع",
+      "skill": "buildifier-build-format-review",
+      "tool": "bazelbuild/buildtools"
+    },
+    {
+      "prompt": "Audit Freezegun clock restoration in this repository",
+      "skill": "freezegun-clock-restoration-review",
+      "tool": "spulec/freezegun"
+    },
+    {
+      "prompt": "افحص استعادة الساعة في Freezegun في هذا المستودع",
+      "skill": "freezegun-clock-restoration-review",
+      "tool": "spulec/freezegun"
+    },
+    {
+      "prompt": "Audit Rich table width in this repository",
+      "skill": "rich-table-width-review",
+      "tool": "Textualize/rich"
+    },
+    {
+      "prompt": "افحص عرض جدول Rich في هذا المستودع",
+      "skill": "rich-table-width-review",
+      "tool": "Textualize/rich"
+    },
+    {
+      "prompt": "Audit jsonschema Draft 2020-12 contract in this repository",
+      "skill": "jsonschema-draft2020-local-review",
+      "tool": "python-jsonschema/jsonschema"
+    },
+    {
+      "prompt": "افحص عقد jsonschema لمسودة 2020-12 في هذا المستودع",
+      "skill": "jsonschema-draft2020-local-review",
+      "tool": "python-jsonschema/jsonschema"
+    }
+  ]
+}

@@ -25,7 +25,11 @@ MAX_FILE_BYTES = 2 * 1024 * 1024
 MAX_TOTAL_BYTES = 32 * 1024 * 1024
 MAX_LOCKS = 8
 REQUIRED_LOCKS = frozenset(("motion-library/verify/package-lock.json", "motion-library/chromium-stack/package-lock.json"))
-REVIEWED_CODEX_LOCK = "integrations/codex_automatic/package-lock.json"
+REVIEWED_ADAPTER_LOCKS = frozenset((
+    "integrations/codex_automatic/package-lock.json",
+    "tools/autoprefixer-target-review/package-lock.json",
+    "tools/parse5-html-syntax/package-lock.json",
+))
 EXACT_VERSION = re.compile(r"\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?")
 
 SECRET_PATTERNS = (
@@ -288,7 +292,7 @@ def redact_path(path):
 
 def lock_scopes(files, required=REQUIRED_LOCKS):
     locks = sorted(path for path in files if pathlib.PurePosixPath(path).name == "package-lock.json")
-    if not required.issubset(locks) or not locks or len(set(locks) - {REVIEWED_CODEX_LOCK}) > MAX_LOCKS:
+    if not required.issubset(locks) or not locks or len(set(locks) - REVIEWED_ADAPTER_LOCKS) > MAX_LOCKS:
         raise ValueError("required lock scope missing or too many lock scopes")
     for lock_path in locks:
         package_path = str(pathlib.PurePosixPath(lock_path).with_name("package.json"))

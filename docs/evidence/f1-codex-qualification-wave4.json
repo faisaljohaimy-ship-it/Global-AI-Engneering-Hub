@@ -1,0 +1,1419 @@
+{
+  "schema_version": 1,
+  "base_revision": "6801ef47ee5094c330747b4f52dd42acd4ce5af8",
+  "recorded_at_utc": "2026-12-04T23:07:44.930030+00:00",
+  "scope": "Source-bound local fixture execution in the specified isolated environments. No external inference or protected connectors.",
+  "environment": {
+    "kind": "Codex Cloud Linux x86_64",
+    "identity_sha256": "41b84da877e14229ff98c04aaee5bf4277b146db27f83e4eb62c5ae135ef2ff0"
+  },
+  "coordination": {
+    "claude_intake": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/73",
+    "separate_items": [
+      "github/docs-drift",
+      "anthropic/session-report",
+      "opentelemetry/trace-check"
+    ],
+    "existing_tool_ids_qualified": 3,
+    "new_tool_ids": 7,
+    "new_skills": 11
+  },
+  "proofs": {
+    "pdf-page-budget-review": {
+      "skill": "pdf-page-budget-review",
+      "tool": "py-pdf/pypdf",
+      "source": "https://github.com/py-pdf/pypdf/tree/1aa10eccead290884dde46849bead23ed0fdee2a",
+      "version": "7.2.0",
+      "revision": "1aa10eccead290884dde46849bead23ed0fdee2a",
+      "license": "BSD-3-Clause",
+      "license_source": "https://github.com/py-pdf/pypdf/blob/1aa10eccead290884dde46849bead23ed0fdee2a/LICENSE",
+      "publisher_evidence": "https://pypdf.readthedocs.io/en/7.2.0/modules/PdfReader.html",
+      "permissions": "Read only an authorized local file, temporary synthetic writes only. No network, credentials, accounts or production access.",
+      "package_pins": [
+        {
+          "name": "pypdf",
+          "version": "7.2.0",
+          "wheel": "pypdf-7.2.0-py3-none-any.whl",
+          "url": "https://files.pythonhosted.org/packages/9d/b5/36b52010264f40f35fcd469f62586c0d88753c16682f2e156c42347f884b/pypdf-7.2.0-py3-none-any.whl",
+          "license": "BSD-3-Clause",
+          "license_source": "https://github.com/py-pdf/pypdf/blob/1aa10eccead290884dde46849bead23ed0fdee2a/LICENSE",
+          "sha256": "5edb9b033dd55cecead9303370e6854c1a3b979669bde1c46024cde0228405b1"
+        }
+      ],
+      "advisories": {
+        "provider": "OSV PyPI exact-version querybatch",
+        "advisories": []
+      },
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "two": {
+            "exit": 0,
+            "report": {
+              "max_pages": 2,
+              "pages": 2,
+              "version": "7.2.0"
+            }
+          },
+          "three": {
+            "exit": 1,
+            "report": {
+              "max_pages": 2,
+              "pages": 3,
+              "version": "7.2.0"
+            }
+          },
+          "encrypted": {
+            "exit": 2,
+            "report": null
+          },
+          "oversized": {
+            "exit": 2,
+            "report": null
+          },
+          "invalid": {
+            "exit": 2,
+            "report": null
+          },
+          "../outside": {
+            "exit": 2,
+            "report": null
+          }
+        }
+      },
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_pdf_page_budget.py": "bea9a0a527dd6763bfcade534987753ad6c46628f50a377197f811c1152e4c38",
+        "skills/pdf-page-budget-review/SKILL.md": "5f2ba9cad1f7c99073f30577b1d42bb190054a33d8892e1636baf727e86afa26",
+        "tools/pdf-page-budget/check.py": "35406ecd0caf67d536ad981e408860f016d88a01d533a7e439bf93c1f9d5d4d0"
+      }
+    },
+    "markdown-structure-review": {
+      "skill": "markdown-structure-review",
+      "tool": "executablebooks/markdown-it-py",
+      "source": "https://github.com/executablebooks/markdown-it-py/tree/d504583a458edfa399ee800074244fceec288862",
+      "version": "4.3.0",
+      "revision": "d504583a458edfa399ee800074244fceec288862",
+      "license": "MIT",
+      "license_source": "https://github.com/executablebooks/markdown-it-py/blob/d504583a458edfa399ee800074244fceec288862/LICENSE",
+      "publisher_evidence": "https://markdown-it-py.readthedocs.io/en/latest/using.html",
+      "permissions": "Read only an authorized local file, temporary synthetic writes only. No network, credentials, accounts or production access.",
+      "package_pins": [
+        {
+          "name": "markdown-it-py",
+          "version": "4.3.0",
+          "wheel": "markdown_it_py-4.3.0-py3-none-any.whl",
+          "url": "https://files.pythonhosted.org/packages/c9/31/5f0ac2f1a1c67423c995c731a11cd4ad05d081a2be969d74f868bdb9cc70/markdown_it_py-4.3.0-py3-none-any.whl",
+          "license": "MIT",
+          "license_source": "https://github.com/executablebooks/markdown-it-py/blob/d504583a458edfa399ee800074244fceec288862/LICENSE",
+          "sha256": "7aa1511a46c39138de78d9eba92ce47e63124d8003fc98b3a351909e04239efa"
+        },
+        {
+          "name": "mdurl",
+          "version": "0.1.2",
+          "wheel": "mdurl-0.1.2-py3-none-any.whl",
+          "url": "https://files.pythonhosted.org/packages/b3/38/89ba8ad64ae25be8de66a6d463314cf1eb366222074cfda9ee839c56a4b4/mdurl-0.1.2-py3-none-any.whl",
+          "license": "MIT",
+          "license_source": "https://github.com/executablebooks/mdurl/blob/596bf1c8752de45fa576a52c315d6d8cc5bb1a4e/LICENSE",
+          "sha256": "84008a41e51615a49fc9966191ff91509e3c40b939176e643fd50a5c2196b8f8"
+        }
+      ],
+      "advisories": {
+        "provider": "OSV PyPI exact-version querybatch",
+        "advisories": []
+      },
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "valid": {
+            "exit": 0,
+            "report": {
+              "heading_jumps": [],
+              "headings": [
+                {
+                  "level": 1,
+                  "line": 1,
+                  "source": "دليل"
+                },
+                {
+                  "level": 2,
+                  "line": 3,
+                  "source": "القسم"
+                }
+              ],
+              "links": [
+                {
+                  "line": 4,
+                  "target": "./guide.md"
+                }
+              ],
+              "version": "4.3.0"
+            }
+          },
+          "skipped": {
+            "exit": 1,
+            "report": {
+              "heading_jumps": [
+                {
+                  "from": 1,
+                  "line": 3,
+                  "to": 3
+                }
+              ],
+              "headings": [
+                {
+                  "level": 1,
+                  "line": 1,
+                  "source": "دليل"
+                },
+                {
+                  "level": 3,
+                  "line": 3,
+                  "source": "القسم"
+                }
+              ],
+              "links": [
+                {
+                  "line": 4,
+                  "target": "./guide.md"
+                }
+              ],
+              "version": "4.3.0"
+            }
+          },
+          "inventory_only": {
+            "exit": 0,
+            "report": {
+              "heading_jumps": [
+                {
+                  "from": 1,
+                  "line": 3,
+                  "to": 3
+                }
+              ],
+              "headings": [
+                {
+                  "level": 1,
+                  "line": 1,
+                  "source": "دليل"
+                },
+                {
+                  "level": 3,
+                  "line": 3,
+                  "source": "القسم"
+                }
+              ],
+              "links": [
+                {
+                  "line": 4,
+                  "target": "./guide.md"
+                }
+              ],
+              "version": "4.3.0"
+            }
+          },
+          "oversized": {
+            "exit": 2,
+            "report": null
+          },
+          "outside": {
+            "exit": 2,
+            "report": null
+          }
+        }
+      },
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_markdown_structure.py": "668e04a706da8096cf2ba4ad4e1fbf0dcbec8d9d15a1907890aeae0022d13857",
+        "skills/markdown-structure-review/SKILL.md": "7a56fd3cb4eb26b03d9a768ea384d30954c7a9d88a6f0e4d1bd90cdc18e32f60",
+        "tools/markdown-structure/check.py": "76105f874f84d873b4ef116908ff69fa004d8826f695065286a7fc0d93831a95"
+      }
+    },
+    "css-browser-prefix-review": {
+      "skill": "css-browser-prefix-review",
+      "tool": "postcss/autoprefixer",
+      "source": "https://github.com/postcss/autoprefixer",
+      "version": "10.7.1",
+      "revision": "00c2c833e433b245f8d338101bfb52d8cda819d9",
+      "license": "MIT",
+      "permissions": "Single stylesheet via stdin in a read-only offline workspace. No configuration, custom plugins, package scripts or credentials.",
+      "publisher": "Andrey Sitnik and Autoprefixer contributors",
+      "publisher_evidence": "https://github.com/postcss/autoprefixer/releases/tag/10.7.1",
+      "artifact": "https://registry.npmjs.org/autoprefixer/-/autoprefixer-10.7.1.tgz",
+      "integrity": "sha512-31gytPEDUG/d6BMWYKP32EyyLmA0fxcR1sRuLsaOXrxq4qNVFcRLx9SUuWRqqoNzpynlxcyDHvCuOMjnWNJ9mQ==",
+      "advisories": "autoprefixer/audit.json",
+      "execution": {
+        "status": "passed",
+        "project_target_config_ignored": true,
+        "cases": {
+          "safari_prefix": {
+            "exit": 0,
+            "status": "passed",
+            "version": "10.7.1",
+            "target": "safari 13",
+            "property": "-webkit-appearance",
+            "declarations": 1
+          },
+          "wrong_target": {
+            "exit": 1,
+            "status": "required-property-missing",
+            "version": "10.7.1",
+            "target": "chrome 120",
+            "property": "-webkit-appearance",
+            "declarations": 0
+          },
+          "malformed_source": {
+            "exit": 2,
+            "status": "unavailable",
+            "reason": "CSS or browser target could not be processed."
+          }
+        }
+      },
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_css_browser_prefix.py": "1cb2077babe8496215f0686befbf02f8b6bda2cd5156631dc579f3cf5bd89c7f",
+        "skills/css-browser-prefix-review/SKILL.md": "7f76bed6bdc56c8b517930877abb63f8904bca23f61655bb347d1c039d7027ba",
+        "tools/autoprefixer-target-review/README.md": "4a0a13c55004627dfc0ed31f88a95b586889a9f40ba124701031b6bc3bc10f43",
+        "tools/autoprefixer-target-review/check.py": "ef158978e233db7e3ec9056dcc3cd7b93b5d4a06fedc926e96935e9896975d6f",
+        "tools/autoprefixer-target-review/package-lock.json": "b754c5cd7cfc1ed7cbdb617697e9aaa917276446cd012a315453304481c6311f",
+        "tools/autoprefixer-target-review/package.json": "c37b9c56cd8ae0adf906b5dd900e2ab47c3af4f877c12db7e1beff13e14aa44a",
+        "tools/autoprefixer-target-review/worker.cjs": "6b1f396002a7a2e295ef57603ad6dafc9a43ebf072c45c28f98cc065e93aafa8"
+      }
+    },
+    "javascript-reducer-contract-review": {
+      "skill": "javascript-reducer-contract-review",
+      "tool": "nodejs/node",
+      "source": "https://github.com/nodejs/node",
+      "version": "24.23.0",
+      "revision": "77ab945455a12bfcef0b1dc6c4a0b1dc6c76cee5",
+      "license": "MIT with published notices for components",
+      "permissions": "Run one reviewed standalone module against bounded JSON vectors in a network-isolated test driver. No project access, credentials, npm scripts or test plugins.",
+      "publisher": "Node.js contributors",
+      "publisher_evidence": "https://github.com/nodejs/node/releases/tag/v24.23.0",
+      "artifact": "https://nodejs.org/dist/v24.23.0/node-v24.23.0-linux-x64.tar.xz",
+      "integrity": "sha256:2fc22187ff0f84142061112bb34fa8e1f5161172f0735b8aa98ba45917fa2369",
+      "advisories": "node24/downloads/SHASUMS256.txt",
+      "execution": {
+        "status": "passed",
+        "test_runtime": "node:test",
+        "package_scripts_loaded": false,
+        "cases": {
+          "healthy": {
+            "exit": 0,
+            "status": "passed",
+            "version": "24.23.0",
+            "tests": 2,
+            "passed": 2,
+            "failed": 0
+          },
+          "invalid_clear": {
+            "exit": 1,
+            "status": "failed",
+            "version": "24.23.0",
+            "tests": 2,
+            "passed": 1,
+            "failed": 1
+          },
+          "mutating_select": {
+            "exit": 1,
+            "status": "failed",
+            "version": "24.23.0",
+            "tests": 2,
+            "passed": 1,
+            "failed": 1
+          },
+          "safe_numeric_inputs": {
+            "exit": 0,
+            "status": "passed",
+            "version": "24.23.0",
+            "tests": 1,
+            "passed": 1,
+            "failed": 0
+          },
+          "duplicate_key": {
+            "exit": 2,
+            "status": "unavailable",
+            "reason": "duplicate JSON object key"
+          },
+          "unsafe_integer": {
+            "exit": 2,
+            "status": "unavailable",
+            "reason": "JSON integer exceeds the JavaScript safe range"
+          },
+          "unsafe_integral_decimal": {
+            "exit": 2,
+            "status": "unavailable",
+            "reason": "JSON integer exceeds the JavaScript safe range"
+          },
+          "nonfinite_constant": {
+            "exit": 2,
+            "status": "unavailable",
+            "reason": "JSON numbers must be finite"
+          },
+          "positive_infinity": {
+            "exit": 2,
+            "status": "unavailable",
+            "reason": "JSON numbers must be finite"
+          },
+          "negative_infinity": {
+            "exit": 2,
+            "status": "unavailable",
+            "reason": "JSON numbers must be finite"
+          },
+          "unrepresentable_exponent": {
+            "exit": 2,
+            "status": "unavailable",
+            "reason": "JSON decimal does not round-trip through a JavaScript number"
+          },
+          "nonfinite_decimal": {
+            "exit": 2,
+            "status": "unavailable",
+            "reason": "JSON numbers must be finite"
+          },
+          "rounded_decimal": {
+            "exit": 2,
+            "status": "unavailable",
+            "reason": "JSON decimal does not round-trip through a JavaScript number"
+          }
+        }
+      },
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_javascript_reducer_contract.py": "a5e4dfd9f3fc649cdf6f0acd343f69c6df764c862167f0126760ff423366023f",
+        "skills/javascript-reducer-contract-review/SKILL.md": "abdc89e40e97487a65015b042603c9e6acab0ee5e30cfeb74668e39143cf8c0d",
+        "tools/node-reducer-contract/README.md": "f7a196b4160c6d396e59a5fdcc7263266d640b48e7ee2ded3c714bbb3bb6a0e8",
+        "tools/node-reducer-contract/check.py": "b5c2ebc515149188949b35eeb1439769afa036659306d5bb45fa1169fff40468",
+        "tools/node-reducer-contract/contract.test.mjs": "bb25cd04f14091aa69ce6d1ace8b93c3d95b76603ba354b850f3df938cc412ce"
+      }
+    },
+    "zstd-artifact-verification": {
+      "skill": "zstd-artifact-verification",
+      "tool": "meta/zstd",
+      "source": "https://github.com/meta/zstd/tree/916e8e70b33317d469a41ee837e47317807815c8",
+      "version": "1.6.0",
+      "revision": "916e8e70b33317d469a41ee837e47317807815c8",
+      "license": "BSD-3-Clause OR GPL-2.0; BSD-3-Clause selected",
+      "license_source": "https://github.com/meta/zstd/blob/916e8e70b33317d469a41ee837e47317807815c8/LICENSE",
+      "publisher": "Meta Platforms and Zstandard contributors",
+      "publisher_evidence": "https://github.com/meta/zstd/blob/916e8e70b33317d469a41ee837e47317807815c8/lib/zstd.h",
+      "artifact": {
+        "url": "https://github.com/meta/zstd/releases/download/v1.6.0/zstd-1.6.0.tar.gz",
+        "release": "https://github.com/meta/zstd/releases/tag/v1.6.0",
+        "size": 2564432,
+        "sha256": "2ba599ae2a257976278e7e71e998433a387bfd18aa7b78678229fd5d84f5e9b8",
+        "official_checksum_url": "https://github.com/meta/zstd/releases/download/v1.6.0/zstd-1.6.0.tar.gz.sha256",
+        "checksum_file_sha256": "62584254d5a177a9b0d0d83c3f42891afaa0eab2e155aebbe957953385348cad",
+        "github_release_asset_id": 784897316,
+        "integrity": "Matched publisher checksum and the GitHub release asset digest. No detached-signature verification was claimed."
+      },
+      "permissions": "Read the one approved .zst input and verified local ABI library at read-only paths; bounded memory up to 8 MiB compressed and 16 MiB decoded; no network, credentials, extraction, or output file.",
+      "execution": {
+        "byte_cap": 1,
+        "compressed_bytes": 43,
+        "concatenated_frames_rejected": 1,
+        "decoded_files_written": 0,
+        "digest_mismatch": 1,
+        "empty_frame": 0,
+        "invalid_truncated_frame": 1,
+        "outside_workspace": 2,
+        "positive_exit": 0,
+        "receipt": {
+          "decoded_bytes": 6400,
+          "matched": true,
+          "sha256": "e2eac1ca3363cfd8d649534aafc6a8eb605dff350e057bdd3a69f5d65452c518",
+          "version": "1.6.0"
+        },
+        "status": "passed",
+        "unreviewed_library": 2
+      },
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_zstd_artifact_verification.py": "a662f52d455ec7908e3b928e4b878600514473b4b54d6874a6102ae8afdef93c",
+        "skills/zstd-artifact-verification/SKILL.md": "a77d1771a90786b1f0cb7d20cf7c3f2948f7d18a326f1dfa40a28439ae2ced98",
+        "tools/zstd-frame-artifact/README.md": "1a29006cd95ec9ac9e37fba66edf1ff8c7c17950869836f418fdf70d7f7939db",
+        "tools/zstd-frame-artifact/check.py": "4d989cf9febf438a2f2d03efef3289630e21c893d8986d508c893af485f6d93e"
+      }
+    },
+    "elf-build-linkage-review": {
+      "skill": "elf-build-linkage-review",
+      "tool": "eliben/pyelftools",
+      "source": "https://github.com/eliben/pyelftools/tree/52ce435186022bd6b32012a998931fe86c985ec8",
+      "version": "0.33",
+      "revision": "52ce435186022bd6b32012a998931fe86c985ec8",
+      "license": "Public-domain Unlicense form with bundled MIT Construct",
+      "license_source": "https://github.com/eliben/pyelftools/blob/52ce435186022bd6b32012a998931fe86c985ec8/LICENSE",
+      "publisher": "Eli Bendersky and PyELFTools contributors",
+      "publisher_evidence": "https://github.com/eliben/pyelftools/blob/52ce435186022bd6b32012a998931fe86c985ec8/elftools/elf/dynamic.py",
+      "artifact": {
+        "url": "https://files.pythonhosted.org/packages/46/2a/f9697576603dae937727827505a6126a066affb227034e77e6f9068910da/pyelftools-0.33-py3-none-any.whl",
+        "sha256": "f215ad5f47d3f1373a21496a6c9e0707c622840d0622f23ff7ce08678b020036",
+        "runtime_dependencies": [],
+        "osv": []
+      },
+      "permissions": "Read one approved bounded ELF file. No binary execution, dynamic loader, package installation, filesystem writes, network or credentials during inspection. The separate acceptance fixture compiles two known C sources privately.",
+      "execution": {
+        "artifact_execution": false,
+        "malformed_input": 2,
+        "matching_binary": {
+          "exit": 0,
+          "interpreter": "/lib64/ld-linux-x86-64.so.2",
+          "machine": "EM_X86_64",
+          "matched": true,
+          "needed": [
+            "libc.so.6"
+          ],
+          "runpaths": [],
+          "unexpected_libraries": [],
+          "unexpected_paths": [],
+          "version": "0.33"
+        },
+        "outside_workspace": 2,
+        "status": "passed",
+        "unexpected_linkage": {
+          "exit": 1,
+          "interpreter": "/lib64/ld-linux-x86-64.so.2",
+          "machine": "EM_X86_64",
+          "matched": false,
+          "needed": [
+            "libc.so.6",
+            "libm.so.6"
+          ],
+          "runpaths": [
+            "/synthetic/fixture"
+          ],
+          "unexpected_libraries": [
+            "libm.so.6"
+          ],
+          "unexpected_paths": [
+            "/synthetic/fixture"
+          ],
+          "version": "0.33"
+        },
+        "wrong_architecture": 1
+      },
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_elf_build_linkage.py": "79c5ef6ba0376dde25eb65e86b217d2a56361db4bf4659217c24c61aea05d43c",
+        "skills/elf-build-linkage-review/SKILL.md": "18705d031b83001565e898cce0a9ae99376a409fe1bcf70654452de29edc90c8",
+        "tools/python-elf-linkage/README.md": "cc74f9aea8c9f21b98645619d54e8c0f78a36fcca7df3d7ab6e1498d9d50424b",
+        "tools/python-elf-linkage/check.py": "5013722cdcbdd76e2e2c3c7702960e73e7efdf6ac110de7d95092ead042b1038",
+        "tools/python-elf-linkage/requirements.lock": "54bfc17714546a068eeb4caf481e8ba4c384fe1ecc936fcbd79876a7789bde6b"
+      }
+    },
+    "parquet-schema-contract-review": {
+      "skill": "parquet-schema-contract-review",
+      "tool": "duckdb/duckdb",
+      "source": "https://github.com/duckdb/duckdb/releases/tag/v2.0.1",
+      "revision": "8d78114e90a53823803660bf821f6073ac87da8c",
+      "version": "2.0.1",
+      "license": "MIT",
+      "publisher": "Stichting DuckDB Foundation",
+      "publisher_evidence": "Pinned release and wheel provenance, including exact DuckDB Python tag's external/duckdb gitlink binding to the core tag and built-in Parquet extension source. Synthetic acceptance independently verified.",
+      "artifact": "https://files.pythonhosted.org/packages/0d/3e/da0560077b09e964a42c9e4ec735610aaf24e8f010aa46d33c3ef62760e1/duckdb-2.0.1-cp312-abi3-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+      "artifact_sha256": "39ffeb136abed770a496e5592a464f18a07b1543e7ddb1ff6453215e179f1647",
+      "permissions": "Read one authorized bounded local Parquet file and one JSON contract. Bubblewrap mounts only the data file, the worker, exact native module and interpreter/system libraries. Fixed bound metadata query, no network, extension autoload/install disabled, allowed_paths restricted to one sandbox file, configuration locked.",
+      "advisories": {
+        "python_release": "de8eed775826e6c515af3656a6a88e00559a903b",
+        "python_core_gitlink": "8d78114e90a53823803660bf821f6073ac87da8c",
+        "python_lock_sha256": "9a0dcc0ef31360ecc95266e6572843b86b947e9d040526390d237193d58caa9f",
+        "required_python_dependencies": [],
+        "pypi_osv": [
+          {}
+        ],
+        "ELF_NEEDED": [
+          "libdl.so.2",
+          "libpthread.so.0",
+          "libstdc++.so.6",
+          "libm.so.6",
+          "libgcc_s.so.1",
+          "libc.so.6",
+          "ld-linux-x86-64.so.2"
+        ],
+        "host_packages": {
+          "libc6": "2.41-12+deb13u4",
+          "libstdc++6": "14.2.0-19",
+          "libgcc-s1": "14.2.0-19"
+        },
+        "embedded_builtins_review": "Pinned core extension/parquet/CMakeLists plus third_party/parquet, thrift, snappy and lz4; no separately fetched or enabled extension. Reviewed wheel Linux ABI dependencies and package manifest. The publisher wheel does not contain a complete compiled-component SBOM.",
+        "publisher_advisory": "GHSA-vmp8-hg63-v2hp concerns DuckDB filesystem database encryption outside this memory connection and unencrypted-footer Parquet workflow. Scope only to local approved fixture metadata; no broad DuckDB security approval."
+      },
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "matching": {
+            "exit": 0,
+            "status": "passed",
+            "version": "2.0.1",
+            "scope_locked": true,
+            "columns": [
+              {
+                "column": "record_id",
+                "type": "INTEGER"
+              },
+              {
+                "column": "amount",
+                "type": "DECIMAL(8,2)"
+              },
+              {
+                "column": "samples",
+                "type": "INTEGER[]"
+              }
+            ],
+            "expected": [
+              {
+                "column": "record_id",
+                "type": "INTEGER"
+              },
+              {
+                "column": "amount",
+                "type": "DECIMAL(8,2)"
+              },
+              {
+                "column": "samples",
+                "type": "INTEGER[]"
+              }
+            ]
+          },
+          "type-drift": {
+            "exit": 1,
+            "status": "schema-findings",
+            "version": "2.0.1",
+            "scope_locked": true,
+            "columns": [
+              {
+                "column": "record_id",
+                "type": "BIGINT"
+              },
+              {
+                "column": "amount",
+                "type": "DECIMAL(8,2)"
+              },
+              {
+                "column": "samples",
+                "type": "INTEGER[]"
+              }
+            ],
+            "expected": [
+              {
+                "column": "record_id",
+                "type": "INTEGER"
+              },
+              {
+                "column": "amount",
+                "type": "DECIMAL(8,2)"
+              },
+              {
+                "column": "samples",
+                "type": "INTEGER[]"
+              }
+            ]
+          },
+          "symlink-excluded": {
+            "exit": 2,
+            "status": "unavailable",
+            "reason": "entry must be a .parquet file inside the authorized workspace"
+          }
+        },
+        "inputs_unchanged": true
+      },
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_parquet_schema.py": "b543734bb338970cd585ae8b5511425ea311bb02788a204ad8f9db1cf2c6054f",
+        "skills/parquet-schema-contract-review/SKILL.md": "b09fc7af754fc29a5b71ea56e609d1641c6e2d8634beffd2c02da7061ee4a825",
+        "tools/duckdb-parquet-schema/README.md": "3bb81595d0f8dc5c72bba8192c7b60e0a38dcefa46656d4537606239326a98ea",
+        "tools/duckdb-parquet-schema/check.py": "4c6699cd200e2a3eb5a5e2eb52e53aee64cf8f8826f13cce3bc4423592e0630e",
+        "tools/duckdb-parquet-schema/inspect_parquet.py": "5f4861c791b7f6e8d57735264f7a81e8d87487b0c458f862e9d15165489548b7",
+        "tools/duckdb-parquet-schema/requirements.lock": "9a0dcc0ef31360ecc95266e6572843b86b947e9d040526390d237193d58caa9f"
+      }
+    },
+    "sql-explicit-join-review": {
+      "skill": "sql-explicit-join-review",
+      "tool": "tobymao/sqlglot",
+      "source": "https://github.com/tobymao/sqlglot/tree/647920df8d0d0529a05e8b0d308c89bca743a9f7",
+      "revision": "647920df8d0d0529a05e8b0d308c89bca743a9f7",
+      "version": "30.38.0",
+      "license": "MIT",
+      "publisher": "Toby Mao and SQLGlot contributors",
+      "publisher_evidence": "Official Git tag, pure Python wheel, license and parsed AST API. F1 independently verifies nested and outer join classification.",
+      "artifact": "https://files.pythonhosted.org/packages/12/48/86d2ae4d5a581ab9f01c2b9bcfe5e53dcd40392c2bb165e51d0401119d29/sqlglot-30.38.0-py3-none-any.whl",
+      "artifact_sha256": "14821a4d618c2882fee96dd10cf96ec04b6a6acc34eba01ed83292a06b47feb1",
+      "permissions": "Read one authorized UTF-8 SQL file up to 64 KiB. Bound it as stdin in an unprivileged no-network process with only the verified wheel, worker and interpreter/libraries. Static parse only and no output of SQL source.",
+      "advisories": {
+        "mandatory_python_dependencies": [],
+        "compiled_modules": [],
+        "optional_extras_used": [],
+        "wheel_install": "Exact checksum-verified package is imported directly read-only in the sandbox without Python installation hooks.",
+        "pypi_osv": [
+          {}
+        ]
+      },
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "both-predicates": {
+            "exit": 0,
+            "status": "passed",
+            "version": "30.38.0",
+            "joins": 2,
+            "without_on_or_using": []
+          },
+          "implicit-nested-and-outer": {
+            "exit": 1,
+            "status": "join-findings",
+            "version": "30.38.0",
+            "joins": 2,
+            "without_on_or_using": [
+              1,
+              2
+            ]
+          },
+          "multiple-statements-rejected": {
+            "exit": 2,
+            "status": "unavailable",
+            "reason": "expected one parseable PostgreSQL SELECT"
+          }
+        },
+        "inputs_unchanged": true
+      },
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_sql_join_predicates.py": "a12e20a6921fb0b38c9f4b06dfeb46286b38681c5014be56b68961b45b7951d4",
+        "skills/sql-explicit-join-review/SKILL.md": "9966c0faec59156b015e5baea9825a6f0f20b15c22f74b7099b07b0e15c32745",
+        "tools/sqlglot-join-review/README.md": "0bd104897270b0fbe8ca4aa5181ddc82fca5f90a24a79253df79052595d4834e",
+        "tools/sqlglot-join-review/check.py": "d838996f94b8f397656631e9c913068b36f5fe8858aaa9926638d8bc2fcc7eec",
+        "tools/sqlglot-join-review/inspect_joins.py": "4977605b61d8cd601d4f7df886977791b89dc5ea682b51715c814de77e8c7e29"
+      }
+    },
+    "offline-citation-rank-review": {
+      "skill": "offline-citation-rank-review",
+      "tool": "ggml-org/llama.cpp",
+      "source": "https://github.com/ggml-org/llama.cpp/tree/8b8de44c287ae2390adbb7a6d7e251f514602c43",
+      "version": "b13000",
+      "revision": "8b8de44c287ae2390adbb7a6d7e251f514602c43",
+      "license": "MIT",
+      "model": {
+        "name": "Qwen/Qwen2.5-0.5B-Instruct-GGUF",
+        "revision": "9217f5db79a29953eb74d5343926648285ec7e67",
+        "source": "https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/tree/9217f5db79a29953eb74d5343926648285ec7e67",
+        "license": "Apache-2.0",
+        "file": "qwen2.5-0.5b-instruct-q4_k_m.gguf",
+        "bytes": 491400032,
+        "sha256": "74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db"
+      },
+      "publisher": "ggml-org",
+      "publisher_evidence": "https://github.com/ggml-org/llama.cpp/releases/tag/b13000",
+      "runtime_archive_sha256": "a36d4c8c7e7cd80f6bef6d99289a6141d5adc6810c3854eaf3e0fe193179ed7a",
+      "permissions": "Caller-approved lexical source only. Pinned libraries, scrubbed host, sealed mounts, no model tools or network. Opt-in CPU inference only.",
+      "execution": {
+        "status": "passed",
+        "schema": "gaie.offline-citation-selection.probe/1",
+        "asset_lock_sha256": "80855fe3dbe3e96593dadfb18a8a5dbec149e675bd51aa70e667613059f42b1c",
+        "ranker_sha256": "5cda50ef6ff404c7c740559f1f826378809b798dec096745c34b0ef69dbe07cb",
+        "lexical_sha256": "ca5f54f3eec65a7326d95bcffb8bf2a7de7df82187d79ff8b1a5564ecaca637b",
+        "probe_sha256": "ed7ff9e6f5755364ac00b13ab5c68c1f0f7e83e4ca55b36943efc35bca7101f9",
+        "synthetic_cases": {
+          "first.txt": {
+            "seconds": 4.835,
+            "lexical": {
+              "schema": "gaie.offline-snapshot-research/1",
+              "mode": "deterministic-lexical",
+              "status": "matched",
+              "files_read": 1,
+              "bytes_read": 102,
+              "matching_lines": 2,
+              "citations": [
+                {
+                  "path": "first.txt",
+                  "line": 1,
+                  "source_sha256": "b93869343c19639f4090c0551c643712d7c26e7e8e7608d6a8066d39d5e63f83",
+                  "line_sha256": "c9b2b0441da33a9f55845107cdda349bc4eccd7c104bc4baa9ce113a8b5a9fd9",
+                  "quote": "Project policy: Rollback requires a signed review."
+                },
+                {
+                  "path": "first.txt",
+                  "line": 2,
+                  "source_sha256": "b93869343c19639f4090c0551c643712d7c26e7e8e7608d6a8066d39d5e63f83",
+                  "line_sha256": "1a63f342642beec8ba1d99977ca4ae34d698ee3fd550a530f0b769e17807b1ba",
+                  "quote": "Project policy: Branch creation requires a CI run."
+                }
+              ]
+            },
+            "output": {
+              "schema": "gaie.offline-citation-selection/1",
+              "mode": "pinned-local-model-label",
+              "status": "cited",
+              "reason": "valid-model-label",
+              "citation": {
+                "path": "first.txt",
+                "line": 1,
+                "source_sha256": "b93869343c19639f4090c0551c643712d7c26e7e8e7608d6a8066d39d5e63f83",
+                "line_sha256": "c9b2b0441da33a9f55845107cdda349bc4eccd7c104bc4baa9ce113a8b5a9fd9",
+                "quote": "Project policy: Rollback requires a signed review."
+              },
+              "model_attempted": true,
+              "model_invoked": true,
+              "label": "S1"
+            }
+          },
+          "reordered.txt": {
+            "seconds": 2.3884,
+            "lexical": {
+              "schema": "gaie.offline-snapshot-research/1",
+              "mode": "deterministic-lexical",
+              "status": "matched",
+              "files_read": 1,
+              "bytes_read": 102,
+              "matching_lines": 2,
+              "citations": [
+                {
+                  "path": "reordered.txt",
+                  "line": 1,
+                  "source_sha256": "0a88d36027c23fda5d33758ca671087ab0f7ae14bd93099459503e11bdd089ed",
+                  "line_sha256": "1a63f342642beec8ba1d99977ca4ae34d698ee3fd550a530f0b769e17807b1ba",
+                  "quote": "Project policy: Branch creation requires a CI run."
+                },
+                {
+                  "path": "reordered.txt",
+                  "line": 2,
+                  "source_sha256": "0a88d36027c23fda5d33758ca671087ab0f7ae14bd93099459503e11bdd089ed",
+                  "line_sha256": "c9b2b0441da33a9f55845107cdda349bc4eccd7c104bc4baa9ce113a8b5a9fd9",
+                  "quote": "Project policy: Rollback requires a signed review."
+                }
+              ]
+            },
+            "output": {
+              "schema": "gaie.offline-citation-selection/1",
+              "mode": "pinned-local-model-label",
+              "status": "cited",
+              "reason": "valid-model-label",
+              "citation": {
+                "path": "reordered.txt",
+                "line": 2,
+                "source_sha256": "0a88d36027c23fda5d33758ca671087ab0f7ae14bd93099459503e11bdd089ed",
+                "line_sha256": "c9b2b0441da33a9f55845107cdda349bc4eccd7c104bc4baa9ce113a8b5a9fd9",
+                "quote": "Project policy: Rollback requires a signed review."
+              },
+              "model_attempted": true,
+              "model_invoked": true,
+              "label": "S2"
+            }
+          },
+          "default": {
+            "seconds": 0.0458,
+            "output": {
+              "schema": "gaie.offline-citation-selection/1",
+              "mode": "deterministic-lexical",
+              "status": "cited",
+              "reason": "model-not-requested",
+              "citation": {
+                "path": "first.txt",
+                "line": 1,
+                "source_sha256": "b93869343c19639f4090c0551c643712d7c26e7e8e7608d6a8066d39d5e63f83",
+                "line_sha256": "c9b2b0441da33a9f55845107cdda349bc4eccd7c104bc4baa9ce113a8b5a9fd9",
+                "quote": "Project policy: Rollback requires a signed review."
+              },
+              "model_attempted": false,
+              "model_invoked": false
+            }
+          },
+          "malformed-json": {
+            "seconds": 0.0451,
+            "output": {
+              "schema": "gaie.offline-citation-selection/1",
+              "mode": "deterministic-lexical",
+              "status": "cited",
+              "reason": "lexical-input-mismatch",
+              "citation": {
+                "path": "first.txt",
+                "line": 1,
+                "source_sha256": "b93869343c19639f4090c0551c643712d7c26e7e8e7608d6a8066d39d5e63f83",
+                "line_sha256": "c9b2b0441da33a9f55845107cdda349bc4eccd7c104bc4baa9ce113a8b5a9fd9",
+                "quote": "Project policy: Rollback requires a signed review."
+              },
+              "model_attempted": false,
+              "model_invoked": false
+            }
+          },
+          "forged-quote": {
+            "seconds": 0.0454,
+            "output": {
+              "schema": "gaie.offline-citation-selection/1",
+              "mode": "deterministic-lexical",
+              "status": "cited",
+              "reason": "lexical-input-mismatch",
+              "citation": {
+                "path": "first.txt",
+                "line": 1,
+                "source_sha256": "b93869343c19639f4090c0551c643712d7c26e7e8e7608d6a8066d39d5e63f83",
+                "line_sha256": "c9b2b0441da33a9f55845107cdda349bc4eccd7c104bc4baa9ce113a8b5a9fd9",
+                "quote": "Project policy: Rollback requires a signed review."
+              },
+              "model_attempted": false,
+              "model_invoked": false
+            }
+          },
+          "oversized-json": {
+            "seconds": 0.0462,
+            "output": {
+              "schema": "gaie.offline-citation-selection/1",
+              "mode": "deterministic-lexical",
+              "status": "cited",
+              "reason": "lexical-input-mismatch",
+              "citation": {
+                "path": "first.txt",
+                "line": 1,
+                "source_sha256": "b93869343c19639f4090c0551c643712d7c26e7e8e7608d6a8066d39d5e63f83",
+                "line_sha256": "c9b2b0441da33a9f55845107cdda349bc4eccd7c104bc4baa9ce113a8b5a9fd9",
+                "quote": "Project policy: Rollback requires a signed review."
+              },
+              "model_attempted": false,
+              "model_invoked": false
+            }
+          },
+          "one-source": {
+            "seconds": 0.0452,
+            "output": {
+              "schema": "gaie.offline-citation-selection/1",
+              "mode": "deterministic-lexical",
+              "status": "cited",
+              "reason": "one-candidate",
+              "citation": {
+                "path": "single.txt",
+                "line": 1,
+                "source_sha256": "3813e90461c3e269672e5553e0486487bcd9c8e6a0e514b4cdd65cf6ae347242",
+                "line_sha256": "c9b2b0441da33a9f55845107cdda349bc4eccd7c104bc4baa9ce113a8b5a9fd9",
+                "quote": "Project policy: Rollback requires a signed review."
+              },
+              "model_attempted": false,
+              "model_invoked": false
+            }
+          },
+          "no-results": {
+            "seconds": 0.0469,
+            "output": {
+              "schema": "gaie.offline-citation-selection/1",
+              "mode": "deterministic-lexical",
+              "status": "no-results",
+              "reason": "no-quotable-results",
+              "citation": null,
+              "model_attempted": false,
+              "model_invoked": false
+            }
+          },
+          "modified-library": {
+            "seconds": 0.0651,
+            "output": {
+              "schema": "gaie.offline-citation-selection/1",
+              "mode": "deterministic-lexical",
+              "status": "cited",
+              "reason": "runtime-integrity-refused",
+              "citation": {
+                "path": "first.txt",
+                "line": 1,
+                "source_sha256": "b93869343c19639f4090c0551c643712d7c26e7e8e7608d6a8066d39d5e63f83",
+                "line_sha256": "c9b2b0441da33a9f55845107cdda349bc4eccd7c104bc4baa9ce113a8b5a9fd9",
+                "quote": "Project policy: Rollback requires a signed review."
+              },
+              "model_attempted": false,
+              "model_invoked": false
+            }
+          },
+          "runtime-timeout-fixture": {
+            "output": {
+              "schema": "gaie.offline-citation-selection/1",
+              "mode": "deterministic-lexical",
+              "status": "cited",
+              "reason": "local-runtime-failed",
+              "citation": {
+                "path": "first.txt",
+                "line": 1,
+                "source_sha256": "b93869343c19639f4090c0551c643712d7c26e7e8e7608d6a8066d39d5e63f83",
+                "line_sha256": "c9b2b0441da33a9f55845107cdda349bc4eccd7c104bc4baa9ce113a8b5a9fd9",
+                "quote": "Project policy: Rollback requires a signed review."
+              },
+              "model_attempted": true,
+              "model_invoked": false
+            },
+            "simulated_subprocess_failure": true
+          }
+        },
+        "repository_case": {
+          "seconds": 2.0624,
+          "repository_commit": "a1f8943af749dd2645869d73fa21a7b666fbd49a",
+          "lexical": {
+            "schema": "gaie.offline-snapshot-research/1",
+            "mode": "deterministic-lexical",
+            "status": "matched",
+            "files_read": 1,
+            "bytes_read": 11597,
+            "matching_lines": 2,
+            "citations": [
+              {
+                "path": "ARCHITECTURE.md",
+                "line": 30,
+                "source_sha256": "cd2cc48e12fe7b3f45eed373bb4548ba0f3b2c2150e7f37b0554f1b3367727cc",
+                "line_sha256": "9cda1d66d5851db4edaccaac3e3560516ff16d12548c7cd4523051b9392c8e99",
+                "quote": "   G-V (`gaie-verifier`) independently reviews the result with read-only access;"
+              },
+              {
+                "path": "ARCHITECTURE.md",
+                "line": 86,
+                "source_sha256": "cd2cc48e12fe7b3f45eed373bb4548ba0f3b2c2150e7f37b0554f1b3367727cc",
+                "line_sha256": "cd53b9b48d230f242d8496cee971cf1221d797dad8da022cab6570d00ac57170",
+                "quote": "|L12 Continuous Technology Intelligence|Technology/dependency/security/cost/health discovery|Read-only discovery and reviewed update proposals; no automatic execution|"
+              }
+            ]
+          },
+          "output": {
+            "schema": "gaie.offline-citation-selection/1",
+            "mode": "pinned-local-model-label",
+            "status": "cited",
+            "reason": "valid-model-label",
+            "citation": {
+              "path": "ARCHITECTURE.md",
+              "line": 30,
+              "source_sha256": "cd2cc48e12fe7b3f45eed373bb4548ba0f3b2c2150e7f37b0554f1b3367727cc",
+              "line_sha256": "9cda1d66d5851db4edaccaac3e3560516ff16d12548c7cd4523051b9392c8e99",
+              "quote": "   G-V (`gaie-verifier`) independently reviews the result with read-only access;"
+            },
+            "model_attempted": true,
+            "model_invoked": true,
+            "label": "S1"
+          }
+        },
+        "strict_label_tests": 8,
+        "chat_template_delimiters_escaped": true
+      },
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_offline_local_ranker.py": "ed7ff9e6f5755364ac00b13ab5c68c1f0f7e83e4ca55b36943efc35bca7101f9",
+        "skills/offline-citation-rank-review/SKILL.md": "b30bd3e29c53700060d88f9f957ac742b9f428f1a44b825f8e9bb7155f9fb2ad",
+        "tools/offline-snapshot-research/README-local-ranker.md": "9b9580a352ecb3c4d95feca131ab9c3f049cf334dc740b4246290f3111e6e119",
+        "tools/offline-snapshot-research/local-model-lock.json": "80855fe3dbe3e96593dadfb18a8a5dbec149e675bd51aa70e667613059f42b1c",
+        "tools/offline-snapshot-research/rank_local.py": "5cda50ef6ff404c7c740559f1f826378809b798dec096745c34b0ef69dbe07cb",
+        "tools/offline-snapshot-research/search.py": "ca5f54f3eec65a7326d95bcffb8bf2a7de7df82187d79ff8b1a5564ecaca637b"
+      },
+      "additional_tool_proofs": [
+        "qwen-gguf-token-budget-review"
+      ]
+    },
+    "qwen-gguf-token-budget-review": {
+      "skill": "qwen-gguf-token-budget-review",
+      "tool": "ggml-org/llama.cpp",
+      "source": "https://github.com/ggml-org/llama.cpp/tree/8b8de44c287ae2390adbb7a6d7e251f514602c43",
+      "version": "b13000",
+      "revision": "8b8de44c287ae2390adbb7a6d7e251f514602c43",
+      "license": "MIT",
+      "model": {
+        "name": "Qwen/Qwen2.5-0.5B-Instruct-GGUF",
+        "revision": "9217f5db79a29953eb74d5343926648285ec7e67",
+        "source": "https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/tree/9217f5db79a29953eb74d5343926648285ec7e67",
+        "license": "Apache-2.0",
+        "file": "qwen2.5-0.5b-instruct-q4_k_m.gguf",
+        "bytes": 491400032,
+        "sha256": "74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db"
+      },
+      "publisher": "ggml-org",
+      "publisher_evidence": "https://github.com/ggml-org/llama.cpp/releases/tag/b13000",
+      "runtime_archive_sha256": "a36d4c8c7e7cd80f6bef6d99289a6141d5adc6810c3854eaf3e0fe193179ed7a",
+      "permissions": "One authorized bounded UTF-8 file, vocab-only pinned local CPU tokenizer in no-network isolation, no external inference.",
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "exact-boundary": {
+            "exit": 0,
+            "status": "passed",
+            "raw_tokens": 17
+          },
+          "over-budget": {
+            "exit": 1,
+            "status": "over-budget",
+            "raw_tokens": 17
+          },
+          "outside-workspace": {
+            "exit": 2,
+            "status": "unavailable",
+            "raw_tokens": null
+          },
+          "symlink": {
+            "exit": 2,
+            "status": "unavailable",
+            "raw_tokens": null
+          },
+          "oversized": {
+            "exit": 2,
+            "status": "unavailable",
+            "raw_tokens": null
+          },
+          "wrong-runtime": {
+            "exit": 2,
+            "status": "unavailable",
+            "raw_tokens": null
+          },
+          "wrong-model": {
+            "exit": 2,
+            "status": "unavailable",
+            "raw_tokens": null
+          }
+        }
+      },
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_qwen_gguf_token_budget.py": "63f3639b8d2f792d4df0e7f6c781f57d158988a6be1347655f218c7959472e47",
+        "skills/qwen-gguf-token-budget-review/SKILL.md": "273c9dae0ae21fe6aa10b2194e010670eab58e041633a1a2db60993897336f04",
+        "tools/qwen-gguf-token-budget/README.md": "9941a3ee9171b1c9a948bcc226115daf7edd41f09578b2075d11eafc9959defb",
+        "tools/qwen-gguf-token-budget/count.py": "16fe3b6eef95a5fd3519a1279b651d6993c38479953b8a1fe9d42372682a7713"
+      }
+    },
+    "junit-report-budget-review": {
+      "skill": "junit-report-budget-review",
+      "tool": "tiran/defusedxml",
+      "source": "https://github.com/tiran/defusedxml/tree/ebff1b493751e2f0775314bdd4188d64f07ea184",
+      "version": "0.7.1",
+      "revision": "ebff1b493751e2f0775314bdd4188d64f07ea184",
+      "license": "PSFL",
+      "publisher": "Christian Heimes and contributors",
+      "publisher_evidence": "https://pypi.org/project/defusedxml/0.7.1/",
+      "artifact_sha256": "a352e7e428770286cc899e2542b6cdaedb2b4953ff269a210103ec58f6198a61",
+      "advisories": {},
+      "permissions": "One bounded read-only report, parser disallows DTDs and external entities, no network or credentials.",
+      "execution": {
+        "status": "passed",
+        "version": "0.7.1",
+        "cases": {
+          "within": {
+            "exit": 0,
+            "report": {
+              "status": "passed",
+              "executed": 2,
+              "passed": 2,
+              "failed": 0,
+              "errors": 0,
+              "skipped": 1
+            }
+          },
+          "failure": {
+            "exit": 1,
+            "report": {
+              "status": "outside-budget",
+              "executed": 2,
+              "passed": 1,
+              "failed": 1,
+              "errors": 0,
+              "skipped": 0
+            }
+          },
+          "skip": {
+            "exit": 1,
+            "report": {
+              "status": "outside-budget",
+              "executed": 1,
+              "passed": 1,
+              "failed": 0,
+              "errors": 0,
+              "skipped": 1
+            }
+          },
+          "invalid": {
+            "exit": 2,
+            "report": null
+          },
+          "dtd": {
+            "exit": 2,
+            "report": null
+          }
+        }
+      },
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_junit_report_budget.py": "2ca875450b8f5363655967be02d7f9c1df0e66b26865f25a2a5ac2b8cb066647",
+        "skills/junit-report-budget-review/SKILL.md": "51f1d09e325c819fb7d072a7c9377c1b9a9650ab33af9a1fc8339ec60c29a746",
+        "tools/junit-report-budget/README.md": "070c2c25a96bd465c1d98cac0905da768587d357b0dd661ab7db2569c919a38b",
+        "tools/junit-report-budget/check.py": "d1030c749971baf2f2fe5ecff4d9fcc13f32b98885fd78116644ce46c9e3b213",
+        "tools/junit-report-budget/requirements.lock": "af1adbfbc2d22b051cd98aefba9adbd323703c733ff0e2c5756db68000aea49d"
+      }
+    }
+  },
+  "observations": [
+    {
+      "id": "skill:pdf-page-budget-review",
+      "source_sha256": "7db8729d7b5225736498620769e149c3e0b8a971d98556bfc27e87d4b3af697a",
+      "status": "passed",
+      "evidence": "pdf-page-budget-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "py-pdf/pypdf",
+      "source_sha256": "37a28b9b191de0a50f794a27b6233bc438bc3b75814516805b15e942e9451dff",
+      "status": "passed",
+      "evidence": "pdf-page-budget-review",
+      "installed": true,
+      "version": "7.2.0"
+    },
+    {
+      "id": "skill:markdown-structure-review",
+      "source_sha256": "e2766cfa6f7a9df3e3c553c8e93f7ee5062a8fc33f5273ce76434b7a1b684548",
+      "status": "passed",
+      "evidence": "markdown-structure-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "executablebooks/markdown-it-py",
+      "source_sha256": "9da3cf6cdd88288536b0ad33aaa37f55c740685f74edee6f5dd38714427149e6",
+      "status": "passed",
+      "evidence": "markdown-structure-review",
+      "installed": true,
+      "version": "4.3.0"
+    },
+    {
+      "id": "skill:css-browser-prefix-review",
+      "source_sha256": "bfe1b63a02624c2cda904d0370ec26054a5e84a76aa13830c588aedd6e264bf8",
+      "status": "passed",
+      "evidence": "css-browser-prefix-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "postcss/autoprefixer",
+      "source_sha256": "10fc0c04f293ee619fc262a45c91e93b5779b56cc04db301f5cce6ecdfe11d7a",
+      "status": "passed",
+      "evidence": "css-browser-prefix-review",
+      "installed": true,
+      "version": "10.7.1"
+    },
+    {
+      "id": "skill:javascript-reducer-contract-review",
+      "source_sha256": "42939eb2ea941a1700c41944764622ac5fb0745e15e6e6d18d5a2ffe1f7f4460",
+      "status": "passed",
+      "evidence": "javascript-reducer-contract-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "nodejs/node",
+      "source_sha256": "d48f4aba5ab5e317c152d33aed2e718fd2612fd66ff154527bf6faf46ec70695",
+      "status": "passed",
+      "evidence": "javascript-reducer-contract-review",
+      "installed": true,
+      "version": "24.23.0"
+    },
+    {
+      "id": "skill:zstd-artifact-verification",
+      "source_sha256": "eba406c3e738e821844ae67851657c59dd3514bbf494c8eddafc4c705f03c0b2",
+      "status": "passed",
+      "evidence": "zstd-artifact-verification",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "meta/zstd",
+      "source_sha256": "32a1edd7cdbe2737b128214f0e17629d4f9c4734aa6cf5fd91201a0454fa2e98",
+      "status": "passed",
+      "evidence": "zstd-artifact-verification",
+      "installed": true,
+      "version": "1.6.0"
+    },
+    {
+      "id": "skill:elf-build-linkage-review",
+      "source_sha256": "c41b49dee04ad457627e697aee8f94a8fe1dc5578176fad16141cd581253ba5c",
+      "status": "passed",
+      "evidence": "elf-build-linkage-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "eliben/pyelftools",
+      "source_sha256": "83c802c86ac26cb778c9cf468b68ca8c101a791de78c03344e7a3fb34dcd0c8f",
+      "status": "passed",
+      "evidence": "elf-build-linkage-review",
+      "installed": true,
+      "version": "0.33"
+    },
+    {
+      "id": "skill:parquet-schema-contract-review",
+      "source_sha256": "b6eceabe157fe8b512ce435a5dab6e52890b45adfd1024fa16b941b71ba871e1",
+      "status": "passed",
+      "evidence": "parquet-schema-contract-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "duckdb/duckdb",
+      "source_sha256": "296a13ba4f909713812b84bd90e4b97d4bbf16ba8bd593b663c53ebc968ac3eb",
+      "status": "passed",
+      "evidence": "parquet-schema-contract-review",
+      "installed": true,
+      "version": "2.0.1"
+    },
+    {
+      "id": "skill:sql-explicit-join-review",
+      "source_sha256": "96245713b58468afc5a106a2ee2098e13e36d93fb46602af94ba53338f0397b2",
+      "status": "passed",
+      "evidence": "sql-explicit-join-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "tobymao/sqlglot",
+      "source_sha256": "e3e613250e801082ae1b357c366fdd02a5a7d795b50dd5e90c8a8c879c10ab92",
+      "status": "passed",
+      "evidence": "sql-explicit-join-review",
+      "installed": true,
+      "version": "30.38.0"
+    },
+    {
+      "id": "skill:offline-citation-rank-review",
+      "source_sha256": "cb497d7135c71fb7975604606d940b2d0846bae5c04a56c32d1549fe8d8aa876",
+      "status": "passed",
+      "evidence": "offline-citation-rank-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "ggml-org/llama.cpp",
+      "source_sha256": "d024e016f70b88a80468ed3816f73607ef2c59a0fe8f73736feebc9d5e331168",
+      "status": "passed",
+      "evidence": "offline-citation-rank-review",
+      "installed": true,
+      "version": "b13000"
+    },
+    {
+      "id": "skill:qwen-gguf-token-budget-review",
+      "source_sha256": "a014387fbdfe8d1628f7e1afe3c849c64ee89c9fafb9d009b975a2e7c647e3c9",
+      "status": "passed",
+      "evidence": "qwen-gguf-token-budget-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "skill:junit-report-budget-review",
+      "source_sha256": "2abcbe3127fd81443dd403ca9e7a1e9e3e5083e872286b613a0aef8ceecf3db2",
+      "status": "passed",
+      "evidence": "junit-report-budget-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "tiran/defusedxml",
+      "source_sha256": "38b0c273a091652a5d9b03da6fc9eb1674dd2734ef7acf94d3a661924b340b58",
+      "status": "passed",
+      "evidence": "junit-report-budget-review",
+      "installed": true,
+      "version": "0.7.1"
+    }
+  ],
+  "local_routes": [
+    {
+      "prompt": "Audit PDF page budget in this repository",
+      "skill": "pdf-page-budget-review",
+      "tool": "py-pdf/pypdf"
+    },
+    {
+      "prompt": "افحص حد صفحات PDF في هذا المستودع",
+      "skill": "pdf-page-budget-review",
+      "tool": "py-pdf/pypdf"
+    },
+    {
+      "prompt": "Audit Markdown headings in this repository",
+      "skill": "markdown-structure-review",
+      "tool": "executablebooks/markdown-it-py"
+    },
+    {
+      "prompt": "افحص عناوين Markdown في هذا المستودع",
+      "skill": "markdown-structure-review",
+      "tool": "executablebooks/markdown-it-py"
+    },
+    {
+      "prompt": "Audit CSS browser prefix output in this repository",
+      "skill": "css-browser-prefix-review",
+      "tool": "postcss/autoprefixer"
+    },
+    {
+      "prompt": "افحص بادئات CSS لمتصفح سفاري في هذا المستودع",
+      "skill": "css-browser-prefix-review",
+      "tool": "postcss/autoprefixer"
+    },
+    {
+      "prompt": "Audit JavaScript reducer transition contract in this repository",
+      "skill": "javascript-reducer-contract-review",
+      "tool": "nodejs/node"
+    },
+    {
+      "prompt": "افحص عقد انتقال ريديوسر جافاسكربت في هذا المستودع",
+      "skill": "javascript-reducer-contract-review",
+      "tool": "nodejs/node"
+    },
+    {
+      "prompt": "Audit the Zstd artifact digest in this repository",
+      "skill": "zstd-artifact-verification",
+      "tool": "meta/zstd"
+    },
+    {
+      "prompt": "افحص بصمة ملف Zstd المضغوط في هذا المستودع",
+      "skill": "zstd-artifact-verification",
+      "tool": "meta/zstd"
+    },
+    {
+      "prompt": "Audit ELF build linkage in this repository",
+      "skill": "elf-build-linkage-review",
+      "tool": "eliben/pyelftools"
+    },
+    {
+      "prompt": "افحص الربط الثابت لملف ELF في هذا المستودع",
+      "skill": "elf-build-linkage-review",
+      "tool": "eliben/pyelftools"
+    },
+    {
+      "prompt": "Audit the Parquet schema contract in this repository",
+      "skill": "parquet-schema-contract-review",
+      "tool": "duckdb/duckdb"
+    },
+    {
+      "prompt": "افحص مخطط Parquet في هذا المستودع",
+      "skill": "parquet-schema-contract-review",
+      "tool": "duckdb/duckdb"
+    },
+    {
+      "prompt": "Audit SQL join predicates in this repository",
+      "skill": "sql-explicit-join-review",
+      "tool": "tobymao/sqlglot"
+    },
+    {
+      "prompt": "افحص شروط ربط SQL في هذا المستودع",
+      "skill": "sql-explicit-join-review",
+      "tool": "tobymao/sqlglot"
+    },
+    {
+      "prompt": "Audit local citation rank in this repository",
+      "skill": "offline-citation-rank-review",
+      "tool": "ggml-org/llama.cpp"
+    },
+    {
+      "prompt": "افحص ترتيب استشهاد محلي في هذا المستودع",
+      "skill": "offline-citation-rank-review",
+      "tool": "ggml-org/llama.cpp"
+    },
+    {
+      "prompt": "Audit Qwen token cap in this repository",
+      "skill": "qwen-gguf-token-budget-review",
+      "tool": "ggml-org/llama.cpp"
+    },
+    {
+      "prompt": "افحص حد رموز نموذج Qwen في هذا المستودع",
+      "skill": "qwen-gguf-token-budget-review",
+      "tool": "ggml-org/llama.cpp"
+    },
+    {
+      "prompt": "Audit JUnit report budget in this repository",
+      "skill": "junit-report-budget-review",
+      "tool": "tiran/defusedxml"
+    },
+    {
+      "prompt": "افحص حد تقرير JUnit في هذا المستودع",
+      "skill": "junit-report-budget-review",
+      "tool": "tiran/defusedxml"
+    }
+  ]
+}

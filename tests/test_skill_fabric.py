@@ -1,6 +1,8 @@
 """Unified skill fabric coverage, selection and evidence-boundary tests."""
 
+import json
 import pathlib
+import tempfile
 import unittest
 from unittest import mock
 
@@ -27,7 +29,21 @@ class SkillFabricTests(unittest.TestCase):
         policy, _ = skill_fabric.load()
         canonical = sorted(path.parent.name for path in (ROOT / "skills").glob("*/SKILL.md"))
         self.assertEqual(sorted(row["id"] for row in policy["skills"]), canonical)
-        self.assertEqual(len(canonical), 52)
+        self.assertEqual(len(canonical), 167)
+
+    def test_local_tool_accepts_a_repository_underscore_and_refuses_extra_segments(self):
+        policy, skill_root = skill_fabric.load()
+        row = next(row for row in policy["skills"] if row["id"] == "inspect-ai-mock-scoring-review")
+        self.assertEqual(row["local_tool"], "UKGovernmentBEIS/inspect_ai")
+        with tempfile.TemporaryDirectory() as temporary:
+            path = pathlib.Path(temporary) / "skill-fabric.json"
+            with mock.patch.object(skill_fabric, "_paths", return_value=(path, skill_root)):
+                for invalid in ("UKGovernmentBEIS/../inspect_ai", "UKGovernmentBEIS/inspect_ai/other"):
+                    with self.subTest(tool=invalid):
+                        row["local_tool"] = invalid
+                        path.write_text(json.dumps(policy))
+                        with self.assertRaisesRegex(skill_fabric.SkillFabricError, "invalid local tool"):
+                            skill_fabric.load()
 
     def test_every_intent_has_complete_non_executing_accounting(self):
         for intent in skill_fabric.load()[0]["intents"]:
