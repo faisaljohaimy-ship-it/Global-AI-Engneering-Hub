@@ -369,6 +369,19 @@ class CapabilityIndexTests(unittest.TestCase):
         self.assertEqual(row["test"]["status"], "not-verified")
         self.assertEqual(row["observation_binding"], "foreign-environment")
 
+    def test_promoted_wave8_observations_match_the_tracked_proof_inputs(self):
+        path = control.ROOT / "docs/evidence/f1-codex-qualification-wave8.json"
+        evidence = control.read(path)
+        with mock.patch.object(index, "environment_identity", return_value=evidence["environment"]["identity_sha256"]):
+            rows = index.by_id(index.build(evidence_path=path)["entries"])
+        self.assertEqual(len(evidence["observations"]), 12)
+        for observation in evidence["observations"]:
+            with self.subTest(capability=observation["id"]):
+                row = rows[observation["id"]]
+                self.assertEqual(row["observation_binding"], "matched")
+                self.assertTrue(row["registered"] and row["tested"])
+                self.assertEqual(row["test"]["status"], "passed")
+
     def test_dashboard_distinguishes_registration_observation_and_activity(self):
         name = "grafana/k6"
         row, = index.build(query=name)["entries"]

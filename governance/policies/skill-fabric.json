@@ -1122,6 +1122,237 @@
         "tools/opa-decision-table/policy.rego",
         "tools/opa-decision-table/policy_test.rego"
       ]
+    },
+    {
+      "id": "github-workflow-static-validation",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "github",
+          "actionlint"
+        ],
+        [
+          "workflow",
+          "workflows",
+          "actions",
+          "سير",
+          "عمل"
+        ],
+        [
+          "syntax",
+          "check",
+          "validate",
+          "audit",
+          "lint",
+          "تحقق",
+          "فحص",
+          "افحص",
+          "صيغه"
+        ]
+      ],
+      "local_tool": "rhysd/actionlint",
+      "role": "check one authorized GitHub Actions workflow for syntax, job references and expression contexts",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_actionlint_workflow_validation.py",
+        "tools/actionlint-workflow-validation/LICENSE.actionlint",
+        "tools/actionlint-workflow-validation/README.md",
+        "tools/actionlint-workflow-validation/check.py"
+      ]
+    },
+    {
+      "id": "spdx-license-policy-review",
+      "layers": [
+        "L01",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "spdx"
+        ],
+        [
+          "expression",
+          "expressions",
+          "identifier",
+          "تعبير",
+          "تعبيرات",
+          "معرف"
+        ],
+        [
+          "policy",
+          "allowlist",
+          "سياسه",
+          "السياسه",
+          "قائمه"
+        ]
+      ],
+      "local_tool": "aboutcode-org/license-expression",
+      "role": "evaluate SPDX expression choices against an authorized local license allowlist",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_spdx_license_policy.py",
+        "tools/spdx-license-policy/check.py"
+      ]
+    },
+    {
+      "id": "xz-stream-integrity-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "xz"
+        ],
+        [
+          "stream",
+          "file",
+          "artifact",
+          "ملف",
+          "تيار",
+          "تدفق"
+        ],
+        [
+          "integrity",
+          "digest",
+          "sha256",
+          "سلامه",
+          "السلامه",
+          "بصمه"
+        ]
+      ],
+      "local_tool": "tukaani-project/xz",
+      "role": "verify XZ decoded fingerprint and limits without writing decoded bytes",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_xz_stream_integrity.py",
+        "tools/debian-xz-integrity/README.md",
+        "tools/debian-xz-integrity/check.py"
+      ]
+    },
+    {
+      "id": "debian-package-metadata-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "debian",
+          "deb",
+          "ديبيان"
+        ],
+        [
+          "package",
+          "artifact",
+          "حزمه",
+          "الحزمه"
+        ],
+        [
+          "metadata",
+          "بيانات",
+          "البيانات"
+        ]
+      ],
+      "local_tool": "guillemj/dpkg",
+      "role": "compare Debian binary package control metadata without extraction or install",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_debian_package_metadata.py",
+        "tools/debian-binary-package-contract/README.md",
+        "tools/debian-binary-package-contract/check.py"
+      ]
+    },
+    {
+      "id": "pkgconfig-package-contract-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "pkgconf",
+          "pkgconfig"
+        ],
+        [
+          "package",
+          "pkg",
+          "حزمه",
+          "الحزمه"
+        ],
+        [
+          "contract",
+          "requires",
+          "requirements",
+          "metadata",
+          "متطلبات",
+          "عقد",
+          "بيانات"
+        ]
+      ],
+      "local_tool": "pkgconf/pkgconf",
+      "role": "check one isolated pkgconfig version and its declared requirements",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_pkgconf_contract.py",
+        "tools/pkgconf-contract/README.md",
+        "tools/pkgconf-contract/check.py"
+      ]
+    },
+    {
+      "id": "ninja-target-inventory-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "ninja",
+          "نينجا"
+        ],
+        [
+          "target",
+          "targets",
+          "هدف",
+          "اهداف",
+          "الاهداف"
+        ],
+        [
+          "inventory",
+          "manifest",
+          "جرد",
+          "بيان"
+        ]
+      ],
+      "local_tool": "ninja-build/ninja",
+      "role": "compare a bounded Ninja target inventory without executing recipes",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_ninja_target_inventory.py",
+        "tools/ninja-target-inventory/README.md",
+        "tools/ninja-target-inventory/check.py"
+      ]
     }
   ]
 }

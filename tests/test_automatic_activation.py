@@ -57,12 +57,18 @@ class AutomaticActivationTests(unittest.TestCase):
         self.assertEqual(result.get("capabilities", []), [])
 
     def test_qualified_routes_select_only_the_recorded_skill_and_tool(self):
-        evidence = json.loads((ROOT / "docs/evidence/f1-codex-qualification.json").read_text())
-        for route in evidence["local_routes"]:
-            with self.subTest(prompt=route["prompt"]):
-                result = self.classify(route["prompt"])
-                self.assertEqual(result["skill"], route["skill"])
-                self.assertEqual(result["capabilities"], [route["tool"]])
+        for filename in ("f1-codex-qualification.json", "f1-codex-qualification-wave8.json"):
+            evidence = json.loads((ROOT / "docs/evidence" / filename).read_text())
+            for route in evidence["local_routes"]:
+                with self.subTest(evidence=filename, prompt=route["prompt"]):
+                    result = self.classify(route["prompt"])
+                    self.assertEqual(result["skill"], route["skill"])
+                    self.assertEqual(result["capabilities"], [route["tool"]])
+
+    def test_mixed_spdx_attribution_and_expression_request_requires_scope(self):
+        result = self.classify("Audit SPDX license expression allowlist in this repository")
+        self.assertEqual(result["status"], "needs-clarification")
+        self.assertEqual(result.get("capabilities", []), [])
 
     def test_new_local_audits_select_one_tool_in_english_and_arabic(self):
         cases = (

@@ -1752,5 +1752,101 @@
       "tools/fsfe-reuse-attribution/dependencies.txt",
       "scripts/probe_spdx_attribution.py"
     ]
+  },
+  {
+    "id": "rhysd/actionlint",
+    "source": "https://github.com/rhysd/actionlint/tree/914e7df21a07ef503a81201c76d2b11c789d3fca",
+    "category": "engineering",
+    "status": "reviewed",
+    "revision": "914e7df21a07ef503a81201c76d2b11c789d3fca",
+    "version": "1.7.12",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_actionlint_workflow_validation.py",
+      "tools/actionlint-workflow-validation/LICENSE.actionlint",
+      "tools/actionlint-workflow-validation/README.md",
+      "tools/actionlint-workflow-validation/check.py"
+    ]
+  },
+  {
+    "id": "aboutcode-org/license-expression",
+    "source": "https://github.com/aboutcode-org/license-expression/tree/a3c00c09986bcca1240afd5b1844b56de3f581c1",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "a3c00c09986bcca1240afd5b1844b56de3f581c1",
+    "version": "30.4.4",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_spdx_license_policy.py",
+      "tools/spdx-license-policy/check.py"
+    ]
+  },
+  {
+    "id": "tukaani-project/xz",
+    "source": "https://github.com/tukaani-project/xz/tree/a522a226545730551f7e7c2685fab27cf567746c",
+    "category": "engineering",
+    "status": "reviewed",
+    "revision": "a522a226545730551f7e7c2685fab27cf567746c",
+    "version": "5.8.1-1+deb13u2",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_xz_stream_integrity.py",
+      "tools/debian-xz-integrity/README.md",
+      "tools/debian-xz-integrity/check.py"
+    ]
+  },
+  {
+    "id": "guillemj/dpkg",
+    "source": "https://github.com/guillemj/dpkg/tree/58e5927f9f2103e94574d92edbd93e41ab93384a",
+    "category": "engineering",
+    "status": "reviewed",
+    "revision": "58e5927f9f2103e94574d92edbd93e41ab93384a",
+    "version": "1.22.22",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_debian_package_metadata.py",
+      "tools/debian-binary-package-contract/README.md",
+      "tools/debian-binary-package-contract/check.py"
+    ]
+  },
+  {
+    "id": "pkgconf/pkgconf",
+    "source": "https://github.com/pkgconf/pkgconf/releases/tag/pkgconf-3.0.11",
+    "category": "engineering",
+    "status": "reviewed",
+    "revision": "f4e5305910aed8100c5b51ec4c73fd8fd1cb73a9",
+    "version": "3.0.11",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_pkgconf_contract.py",
+      "tools/pkgconf-contract/README.md",
+      "tools/pkgconf-contract/check.py"
+    ]
+  },
+  {
+    "id": "ninja-build/ninja",
+    "source": "https://github.com/ninja-build/ninja/releases/tag/v1.13.2",
+    "category": "engineering",
+    "status": "reviewed",
+    "revision": "3441b633c2fe2c494e958780ba0f4227b1327634",
+    "version": "1.13.2",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_ninja_target_inventory.py",
+      "tools/ninja-target-inventory/README.md",
+      "tools/ninja-target-inventory/check.py"
+    ]
   }
 ]
