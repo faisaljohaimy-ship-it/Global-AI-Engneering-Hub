@@ -798,6 +798,22 @@ def _digest(root, rel):
     return digest.hexdigest()
 
 
+def _state(root, rel):
+    """`_digest` of a path plus its executable bit: what a baseline entry compares.
+
+    Git records only whether the owner may execute a regular file, so only that bit is
+    added. A path whose content is unchanged but whose mode flipped is then a change.
+    """
+    digest = _digest(root, rel)
+    if digest is None or digest == TOO_LARGE:
+        return digest
+    try:
+        info = os.lstat(pathlib.Path(root) / rel)
+    except OSError:
+        return digest
+    return digest + "+x" if stat.S_ISREG(info.st_mode) and info.st_mode & 0o100 else digest
+
+
 def _same(before, now):
     return before == now and before != TOO_LARGE
 
@@ -910,7 +926,7 @@ def write_grant(task, paths, commands, ttl, root=ROOT, now=None, lease=None):
             raise ValueError("HEAD is not a commit id")
         tree, tree_digest = _tree(root, head)
         grant = {"schema": GRANT_SCHEMA, "task": task, "root": str(root), "paths": paths, "commands": argv,
-                 "head": head, "baseline": {rel: _digest(root, rel) for rel in _changed(root, head, tree)},
+                 "head": head, "baseline": {rel: _state(root, rel) for rel in _changed(root, head, tree)},
                  "gate": {rel: _digest(root, rel) for rel in GATE_FILES},
                  "git": {"tree": tree_digest, "config": _digest(_common_dir(root), "config")},
                  "lease": lease, "created_at": now, "expires_at": expires}
@@ -975,7 +991,7 @@ def _hand_in(root, expect):
         return {"status": "git-changed", **head_fields, "git_changed": git_changed, "outside": [], "changed": []}
     changed = []
     for rel in sorted(set(_changed(root, head, tree)) | set(baseline)):
-        if rel in baseline and _same(baseline[rel], _digest(root, rel)):
+        if rel in baseline and _same(baseline[rel], _state(root, rel)):
             continue
         changed.append(rel)
     outside = [rel for rel in changed if not _within(rel, paths)]

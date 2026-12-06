@@ -1519,6 +1519,26 @@ print(json.dumps(report))
         with mock.patch.object(hook, "_open_regular", lambda path, follow=True: io.BytesIO(b"r\n" + b"x" * 4096)):
             self.assertIsNone(hook._blob(self.root / "README.md", "100644", "sha1", 2))
 
+    def test_a_mode_only_change_of_a_file_dirty_before_the_grant_is_out_of_scope(self):
+        # Codex review of 508d519: the baseline compared bytes only, so flipping just the
+        # executable bit of an out-of-scope file that was already untracked or dirty passed.
+        for start_mode, flipped in ((0o644, 0o755), (0o755, 0o644)):
+            with self.subTest(start=oct(start_mode)):
+                script = self.root / "tool.sh"  # untracked, outside the grant, there before it
+                script.write_text("#!/bin/sh\n", encoding="utf-8")
+                script.chmod(start_mode)
+                record, expect = self.grant()
+                self.assertEqual(record["baseline"]["tool.sh"].endswith("+x"), start_mode == 0o755)
+                self.assertEqual(hook.hand_in(self.root, expect)["status"], "in-scope")
+                script.chmod(flipped)
+                result = hook.hand_in(self.root, expect)
+                self.assertEqual(result["status"], "out-of-scope")
+                self.assertEqual(result["outside"], ["tool.sh"])
+                script.chmod(start_mode)
+                self.assertEqual(hook.hand_in(self.root, expect)["status"], "in-scope")
+                hook.revoke(self.root)
+                script.unlink()
+
     def test_files_past_the_digest_limit_always_count_as_changed(self):
         self.addCleanup(setattr, hook, "MAX_DIGEST_BYTES", hook.MAX_DIGEST_BYTES)
         hook.MAX_DIGEST_BYTES = 4096
