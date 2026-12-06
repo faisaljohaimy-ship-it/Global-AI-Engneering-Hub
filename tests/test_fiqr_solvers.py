@@ -1200,8 +1200,9 @@ class VerifyFixesAgainSolverTests(unittest.TestCase):
         energy before the quench, or when tempering left its best snapshot out of bestEnergy, because
         there the quench never moved annealing's best restart and the snapshot never beat a quenched
         chain. Here one sweep at the hot end leaves annealing far from a minimum, and the quench, which
-        takes only steps of more than 1e-12, leaves tempering's chains on an engine about 4e-13 dearer
-        than the one its snapshot holds."""
+        flips one bit at a time and so cannot move an item between engines, leaves tempering's chains on
+        an engine about 4e-13 dearer than the one its snapshot holds. (Verification of 63d89e4, TS13-05:
+        this docstring credited the quench's threshold, on which the case does not depend.)"""
         items, engines = ("a", "b", "c"), ("x", "y", "z")
         cost = {(i, e): float(1 + (k * 5) % 7) for k, (i, e) in enumerate((i, e) for i in items for e in engines)}
         rough = P.AssignmentProblem(items=items, engines=engines, cost=cost, capacity={e: 1 for e in engines})
@@ -1236,6 +1237,30 @@ class VerifyFixesAgainSolverTests(unittest.TestCase):
                 else:
                     # Only the quench reaches the best: every chain before it, and the snapshot, are above it.
                     self.assertGreater(min(before + [read[-1]]), min(read))
+
+    def test_the_quench_takes_only_steps_that_lower_the_energy_by_more_than_1e_12(self):
+        """Verification of 63d89e4 (TS13-05): no test pinned the quench's threshold, so moving it to 0, 1e-13
+        or 1e-11 passed, though each changes results. The threshold is a choice: a smaller step is within
+        the rounding of the local fields, which a chain updates one flip at a time. From no assignment, the
+        one item's first step lowers the energy by the penalty."""
+        problem = P.AssignmentProblem(items=("a",), engines=("x", "y"), cost={("a", "x"): 0.0, ("a", "y"): 0.0})
+        for penalty, moves in ((5e-13, False), (1e-12, False), (math.nextafter(1e-12, math.inf), True), (5e-12, True)):
+            with self.subTest(penalty=penalty):
+                form = Formulation(problem, penalty)
+                chain = solvers._Chain(form.qubo, form.qubo.neighbours(), random.Random(0), bits=[0] * form.qubo.n)
+                chain.quench()
+                self.assertEqual(sum(chain.bits), 1 if moves else 0)
+
+    def test_tempering_keeps_the_first_state_that_reaches_its_lowest_energy(self):
+        """Verification of 63d89e4 (TS13-06): no test pinned the strict comparison of tempering's best
+        snapshot. With a penalty of 1.0 against a cost of 1.0, the item on its cheaper engine and no
+        assignment both have energy 1. The snapshot keeps the first state at the lowest energy, which here
+        is the plan; keeping the last, as `<=` would, returned no feasible sample for 16 of these seeds."""
+        problem = P.AssignmentProblem(items=("a",), engines=("x", "y"), cost={("a", "x"): 1.0, ("a", "y"): 2.0})
+        for seed in range(40):
+            with self.subTest(seed=seed):
+                result = solvers.solve_tempering(problem, seed=seed, sweeps=2, replicas=1, penalty=1.0)
+                self.assertEqual((result["status"], result["assignment"]), ("feasible", {"a": "x"}))
 
     def test_the_budget_message_is_exact_for_any_decimal_denominator(self):
         """Every earlier case had a power-of-10 denominator, where min and max of the twos and fives agree."""

@@ -1063,7 +1063,8 @@ class VerifyFixesAgainBenchTests(unittest.TestCase):
              "means.quboVariables is negative"),
             ("assignment-medium", "qaoa-simulated-p1", lambda s: s["ranges"].update(quboVariables=[30, 25]),
              "ranges.quboVariables must run from low to high, from at least 0"),
-            ("schedule-12", "cp-sat", lambda s: s["ranges"].update(lowerBoundRatio=[-1.0, 2.0]),
+            # Verification of 63d89e4 (TS13-07): this case sat 1.0 below the floor; it is one float below now.
+            ("schedule-12", "cp-sat", lambda s: s["ranges"].update(lowerBoundRatio=[-5e-324, 2.0]),
              "ranges.lowerBoundRatio must run from low to high, from at least 0"),
             ("schedule-12", "cp-sat", lambda s: s["ranges"].update(lowerBoundRatio=[3.0, 2.0]),
              "ranges.lowerBoundRatio must run from low to high, from at least 0"),
@@ -1293,8 +1294,16 @@ class VerifyFixesAgainBenchTests(unittest.TestCase):
              "failedRunsBreaking counts fewer than the failed runs"),
             ("assignment-medium", "greedy", lambda s: s.update(failedRunsBreaking={"no assignment": 9, "budget": 0}),
              "failedRunsBreaking.budget must be at least 1"),
-            ("assignment-small", "qaoa-simulated-p1", lambda s: s["means"].update(qubits=s["ranges"]["qubits"][1] + 0.5),
+            # Verification of 63d89e4 (TS13-07): these cases sat 0.5 past the range; they are one float past it.
+            ("assignment-small", "qaoa-simulated-p1",
+             lambda s: s["means"].update(qubits=math.nextafter(s["ranges"]["qubits"][1], math.inf)),
              "means.qubits lies outside ranges.qubits"),
+            ("assignment-small", "qaoa-simulated-p1",
+             lambda s: s["means"].update(qubits=math.nextafter(s["ranges"]["qubits"][0], -math.inf)),
+             "means.qubits lies outside ranges.qubits"),
+            ("schedule-12", "cp-sat",
+             lambda s: s["means"].update(lowerBoundRatio=math.nextafter(s["ranges"]["lowerBoundRatio"][1], math.inf)),
+             "means.lowerBoundRatio lies outside ranges.lowerBoundRatio"),
             ("assignment-small", "qaoa-simulated-p1", lambda s: s["ranges"].update(groundStateFeasible=[True, True]) or
              s["means"].update(groundStateFeasible=0.5), "means.groundStateFeasible lies outside ranges.groundStateFeasible"),
             ("assignment-small", "qaoa-simulated-p1", lambda s: s["ranges"].pop("cx"), "means and ranges must name the same figures"),
@@ -1565,9 +1574,15 @@ class VerifyFixesAgainBenchTests(unittest.TestCase):
                 record = json.loads(EVIDENCE.read_bytes())
                 change(record)
                 self.refused_by_both(record, says=("a Unicode format character or a line or paragraph separator",))
-        record = json.loads(EVIDENCE.read_bytes())
-        record["suites"][0]["solvers"]["greedy"]["params"]["note"] = "\u062d\u0644 \u062c\u0634\u0639 \u2014 greedy, \u00e9"
-        self.assertIs(bench.check_record(record), record)
+        # Verification of 63d89e4 (TS13-02): the accepted text held no combining mark or space separator, so
+        # refusing those (Mn, Zs) passed. Arabic with its vowel marks, a decomposed é and a no-break or an
+        # ideographic space are read.
+        for text in ("\u062d\u0644 \u062c\u0634\u0639 \u2014 greedy, \u00e9", "\u062d\u064e\u0644\u0651",
+                     "e\u0301", "a\u00a0b\u3000c"):
+            with self.subTest(text=text):
+                record = json.loads(EVIDENCE.read_bytes())
+                record["suites"][0]["solvers"]["greedy"]["params"]["note"] = text
+                self.assertIs(bench.check_record(record), record)
 
     def test_a_bar_in_a_rule_kind_stays_in_its_cell(self):
         """Verification of ed80f0c (EV12-04): a '|' in a rule kind split its cell, so the row had more cells
@@ -1697,6 +1712,13 @@ class VerifyFixesAgainBenchTests(unittest.TestCase):
                 changed = json.loads(EVIDENCE.read_bytes())
                 change(changed["suites"][0]["solvers"][solver])
                 self.refused_by_check(changed, says=(f"solver {solver!r}", says))
+        # Verification of 63d89e4 (TS13-04): a quantum-simulation solver that was unavailable, with no runs and
+        # no figures, is accepted, as one refused on every instance is.
+        unavailable = json.loads(EVIDENCE.read_bytes())
+        unavailable["suites"][0]["solvers"]["qaoa-simulated-p1"].update(
+            status="unavailable", runs=0, feasible=0, optimalHits=0, provenInfeasibleRuns=0, refusedRuns=0,
+            failedRunsBreaking={}, wallMs=None, cpuMsMean=None, gap=None, means={}, ranges={})
+        self.assertIs(bench.check_record(unavailable), unavailable)
         # A QAOA solver refused on every instance holds none of them, and is accepted.
         refused = next(s for s in record["suites"] if s["suite"] == "assignment-medium")["solvers"]["qaoa-simulated-p1"]
         self.assertEqual((refused["status"], refused["family"]), ("refused", "quantum-simulation"))
