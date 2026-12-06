@@ -143,3 +143,23 @@ class CinematicTests(unittest.TestCase):
         definitions.unlink(); definitions.symlink_to(self.original / cinematic.REFERENCE_DEFINITIONS)
         with self.assertRaises(cinematic.CinematicError):
             cinematic.motion_inventory()
+
+
+class CreativeMotionExportTests(unittest.TestCase):
+    def test_reproducible_accessible_css_through_real_compiler(self):
+        from engineering_os import creative_motion
+        result = creative_motion.export("motion-ui")
+        self.assertEqual(result["status"], "passed")
+        self.assertTrue(result["execution"])
+        self.assertEqual(result["output_sha256"], creative_motion.OUTPUT_SHA)
+        self.assertIn(".hub-motion-ui-fade-in", result["css"])
+        self.assertIn("prefers-reduced-motion: reduce", result["css"])
+        self.assertIn("animation: none", result["css"])
+        self.assertNotIn("url(", result["css"].lower())
+
+    def test_unmapped_recipe_does_not_invoke_any_engine(self):
+        from engineering_os import creative_motion
+        with patch.object(creative_motion.subprocess, "run", side_effect=AssertionError("not allowed")):
+            for skill in ("create-avatar", "create-pet", "../motion-ui"):
+                with self.subTest(skill=skill), self.assertRaises(ValueError):
+                    creative_motion.export(skill)
