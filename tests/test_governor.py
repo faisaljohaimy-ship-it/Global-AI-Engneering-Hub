@@ -909,10 +909,16 @@ print(json.dumps({"host_pid": seen, "me": os.getpid()}))
                                           allowed_paths=[self.workspace], env_allow=("PATH",))
         self.assertEqual(custom["stdout"], "/governor-nowhere:/usr/bin:/bin\n", custom["stderr"])
         node = shutil.which("node")
-        if node and not any(os.path.realpath(node).startswith(d + "/") for d in governor.SYSTEM_DIRS):
-            js = governor.sandbox_run(["node", "-e", "console.log(6*7)"], cwd=self.workspace, timeout=20,
+        if node:
+            node = os.path.realpath(node)
+        if node and not any(node.startswith(d + "/") for d in governor.SYSTEM_DIRS):
+            # The sandbox has a fixed default PATH. Use the resolved install
+            # and disable JIT reservation for this arithmetic-only smoke test.
+            js = governor.sandbox_run([node, "--jitless", "-e", "console.log(6*7)"],
+                                      cwd=self.workspace, timeout=20,
                                       allowed_paths=[self.workspace])
             self.assertEqual(js["stdout"], "42\n", js["stderr"])
+            self.assertTrue(js["fs_isolated"] and js["network_isolated"])
 
     def test_known_limitation_process_count_is_not_capped(self):
         """Honest record: a uid-0-mapped sandbox is exempt from RLIMIT_NPROC, so the number of

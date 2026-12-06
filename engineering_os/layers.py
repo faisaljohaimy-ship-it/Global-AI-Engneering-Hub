@@ -561,7 +561,7 @@ PROCESS_ONLY_TESTS = {
         "reason": ("the swarm cage chowns its workspace to uid 65534; the layer sandbox's user namespace maps only the "
                    "caller, so chown gives EINVAL (frozen file)")},
     "tests/test_governor.py": {
-        "sha256": "a9ecb86313c19d8a73e30360311794c4ad91caa4787b5c1eace7107193c7a297", "executes": {},
+        "sha256": "3876ffdbb0a21fcf4232770475402409ee3de1b4f7ed5d05905285152324af3e", "executes": {},
         "reason": "tests the governor sandbox itself and " + _NESTED},
     "tests/test_workspace_policy.py": {
         "sha256": "dc13ac40601b45cfa85ad78444915738ea5b06c64ba87291cfcc95946cabfdf8", "executes": {},
@@ -971,6 +971,10 @@ def _run_node_test(root, test, scratch, timeout, node):
 def _declared(root, record):
     """Sources a receipt must bind: interface modules, tests and declared fixture files."""
     declared = set(record["tests"]) | set(record["evidence"].get("files", ()))
+    if record["id"] == "L16":
+        # Factory verification depends on how this runner prepares its
+        # isolated home and scratch paths.
+        declared.add(_module_file(root, "engineering_os.layers"))
     for ref in record["interfaces"]:
         module_name = ref.split(":")[0]
         declared.add(_module_file(root, module_name))
@@ -1010,7 +1014,15 @@ def verify(layer_ids=None, *, state_dir=None, root=ROOT, timeout=TEST_TIMEOUT, n
             node_path = None
     environment = {"python": platform.python_version(), "node": node_version, "platform": sys.platform}
     cache, summaries = {}, []
-    with tempfile.TemporaryDirectory(prefix="gaie-layers-") as scratch:
+    scratch_parent = state
+    if any(record["id"] == "L16" for record in records):
+        from . import build_engine
+
+        # A private state directory may still sit under a shared ancestor.
+        # In that case, use the factory's existing trusted run parent.
+        if build_engine._untrusted_directory(str(state)) is not None:
+            scratch_parent, _ = build_engine._run_parent()
+    with tempfile.TemporaryDirectory(prefix="gaie-layers-", dir=scratch_parent) as scratch:
         for record in records:
             started = time.monotonic()
             declared = _declared(root, record)
@@ -1019,7 +1031,12 @@ def verify(layer_ids=None, *, state_dir=None, root=ROOT, timeout=TEST_TIMEOUT, n
             runs = []
             for test in record["tests"]:
                 if test not in cache:
-                    if test.endswith(".py"):
+                    if test == "tests/test_gaie_install_scenario_i.py":
+                        # The install lab intentionally exercises a short
+                        # checkout path and does not run factory suites.
+                        with tempfile.TemporaryDirectory(prefix="gaie-layers-") as short_scratch:
+                            cache[test] = _run_python_test(root, test, short_scratch, timeout)
+                    elif test.endswith(".py"):
                         cache[test] = _run_python_test(root, test, scratch, timeout)
                     else:
                         cache[test] = _run_node_test(root, test, scratch, timeout, node_path)

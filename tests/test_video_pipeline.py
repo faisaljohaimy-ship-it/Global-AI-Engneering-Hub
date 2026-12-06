@@ -373,6 +373,17 @@ class ChildEnvironmentTests(unittest.TestCase):
                 with self.assertRaisesRegex(vp.ToolMissing, "MOTION_PLAYWRIGHT_PACKAGE.*absolute directory"):
                     vp._child_env(private, browser=True)
 
+    def test_browser_cache_stays_private_when_home_is_unavailable(self):
+        with tempfile.TemporaryDirectory(prefix="gaie-browser-cache-test-") as temporary:
+            private = pathlib.Path(temporary)
+            with mock.patch.object(pathlib.Path, "home", side_effect=RuntimeError("home unavailable")):
+                with mock.patch.dict(os.environ, {}, clear=True):
+                    renderer = vp._child_env(private, browser=True)
+                    self.assertEqual(renderer["PLAYWRIGHT_BROWSERS_PATH"], str(private / "ms-playwright"))
+                with mock.patch.dict(os.environ, {"PLAYWRIGHT_BROWSERS_PATH": "relative"}, clear=True):
+                    with self.assertRaisesRegex(vp.ToolMissing, "PLAYWRIGHT_BROWSERS_PATH.*absolute directory"):
+                        vp._child_env(private, browser=True)
+
 
 @unittest.skipUnless(HAVE_FFMPEG, "ffmpeg/ffprobe not installed")
 class EncodeMetadataTests(unittest.TestCase):

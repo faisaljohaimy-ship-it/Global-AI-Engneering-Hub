@@ -10,6 +10,7 @@ non-root user can change. Every case plants secrets under <prefix>/share and <pr
 measured refusal: the sandboxed checks need the governor's full tier; elsewhere the recorded process-only
 fallback is asserted instead.
 """
+import errno
 import os
 import pathlib
 import shutil
@@ -139,7 +140,16 @@ class ReadPathTests(Case):
         writable.chmod(0o777)
         self.assertFalse(layers._trusted_dir(str(writable)))
         self.assertFalse(layers._trusted_dir(os.path.realpath(os.path.expanduser("~"))))
-        self.assertTrue(layers._trusted_dir(os.path.realpath("/usr/bin")))
+        system_bin = os.path.realpath("/usr/bin")
+        # A nested user namespace can expose an unmapped owner instead of the
+        # host's root UID. The trust check must refuse that metadata.
+        self.assertEqual(layers._trusted_dir(system_bin), os.stat(system_bin).st_uid == 0)
+
+    def test_root_owned_path_without_acl_is_trusted(self):
+        directory = mock.Mock(st_uid=0, st_mode=stat.S_IFDIR | 0o755)
+        with mock.patch.object(governor.os, "lstat", return_value=directory), \
+                mock.patch.object(governor.os, "getxattr", side_effect=OSError(errno.ENODATA, "no ACL")):
+            self.assertTrue(layers._trusted_dir("/opt/f1-trust-fixture/bin"))
 
 
 class SandboxedLayerTests(Case):
