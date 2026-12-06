@@ -30,6 +30,7 @@ import statistics
 import sys
 import time
 import tracemalloc
+import unicodedata
 
 from engineering_os.fiqr import problem as assignment
 from engineering_os.fiqr import qaoa, schedule, solvers
@@ -373,7 +374,13 @@ def _gap(stats):
 
 def _broke(stats):
     kinds = stats.get("failedRunsBreaking") or {}
-    return ", ".join(f"{kind} {count}" for kind, count in kinds.items()) or "–"
+    return ", ".join(f"{_cell(kind)} {count}" for kind, count in kinds.items()) or "–"
+
+
+def _cell(text):
+    """A rule kind in a table cell. Verification of ed80f0c (EV12-04): a '|' in a kind split its cell,
+    so the row had more cells than its header. Solver names and families cannot hold one."""
+    return text.replace("|", "\\|")
 
 
 def _feasible(stats):
@@ -563,6 +570,11 @@ def _check_statistics(stats, where, instances, optimum_known, infeasible):
 # is true or false on each instance, so its range is a pair of booleans and its mean a share.
 SHARES = frozenset({"groundStateProbability", "groundStateFeasible", "feasibleShotFraction", "bitstringCoverage"})
 COUNTS = frozenset({"qubits", "distinctBitstrings", "quboVariables", "cx", "logicalDepthEstimate", "evaluations"})
+# Verification of ed80f0c (EV12-02): the README counts QAOA's figures among those `report` needs, yet a
+# QAOA solver without them passed, and `report` left it out of its QAOA table. `bench` writes all of
+# them for each QAOA run it measures, and none for any other run.
+QAOA = frozenset({"groundStateProbability", "groundStateFeasible", "feasibleShotFraction", "distinctBitstrings",
+                  "bitstringCoverage", "qubits", "cx", "logicalDepthEstimate", "evaluations"})
 
 
 def _check_quantum_fields(stats, where):
@@ -602,6 +614,10 @@ def _check_quantum_fields(stats, where):
     for key, value in means.items():
         if not ranges[key][0] <= value <= ranges[key][1]:
             raise _malformed(where, f"means.{key} lies outside ranges.{key}")
+    held = QAOA & means.keys()
+    if held and held != QAOA or not held and stats["status"] == "measured" and stats["family"] == "quantum-simulation":
+        raise _malformed(where, "QAOA's figures must be all present or all absent, and present for a measured "
+                                "quantum-simulation solver")
 
 
 def _all_finite(value, depth=0):
@@ -637,6 +653,7 @@ def _all_finite(value, depth=0):
 
 
 CONTROL = re.compile(r"[\x00-\x1f\x7f-\x9f]")
+FORMAT = frozenset({"Cf", "Zl", "Zp"})
 
 
 def _utf8(text):
@@ -649,6 +666,13 @@ def _utf8(text):
     if control:
         raise ValueError(f"a malformed {SCHEMA} record: a string holds {control.group()!r}, "
                          "a control character")
+    # Verification of ed80f0c (EV12-04): a format or separator character, such as a right-to-left
+    # override or a line separator, also reached the terminal as is. Only text past ASCII can hold one.
+    if not text.isascii():
+        for character in dict.fromkeys(text):
+            if unicodedata.category(character) in FORMAT:
+                raise ValueError(f"a malformed {SCHEMA} record: a string holds {character!r}, "
+                                 "a Unicode format or separator character")
 
 
 def _markdown(record):

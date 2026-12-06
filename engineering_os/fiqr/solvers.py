@@ -178,11 +178,22 @@ def _temperatures(form, hot=None, cold=None):
     # float refused ladders whose temperatures are all normal floats. Annealing computes cold / hot
     # and tempering hot / cold, so both must be finite; then neither is 0, every temperature lies
     # between hot and cold, and with hot a normal float every inverse is finite.
-    if not (hot >= sys.float_info.min and math.isfinite(hot / cold) and math.isfinite(cold / hot)):
+    # Verification of ed80f0c (SOL-R12-3): a subnormal penalty can have a finite inverse, so its
+    # ladder need not leave the float range; it is refused for being subnormal, and says so.
+    if not hot >= sys.float_info.min:
+        raise ProblemError(f"the penalty {hot!r} is below the smallest normal float, {sys.float_info.min!r}: "
+                           "annealing and tempering use it as a temperature, and need it normal")
+    if not (math.isfinite(hot / cold) and math.isfinite(cold / hot)):
         raise ProblemError(f"the penalty {hot!r} and the cold temperature {cold!r} give a temperature "
-                           "ladder outside the float range: the penalty must be at least the smallest "
-                           "normal float, and each divided by the other must be finite")
+                           "ladder outside the float range: each divided by the other must be finite")
     return hot, cold
+
+
+def _positive(name, value):
+    """Verification of ed80f0c (SOL-R12-4): tempering with no sweeps decoded no bits and raised
+    TypeError, and annealing with no restarts reported an energy of inf, which JSON cannot hold."""
+    if type(value) is not int or value < 1:
+        raise ProblemError(f"{name} must be an integer of at least 1")
 
 
 class _Chain:
@@ -220,6 +231,8 @@ class _Chain:
 
 
 def solve_annealing(problem, seed=0, sweeps=300, restarts=8, penalty=None):
+    _positive("sweeps", sweeps)
+    _positive("restarts", restarts)
     form = Formulation(problem, penalty)
     rng = random.Random(seed)
     neighbours = form.qubo.neighbours()
@@ -239,6 +252,8 @@ def solve_annealing(problem, seed=0, sweeps=300, restarts=8, penalty=None):
 
 
 def solve_tempering(problem, seed=0, sweeps=300, replicas=8, penalty=None):
+    _positive("sweeps", sweeps)
+    _positive("replicas", replicas)
     form = Formulation(problem, penalty)
     rng = random.Random(seed)
     neighbours = form.qubo.neighbours()
@@ -294,6 +309,7 @@ def solve_sqa(problem, seed=0, sweeps=300, slices=16, temperature=0.02, gamma_st
     # updated, which coupled every spin to itself and added 4J to every proposed flip.
     if type(slices) is not int or slices < 2:
         raise ProblemError("slices must be an integer of at least 2")
+    _positive("sweeps", sweeps)
     form = Formulation(problem, penalty)
     rng = random.Random(seed)
     h, J, _ = form.qubo.ising()

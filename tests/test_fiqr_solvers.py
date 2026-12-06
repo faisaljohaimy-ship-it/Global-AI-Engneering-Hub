@@ -4,13 +4,14 @@ import math
 import random
 import sys
 import decimal
+import json
 import unittest
 from fractions import Fraction
 from unittest import mock
 
 from engineering_os.fiqr import contract, portfolio, qaoa, schedule, solvers
 from engineering_os.fiqr import problem as P
-from engineering_os.fiqr.qubo import Formulation, _slack_weights, brute_minimum
+from engineering_os.fiqr.qubo import PENALTY_RANGE, Formulation, _slack_weights, brute_minimum
 
 HAS_ORTOOLS = importlib.util.find_spec("ortools") is not None
 
@@ -1103,18 +1104,32 @@ class VerifyFixesAgainSolverTests(unittest.TestCase):
             smallest = math.nextafter(smallest, math.inf)
         self.assertTrue(math.isinf(math.nextafter(largest, math.inf) / 1e-9))
         self.assertTrue(math.isinf(27.5 / math.nextafter(smallest, 0)))
-        cases = ((two(1e10), 1e-300),  # cold / hot is inf
-                 (one, 4e299),         # hot / cold is inf
-                 (one, math.nextafter(largest, math.inf)),  # hot / cold is just past the largest float
-                 (two(1e3), math.nextafter(smallest, 0)),   # cold / hot is just past the largest float
-                 (one, math.nextafter(tiny, 0)),            # the largest subnormal, with both ratios finite
-                 (one, 1e-310),        # a subnormal penalty, with both ratios finite
-                 (two(1e3), 5e-324))   # the reproducer's ZeroDivisionError
-        for problem, penalty in cases:
+        # Verification of ed80f0c (SOL-R12-2, SOL-R12-3): the refusal was matched by a fragment, and a
+        # subnormal penalty, refused for being subnormal, was said to give a ladder outside the float
+        # range. Each refusal is now compared whole, and a subnormal penalty has its own.
+        ladder = ((two(1e10), 1e-300),  # cold / hot is inf
+                  (one, 4e299),         # hot / cold is inf
+                  (one, math.nextafter(largest, math.inf)),  # hot / cold is just past the largest float
+                  (two(1e3), math.nextafter(smallest, 0)))   # cold / hot is just past the largest float
+        subnormal = ((one, math.nextafter(tiny, 0)),  # the largest subnormal, with both ratios finite
+                     (one, 1e-310),                   # a subnormal penalty, with both ratios finite
+                     (two(1e3), 5e-324))              # the reproducer's ZeroDivisionError
+        # The first two have both ratios to their cold temperature of 1e-9 finite: only the floor refuses them.
+        self.assertTrue(all(math.isfinite(penalty / 1e-9) and math.isfinite(1e-9 / penalty)
+                            for _, penalty in subnormal[:2]))
+        for problem, penalty in ladder + subnormal:
+            cold = solvers._temperatures(Formulation(problem, 1.0))[1]
+            if penalty < tiny:
+                expected = (f"the penalty {penalty!r} is below the smallest normal float, {tiny!r}: annealing "
+                            "and tempering use it as a temperature, and need it normal")
+            else:
+                expected = (f"the penalty {penalty!r} and the cold temperature {cold!r} give a temperature ladder "
+                            "outside the float range: each divided by the other must be finite")
             for solve in (solvers.solve_annealing, solvers.solve_tempering):
                 with self.subTest(penalty=penalty, solver=solve.__name__):
-                    with self.assertRaisesRegex(P.ProblemError, "temperature ladder outside the float range"):
+                    with self.assertRaises(P.ProblemError) as refused:
                         solve(problem, seed=0, sweeps=3, penalty=penalty)
+                    self.assertEqual(str(refused.exception), expected)
         # On and just inside the bounds, every temperature used is finite and above zero, and hot is the
         # penalty. (one, 1e299) has cold / hot below the smallest normal float and was refused by 79a47a0.
         for problem, penalty in ((one, 1e298), (one, 1e299), (one, largest), (two(1e3), smallest),
@@ -1162,6 +1177,41 @@ class VerifyFixesAgainSolverTests(unittest.TestCase):
         # The running energies did drift below every energy of the QUBO, so the case above can tell.
         self.assertGreater(drifted, 0)
 
+    def test_best_energy_counts_the_quench_and_the_best_snapshot(self):
+        """Verification of ed80f0c (SOL-R12-1): the case above could not tell when annealing read its
+        energy before the quench, or when tempering left its best snapshot out of bestEnergy, because
+        there the quench never moved annealing's best restart and the snapshot never beat a quenched
+        chain. Here one sweep at the hot end leaves annealing far from a minimum, and the quench, which
+        takes only steps of more than 1e-12, leaves tempering's chains on an engine about 4e-13 dearer
+        than the one its snapshot holds."""
+        items, engines = ("a", "b", "c"), ("x", "y", "z")
+        cost = {(i, e): float(1 + (k * 5) % 7) for k, (i, e) in enumerate((i, e) for i in items for e in engines)}
+        rough = P.AssignmentProblem(items=items, engines=engines, cost=cost, capacity={e: 1 for e in engines})
+        flat = P.AssignmentProblem(items=("i0",), engines=("e0", "e1", "e2"),
+                                   cost={("i0", "e0"): 9.880369779400588e-14, ("i0", "e1"): 8.004523514958085e-13,
+                                         ("i0", "e2"): 5.203392694643139e-13},
+                                   capacity={"e1": 0}, load_weight=0.5)
+        decoded, quench = solvers._decoded, solvers._Chain.quench
+        for problem, solve, size in ((rough, solvers.solve_annealing, {"sweeps": 1, "restarts": 2}),
+                                     (flat, solvers.solve_tempering, {"sweeps": 6, "replicas": 4})):
+            with self.subTest(solver=solve.__name__):
+                form = Formulation(problem)
+                read, before = [], []
+                def record(chain):
+                    before.append(form.qubo.energy(chain.bits))
+                    quench(chain)
+                with mock.patch.object(solvers, "_decoded", lambda f, bits: (read.append(f.qubo.energy(bits)),
+                                                                             decoded(f, bits))[1]), \
+                        mock.patch.object(solvers._Chain, "quench", record):
+                    best = solve(problem, seed=0, **size)["details"]["bestEnergy"]
+                self.assertEqual(best, min(read))
+                if solve is solvers.solve_annealing:
+                    # The quench lowered every restart's best: its energy before the quench is above it.
+                    self.assertGreater(min(before), min(read))
+                else:
+                    # The last bits read are the best snapshot, below every quenched chain.
+                    self.assertLess(read[-1], min(read[:-1]))
+
     def test_the_budget_message_is_exact_for_any_decimal_denominator(self):
         """Every earlier case had a power-of-10 denominator, where min and max of the twos and fives agree."""
         p = P.AssignmentProblem(items=("a", "b"), engines=("x",), cost={("a", "x"): 1, ("b", "x"): 1},
@@ -1184,6 +1234,50 @@ class VerifyFixesAgainSolverTests(unittest.TestCase):
         jobs = [schedule.Job(name, length, (("x", 0),), deadline=length) for name, length in zip("ab", lengths)]
         result = schedule.solve_cpsat(schedule.ScheduleProblem(jobs, {"x": 1}), time_limit=5.0)
         self.assertEqual((result["status"], result["details"]["reason"]), ("refused", DOMAIN_REASON))
+
+
+    def test_sweeps_restarts_and_replicas_are_whole_numbers_of_at_least_one(self):
+        """Verification of ed80f0c (SOL-R12-4): tempering with no sweeps decoded no bits and raised TypeError,
+        annealing with no restarts reported an energy of inf, which JSON cannot hold, and 1.5 sweeps raised
+        TypeError. Each is now refused as the solvers refuse their other parameters."""
+        problem = P.AssignmentProblem(items=("a", "b"), engines=("x", "y"),
+                                      cost={("a", "x"): 1.0, ("a", "y"): 3.0, ("b", "x"): 2.0, ("b", "y"): 5.0},
+                                      capacity={"x": 1, "y": 1})
+        for solve, name in ((solvers.solve_annealing, "sweeps"), (solvers.solve_annealing, "restarts"),
+                            (solvers.solve_tempering, "sweeps"), (solvers.solve_tempering, "replicas"),
+                            (solvers.solve_sqa, "sweeps")):
+            for value in (0, -1, True, 1.5, "3", None):
+                with self.subTest(solver=solve.__name__, name=name, value=value):
+                    with self.assertRaises(P.ProblemError) as refused:
+                        solve(problem, seed=0, **{name: value})
+                    self.assertEqual(str(refused.exception), f"{name} must be an integer of at least 1")
+        # At the bound, one of each, the result is a plan whose figures JSON can hold.
+        for solve, size in ((solvers.solve_annealing, {"sweeps": 1, "restarts": 1}),
+                            (solvers.solve_tempering, {"sweeps": 1, "replicas": 1}),
+                            (solvers.solve_sqa, {"sweeps": 1})):
+            with self.subTest(solver=solve.__name__, size=size):
+                result = solve(problem, seed=0, **size)
+                json.dumps(result, allow_nan=False)
+                self.assertTrue(math.isfinite(result["details"]["bestEnergy"]))
+                self.assertEqual({key: result["params"][key] for key in size}, size)
+
+    def test_a_penalty_is_a_real_number(self):
+        """Verification of ed80f0c (SOL-R12-4): float() read the string "2.5" and True as penalties, and
+        raised a bare ValueError or TypeError for other values. Decimal and Fraction penalties are read."""
+        problem = P.AssignmentProblem(items=("a",), engines=("x", "y"), cost={("a", "x"): 1.0, ("a", "y"): 2.0})
+        for penalty in ("2.5", "x", True, False, [2.0], {}, b"2", 1 + 0j, object()):
+            with self.subTest(penalty=penalty):
+                with self.assertRaises(P.ProblemError) as refused:
+                    Formulation(problem, penalty)
+                self.assertEqual(str(refused.exception), PENALTY_RANGE)
+        for penalty, read in ((decimal.Decimal("2.5"), 2.5), (Fraction(5, 2), 2.5), (3, 3.0), (2.5, 2.5)):
+            with self.subTest(penalty=penalty):
+                self.assertEqual(Formulation(problem, penalty).penalty, read)
+        for penalty in (decimal.Decimal("NaN"), decimal.Decimal("Infinity"), decimal.Decimal("1e400"),
+                        decimal.Decimal("-1"), decimal.Decimal(0)):
+            with self.subTest(penalty=penalty), self.assertRaises(P.ProblemError) as refused:
+                Formulation(problem, penalty)
+            self.assertEqual(str(refused.exception), PENALTY_RANGE)
 
 
 class FinalReviewScheduleTests(unittest.TestCase):

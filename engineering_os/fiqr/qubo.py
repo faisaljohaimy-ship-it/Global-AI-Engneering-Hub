@@ -13,8 +13,10 @@ vector's energy in exact arithmetic, with the problem's numbers and the penalty 
 read as the decimal it prints as, the rule `problem` uses for money.
 """
 
+import decimal
 import itertools
 import math
+import numbers
 
 from engineering_os.fiqr.contract import exact_money
 from engineering_os.fiqr.problem import ProblemError, evaluate
@@ -109,6 +111,11 @@ class Formulation:
         self.pairs = problem.pairs()
         self.index = {pair: k for k, pair in enumerate(self.pairs)}
         self.safe = safe_penalty(problem)
+        # Verification of ed80f0c (SOL-R12-4): float() read a str such as "2.5", and True, as a
+        # penalty, and raised a bare ValueError or TypeError for other values.
+        if penalty is not None and (isinstance(penalty, bool)
+                                    or not isinstance(penalty, (numbers.Real, decimal.Decimal))):
+            raise ProblemError(PENALTY_RANGE)
         try:
             self.penalty = self.safe if penalty is None else float(penalty)
         except OverflowError:
