@@ -8,6 +8,14 @@ review. The first-turn selector reuses one policy read per request and passes
 forward only the selected skill and tool identifiers. The capability index binds
 observations to their local probe sources and reviewed runtime inputs.
 
+Adds the F1 persistent runtime (`engineering_os/runtime.py`): a durable SQLite task
+queue with fenced leases, heartbeats, a watchdog, checkpoints, a per-kind circuit
+breaker, named locks, and a supervisor that restarts workers and fails over to a
+standby on the same host. Its status reports measured uptime, latency percentiles
+and recovery time, and reports an unmeasured value as absent. See the
+[runtime specification](docs/specs/gaie-20-layers/RUNTIME.md) for the guarantees,
+the limits and the deployment files. No always-on host is provisioned by this change.
+
 ## Engineering OS0.2.1 — 2026-12-01
 
 Adds deterministic accounting for all 23 reviewed engineering skills on every
