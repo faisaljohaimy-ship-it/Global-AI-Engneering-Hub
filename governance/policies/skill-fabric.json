@@ -5473,6 +5473,120 @@
         "tools/arabic-bidi-order-contract/check.py",
         "tools/arabic-bidi-order-contract/worker.py"
       ]
+    },
+    {
+      "id": "click-option-contract-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "click"
+        ],
+        [
+          "option",
+          "options",
+          "خيار",
+          "خيارات",
+          "الخيارات"
+        ],
+        [
+          "parse",
+          "parsing",
+          "تحليل",
+          "التحليل"
+        ]
+      ],
+      "local_tool": "pallets/click",
+      "role": "verify fixed Click option types and usage diagnostics",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_click_option_contract.py",
+        "tools/click-option-contract/README.md",
+        "tools/click-option-contract/check.py",
+        "tools/click-option-contract/worker.py"
+      ]
+    },
+    {
+      "id": "qrcode-matrix-contract-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "qrcode"
+        ],
+        [
+          "matrix",
+          "مصفوفه",
+          "المصفوفه"
+        ],
+        [
+          "qr",
+          "رمز",
+          "شفره"
+        ]
+      ],
+      "local_tool": "lincolnloop/python-qrcode",
+      "role": "compare the structure and digest of fixed in-memory QR modules",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "engineering_os/__init__.py",
+        "engineering_os/contracts.py",
+        "engineering_os/governor.py",
+        "scripts/probe_qrcode_matrix_contract.py",
+        "scripts/security_scan.py",
+        "swarm/phase3/cage.py",
+        "tools/qrcode-matrix-contract/README.md",
+        "tools/qrcode-matrix-contract/check.py",
+        "tools/qrcode-matrix-contract/worker.py"
+      ]
+    },
+    {
+      "id": "tenacity-retry-contract-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "tenacity"
+        ],
+        [
+          "retry",
+          "retries",
+          "اعاده",
+          "اعادة"
+        ],
+        [
+          "attempt",
+          "attempts",
+          "محاوله",
+          "المحاوله",
+          "محاولات",
+          "المحاولات"
+        ]
+      ],
+      "local_tool": "jd/tenacity",
+      "role": "compare fixed transient retry attempts and no-wait scheduling within a synthetic budget",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_tenacity_retry_contract.py",
+        "tools/tenacity-retry-contract/README.md",
+        "tools/tenacity-retry-contract/check.py",
+        "tools/tenacity-retry-contract/worker.py"
+      ]
     }
   ]
 }

@@ -139,6 +139,9 @@ class AutomaticActivationTests(unittest.TestCase):
             ("Audit JSON Patch application in this repository", "stefankoegl/python-json-pointer"),
             ("Audit scheduled job permissions in this repository", "pallets-eco/croniter"),
             ("Audit Arabic terminal cell width in this repository", "MeirKriheli/python-bidi"),
+            ("Audit Click release metadata in this repository", "pallets/click"),
+            ("Audit a QR camera capture in this repository", "lincolnloop/python-qrcode"),
+            ("Audit Tenacity package metadata in this repository", "jd/tenacity"),
         )
         for prompt, tool in cases:
             with self.subTest(prompt=prompt):

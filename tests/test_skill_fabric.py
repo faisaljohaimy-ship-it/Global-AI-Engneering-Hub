@@ -29,7 +29,7 @@ class SkillFabricTests(unittest.TestCase):
         policy, _ = skill_fabric.load()
         canonical = sorted(path.parent.name for path in (ROOT / "skills").glob("*/SKILL.md"))
         self.assertEqual(sorted(row["id"] for row in policy["skills"]), canonical)
-        self.assertEqual(len(canonical), 167)
+        self.assertEqual(len(canonical), 170)
 
     def test_local_tool_accepts_a_repository_underscore_and_refuses_extra_segments(self):
         policy, skill_root = skill_fabric.load()

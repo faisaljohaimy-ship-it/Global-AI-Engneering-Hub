@@ -3401,5 +3401,61 @@
       "tools/arabic-bidi-order-contract/check.py",
       "tools/arabic-bidi-order-contract/worker.py"
     ]
+  },
+  {
+    "id": "pallets/click",
+    "source": "https://github.com/pallets/click",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+    "version": "8.5.1",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_click_option_contract.py",
+      "tools/click-option-contract/README.md",
+      "tools/click-option-contract/check.py",
+      "tools/click-option-contract/worker.py"
+    ]
+  },
+  {
+    "id": "lincolnloop/python-qrcode",
+    "source": "https://github.com/lincolnloop/python-qrcode",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "3704f57a1107dbf553a50f5b531da3859abe19cf",
+    "version": "8.2",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "engineering_os/__init__.py",
+      "engineering_os/contracts.py",
+      "engineering_os/governor.py",
+      "scripts/probe_qrcode_matrix_contract.py",
+      "scripts/security_scan.py",
+      "swarm/phase3/cage.py",
+      "tools/qrcode-matrix-contract/README.md",
+      "tools/qrcode-matrix-contract/check.py",
+      "tools/qrcode-matrix-contract/worker.py"
+    ]
+  },
+  {
+    "id": "jd/tenacity",
+    "source": "https://github.com/jd/tenacity",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "4410996dd9a96864a2733ce0778bcaa112b72811",
+    "version": "9.2.1",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_tenacity_retry_contract.py",
+      "tools/tenacity-retry-contract/README.md",
+      "tools/tenacity-retry-contract/check.py",
+      "tools/tenacity-retry-contract/worker.py"
+    ]
   }
 ]
