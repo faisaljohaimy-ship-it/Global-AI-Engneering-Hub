@@ -5587,6 +5587,80 @@
         "tools/tenacity-retry-contract/check.py",
         "tools/tenacity-retry-contract/worker.py"
       ]
+    },
+    {
+      "id": "dotenv-stream-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "dotenv"
+        ],
+        [
+          "stream",
+          "تيار"
+        ],
+        [
+          "parse",
+          "parsing",
+          "تحليل"
+        ]
+      ],
+      "local_tool": "theskumar/python-dotenv",
+      "role": "compare quoting and interpolation of a fixed dotenv stream in an empty environment",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_dotenv_stream_contract.py",
+        "tools/dotenv-stream-contract/README.md",
+        "tools/dotenv-stream-contract/check.py",
+        "tools/dotenv-stream-contract/worker.py"
+      ]
+    },
+    {
+      "id": "h2-stream-isolation-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "http2",
+          "h2"
+        ],
+        [
+          "stream",
+          "streams",
+          "تدفق",
+          "تدفقات"
+        ],
+        [
+          "isolation",
+          "isolate",
+          "عزل"
+        ]
+      ],
+      "local_tool": "python-hyper/h2",
+      "role": "compare attribution and completion order for two fixed local HTTP/2 streams",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "engineering_os/__init__.py",
+        "engineering_os/contracts.py",
+        "engineering_os/governor.py",
+        "scripts/probe_http2_stream_contract.py",
+        "scripts/security_scan.py",
+        "swarm/phase3/cage.py",
+        "tools/http2-stream-contract/README.md",
+        "tools/http2-stream-contract/check.py",
+        "tools/http2-stream-contract/worker.py"
+      ]
     }
   ]
 }

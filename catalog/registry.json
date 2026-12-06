@@ -3457,5 +3457,44 @@
       "tools/tenacity-retry-contract/check.py",
       "tools/tenacity-retry-contract/worker.py"
     ]
+  },
+  {
+    "id": "theskumar/python-dotenv",
+    "source": "https://github.com/theskumar/python-dotenv",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "a565c2cc41599c48eabc6b7b7f5b826d43c5a6d7",
+    "version": "1.2.4",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_dotenv_stream_contract.py",
+      "tools/dotenv-stream-contract/README.md",
+      "tools/dotenv-stream-contract/check.py",
+      "tools/dotenv-stream-contract/worker.py"
+    ]
+  },
+  {
+    "id": "python-hyper/h2",
+    "source": "https://github.com/python-hyper/h2",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "bc239af1d1b85bc70482804f30a0e0e587d90a08",
+    "version": "4.4.1",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "engineering_os/__init__.py",
+      "engineering_os/contracts.py",
+      "engineering_os/governor.py",
+      "scripts/probe_http2_stream_contract.py",
+      "scripts/security_scan.py",
+      "swarm/phase3/cage.py",
+      "tools/http2-stream-contract/README.md",
+      "tools/http2-stream-contract/check.py",
+      "tools/http2-stream-contract/worker.py"
+    ]
   }
 ]

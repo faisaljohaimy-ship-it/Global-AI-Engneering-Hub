@@ -142,6 +142,8 @@ class AutomaticActivationTests(unittest.TestCase):
             ("Audit Click release metadata in this repository", "pallets/click"),
             ("Audit a QR camera capture in this repository", "lincolnloop/python-qrcode"),
             ("Audit Tenacity package metadata in this repository", "jd/tenacity"),
+            ("Audit dotenv release metadata in this repository", "theskumar/python-dotenv"),
+            ("Audit HTTP/1 stream isolation in this repository", "python-hyper/h2"),
         )
         for prompt, tool in cases:
             with self.subTest(prompt=prompt):
