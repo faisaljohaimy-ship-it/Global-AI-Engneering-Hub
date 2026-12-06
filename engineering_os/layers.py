@@ -541,7 +541,8 @@ LOOPBACK_TESTS = frozenset({"tests/test_build_fixes_app.py",  # starts generated
 #
 # Each exception is keyed by its path AND the SHA-256 of the reviewed file bytes ("sha256"), plus the
 # tree digest (`_tree_digest`) of every repository fixture tree the test executes outside a sandbox
-# ("executes"; test_self_healing_loop and test_upgrade_engine rerun a fixture's suite in a plain
+# ("executes") and optional individual fixture sources ("executes_files").
+# test_self_healing_loop and test_upgrade_engine rerun a fixture's suite in a plain
 # subprocess). A file or fixture whose bytes differ from the review, or an entry without a valid digest,
 # runs in the strict profile like any other test, and its receipt row says why. A matching file runs
 # under `python -I` from the very bytes that were hashed (compiled by the runner, never read from a
@@ -555,13 +556,32 @@ _NESTED = ("builds its own governor sandbox for the code it tests; namespaces ca
            "sandbox (inner tier measured plain), so inside it would only take its refusal branches")
 _HEALING_FIXTURE = {"tests/fixtures/healing/webapp": "2188065d6fbfe193850e2963186f7ac581beecfcfda560be1a11381376676f91"}
 _UPGRADE_FIXTURE = {"tests/fixtures/upgrade/taskapp": "b2d4137b308aefad07ea4daedace1913215f303ee0b1aa48662cf488af4538af"}
+_SCENARIO_A = "tests/test_build_engine_e2e.py"
+_SCENARIO_SOURCE_PIN = "governance/policies/f1-scenario-a-source.sha256"
 PROCESS_ONLY_TESTS = {
+    _SCENARIO_A: {
+        "sha256": "2cab7563077cf48434e5ed85043f2556f7e0d8d04eb0362e0db69c45d1e79d3b",
+        "executes": {"templates/app-stdlib": "cf71f7cc507b7b12e5b208b6bab3971000d519a678beec117cc480474aa5a0a4"},
+        "executes_files": {
+            "hublink.py": "6f08508e3a7fc4f4f8f25ef326b6404d483a634a46bfa64bf1fef2b934164d41",
+            "scripts/security_scan.py": "99087ce5a52e4ae74111fd69684bed9cfb5a3c84e1465b6d0b6cb0dfedbcbbbc",
+            "swarm/phase3/cage.py": "ef169e7e84b78a01ba322dbc5ffb2fc9cd08b29ef81f79261bbcded490eeeacd",
+            "catalog/capabilities/playwright.json": "7584aee51fe10e526a72578520081e8328b6f3ad0b4cb4632c877cdf899a8892",
+            "motion-library/verify/package-lock.json": "48c111a32cbaa68ca30ad73a9c724cf9660f232568123416ef8d85c4bc441a99",
+            "governance/policies/gaie-routes.json": "be6efb618b524923336ebc18f8b27d036fc30f8a63fc4260f2e3495ba24a72ea",
+            "projects/registry.json": "48164120535956b8f90956be62256f4b53cceb6d57a0e7ea4264644cab5eb901",
+            "projects/aliases.json": "18cfae39b9c6b0be4615e59fe6029edf77f9ad52f67e30c9ca4cdb2aa503c3a1"},
+        "reason": ("Scenario A " + _NESTED + "; its browser suite explicitly opts into process-only and uses "
+                   "only the checkout's locked Playwright install with its hermetic browser cache")},
+    "tests/test_f5_fixes_2_cross_suite.py": {
+        "sha256": "c93eab638c9b558af1d6885cb0ac7b56e343c17e17fd245010d11a12c88c7979", "executes": {},
+        "reason": "tests that a sandboxed generated suite cannot plant host browser code and " + _NESTED},
     "tests/test_p3_cage.py": {
         "sha256": "35d815d185a07601c19b21dedc642ad99e2a4e45540558a971806c80491a3df3", "executes": {},
         "reason": ("the swarm cage chowns its workspace to uid 65534; the layer sandbox's user namespace maps only the "
                    "caller, so chown gives EINVAL (frozen file)")},
     "tests/test_governor.py": {
-        "sha256": "a9ecb86313c19d8a73e30360311794c4ad91caa4787b5c1eace7107193c7a297", "executes": {},
+        "sha256": "3876ffdbb0a21fcf4232770475402409ee3de1b4f7ed5d05905285152324af3e", "executes": {},
         "reason": "tests the governor sandbox itself and " + _NESTED},
     "tests/test_workspace_policy.py": {
         "sha256": "dc13ac40601b45cfa85ad78444915738ea5b06c64ba87291cfcc95946cabfdf8", "executes": {},
@@ -693,15 +713,19 @@ def _git_metadata(root):
     return [str(path) for path in found if path.is_dir()]
 
 
-def _scrubbed_env(work):
-    return {"PATH": os.environ.get("PATH", os.defpath), "HOME": str(work / "home"), "TMPDIR": str(work / "tmp"),
-            "LANG": "C.UTF-8"}
+def _scrubbed_env(work, *, browser_root=None):
+    env = {"PATH": os.environ.get("PATH", os.defpath), "HOME": str(work / "home"), "TMPDIR": str(work / "tmp"),
+           "LANG": "C.UTF-8"}
+    if browser_root is not None:
+        # Only the reviewed Scenario A exception requests this fixed configuration.
+        # Never inherit NODE_PATH, browser paths or executable overrides from the caller.
+        env.update(NODE_PATH=str(pathlib.Path(browser_root) / "motion-library/verify/node_modules"),
+                   PLAYWRIGHT_BROWSERS_PATH="0")
+    return env
 
 
-def _tree_digest(root, relative):
-    """SHA-256 over every file below root/relative (repository-relative path and bytes, sorted), or None when the
-    directory is missing, is reached through a link or holds anything but directories and regular files. Untracked
-    files count (a planted __pycache__ entry changes the digest)."""
+def _tree_files(root, relative, *, exclude_pycache=False):
+    """List fixture files in digest order, refusing links and special files."""
     if not _rel_ok(relative):
         return None
     base = pathlib.Path(root)
@@ -713,15 +737,28 @@ def _tree_digest(root, relative):
         return None
     rows = []
     for directory, folders, files in os.walk(base, followlinks=False):
+        if exclude_pycache and "__pycache__" in folders:
+            folders.remove("__pycache__")
         folders.sort()
         for name in sorted(folders + files):
+            if exclude_pycache and name == "__pycache__":
+                continue
             path = pathlib.Path(directory) / name
             info = path.lstat()
             if stat.S_ISDIR(info.st_mode):
                 continue
             if not stat.S_ISREG(info.st_mode):
                 return None
-            rows.append(f"{path.relative_to(root).as_posix()}\0{sha256(path.read_bytes())}")
+            rows.append(path)
+    return rows
+
+
+def _tree_digest(root, relative, *, exclude_pycache=False):
+    """Bind every file and its repository-relative path in the copied fixture."""
+    paths = _tree_files(root, relative, exclude_pycache=exclude_pycache)
+    if paths is None:
+        return None
+    rows = [f"{path.relative_to(root).as_posix()}\0{sha256(path.read_bytes())}" for path in paths]
     return sha256("\n".join(rows).encode("utf-8"))
 
 
@@ -729,10 +766,17 @@ def exception_digests(root=ROOT):
     """The digests PROCESS_ONLY_TESTS would need to match the files in `root` now: {test: {"sha256", "executes"}}.
     Review the change first; copying these values is what re-approves a file to run outside the sandbox."""
     root = pathlib.Path(root).resolve()
-    return {test: {"sha256": _hash_file(root, test),
-                   "executes": {tree: _tree_digest(root, tree) for tree in sorted((entry.get("executes") or {})
-                                                                                  if isinstance(entry, dict) else {})}}
-            for test, entry in sorted(PROCESS_ONLY_TESTS.items())}
+    result = {}
+    for test, entry in sorted(PROCESS_ONLY_TESTS.items()):
+        entry = entry if isinstance(entry, dict) else {}
+        row = {"sha256": _hash_file(root, test),
+               "executes": {tree: _tree_digest(root, tree) for tree in sorted(entry.get("executes") or {})}}
+        if "executes_files" in entry:
+            row["executes_files"] = {path: _hash_file(root, path) for path in sorted(entry.get("executes_files") or {})}
+        if test == _SCENARIO_A:
+            row["executes"]["engineering_os"] = _tree_digest(root, "engineering_os", exclude_pycache=True)
+        result[test] = row
+    return result
 
 
 def _exception(root, test):
@@ -754,6 +798,19 @@ def _exception(root, test):
     for tree, digest in sorted(trees.items()):
         if not (isinstance(digest, str) and _SHA256.match(digest) and _tree_digest(root, tree) == digest):
             record["changed"].append(tree)
+    files = entry.get("executes_files", {})
+    if not isinstance(files, dict):
+        record["changed"].append("executes_files")
+        files = {}
+    for path, digest in sorted(files.items()):
+        if not (isinstance(digest, str) and _SHA256.match(digest) and _hash_file(root, path) == digest):
+            record["changed"].append(path)
+    if test == _SCENARIO_A:
+        pin_file = _safe_file(root, _SCENARIO_SOURCE_PIN)
+        pin = pin_file.read_bytes().strip() if pin_file and pin_file.stat().st_size <= 65 else b""
+        actual = _tree_digest(root, "engineering_os", exclude_pycache=True)
+        if not actual or actual.encode("ascii") != pin:
+            record["changed"].append("engineering_os")
     record["matched"] = not record["changed"] and record["reason"] is not None
     return record
 
@@ -770,7 +827,7 @@ def _profile(root, test):
                       "its review: runs strict until reviewed again"), exception
 
 
-def _run(argv, *, root, timeout, workspace, profile="strict", reason=None, read=()):
+def _run(argv, *, root, timeout, workspace, profile="strict", reason=None, read=(), browser_runtime=False):
     """Run argv with an exact minimal environment; kill everything it started on timeout.
 
     profile "strict"/"loopback" runs it in the governor sandbox (cwd = workspace, the only
@@ -779,7 +836,9 @@ def _run(argv, *, root, timeout, workspace, profile="strict", reason=None, read=
     (returncode, output, elapsed_ms, timed_out, isolation)."""
     started = time.monotonic()
     work = pathlib.Path(workspace)
-    env = _scrubbed_env(work)
+    if browser_runtime and profile != "process-only":
+        raise LayerError("browser runtime requires a reviewed process-only test")
+    env = _scrubbed_env(work, browser_root=root if browser_runtime else None)
     tier = governor.isolation_probe()["tier"]
     if profile != "process-only" and tier != "full":
         profile, reason = "process-only", f"governor full sandbox unavailable on this host (tier {tier})"
@@ -810,6 +869,10 @@ def _run(argv, *, root, timeout, workspace, profile="strict", reason=None, read=
         elapsed = int((time.monotonic() - started) * 1000)
         isolation = {"profile": "process-only", "sandboxed": False, "tier": tier, "environment": "scrubbed",
                      "reason": reason}
+        if browser_runtime:
+            isolation["browser_runtime"] = {"node_modules": env["NODE_PATH"],
+                                             "browser_cache": "playwright-hermetic",
+                                             "lock_sha256": _hash_file(root, "motion-library/verify/package-lock.json")}
         return process.returncode, output, elapsed, timed_out, isolation
     # env -i: exactly `env`; -C: the repository root is the working directory, as for
     # `python3 -m unittest discover` (the sandbox's own cwd must be the writable workspace)
@@ -901,10 +964,14 @@ def _run_python_test(root, test, scratch, timeout):
     name = test[len("tests/"):-len(".py")]
     profile, why, exception = _profile(root, test)
     pinned = profile == "process-only" and exception is not None
-    argv = ([_python(), "-I", "-c", _PINNED_UNITTEST, str(root), str(out), name, exception["reviewed_sha256"]] if pinned
+    # A fresh cache prefix mirrors the Scenario A copy, which excludes __pycache__.
+    # -B prevents writing any bytecode into the repository or the verification workspace.
+    argv = ([_python(), "-I", "-B", "-X", f"pycache_prefix={work / 'pycache'}", "-c", _PINNED_UNITTEST,
+             str(root), str(out), name, exception["reviewed_sha256"]] if pinned
             else [_python(), "-c", _UNITTEST, str(root), str(out), name])
     code, output, elapsed, timed_out, isolation = _run(argv, root=root, timeout=timeout, workspace=work, profile=profile,
-                                                       reason=why)
+                                                       reason=why,
+                                                       browser_runtime=pinned and test == _SCENARIO_A)
     if exception is not None:
         isolation["exception"] = {key: exception[key] for key in ("reviewed_sha256", "sha256", "matched", "changed")}
         after = _exception(root, test) if pinned else None
@@ -971,6 +1038,25 @@ def _run_node_test(root, test, scratch, timeout, node):
 def _declared(root, record):
     """Sources a receipt must bind: interface modules, tests and declared fixture files."""
     declared = set(record["tests"]) | set(record["evidence"].get("files", ()))
+    for test in record["tests"]:
+        entry = PROCESS_ONLY_TESTS.get(test)
+        if not isinstance(entry, dict):
+            continue
+        files = entry.get("executes_files", {})
+        if isinstance(files, dict):
+            declared.update(path for path in files if _rel_ok(path))
+        trees = entry.get("executes", {})
+        if isinstance(trees, dict):
+            for tree in trees:
+                declared.update(path.relative_to(root).as_posix() for path in _tree_files(root, tree) or ())
+        if test == _SCENARIO_A:
+            declared.add(_SCENARIO_SOURCE_PIN)
+            declared.update(path.relative_to(root).as_posix()
+                            for path in _tree_files(root, "engineering_os", exclude_pycache=True) or ())
+    if record["id"] == "L16":
+        # Factory verification depends on how this runner prepares its
+        # isolated home and scratch paths.
+        declared.add(_module_file(root, "engineering_os.layers"))
     for ref in record["interfaces"]:
         module_name = ref.split(":")[0]
         declared.add(_module_file(root, module_name))
@@ -1010,7 +1096,15 @@ def verify(layer_ids=None, *, state_dir=None, root=ROOT, timeout=TEST_TIMEOUT, n
             node_path = None
     environment = {"python": platform.python_version(), "node": node_version, "platform": sys.platform}
     cache, summaries = {}, []
-    with tempfile.TemporaryDirectory(prefix="gaie-layers-") as scratch:
+    scratch_parent = state
+    if any(record["id"] == "L16" for record in records):
+        from . import build_engine
+
+        # A private state directory may still sit under a shared ancestor.
+        # In that case, use the factory's existing trusted run parent.
+        if build_engine._untrusted_directory(str(state)) is not None:
+            scratch_parent, _ = build_engine._run_parent()
+    with tempfile.TemporaryDirectory(prefix="gaie-layers-", dir=scratch_parent) as scratch:
         for record in records:
             started = time.monotonic()
             declared = _declared(root, record)
@@ -1019,7 +1113,12 @@ def verify(layer_ids=None, *, state_dir=None, root=ROOT, timeout=TEST_TIMEOUT, n
             runs = []
             for test in record["tests"]:
                 if test not in cache:
-                    if test.endswith(".py"):
+                    if test == "tests/test_gaie_install_scenario_i.py":
+                        # The install lab intentionally exercises a short
+                        # checkout path and does not run factory suites.
+                        with tempfile.TemporaryDirectory(prefix="gaie-layers-") as short_scratch:
+                            cache[test] = _run_python_test(root, test, short_scratch, timeout)
+                    elif test.endswith(".py"):
                         cache[test] = _run_python_test(root, test, scratch, timeout)
                     else:
                         cache[test] = _run_node_test(root, test, scratch, timeout, node_path)
@@ -1152,6 +1251,18 @@ def receipt_status(record, receipt, *, root=ROOT):
         return unverified("receipt does not cover exactly the layer's tests and interfaces")
     if not set(_declared(root, record)) <= set(sources):
         return unverified("receipt does not bind every declared interface, test and evidence file")
+    for row in tests:
+        isolation = row.get("isolation") or {}
+        if not isinstance(isolation, dict):
+            return unverified("test isolation record is not an object")
+        exception = isolation.get("exception") or {}
+        if not isinstance(exception, dict):
+            return unverified("test exception record is not an object")
+        if isolation.get("profile") == "process-only" and exception.get("matched") is True:
+            current = _exception(root, row["path"])
+            if current is None or not current["matched"]:
+                return unverified("reviewed process-only inputs changed since the receipt",
+                                  current["changed"] if current else [row["path"]])
     if receipt["status"] == "VERIFIED" and not (all(row.get("status") == "passed" for row in tests)
                                                 and all(row.get("ok") is True for row in interfaces)):
         return unverified("receipt claims VERIFIED without every test passing")

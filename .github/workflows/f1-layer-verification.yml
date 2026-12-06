@@ -1,0 +1,140 @@
+name: F1 twenty-layer verification
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: f1-layer-verification-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Twenty layers on the exact head with full host isolation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      F1_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - name: Allocate private evidence before setup
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          evidence="$(mktemp -d /tmp/f1-layer-evidence.XXXXXXXX)"
+          printf 'F1_EVIDENCE_ROOT=%s\n' "$evidence" >> "$GITHUB_ENV"
+          F1_EVIDENCE_ROOT="$evidence" python3 - <<'PY'
+          import datetime, json, os, pathlib
+          path = pathlib.Path(os.environ['F1_EVIDENCE_ROOT']) / 'workflow.json'
+          path.write_text(json.dumps({
+              'expected_sha': os.environ['F1_HEAD_SHA'],
+              'run_id': os.environ['GITHUB_RUN_ID'],
+              'run_attempt': os.environ['GITHUB_RUN_ATTEMPT'],
+              'repository': os.environ['GITHUB_REPOSITORY'],
+              'event': os.environ['GITHUB_EVENT_NAME'],
+              'started_at': datetime.datetime.now(datetime.timezone.utc).isoformat(),
+          }, indent=2) + '\n')
+          PY
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ env.F1_HEAD_SHA }}
+          persist-credentials: false
+      - uses: actions/setup-python@42375524e23c412d93fb67b49958b491fce71c38 # v5.4.0
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "24"
+      - name: Enable the existing full-tier namespace requirements
+        shell: bash
+        run: |
+          set -euo pipefail
+          {
+            if [ -e /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]; then
+              sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+            fi
+            if [ -e /proc/sys/kernel/unprivileged_userns_clone ]; then
+              sudo sysctl -w kernel.unprivileged_userns_clone=1
+            fi
+            unshare --user --map-root-user --mount --pid --fork --net -- true
+          } 2>&1 | tee "$F1_EVIDENCE_ROOT/namespace-setup.log"
+      - name: Install the locked browser verifier and hermetic Chromium
+        shell: bash
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: "0"
+        run: |
+          set -euo pipefail
+          {
+            npm ci --ignore-scripts --no-audit --no-fund --prefix motion-library/verify
+            motion-library/verify/node_modules/.bin/playwright install --with-deps chromium --only-shell
+          } 2>&1 | tee "$F1_EVIDENCE_ROOT/browser-install.log"
+      - name: Provision the reviewed Node binary in a trusted per-run prefix if needed
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY' 2>&1 | tee "$F1_EVIDENCE_ROOT/node-provision.log"
+          import hashlib, json, os, pathlib, shutil, subprocess
+          from engineering_os import governor
+
+          source = pathlib.Path(shutil.which('node')).resolve(strict=True)
+          source_sha = hashlib.sha256(source.read_bytes()).hexdigest()
+          destination = source
+          try:
+              governor._trusted_source(str(source))
+          except governor.GovernorDenied:
+              # Independently reviewed CI provisioning: install only the binary supplied
+              # by the pinned setup-node action into a NEW root-owned prefix. Never
+              # change ownership or permissions of an existing runtime or its ancestors.
+              prefix = pathlib.Path('/usr/local/lib/f1-layer-runtime') / (
+                  os.environ['GITHUB_RUN_ID'] + '-' + os.environ['GITHUB_RUN_ATTEMPT'])
+              if prefix.exists() or prefix.is_symlink():
+                  raise SystemExit('Refusing to reuse a Node runtime prefix')
+              destination = prefix / 'bin/node'
+              subprocess.run(['sudo', 'install', '-d', '-m', '0755', str(destination.parent)], check=True)
+              subprocess.run(['sudo', 'install', '-m', '0755', str(source), str(destination)], check=True)
+          destination_sha = hashlib.sha256(destination.read_bytes()).hexdigest()
+          if destination_sha != source_sha:
+              raise SystemExit('Provisioned Node differs from the setup-node binary')
+          governor._trusted_source(str(destination))
+          record = {'source': str(source), 'destination': str(destination),
+                    'source_sha256': source_sha, 'destination_sha256': destination_sha,
+                    'setup_node_action': '49933ea5288caeca8642d1e84afbd3f7d6820020',
+                    'version': subprocess.check_output([str(destination), '--version'], text=True).strip()}
+          evidence = pathlib.Path(os.environ['F1_EVIDENCE_ROOT'])
+          (evidence / 'node-provision.json').write_text(json.dumps(record, indent=2) + '\n')
+          with open(os.environ['GITHUB_PATH'], 'a') as output:
+              output.write(str(destination.parent) + '\n')
+          PY
+      - name: Verify all twenty layers once and validate their original receipts
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B scripts/verify_f1_layers.py --expected-sha "$F1_HEAD_SHA" \
+            --evidence "$F1_EVIDENCE_ROOT" 2>&1 | tee "$F1_EVIDENCE_ROOT/verification-console.log"
+      - name: Finalize the evidence manifest even on failure
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -n "${F1_EVIDENCE_ROOT:-}" ] && [ -d "$F1_EVIDENCE_ROOT" ]; then
+            python3 - <<'PY'
+          import hashlib, json, os, pathlib
+          root = pathlib.Path(os.environ['F1_EVIDENCE_ROOT'])
+          manifest = {path.relative_to(root).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
+                      for path in sorted(root.rglob('*')) if path.is_file() and not path.is_symlink()
+                      and path.name != 'SHA256SUMS.json'}
+          (root / 'SHA256SUMS.json').write_text(json.dumps(manifest, indent=2, sort_keys=True) + '\n')
+          PY
+          fi
+      - name: Preserve the complete verification evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: f1-layers-${{ env.F1_HEAD_SHA }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ env.F1_EVIDENCE_ROOT }}
+          if-no-files-found: error
+          retention-days: 14
