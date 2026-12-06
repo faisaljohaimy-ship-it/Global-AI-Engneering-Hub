@@ -9,6 +9,7 @@ python3 hub.py audit
 python3 hub.py architecture
 python3 hub.py capabilities --query playwright
 python3 hub.py health --project /path/to/project
+python3 hub.py dashboard
 python3 hub.py motions
 python3 hub.py integrations
 python3 hub.py search cinema
@@ -26,6 +27,15 @@ python3 -m http.server 8000 --bind 127.0.0.1 # open /motion-lab/ or /motion-stud
 Onboarding defaults to dry-run and writes only absent `.engineering/` files plus the reviewed `hub-capabilities` discovery skill in the Codex and Claude skill locations. It never overwrites existing files. Review generated files in an isolated branch. No shared credentials or subscription quotas.
 
 ## Evidence snapshot
+
+`hub.py dashboard` reads existing receipts and shows the checkout version, SHA,
+layer verification, and resource counts. Use `--state DIR` for a layer receipt
+directory and `--evidence FILE` for capability observations. Tool registration
+comes from the activation manifest and skill bindings. Installation and test
+counts require matching observations in the current environment.
+`--watch 5` refreshes the local display every five seconds. Add `--json` for
+one JSON object per snapshot. Agent, MCP, cost and production activity remain
+unknown until a separate runtime check supplies evidence.
 
 `hub.py audit` derives counts from manifests and browser evidence rather than
 hard-coding them. The current phase indexes 156 motion specifications, exposes 30

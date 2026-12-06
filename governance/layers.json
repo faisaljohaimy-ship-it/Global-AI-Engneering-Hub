@@ -236,7 +236,9 @@
       "engineering_os.adapters:requirements",
       "engineering_os.adapters:cinematic_production",
       "engineering_os.adapters:release_engine",
-      "engineering_os.adapters:independent_assurance"
+      "engineering_os.adapters:independent_assurance",
+      "engineering_os.capability_index:build",
+      "engineering_os.readiness:snapshot"
     ],
     "inputs": [
       "CLI commands",

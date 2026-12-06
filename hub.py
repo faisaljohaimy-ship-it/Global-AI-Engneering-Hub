@@ -413,6 +413,11 @@ def main():
     capability_parser.add_argument("--evidence", type=pathlib.Path, help="Optional local qualification evidence for the index")
     health_parser = commands.add_parser("health")
     health_parser.add_argument("--project")
+    dashboard_parser = commands.add_parser("dashboard", help="Read the local F1 evidence dashboard")
+    dashboard_parser.add_argument("--state", help="Directory containing layer receipts")
+    dashboard_parser.add_argument("--evidence", type=pathlib.Path, help="Local capability qualification evidence")
+    dashboard_parser.add_argument("--watch", type=int, metavar="SECONDS", help="Refresh until interrupted")
+    dashboard_parser.add_argument("--json", action="store_true", help="One JSON object per snapshot")
     recorded = ("motion counts from recorded, source-bound receipts; runtime_verified is recorded, not re-run on this host"
                 " (live_recheck_performed stays false)")
     commands.add_parser("motions", help=recorded, description=recorded)
@@ -522,6 +527,13 @@ def main():
             result = control.capabilities(args.query, args.state)
     elif args.cmd == "health":
         result = control.health(args.project)
+    elif args.cmd == "dashboard":
+        from engineering_os import readiness
+
+        if args.watch is not None and not 1 <= args.watch <= 86400:
+            dashboard_parser.error("--watch must be between 1 and 86400 seconds")
+        sys.exit(readiness.run(layer_state=args.state, evidence_path=args.evidence,
+                               interval=args.watch, as_json=args.json))
     elif args.cmd == "motions":
         result = control.motions()
     elif args.cmd == "integrations":

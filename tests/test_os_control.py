@@ -367,6 +367,70 @@ class CapabilityIndexTests(unittest.TestCase):
         index.apply_observation(row, {"source_sha256": row["source_sha256"], "installed": True}, False)
         self.assertIsNone(row["installed"])
         self.assertEqual(row["test"]["status"], "not-verified")
+        self.assertEqual(row["observation_binding"], "foreign-environment")
+
+    def test_dashboard_distinguishes_registration_observation_and_activity(self):
+        name = "grafana/k6"
+        row, = index.build(query=name)["entries"]
+        self.assertTrue(row["registered"])
+        self.assertFalse(index.build(query="github/spec-kit")["entries"][0]["registered"])
+        self.assertTrue(index.build(query="skill:gaie-audit")["entries"][0]["registered"])
+        self.assertTrue(index.build(query="promptfoo/promptfoo")["entries"][0]["registered"])
+        source = "scripts/probe_f1_candidates.py"
+        digest = hashlib.sha256((control.ROOT / source).read_bytes()).hexdigest()
+        proof = {"status": "passed", "sources": {source: digest}, "tracked_sources": {source: digest}}
+        evidence = {
+            "schema_version": 1,
+            "environment": {"identity_sha256": index.environment_identity()},
+            "proofs": {"private-evidence.json": proof},
+            "observations": [{
+                "id": name, "source_sha256": row["source_sha256"],
+                "status": "passed", "installed": True, "evidence": "private-evidence.json",
+            }],
+        }
+        with tempfile.TemporaryDirectory() as folder:
+            state = pathlib.Path(folder) / "state"
+            path = pathlib.Path(folder) / "qualification.json"
+            command = [sys.executable, "-B", str(control.ROOT / "hub.py"), "dashboard",
+                       "--state", str(state), "--evidence", str(path), "--json"]
+            path.write_text(json.dumps(evidence))
+            result = subprocess.run(command, capture_output=True, text=True, check=True, timeout=15)
+            report = json.loads(result.stdout)
+            tools = report["resources"]["tools"]
+            self.assertEqual((tools["installed"], tools["tested"], tools["passed"]), (1, 1, 1))
+            self.assertIsNone(tools["active"])
+            self.assertIsNone(report["activity"]["agents"])
+            self.assertIsNone(report["activity"]["mcp"])
+            self.assertEqual(report["layers"]["verified"], 0)
+            self.assertEqual(report["layers"]["total"], 20)
+            self.assertNotIn("private-evidence.json", result.stdout)
+            self.assertFalse(state.exists())
+
+            proof["tracked_sources"][source] = "0" * 64
+            path.write_text(json.dumps(evidence))
+            result = subprocess.run(command, capture_output=True, text=True, check=True, timeout=15)
+            tools = json.loads(result.stdout)["resources"]["tools"]
+            self.assertEqual((tools["installed"], tools["tested"], tools["source_mismatch"]), (0, 0, 1))
+            self.assertFalse(state.exists())
+
+            state.mkdir(mode=0o700)
+            layer = state / "L01.json"
+            layer.write_text(json.dumps({"at": "private-receipt-value"}))
+            layer.chmod(0o600)
+            result = subprocess.run(command, capture_output=True, text=True, check=True, timeout=15)
+            self.assertNotIn("private-receipt-value", result.stdout)
+            self.assertEqual(json.loads(result.stdout)["layers"]["unverified"], 20)
+
+    def test_dashboard_keeps_receipts_available_when_cleanliness_is_unknown(self):
+        from engineering_os import readiness
+
+        with tempfile.TemporaryDirectory() as folder:
+            state = pathlib.Path(folder) / "state"
+            with mock.patch.object(readiness, "checkout_guard", side_effect=ValueError("partial checkout")):
+                report = readiness.snapshot(layer_state=state)
+        self.assertIsNone(report["checkout"]["dirty"])
+        self.assertEqual(report["layers"]["total"], 20)
+        self.assertEqual(report["layers"]["evidence_scope"], "source-bound-receipts")
 
     def test_declared_probe_changes_invalidate_observation_inputs(self):
         name = "openai/tiktoken"
