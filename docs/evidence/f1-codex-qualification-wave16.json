@@ -1,0 +1,2416 @@
+{
+  "schema_version": 1,
+  "base_revision": "9a365ce21c094f9c51dae5cda5e8fc37fdccfa45",
+  "recorded_at_utc": "2026-12-05T01:27:20.038437+00:00",
+  "scope": "Source-bound local fixture execution in the specified isolated environments. No external inference or protected connectors.",
+  "environment": {
+    "kind": "Codex Cloud Linux x86_64",
+    "identity_sha256": "41b84da877e14229ff98c04aaee5bf4277b146db27f83e4eb62c5ae135ef2ff0"
+  },
+  "coordination": {
+    "claude_intake": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/73",
+    "separate_items": [
+      "github/docs-drift",
+      "anthropic/session-report",
+      "opentelemetry/trace-check"
+    ],
+    "existing_tool_ids_qualified": 0,
+    "new_tool_ids": 7,
+    "new_skills": 7
+  },
+  "proofs": {
+    "networkx-shortest-path-review": {
+      "version": "3.7",
+      "source": "https://github.com/networkx/networkx/tree/49ca2290b80c1389eb4d8d8e49dcba73f8fec016",
+      "revision": "49ca2290b80c1389eb4d8d8e49dcba73f8fec016",
+      "license": "BSD-3-Clause",
+      "license_source": "https://github.com/networkx/networkx/blob/49ca2290b80c1389eb4d8d8e49dcba73f8fec016/LICENSE.txt",
+      "attribution": "NetworkX from the NetworkX developers. F1 delivers MIT-authored adapter, probe and skill documentation; the official wheel is acquired separately.",
+      "publisher": "NetworkX maintainers and PyPI Trusted Publishing release workflow",
+      "publisher_evidence": "https://github.com/networkx/networkx/releases/tag/networkx-3.7",
+      "publisher_scope": "The annotated official GitHub tag validates against the release commit. The official wheel license and five relevant NetworkX modules match source bytes. The official PyPI provenance DSSE subject digest and signature verify with its supplied certificate, without independent Fulcio root or Rekor inclusion verification.",
+      "distribution_verification": {
+        "tag": "networkx-3.7",
+        "tag_object": "c7845e90bc0c5b9f470b9a3695256bdbf3b38bd6",
+        "tag_signature": "GitHub verification valid",
+        "exact_source_matches": {
+          "networkx/__init__.py": "1bc359b4d01d991c0e61956ea6aff993988b9bcba5063289fd20b09ff036f74a",
+          "networkx/algorithms/shortest_paths/weighted.py": "da0e0636110e356f79b0dca01a3a2e7b09d78da4f06867dcb6ebaab6a956904d",
+          "networkx/classes/digraph.py": "212a06e63ba05bfbf2ce48f038acd4cf1057ed26ce49342b3e586427892e58a2",
+          "networkx/utils/backends.py": "447dda1a594ddf2881ee503b394bcde62145b5cb4ef6793f556101cd9590be18",
+          "networkx/utils/configs.py": "d4b14d1e0911e82757c53a4d4fc8f841d439be7e6bec14f33e5c4562b126eff1",
+          "networkx-3.7.dist-info/licenses/LICENSE.txt": "6025f323ea29dc2f0ee0abd9523bf910186f55b0e148e6ebf646c55566278e2e"
+        },
+        "provenance_url": "https://pypi.org/integrity/networkx/3.7/networkx-3.7-py3-none-any.whl/provenance",
+        "provenance_sha256": "fdba71c201e8d482ddddb34dade4fc0d3cadf113138b926b4e4e1115bd96fef5",
+        "workflow": "https://github.com/networkx/networkx/.github/workflows/release.yml",
+        "dsse_payload_signature": "OpenSSL verified with supplied certificate public key",
+        "fulcio_root_and_rekor_inclusion": "not independently verified"
+      },
+      "dedup": {
+        "registry_id": "new",
+        "tool_scope": "Explicit directed, weighted graph fixtures, built-in Dijkstra distance and stable witness selection. The existing project memory graph, SQL checks and offline citation search have different domains and contracts."
+      },
+      "runtime": "Linux amd64 pinned Debian CPython 3.13.5-2+deb13u5. Bubblewrap creates a fresh network namespace and mounts the reviewed interpreter, its standard library and eight pinned executable/library files, the worker, and staged wheel and fixture read-only.",
+      "permissions": [
+        "read a single directly named bounded synthetic JSON graph fixture from its explicit workspace",
+        "read and verify one externally acquired official wheel against a published SHA-256",
+        "run a transient dedicated Python process using read-only mounts, cleared environment and network isolation"
+      ],
+      "permission_scope": "Use the built-in NetworkX backend with no optional dependencies or backend loading. Accept only positive integer weights in a bounded directed graph. The interface exposes no graph/file import formats other than the fixed JSON contract, application imports, host/path topology discovery, configuration, network export, credentials, model or provider access.",
+      "cost_incremental_usd": 0,
+      "package_pins": [
+        {
+          "name": "networkx",
+          "version": "3.7",
+          "wheel": "networkx-3.7-py3-none-any.whl",
+          "url": "https://files.pythonhosted.org/packages/7e/cd/fe58041e9011f307c490e3e17dd48cc516448f7c698a3f2d9d9d65d7e6a8/networkx-3.7-py3-none-any.whl",
+          "sha256": "e3fd2c13a7814cee3746340d8d7f8598a67f16a58bf47fb7f8793fab6efca1b0",
+          "bytes": 2142205,
+          "license": "BSD-3-Clause",
+          "source": "https://github.com/networkx/networkx/tree/49ca2290b80c1389eb4d8d8e49dcba73f8fec016",
+          "mandatory_dependencies": [],
+          "provenance": "https://pypi.org/integrity/networkx/3.7/networkx-3.7-py3-none-any.whl/provenance"
+        }
+      ],
+      "advisory_scan": {
+        "provider": "OSV PyPI and official GitHub repository security advisories",
+        "exact_package_results": {
+          "networkx:3.7": []
+        },
+        "github_published_results": [],
+        "closure_review": "One pure Python wheel with zero mandatory dependencies. Debian compression libraries used by Python import are pinned by digest and receive no archive data from the fixture."
+      },
+      "replay": {
+        "command": "/usr/bin/python3.13 -I -S -B deliver/scripts/probe_networkx_shortest_path.py \"$PWD/wheels\"",
+        "equivalent_repeat_output": true,
+        "receipt_sha256": "152830224b77974db057549e07166abc34a19b0ebf27d0054e981fbbe58378ca"
+      },
+      "skill_structure_validator": "OpenAI skill validator passed",
+      "local_qualification_index_cases": {
+        "Audit NetworkX shortest path in this repository": {
+          "intent": "audit",
+          "selected": "networkx-shortest-path-review"
+        },
+        "افحص أقصر مسار باستخدام NetworkX في هذا المستودع": {
+          "intent": "audit",
+          "selected": "networkx-shortest-path-review"
+        },
+        "Audit NetworkX packaging in this repository": {
+          "intent": "audit",
+          "selected": null
+        },
+        "Audit shortest path in this repository": {
+          "intent": "audit",
+          "selected": null
+        },
+        "What is a shortest path?": {
+          "intent": "query",
+          "selected": null
+        }
+      },
+      "base_f1_router": {
+        "sha": "920a8ef5dcf218f4f4ee7fc7a7e82c05dbff1d53",
+        "status": "routed",
+        "intent": "audit",
+        "project": "gaie-hub",
+        "skill": "gaie-audit"
+      },
+      "skill": "networkx-shortest-path-review",
+      "tool": "networkx/networkx",
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "least_weight_and_stable_tie": {
+            "exit": 0,
+            "report": {
+              "directed": true,
+              "distance": 5,
+              "matched": true,
+              "path": [
+                "start",
+                "a",
+                "end"
+              ],
+              "version": "3.7"
+            }
+          },
+          "stable_tie_reordered_input": {
+            "exit": 0,
+            "report": {
+              "directed": true,
+              "distance": 5,
+              "matched": true,
+              "path": [
+                "start",
+                "a",
+                "end"
+              ],
+              "version": "3.7"
+            }
+          },
+          "reverse_unreachable": {
+            "exit": 0,
+            "report": {
+              "directed": true,
+              "distance": null,
+              "matched": true,
+              "path": null,
+              "version": "3.7"
+            }
+          },
+          "identity_path": {
+            "exit": 0,
+            "report": {
+              "directed": true,
+              "distance": 0,
+              "matched": true,
+              "path": [
+                "start"
+              ],
+              "version": "3.7"
+            }
+          },
+          "positive_cycle_off_path": {
+            "exit": 0,
+            "report": {
+              "directed": true,
+              "distance": 3,
+              "matched": true,
+              "path": [
+                "a",
+                "start",
+                "b"
+              ],
+              "version": "3.7"
+            }
+          },
+          "negative_weight": {
+            "exit": 2,
+            "report": null
+          },
+          "zero_weight": {
+            "exit": 2,
+            "report": null
+          },
+          "boolean_weight": {
+            "exit": 2,
+            "report": null
+          },
+          "duplicate_directed_edge": {
+            "exit": 2,
+            "report": null
+          },
+          "undeclared_node": {
+            "exit": 2,
+            "report": null
+          },
+          "self_edge": {
+            "exit": 2,
+            "report": null
+          },
+          "boolean_expected_distance": {
+            "exit": 2,
+            "report": null
+          },
+          "too_many_nodes": {
+            "exit": 2,
+            "report": null
+          },
+          "false_weight_expectation": {
+            "exit": 1,
+            "report": {
+              "directed": true,
+              "distance": 5,
+              "matched": false,
+              "path": [
+                "start",
+                "a",
+                "end"
+              ],
+              "version": "3.7"
+            }
+          },
+          "false_unreachable_expectation": {
+            "exit": 1,
+            "report": {
+              "directed": true,
+              "distance": 5,
+              "matched": false,
+              "path": [
+                "start",
+                "a",
+                "end"
+              ],
+              "version": "3.7"
+            }
+          },
+          "duplicate_json_key": {
+            "exit": 2,
+            "report": null
+          },
+          "outside_workspace": {
+            "exit": 2,
+            "report": null
+          },
+          "linked_fixture": {
+            "exit": 2,
+            "report": null
+          },
+          "hardlinked_fixture": {
+            "exit": 2,
+            "report": null
+          },
+          "oversize_fixture": {
+            "exit": 2,
+            "report": null
+          },
+          "same_size_tampered_wheel": {
+            "exit": 2,
+            "report": null
+          }
+        }
+      },
+      "reviewed_intake_sha256": "1eeb0c08ff05ab516c5b2471f1daab248af96ee3868c257236c2dc3f94b75419",
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_networkx_shortest_path.py": "d3922afd9f9e5ababf7600e9c1891d59afcce138fe32a4349c2b58f6ffc93817",
+        "skills/networkx-shortest-path-review/SKILL.md": "afc28eed6facaf940398c53ed2a24535314840dcd030dd1d6bf1468e32e3d117",
+        "tools/networkx-shortest-path-check/README.md": "c3f3bd89b4307ae8625b58e856c0e7f8358df472fa489f4ff22e806df9839cde",
+        "tools/networkx-shortest-path-check/check.py": "1c8f410ff7eeb269f3a32e871624605bb30a8aaa682d1f15e863a1ce1a92a4ab",
+        "tools/networkx-shortest-path-check/worker.py": "83279e4c738bd409c0f875eabe7343a947883e63a9a9607626fe871da34b7eb8"
+      }
+    },
+    "tinycss2-declaration-review": {
+      "version": "1.5.1",
+      "owner": "Codex",
+      "publisher": "Kozea/tinycss2",
+      "license": "BSD-3-Clause",
+      "publisher_evidence": "https://github.com/Kozea/tinycss2/releases/tag/v1.5.1",
+      "publisher_scope": "Tagged source, official wheel digests, file/license equivalence, and DSSE signatures with supplied publisher certificates.",
+      "reviewed_packages": [
+        {
+          "name": "tinycss2",
+          "publisher": "Kozea/tinycss2",
+          "version": "1.5.1",
+          "tag": "v1.5.1",
+          "revision": "f295a49711a4d348664bba7fb34113b3b4b78cb2",
+          "source": "https://github.com/Kozea/tinycss2/commit/f295a49711a4d348664bba7fb34113b3b4b78cb2",
+          "source_archive_sha256": "7a41eaacc445c31d95570c255a56117b78e0cd4507908ed556b5e32b2097511e",
+          "wheel": "tinycss2-1.5.1-py3-none-any.whl",
+          "wheel_sha256": "3415ba0f5839c062696996998176c4a3751d18b7edaaeeb658c9ce21ec150661",
+          "license": "BSD-3-Clause",
+          "license_sha256": "6b94acee20ec9f2709333134f3ba70322535fb420af0ce8c1455d9cbe297f1d5",
+          "publisher_git_signature_verified": false,
+          "matched_package_files": 10,
+          "exact_osv_matches": 0,
+          "pypi_provenance_available": true,
+          "publisher_wheel_statement_signature_with_supplied_certificate": true,
+          "certificate_chain_and_transparency_independently_verified": false
+        },
+        {
+          "name": "webencodings",
+          "publisher": "CourtBouillon/webencodings",
+          "version": "0.6.1",
+          "tag": "v0.6.1",
+          "revision": "601652c316f99e19d81ea7a35a7b1018f3137ea5",
+          "source": "https://github.com/CourtBouillon/webencodings/commit/601652c316f99e19d81ea7a35a7b1018f3137ea5",
+          "source_archive_sha256": "ac4e6d5ef8843616e948835e74b9699bc66bc51838ff0a116f771be7a0ecdda3",
+          "wheel": "webencodings-0.6.1-py3-none-any.whl",
+          "wheel_sha256": "7fab6269c8bf237c657876b52058ccb182e861518d1c695c1a9aaa8c1c105d5b",
+          "license": "BSD-3-Clause",
+          "license_sha256": "e06ef33485e7498ad592887c41fa79cc8a7fecde576c7210e11bfdddef58040e",
+          "publisher_git_signature_verified": false,
+          "matched_package_files": 3,
+          "exact_osv_matches": 0,
+          "pypi_provenance_available": true,
+          "publisher_wheel_statement_signature_with_supplied_certificate": true,
+          "certificate_chain_and_transparency_independently_verified": false
+        }
+      ],
+      "proof_sha256": "c3b0e97eb02cf840c999cc16d3dfc6b9d60375e5bd1dccf5ea4cb804150715f6",
+      "runtime": {
+        "platform": "Linux x86_64",
+        "python": "CPython 3.13.5",
+        "isolation": "Bubblewrap unshare-all",
+        "network": false
+      },
+      "cost_incremental_usd": 0,
+      "permissions": "Only selected STDIN, verified wheel snapshots, read-only system runtime, temporary sandbox. No parser plugins, file fetch, stylesheet loading or browser rendering.",
+      "skill": "tinycss2-declaration-review",
+      "tool": "Kozea/tinycss2",
+      "source": "https://github.com/Kozea/tinycss2",
+      "revision": "f295a49711a4d348664bba7fb34113b3b4b78cb2",
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "rtl_logical_declarations": {
+            "exit": 0,
+            "status": "matched",
+            "version": "1.5.1",
+            "declarations": [
+              {
+                "name": "direction",
+                "value": "rtl",
+                "important": false
+              },
+              {
+                "name": "margin-inline-start",
+                "value": ".5rem",
+                "important": true
+              },
+              {
+                "name": "--Accent",
+                "value": "#246",
+                "important": false
+              }
+            ]
+          },
+          "missing_important": {
+            "exit": 1,
+            "status": "declaration-mismatch",
+            "version": "1.5.1",
+            "declarations": [
+              {
+                "name": "direction",
+                "value": "rtl",
+                "important": false
+              },
+              {
+                "name": "margin-inline-start",
+                "value": ".5rem",
+                "important": false
+              },
+              {
+                "name": "--Accent",
+                "value": "#246",
+                "important": false
+              }
+            ]
+          },
+          "order_changed": {
+            "exit": 1,
+            "status": "declaration-mismatch",
+            "version": "1.5.1",
+            "declarations": [
+              {
+                "name": "direction",
+                "value": "rtl",
+                "important": false
+              },
+              {
+                "name": "margin-inline-start",
+                "value": ".5rem",
+                "important": true
+              },
+              {
+                "name": "--Accent",
+                "value": "#246",
+                "important": false
+              }
+            ]
+          },
+          "custom_property_case_changed": {
+            "exit": 1,
+            "status": "declaration-mismatch",
+            "version": "1.5.1",
+            "declarations": [
+              {
+                "name": "direction",
+                "value": "rtl",
+                "important": false
+              },
+              {
+                "name": "margin-inline-start",
+                "value": ".5rem",
+                "important": true
+              },
+              {
+                "name": "--accent",
+                "value": "#246",
+                "important": false
+              }
+            ]
+          },
+          "layout_value_changed": {
+            "exit": 1,
+            "status": "declaration-mismatch",
+            "version": "1.5.1",
+            "declarations": [
+              {
+                "name": "direction",
+                "value": "rtl",
+                "important": false
+              },
+              {
+                "name": "margin-inline-start",
+                "value": "1rem",
+                "important": true
+              },
+              {
+                "name": "--Accent",
+                "value": "#246",
+                "important": false
+              }
+            ]
+          },
+          "literal_fallback_order": {
+            "exit": 0,
+            "status": "matched",
+            "version": "1.5.1",
+            "declarations": [
+              {
+                "name": "display",
+                "value": "block",
+                "important": false
+              },
+              {
+                "name": "display",
+                "value": "grid",
+                "important": false
+              }
+            ]
+          },
+          "mixed_literal_list": {
+            "exit": 0,
+            "status": "matched",
+            "version": "1.5.1",
+            "declarations": [
+              {
+                "name": "font-family",
+                "value": "system-ui, sans-serif",
+                "important": false
+              }
+            ]
+          },
+          "missing_colon": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Expected valid literal declarations"
+          },
+          "resource_function_refused": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Expected a short literal CSS declaration list"
+          },
+          "rule_refused": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Expected a short literal CSS declaration list"
+          },
+          "at_rule_refused": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Expected a short literal CSS declaration list"
+          },
+          "empty_value_refused": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Invalid bounded declaration entry"
+          },
+          "wrong_expectation_type": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Invalid bounded declaration entry"
+          },
+          "duplicate_json_key": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Duplicate JSON object member"
+          },
+          "oversized_contract": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "CSS contract exceeds the byte limit"
+          },
+          "tampered_wheel": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Wheel digest mismatch for tinycss2-1.5.1-py3-none-any.whl"
+          }
+        }
+      },
+      "reviewed_intake_sha256": "5aaffbea23f5a72a2d1b766b9ba904b032f1a6aeab84ce0b9054977fdb03add3",
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_tinycss2_declaration.py": "e65840e96f2d1cd87b7aadbc6b929f98e12b9e0ff511265c16066510213af4b2",
+        "skills/tinycss2-declaration-review/SKILL.md": "1f2e194a234c68f9e254744ae3863bf4d8ae8bb750943e36ed176c0684922574",
+        "tools/css-declaration-contract/README.md": "e03faaa3a56eb224a24eb13d353bcfab636e1e81c75d86608be860ef0da0d495",
+        "tools/css-declaration-contract/check.py": "e5925baea10993d9b58c61f410c73a42114fe497f549769b37a2ea6f47c3fb64",
+        "tools/css-declaration-contract/worker.py": "95910ff6510ee572401a9f655ed07747ed7cbad836fb69f79c0bd3f907d93d82"
+      }
+    },
+    "polib-gettext-mo-runtime-review": {
+      "distinct_existing_behavior": "Babel reviews named placeholders and plural slots in PO text. polib compiles MO bytes and checks contextual and plural lookup behavior.",
+      "license": "MIT",
+      "offline_replay_byte_equal": true,
+      "osv_exact_version_matches": [],
+      "package_no_external_dependencies": true,
+      "proof_sha256": "1dda589b17feede97e6ff5dec42ccde29e97cc585e31ca49d9ffb0e701c2ee31",
+      "publisher": "izimobil/polib",
+      "publisher_archive_sha256": "0493b61ec66c9ac1588471f1e5e2d4788e46f4fc30eb832951995260b4e72bff",
+      "publisher_revision": "f7854ac57527485f665ff6b58f4374d5516b25dc",
+      "pypi_attestation_endpoint_status": 404,
+      "pypi_release_date": "2023-02-23T17:53:59.919376Z",
+      "pypi_source_distribution": "https://files.pythonhosted.org/packages/10/9a/79b1067d27e38ddf84fe7da6ec516f1743f31f752c6122193e7bce38bdbf/polib-1.2.0.tar.gz",
+      "pypi_wheel": "https://files.pythonhosted.org/packages/6b/99/45bb1f9926efe370c6dbe324741c749658e44cb060124f28dad201202274/polib-1.2.0-py2.py3-none-any.whl",
+      "repository_last_push": "2025-01-10T08:31:03Z",
+      "runtime": "Debian CPython 3.13.5, Linux x86-64, outer and worker Bubblewrap network namespaces",
+      "runtime_sha256": "889c603f0d17cb54060951bcf4c4f9b8c9ebd9e52b392c70209bbb9755d797d9",
+      "scope": "Fixed synthetic Arabic PO catalogues, in-memory MO compilation and stdlib GNUTranslations. No operator PO paths, credentials, remote network or output artifact writes.",
+      "selector_scope": "Production normalization and Index with the previous staged policy plus the candidate.",
+      "source_distribution_sha256": "f3ef94aefed6e183e342a8a269ae1fc4742ba193186ad76f175938621dbfc26b",
+      "version": "1.2.0",
+      "wheel_sdist_and_tagged_source_member_sha256": {
+        "LICENSE": "ec198e4296135923ac95b98cae58b14eb25d41d7a1e412241393802af6bf65fa",
+        "polib.py": "ab389b2ee2a6d2a09033d2b9b015673c7ac4cc3546cdcced17701b89115852d8"
+      },
+      "wheel_sha256": {
+        "polib-1.2.0-py2.py3-none-any.whl": "1c77ee1b81feb31df9bca258cbc58db1bbb32d10214b173882452c73af06d62d"
+      },
+      "skill": "polib-gettext-mo-runtime-review",
+      "tool": "izimobil/polib",
+      "source": "https://github.com/izimobil/polib/tree/f7854ac57527485f665ff6b58f4374d5516b25dc",
+      "revision": "f7854ac57527485f665ff6b58f4374d5516b25dc",
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "changed-wheel-refused": {
+            "exit": 2,
+            "reason": "Expected the exact reviewed polib wheel bytes",
+            "status": "refused"
+          },
+          "context-and-arabic-plurals": {
+            "exit": 0,
+            "expected_digest_matched": true,
+            "failed_lookups": [],
+            "fixture": "canonical",
+            "lookup_checks": 17,
+            "mo_sha256": "203f7976a7b39bbfef4bdc4d1cb241dad844292f6ed0e786e736fdedaba45a17",
+            "network_interfaces": [
+              "lo"
+            ],
+            "status": "matched",
+            "version": "1.2.0"
+          },
+          "hardlink-wheel-refused": {
+            "exit": 2,
+            "reason": "Expected an independently stored regular wheel",
+            "status": "refused"
+          },
+          "malformed-digest-refused": {
+            "exit": 2,
+            "reason": "Expected a lowercase SHA-256 digest",
+            "status": "refused"
+          },
+          "symlink-wheel-refused": {
+            "exit": 2,
+            "reason": "Could not open the pinned wheel or start the worker",
+            "status": "refused"
+          },
+          "unlisted-po-source-refused": {
+            "exit": 2,
+            "reason": "Fixture choice is restricted",
+            "status": "refused"
+          },
+          "valid-mo-with-regressed-context": {
+            "exit": 1,
+            "expected_digest_matched": true,
+            "failed_lookups": [
+              "status_context"
+            ],
+            "fixture": "collapsed-context",
+            "lookup_checks": 17,
+            "mo_sha256": "216664eef163af49dcfb8535c01f777da76deaf3f38439e7b3e36f7c934ac874",
+            "network_interfaces": [
+              "lo"
+            ],
+            "status": "mismatch",
+            "version": "1.2.0"
+          },
+          "wrong-digest-detected": {
+            "exit": 1,
+            "expected_digest_matched": false,
+            "failed_lookups": [],
+            "fixture": "canonical",
+            "lookup_checks": 17,
+            "mo_sha256": "203f7976a7b39bbfef4bdc4d1cb241dad844292f6ed0e786e736fdedaba45a17",
+            "network_interfaces": [
+              "lo"
+            ],
+            "status": "mismatch",
+            "version": "1.2.0"
+          }
+        }
+      },
+      "reviewed_intake_sha256": "6a0f7d00ee240ed380288bb1b94b225010ff058e7754579e4e1da4fc50df8c9d",
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_polib_mo_runtime.py": "0e1c472045273d0c22108e8044676f3db068715ce05cc27a02f14200415cef03",
+        "skills/polib-gettext-mo-runtime-review/SKILL.md": "82bd6463055a71a076af34148503c6a763e1a18e67de3e5ea9ab5dc8642b0395",
+        "tools/polib-mo-runtime/README.md": "a5a1b2457f5d19e2133e29f5967ca17161c9008e91ebdb4b0cf1359b38ad9bb6",
+        "tools/polib-mo-runtime/check.py": "31e03cfc78c0d876b804794fb45a70df65ca1f65e4d979a0ba431a418bf86338",
+        "tools/polib-mo-runtime/worker.py": "1f01d673c099271ea1aff9eb5f507e71e4ee07ead8183f452f7bd29a3b44b647"
+      }
+    },
+    "jinja2-template-input-review": {
+      "version": "3.1.6",
+      "owner": "codex",
+      "source": "https://github.com/pallets/jinja/tree/15206881c006c79667fe5154fe80c01c65410679",
+      "revision": "15206881c006c79667fe5154fe80c01c65410679",
+      "license": "BSD-3-Clause",
+      "license_source": "https://github.com/pallets/jinja/blob/15206881c006c79667fe5154fe80c01c65410679/LICENSE.txt",
+      "attribution": "Jinja and MarkupSafe by the Pallets project and contributors. F1 references the upstream wheel artifacts by digest.",
+      "publisher": "Pallets",
+      "publisher_evidence": "https://pypi.org/project/Jinja2/3.1.6/",
+      "publisher_scope": "Official PyPI wheel and source distribution pins, tagged GitHub source commits with verified status, and wheel Python files, type markers, and licenses matched against the source distributions and Git tree blobs. MarkupSafe stays zipped and uses its Python fallback.",
+      "dedup": "Jinja2 appears only as a transitive dependency of the Serena lock in F1. This item provides a dedicated, explicitly triggered context-reference contract and performs no templating render.",
+      "runtime": "Linux amd64 with six individually verified native artifacts (Debian CPython 3.13 executable and five libraries), standard library read-only-mounted, two verified wheel archives, Bubblewrap read-only and network isolation, util-linux CPU/address-space limits.",
+      "permissions": "Read one bounded authorized JSON fixture and the two pinned official wheel archives. Run the dedicated read-only parser child with no network or loader. No template compilation, execution or rendering, no provider credentials or production data.",
+      "parser_profile": {
+        "template_byte_limit": 4096,
+        "fixture_byte_limit": 16384,
+        "expected_variables_limit": 64,
+        "scope": "Restricted actual Jinja2 AST traversal for references in all branches and loop local bindings. Float tokens rejected before ast.literal_eval, direct Parser used so malformed input cannot trigger traceback compilation.",
+        "guard": "Runtime audit denies Python compile, exec, filesystem open, subprocess, and socket activity after loading reviewed package and codec code and before parsing."
+      },
+      "cost_incremental_usd": 0,
+      "package_pins": [
+        {
+          "name": "Jinja2",
+          "version": "3.1.6",
+          "license": "BSD-3-Clause",
+          "publisher": "Pallets",
+          "source": "https://github.com/pallets/jinja/tree/15206881c006c79667fe5154fe80c01c65410679",
+          "revision": "15206881c006c79667fe5154fe80c01c65410679",
+          "tagged_commit_verified_by_github": true,
+          "wheel": "jinja2-3.1.6-py3-none-any.whl",
+          "wheel_url": "https://files.pythonhosted.org/packages/62/a1/3d680cbfd5f4b8f15abc1d571870c5fc3e594bb582bc3b64ea099db13e56/jinja2-3.1.6-py3-none-any.whl",
+          "wheel_sha256": "85ece4451f492d0c13c5dd7c13a64681a86afae63a5f347908daf103ce6d2f67",
+          "wheel_size": 134899,
+          "sdist_url": "https://files.pythonhosted.org/packages/df/bf/f7da0350254c0ed7c72f3e33cef02e048281fec7ecec5f032d4aac52226b/jinja2-3.1.6.tar.gz",
+          "sdist_sha256": "0137fb05990d35f1275a587e9aee6d56da821fc83491a0fb838183be43f66d6d",
+          "wheel_source_files_match_sdist_and_git_tree_count": 26,
+          "license_sha256": "3b49dcee4105eb37bac10faf1be260408fe85d252b8e9df2e0979fc1e094437b",
+          "required_dependencies": [
+            "MarkupSafe>=2.0"
+          ],
+          "native_extension_used": false
+        },
+        {
+          "name": "MarkupSafe",
+          "version": "3.0.4",
+          "license": "BSD-3-Clause",
+          "publisher": "Pallets",
+          "source": "https://github.com/pallets/markupsafe/tree/ece26078ec168ebac69f02877238e68d4b376c91",
+          "revision": "ece26078ec168ebac69f02877238e68d4b376c91",
+          "tagged_commit_verified_by_github": true,
+          "wheel": "markupsafe-3.0.4-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+          "wheel_url": "https://files.pythonhosted.org/packages/63/e0/cec6865dfe88cb48fedd4b20aed6af5158e41092adcbf3e028bcc6ec2108/markupsafe-3.0.4-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+          "wheel_sha256": "434139499bb20b502ed3baa1f169e618f924a97e7a777fea1a49446d80106cf6",
+          "wheel_size": 23017,
+          "sdist_url": "https://files.pythonhosted.org/packages/38/9b/e422a865e1d5d57d0e509b4e0bf1c1a70a7f6382c29a5aa428df994c8bc8/markupsafe-3.0.4.tar.gz",
+          "sdist_sha256": "2e9ad7dd851bf45fab9f75cbff4cb493fee9979e8d8c7c9c3ee119022518edd6",
+          "wheel_source_files_match_sdist_and_git_tree_count": 3,
+          "license_sha256": "489a8e1108509ed98a37bb983e11e0f7e1d31f0bd8f99a79c8448e7ff37d07ea",
+          "required_dependencies": [],
+          "native_extension_used": false
+        }
+      ],
+      "advisory_scan": {
+        "provider": "OSV PyPI exact-version and upstream GitHub advisory lists",
+        "exact_package_results": {
+          "Jinja2@3.1.6": [],
+          "MarkupSafe@3.0.4": []
+        },
+        "historical_jinja_advisories_outside_version": [
+          {
+            "id": "GHSA-cpwx-vrp4-4pq7",
+            "affected": [
+              "<=3.1.5"
+            ]
+          },
+          {
+            "id": "GHSA-gmj6-6f8f-6699",
+            "affected": [
+              "<=3.1.4"
+            ]
+          },
+          {
+            "id": "GHSA-q2x7-8rv6-6q7h",
+            "affected": [
+              "<=3.1.4"
+            ]
+          },
+          {
+            "id": "GHSA-h75v-3vvj-5mfj",
+            "affected": [
+              "<3.1.4"
+            ]
+          },
+          {
+            "id": "GHSA-h5c8-rqwp-cp95",
+            "affected": [
+              "< 3.1.3"
+            ]
+          }
+        ],
+        "markupsafe_upstream_advisories": 0,
+        "response_sha256": "a695960dbd857a99b1fa5950f6b69013974aef100c8b9b4c2dbc4fe8c1fc42e9"
+      },
+      "proof_sha256": "99619535e7c541a634d9c50e3cda25d21e2f2c6ee0a99a197817b8ef5e24301b",
+      "skill": "jinja2-template-input-review",
+      "tool": "pallets/jinja",
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "all_if_branches_are_collected": {
+            "analysis": "jinja2-ast-only",
+            "exit": 0,
+            "missing": [],
+            "status": "matched",
+            "undeclared": [
+              "active",
+              "alternate",
+              "backup",
+              "idle",
+              "limit",
+              "priority",
+              "ready"
+            ],
+            "unexpected": [],
+            "version": "3.1.6"
+          },
+          "arabic_identifiers": {
+            "analysis": "jinja2-ast-only",
+            "exit": 0,
+            "missing": [],
+            "status": "matched",
+            "undeclared": [
+              "إخطار",
+              "العناصر",
+              "وجهة"
+            ],
+            "unexpected": [],
+            "version": "3.1.6"
+          },
+          "assignment_refused": {
+            "exit": 2,
+            "line": 1,
+            "reason": "unsupported Jinja2 syntax (Assign)",
+            "status": "refused"
+          },
+          "bad_utf8_refused": {
+            "exit": 2,
+            "reason": "fixture must be a UTF-8 JSON object",
+            "status": "refused"
+          },
+          "call_refused": {
+            "exit": 2,
+            "line": 1,
+            "reason": "unsupported Jinja2 syntax (Call)",
+            "status": "refused"
+          },
+          "context_contract_mismatch": {
+            "analysis": "jinja2-ast-only",
+            "exit": 1,
+            "missing": [
+              "required"
+            ],
+            "status": "mismatch",
+            "undeclared": [
+              "extra",
+              "present"
+            ],
+            "unexpected": [
+              "extra"
+            ],
+            "version": "3.1.6"
+          },
+          "deterministic_repeat": {
+            "analysis": "jinja2-ast-only",
+            "exit": 0,
+            "missing": [],
+            "status": "matched",
+            "undeclared": [
+              "customer",
+              "lookup",
+              "title"
+            ],
+            "unexpected": [],
+            "version": "3.1.6"
+          },
+          "expected_bad_identifier_refused": {
+            "exit": 2,
+            "reason": "expected_variables must contain at most 64 template identifiers",
+            "status": "refused"
+          },
+          "expected_duplicate_refused": {
+            "exit": 2,
+            "reason": "expected_variables contains a duplicate identifier",
+            "status": "refused"
+          },
+          "fifo_refused": {
+            "exit": 2,
+            "reason": "select an independently stored regular file within the byte bound",
+            "status": "refused"
+          },
+          "filter_refused": {
+            "exit": 2,
+            "line": 1,
+            "reason": "unsupported Jinja2 syntax (Filter)",
+            "status": "refused"
+          },
+          "fixture_byte_bound": {
+            "exit": 2,
+            "reason": "select an independently stored regular file within the byte bound",
+            "status": "refused"
+          },
+          "float_literal_without_eval": {
+            "exit": 2,
+            "line": 1,
+            "reason": "floating-point literals are outside the AST-only profile",
+            "status": "refused"
+          },
+          "hardlink_refused": {
+            "exit": 2,
+            "reason": "select an independently stored regular file within the byte bound",
+            "status": "refused"
+          },
+          "include_refused_without_loader": {
+            "exit": 2,
+            "line": 1,
+            "reason": "unsupported Jinja2 syntax (Include)",
+            "status": "refused"
+          },
+          "inheritance_refused": {
+            "exit": 2,
+            "line": 1,
+            "reason": "unsupported Jinja2 syntax (Extends)",
+            "status": "refused"
+          },
+          "interpolation_context_only": {
+            "analysis": "jinja2-ast-only",
+            "exit": 0,
+            "missing": [],
+            "status": "matched",
+            "undeclared": [
+              "customer",
+              "lookup",
+              "title"
+            ],
+            "unexpected": [],
+            "version": "3.1.6"
+          },
+          "json_duplicate_key_refused": {
+            "exit": 2,
+            "reason": "duplicate fixture key",
+            "status": "refused"
+          },
+          "literal_string_key": {
+            "analysis": "jinja2-ast-only",
+            "exit": 0,
+            "missing": [],
+            "status": "matched",
+            "undeclared": [
+              "customer"
+            ],
+            "unexpected": [],
+            "version": "3.1.6"
+          },
+          "literal_text_has_no_context": {
+            "analysis": "jinja2-ast-only",
+            "exit": 0,
+            "missing": [],
+            "status": "matched",
+            "undeclared": [],
+            "unexpected": [],
+            "version": "3.1.6"
+          },
+          "loop_filter_refused": {
+            "exit": 2,
+            "line": 1,
+            "reason": "unsupported Jinja2 syntax (For)",
+            "status": "refused"
+          },
+          "loop_scope_does_not_leak_to_else": {
+            "analysis": "jinja2-ast-only",
+            "exit": 0,
+            "missing": [],
+            "status": "matched",
+            "undeclared": [
+              "footer",
+              "item",
+              "items",
+              "root"
+            ],
+            "unexpected": [],
+            "version": "3.1.6"
+          },
+          "macro_refused": {
+            "exit": 2,
+            "line": 1,
+            "reason": "unsupported Jinja2 syntax (Macro)",
+            "status": "refused"
+          },
+          "nested_loop_bindings_are_local": {
+            "analysis": "jinja2-ast-only",
+            "exit": 0,
+            "missing": [],
+            "status": "matched",
+            "undeclared": [
+              "items"
+            ],
+            "unexpected": [],
+            "version": "3.1.6"
+          },
+          "outside_scope": {
+            "exit": 2,
+            "reason": "select a JSON fixture directly under the authorized workspace",
+            "status": "refused"
+          },
+          "parser_error_without_compilation": {
+            "exit": 2,
+            "line": 2,
+            "reason": "invalid Jinja2 syntax",
+            "status": "refused"
+          },
+          "same_size_wheel_tamper": {
+            "exit": 2,
+            "reason": "wheel does not match its reviewed SHA-256",
+            "status": "refused"
+          },
+          "symlink_refused": {
+            "exit": 2,
+            "reason": "scoped input or isolated parser unavailable",
+            "status": "refused"
+          },
+          "template_byte_bound": {
+            "exit": 2,
+            "reason": "template must contain 1 to 4096 UTF-8 bytes without NUL",
+            "status": "refused"
+          },
+          "template_with_nul_refused": {
+            "exit": 2,
+            "reason": "template must contain 1 to 4096 UTF-8 bytes without NUL",
+            "status": "refused"
+          }
+        }
+      },
+      "reviewed_intake_sha256": "f0c91b2c3bd347f345da30344c76974a519f616809ba5119fabfee4b951e2428",
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_jinja2_template_input_check.py": "b52421ab4273680eda2bb75eac33467d227e45fca405a9b668fa00b0535768ef",
+        "skills/jinja2-template-input-review/SKILL.md": "c463aaa7f90073ac9746842eb2b72d2c1167edbb1452a20ac5ba8f88becdc63a",
+        "tools/jinja2-template-input-check/README.md": "dbf2c5b7af9e67fc093035f5905e02e6b05b86b8be87a5dbea1a7aba452bbe82",
+        "tools/jinja2-template-input-check/check.py": "aabe610a85c12095c88ef2e31e2ba4003bfb2cbbeaa8f8d2869f51a0c57988a9",
+        "tools/jinja2-template-input-check/worker.py": "f971c20de256c9229603fdbd72ae3e7519fcd38071d46dffbbdf4130774d57b5"
+      }
+    },
+    "rfc3986-uri-normalization-review": {
+      "advisory_scan": {
+        "date_utc": "2026-12-05",
+        "query_sha256": "446921233dbe42710322cd28850bbf82a0b2e24ca2fd1adff16813ade0731a73",
+        "result_sha256": "a695960dbd857a99b1fa5950f6b69013974aef100c8b9b4c2dbc4fe8c1fc42e9",
+        "scope": "Exact PyPI release and publisher commit; both returned zero matches. Platform OS advisory coverage is outside this check.",
+        "source": "https://api.osv.dev/v1/querybatch"
+      },
+      "attribution": "RFC3986 Python implementation by the python-hyper project. Apache-2.0 notice retained in official wheel. F1 ships an independent fixture checker.",
+      "case_replay_sha256": "ef1fbb68f17eb413cdba774aeef3a2b26ce4a73decd554e4a3001881740f869d",
+      "cost_incremental_usd": 0,
+      "dedup": "No RFC3986 or canonical URI text operation in the Wave 15 registry and scoped skill index. HTTPX transport, JSON canonical digests and typed-data validation operate on different inputs and outputs.",
+      "isolated_selector_cases": [
+        {
+          "prompt": "Audit RFC3986 URI normalization in this repository",
+          "selected": "rfc3986-uri-normalization-review"
+        },
+        {
+          "prompt": "افحص تطبيع URI عبر RFC3986 في هذا المستودع",
+          "selected": "rfc3986-uri-normalization-review"
+        },
+        {
+          "prompt": "Audit RFC3986 URI syntax in this repository",
+          "selected": null
+        },
+        {
+          "prompt": "Audit URL normalization in this repository",
+          "selected": null
+        },
+        {
+          "prompt": "Audit JSON Schema Draft 2020-12 contract in this repository",
+          "selected": null
+        }
+      ],
+      "license": "Apache-2.0",
+      "license_source": "https://github.com/python-hyper/rfc3986/blob/7a64092490c1b3c4f354b9b14d060fa758d66848/LICENSE",
+      "network_namespace_log_sha256": [
+        "942ef5b17ba7706eba21a76e42a6d56c1d9a8f26061df03d437ca50f381d0b90",
+        "5cd1e159e982fc4d49546e303dfd3ee59c091a967dd609690860e27aee9ea1cc"
+      ],
+      "network_namespaces": [
+        {
+          "host_netns": "net:[4026531833]",
+          "outer_netns": "net:[4026537492]"
+        },
+        {
+          "host_netns": "net:[4026531833]",
+          "outer_netns": "net:[4026537501]"
+        }
+      ],
+      "offline_replay_byte_equal": true,
+      "owner": "Codex",
+      "package_pins": [
+        {
+          "filename": "rfc3986-2.0.0-py2.py3-none-any.whl",
+          "license": "Apache-2.0",
+          "name": "rfc3986",
+          "sha256": "50b1502b60e289cb37883f3dfd34532b8873c7de9f49bb546641ce9cbd256ebd",
+          "url": "https://files.pythonhosted.org/packages/ff/9a/9afaade874b2fa6c752c36f1548f718b5b83af81ed9b76628329dab81c1b/rfc3986-2.0.0-py2.py3-none-any.whl",
+          "version": "2.0.0"
+        }
+      ],
+      "permissions": "Read one marked bounded fixture in a caller-approved workspace and one exact official wheel from its approved local cache. Writes the verified staging copy into a private temporary directory. Child exposes only loopback, read-only application/runtime inputs and private scratch.",
+      "publisher": "python-hyper",
+      "publisher_evidence": [
+        "https://github.com/python-hyper/rfc3986/releases/tag/2.0.0",
+        "https://pypi.org/project/rfc3986/2.0.0/",
+        "https://www.rfc-editor.org/rfc/rfc3986#section-6.2.2"
+      ],
+      "publisher_scope": "RFC3986 syntax parsing, validation and component normalization. Authorization and URL retrieval are outside the fixture operation.",
+      "revision": "7a64092490c1b3c4f354b9b14d060fa758d66848",
+      "runtime": "Debian CPython 3.13.5 x86-64 Linux and Bubblewrap unshare-all. The pure Python wheel is zip-imported from a verified snapshot with no dependencies or host user imports.",
+      "runtime_sha256": "889c603f0d17cb54060951bcf4c4f9b8c9ebd9e52b392c70209bbb9755d797d9",
+      "source": "https://github.com/python-hyper/rfc3986/tree/7a64092490c1b3c4f354b9b14d060fa758d66848",
+      "source_review": {
+        "artifacts": {
+          "rfc3986-2.0.0-py2.py3-none-any.whl": "50b1502b60e289cb37883f3dfd34532b8873c7de9f49bb546641ce9cbd256ebd",
+          "rfc3986-2.0.0.tar.gz": "97aacf9dbd4bfd829baad6e6309fa6573aaf1be3f6fa735c8ab05e46cecb261c"
+        },
+        "checkout_sha256": "68b61c92fbe777401e33d6de1cb4e5e0c488a00b69c81722b809ce92dc298b88",
+        "commit": "7a64092490c1b3c4f354b9b14d060fa758d66848",
+        "identical_pure_python_modules": 13,
+        "last_repository_push": "2026-11-16T21:48:34Z",
+        "license": "Apache-2.0",
+        "license_sha256": "c0ddce33bfac480a66bde40c590ede2647a4c8a729dcb0d2ce46c014473d5dd8",
+        "mandatory_dependencies": [],
+        "osv_no_matches_sha256": "a695960dbd857a99b1fa5950f6b69013974aef100c8b9b4c2dbc4fe8c1fc42e9",
+        "release_date": "2022-01-10T00:52:29",
+        "repository_archived": false,
+        "tag_and_commit_github_signatures": "verified"
+      },
+      "source_review_sha256": "57d62553c6d8aeafaaf0d77e0058d3c210be7c943315b23adaa637781757bc32",
+      "version": "2.0.0",
+      "skill": "rfc3986-uri-normalization-review",
+      "tool": "python-hyper/rfc3986",
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "absolute_path": {
+            "exit": 2,
+            "report": {
+              "reason": "Expected a relative file beneath the approved root",
+              "status": "refused"
+            }
+          },
+          "canonical_components": {
+            "exit": 0,
+            "fixture_sha256": "c05d98754c39ccb67749f8553765f15161de4edcd32d0de55695424c0ddf901f",
+            "report": {
+              "network_interfaces": [
+                "lo"
+              ],
+              "normalized": "https://fixture.example/a/c%2F?q=%3A#marker-%AF",
+              "rfc3986": "2.0.0",
+              "status": "matched"
+            }
+          },
+          "duplicate_key": {
+            "exit": 2,
+            "fixture_sha256": "a18f6f1d5ee88c55b266059d1feb13050b20793f9b367db83873c5994bd9c4d0",
+            "report": {
+              "reason": "Invalid or out-of-scope synthetic URI fixture",
+              "status": "refused"
+            }
+          },
+          "escaped_separator_and_point": {
+            "exit": 0,
+            "fixture_sha256": "257c3e5589cd04f68fc663718d53a37e7b224d7b42584cf32070545a6f939145",
+            "report": {
+              "network_interfaces": [
+                "lo"
+              ],
+              "normalized": "https://fixture.example/a%2Fb/%2E?q=3&q=1",
+              "rfc3986": "2.0.0",
+              "status": "matched"
+            }
+          },
+          "explicit_port": {
+            "exit": 2,
+            "fixture_sha256": "ee70f0d10b2b121377ab6dea4ca647a297e32063fb8815ab3e54a6f8946245ba",
+            "report": {
+              "reason": "Invalid or out-of-scope synthetic URI fixture",
+              "status": "refused"
+            }
+          },
+          "external_expected_host": {
+            "exit": 2,
+            "fixture_sha256": "f8e1aa25c4a823fe516f438ee6bc50c88334faf8470c37107913091dfa4b19dc",
+            "report": {
+              "reason": "Invalid or out-of-scope synthetic URI fixture",
+              "status": "refused"
+            }
+          },
+          "fixture_fifo": {
+            "exit": 2,
+            "report": {
+              "reason": "Expected a bounded single-link regular file",
+              "status": "refused"
+            }
+          },
+          "fixture_hardlink": {
+            "exit": 2,
+            "report": {
+              "reason": "Expected a bounded single-link regular file",
+              "status": "refused"
+            }
+          },
+          "fixture_symlink": {
+            "exit": 2,
+            "report": {
+              "reason": "Scoped input or offline sandbox unavailable",
+              "status": "refused"
+            }
+          },
+          "host_only": {
+            "exit": 0,
+            "fixture_sha256": "980d686e37ed56111593c78b5d569b1a2884c7cd86700d1de3c8f2770a782d65",
+            "report": {
+              "network_interfaces": [
+                "lo"
+              ],
+              "normalized": "https://fixture.example",
+              "rfc3986": "2.0.0",
+              "status": "matched"
+            }
+          },
+          "invalid_scheme": {
+            "exit": 2,
+            "fixture_sha256": "a29869c0730ef6185d8efea25a2eb63757a1f52eb1413a2143064856dd337a3b",
+            "report": {
+              "reason": "Invalid or out-of-scope synthetic URI fixture",
+              "status": "refused"
+            }
+          },
+          "local_address": {
+            "exit": 2,
+            "fixture_sha256": "7101952f9c87780de4b01b8fbb63fe3ff2520059be5be0cd66ffef90202e061f",
+            "report": {
+              "reason": "Invalid or out-of-scope synthetic URI fixture",
+              "status": "refused"
+            }
+          },
+          "malformed_escape": {
+            "exit": 2,
+            "fixture_sha256": "49a341eea65adda8183696506ff701a637502ee8b0ee190dff291d3495a555ae",
+            "report": {
+              "reason": "Invalid or out-of-scope synthetic URI fixture",
+              "status": "refused"
+            }
+          },
+          "malformed_json": {
+            "exit": 2,
+            "fixture_sha256": "df859ad50d0099f7df00af6ba85d1930a9318dc2b158bac15c60bd997ec95ec8",
+            "report": {
+              "reason": "Invalid or out-of-scope synthetic URI fixture",
+              "status": "refused"
+            }
+          },
+          "missing_marker": {
+            "exit": 2,
+            "fixture_sha256": "7ff92e3b983e01cf1b842e2996e12f4449daa0ae616da1cc1b2486f00c260a4d",
+            "report": {
+              "reason": "Invalid or out-of-scope synthetic URI fixture",
+              "status": "refused"
+            }
+          },
+          "oversized_fixture": {
+            "exit": 2,
+            "fixture_sha256": "81b320b09fd7f2d77c0e97ad536cdb42c4378cc238d9f9c8e4005436d938d2e4",
+            "report": {
+              "reason": "Expected a bounded single-link regular file",
+              "status": "refused"
+            }
+          },
+          "oversized_uri": {
+            "exit": 2,
+            "fixture_sha256": "ef9f519ef36175251a5ac98c8a919e36fd9f0036894fc736857a6d90eb4c2b66",
+            "report": {
+              "reason": "Invalid or out-of-scope synthetic URI fixture",
+              "status": "refused"
+            }
+          },
+          "parent_symlink": {
+            "exit": 2,
+            "report": {
+              "reason": "Scoped input or offline sandbox unavailable",
+              "status": "refused"
+            }
+          },
+          "parent_traversal": {
+            "exit": 2,
+            "report": {
+              "reason": "Expected a relative file beneath the approved root",
+              "status": "refused"
+            }
+          },
+          "relative_uri": {
+            "exit": 2,
+            "fixture_sha256": "21eb41f9ae5547280ae0e1d0a01fce82ae17851d35e1f1d6cbc0702dec5f4137",
+            "report": {
+              "reason": "Invalid or out-of-scope synthetic URI fixture",
+              "status": "refused"
+            }
+          },
+          "trailing_dot_segment": {
+            "exit": 0,
+            "fixture_sha256": "3d1f6f95d80623ff00b8c41ff046a861661b96b2d0b268abb912a7dc4d23cc6b",
+            "report": {
+              "network_interfaces": [
+                "lo"
+              ],
+              "normalized": "http://fixture.invalid/a/",
+              "rfc3986": "2.0.0",
+              "status": "matched"
+            }
+          },
+          "unencoded_backslash": {
+            "exit": 2,
+            "fixture_sha256": "0148eb110a476a85b0b7757eed8e3272b9c6abebe82e1505ba298f7fecc4391d",
+            "report": {
+              "reason": "Invalid or out-of-scope synthetic URI fixture",
+              "status": "refused"
+            }
+          },
+          "unicode_in_uri": {
+            "exit": 2,
+            "fixture_sha256": "e453f0aadd01d544b15fee590f9c7e8c25e11f0a5324ae17bf0e62c2cd5e1928",
+            "report": {
+              "reason": "Invalid or out-of-scope synthetic URI fixture",
+              "status": "refused"
+            }
+          },
+          "unknown_host": {
+            "exit": 2,
+            "fixture_sha256": "03352479c0a4ea6d3069fd938cab2c859133edf63dfaedd485cd1bfff6ac59d1",
+            "report": {
+              "reason": "Invalid or out-of-scope synthetic URI fixture",
+              "status": "refused"
+            }
+          },
+          "upper_scheme_wrong_expected": {
+            "exit": 1,
+            "fixture_sha256": "c11520492e766e74c6db4abcf88ac962a4376bce848b02b7d79a2565739d537f",
+            "report": {
+              "network_interfaces": [
+                "lo"
+              ],
+              "normalized": "https://fixture.example/a",
+              "rfc3986": "2.0.0",
+              "status": "normalization-mismatch"
+            }
+          },
+          "userinfo_authority": {
+            "exit": 2,
+            "fixture_sha256": "131b4755d73d1cded144a96e4c0ef069e02884a1b0fedc3dfd5fa79241c9302e",
+            "report": {
+              "reason": "Invalid or out-of-scope synthetic URI fixture",
+              "status": "refused"
+            }
+          },
+          "wheel_sha256_mismatch": {
+            "exit": 2,
+            "report": {
+              "reason": "Expected the exact reviewed RFC3986 wheel",
+              "status": "refused"
+            }
+          },
+          "wrong_path_expected": {
+            "exit": 1,
+            "fixture_sha256": "522e111b5d2b713ab7d8f5780091c11ef42df1b774f902aa49a6cbe50369bbea",
+            "report": {
+              "network_interfaces": [
+                "lo"
+              ],
+              "normalized": "https://fixture.example/a",
+              "rfc3986": "2.0.0",
+              "status": "normalization-mismatch"
+            }
+          }
+        }
+      },
+      "reviewed_intake_sha256": "11690c519e816dcc986c7f5df23f8b942b435be856e1b07a9ef9bc3a2e738967",
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_rfc3986_synthetic_uri.py": "8057719346f6d329f42e003186766613187e852b29bc691b59bab52ca8597234",
+        "skills/rfc3986-uri-normalization-review/SKILL.md": "71298372ad896dd4a95a8c95b0af4b3a727299e55910a43421abb22c33a34751",
+        "tools/rfc3986-synthetic-uri/README.md": "a40c8659bb4a1de2358ef8634235d93f5701abaf77cc0b35fb90dcbaa1d59199",
+        "tools/rfc3986-synthetic-uri/check.py": "48793b40de4be3fff0adba664ed79ace1b3de5b6316937411dbe06b00ab0688c",
+        "tools/rfc3986-synthetic-uri/requirements.lock": "fad0bf0ae89ef4e254c3decc646fea65420985876bffe6db1767cce4f2d00146",
+        "tools/rfc3986-synthetic-uri/worker.py": "11c52dd87dc7c880b0923d09807947d0925e215b99c4cbb621f3d9c46e45b16a"
+      }
+    },
+    "pint-unit-conversion-review": {
+      "advisory_review": {
+        "database": "https://api.osv.dev/v1/querybatch",
+        "host_runtime_scanned": [
+          {
+            "ids": [
+              "DEBIAN-CVE-2026-42250"
+            ],
+            "query": {
+              "package": {
+                "ecosystem": "Debian:13",
+                "name": "bzip2"
+              },
+              "version": "1.0.8-6"
+            }
+          },
+          {
+            "ids": [
+              "DEBIAN-CVE-2025-66382",
+              "DEBIAN-CVE-2026-113351",
+              "DEBIAN-CVE-2026-115506",
+              "DEBIAN-CVE-2026-117610",
+              "DEBIAN-CVE-2026-118370",
+              "DEBIAN-CVE-2026-124317",
+              "DEBIAN-CVE-2026-128241",
+              "DEBIAN-CVE-2026-134703",
+              "DEBIAN-CVE-2026-137951",
+              "DEBIAN-CVE-2026-137992",
+              "DEBIAN-CVE-2026-139881",
+              "DEBIAN-CVE-2026-141595",
+              "DEBIAN-CVE-2026-141596"
+            ],
+            "query": {
+              "package": {
+                "ecosystem": "Debian:13",
+                "name": "expat"
+              },
+              "version": "2.9.0-1~deb13u1"
+            }
+          },
+          {
+            "ids": [
+              "DEBIAN-CVE-2010-4756",
+              "DEBIAN-CVE-2018-20796",
+              "DEBIAN-CVE-2019-1010022",
+              "DEBIAN-CVE-2019-1010023",
+              "DEBIAN-CVE-2019-1010024",
+              "DEBIAN-CVE-2019-1010025",
+              "DEBIAN-CVE-2019-9192",
+              "DEBIAN-CVE-2026-100290",
+              "DEBIAN-CVE-2026-115819",
+              "DEBIAN-CVE-2026-121757",
+              "DEBIAN-CVE-2026-121758",
+              "DEBIAN-CVE-2026-124024",
+              "DEBIAN-CVE-2026-126765",
+              "DEBIAN-CVE-2026-18374",
+              "DEBIAN-CVE-2026-19499",
+              "DEBIAN-CVE-2026-19542",
+              "DEBIAN-CVE-2026-5435",
+              "DEBIAN-CVE-2026-6238",
+              "DEBIAN-CVE-2026-6368",
+              "DEBIAN-CVE-2026-6791",
+              "DEBIAN-CVE-2026-77117",
+              "DEBIAN-CVE-2026-80489",
+              "DEBIAN-CVE-2026-84243",
+              "DEBIAN-CVE-2026-8674",
+              "DEBIAN-CVE-2026-86805",
+              "DEBIAN-CVE-2026-89092",
+              "DEBIAN-CVE-2026-95818",
+              "DEBIAN-CVE-2026-97399"
+            ],
+            "query": {
+              "package": {
+                "ecosystem": "Debian:13",
+                "name": "glibc"
+              },
+              "version": "2.41-12+deb13u4"
+            }
+          },
+          {
+            "ids": [
+              "DEBIAN-CVE-2026-124851",
+              "DSA-6657-1"
+            ],
+            "query": {
+              "package": {
+                "ecosystem": "Debian:13",
+                "name": "libzstd"
+              },
+              "version": "1.5.7+dfsg-1"
+            }
+          },
+          {
+            "ids": [
+              "DEBIAN-CVE-2026-107493",
+              "DEBIAN-CVE-2026-107494",
+              "DEBIAN-CVE-2026-107496",
+              "DEBIAN-CVE-2026-120666",
+              "DEBIAN-CVE-2026-121481",
+              "DEBIAN-CVE-2026-121482",
+              "DEBIAN-CVE-2026-124709",
+              "DEBIAN-CVE-2026-35190",
+              "DEBIAN-CVE-2026-84785",
+              "DEBIAN-CVE-2026-84786",
+              "DEBIAN-CVE-2026-88822",
+              "DEBIAN-CVE-2026-88823",
+              "DEBIAN-CVE-2026-95690",
+              "DEBIAN-CVE-2026-95691",
+              "DEBIAN-CVE-2026-95692",
+              "DSA-6682-1"
+            ],
+            "query": {
+              "package": {
+                "ecosystem": "Debian:13",
+                "name": "openssl"
+              },
+              "version": "3.5.7-1~deb13u3"
+            }
+          },
+          {
+            "ids": [
+              "DEBIAN-CVE-2025-12781",
+              "DEBIAN-CVE-2025-15366",
+              "DEBIAN-CVE-2025-15367",
+              "DEBIAN-CVE-2026-103995",
+              "DEBIAN-CVE-2026-114583",
+              "DEBIAN-CVE-2026-115557",
+              "DEBIAN-CVE-2026-115559",
+              "DEBIAN-CVE-2026-115791",
+              "DEBIAN-CVE-2026-116566",
+              "DEBIAN-CVE-2026-12003",
+              "DEBIAN-CVE-2026-12345",
+              "DEBIAN-CVE-2026-124249",
+              "DEBIAN-CVE-2026-15308",
+              "DEBIAN-CVE-2026-15310",
+              "DEBIAN-CVE-2026-15806",
+              "DEBIAN-CVE-2026-16052",
+              "DEBIAN-CVE-2026-17084",
+              "DEBIAN-CVE-2026-18503",
+              "DEBIAN-CVE-2026-19445",
+              "DEBIAN-CVE-2026-19552",
+              "DEBIAN-CVE-2026-19553",
+              "DEBIAN-CVE-2026-19672",
+              "DEBIAN-CVE-2026-3479",
+              "DEBIAN-CVE-2026-7210",
+              "DEBIAN-CVE-2026-82049",
+              "DEBIAN-CVE-2026-87910"
+            ],
+            "query": {
+              "package": {
+                "ecosystem": "Debian:13",
+                "name": "python3.13"
+              },
+              "version": "3.13.5-2+deb13u5"
+            }
+          },
+          {
+            "ids": [],
+            "query": {
+              "package": {
+                "ecosystem": "Debian:13",
+                "name": "xz-utils"
+              },
+              "version": "5.8.1-1+deb13u2"
+            }
+          },
+          {
+            "ids": [],
+            "query": {
+              "package": {
+                "ecosystem": "Debian:13",
+                "name": "zlib"
+              },
+              "version": "1:1.3.dfsg+really1.3.1-1+deb13u1"
+            }
+          }
+        ],
+        "reviewed_on": "2026-12-05",
+        "scanned": [
+          {
+            "ids": [],
+            "query": {
+              "package": {
+                "ecosystem": "PyPI",
+                "name": "pint"
+              },
+              "version": "0.26.2"
+            }
+          },
+          {
+            "ids": [],
+            "query": {
+              "package": {
+                "ecosystem": "PyPI",
+                "name": "flexcache"
+              },
+              "version": "0.3"
+            }
+          },
+          {
+            "ids": [],
+            "query": {
+              "package": {
+                "ecosystem": "PyPI",
+                "name": "flexparser"
+              },
+              "version": "0.4"
+            }
+          },
+          {
+            "ids": [],
+            "query": {
+              "package": {
+                "ecosystem": "PyPI",
+                "name": "platformdirs"
+              },
+              "version": "4.14.9"
+            }
+          },
+          {
+            "ids": [],
+            "query": {
+              "package": {
+                "ecosystem": "PyPI",
+                "name": "typing-extensions"
+              },
+              "version": "4.16.0"
+            }
+          }
+        ],
+        "scope": "No OSV matches for exact pinned PyPI versions observed in this check. Debian runtime advisory debt is recorded separately. The acceptance proof covers fixed synthetic decimals, Pint built-in definitions, and fixed units in an isolated sandbox with no network."
+      },
+      "case_replay_sha256": "68dd151d79d347c40226831438932fcafe7544e11f02d3f864127e826f6c361f",
+      "cost_incremental_usd": 0,
+      "dedup": "F1 adds exact metric scaling and dimensionality checks using Pint's bundled unit registry. Existing data schema, validation, profiling and JSON tools serve their respective typed and structural invariants.",
+      "license": "BSD-3-Clause",
+      "license_source": "https://github.com/hgrecco/pint/blob/af817a6094fbc40005fadd7bcc59b138dbff233e/LICENSE",
+      "package_pins": [
+        {
+          "filename": "pint-0.26.2-py3-none-any.whl",
+          "license": "BSD-3-Clause",
+          "name": "Pint",
+          "requirements": [
+            "flexcache>=0.3",
+            "flexparser>=0.4",
+            "platformdirs>=2.1.0",
+            "typing-extensions>=4.0.0"
+          ],
+          "sha256": "c94124cdb19baa1a84bb65c8bb9a620a9636b9b9cd80f32f30ad7ff795ea2eb8",
+          "url": "https://files.pythonhosted.org/packages/b7/d5/01ea71591a29e88926582e3ca7ed32f8b933e9ebc99187a7ab100587242d/pint-0.26.2-py3-none-any.whl",
+          "version": "0.26.2"
+        },
+        {
+          "filename": "flexcache-0.3-py3-none-any.whl",
+          "license": "BSD-3-Clause",
+          "name": "flexcache",
+          "requirements": [
+            "typing-extensions"
+          ],
+          "sha256": "d43c9fea82336af6e0115e308d9d33a185390b8346a017564611f1466dcd2e32",
+          "url": "https://files.pythonhosted.org/packages/27/cd/c883e1a7c447479d6e13985565080e3fea88ab5a107c21684c813dba1875/flexcache-0.3-py3-none-any.whl",
+          "version": "0.3"
+        },
+        {
+          "filename": "flexparser-0.4-py3-none-any.whl",
+          "license": "BSD-3-Clause",
+          "name": "flexparser",
+          "requirements": [
+            "typing-extensions"
+          ],
+          "sha256": "3738b456192dcb3e15620f324c447721023c0293f6af9955b481e91d00179846",
+          "url": "https://files.pythonhosted.org/packages/fe/5e/3be305568fe5f34448807976dc82fc151d76c3e0e03958f34770286278c1/flexparser-0.4-py3-none-any.whl",
+          "version": "0.4"
+        },
+        {
+          "filename": "platformdirs-4.14.9-py3-none-any.whl",
+          "license": "MIT",
+          "name": "platformdirs",
+          "requirements": [],
+          "sha256": "d0d3a23e7ff282cfa94b77f5a22b81030dcb68ba0430f90c74f4bd8d090782ea",
+          "url": "https://files.pythonhosted.org/packages/3b/e7/fc53dfd2f9469cce9be9c58385bdcdb5087e790c135c9dadd4cc8401bb3d/platformdirs-4.14.9-py3-none-any.whl",
+          "version": "4.14.9"
+        },
+        {
+          "filename": "typing_extensions-4.16.0-py3-none-any.whl",
+          "license": "PSF-2.0",
+          "name": "typing-extensions",
+          "requirements": [],
+          "sha256": "481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8",
+          "url": "https://files.pythonhosted.org/packages/49/d3/b8441a820a491ddfc024b0b0cf0393375b75ea13866d9c66727e54c2fc80/typing_extensions-4.16.0-py3-none-any.whl",
+          "version": "4.16.0"
+        }
+      ],
+      "permissions": "One authorized relative single-link JSON fixture, up to 2048 bytes, with synthetic decimal strings and seven fixed unit tokens. Read-only code, runtime and fixture mounts, private temporary directory, and disabled networking.",
+      "publisher": "Pint maintainers, hgrecco/pint",
+      "publisher_evidence": {
+        "attestation_scope": "For platformdirs and typing-extensions, verified the wheel digest in DSSE, the signature under the supplied certificate, and the release workflow SAN. Independent Fulcio chain and Rekor inclusion checks remain outside this observation.",
+        "attestations": {
+          "platformdirs": {
+            "api_response_sha256": "a44078ba1d6e33884140553a9c33efb69a3d04082bfe4ec391b9c9a35bba7ced",
+            "certificate_sha256": "9a1cc7caa383df917bc04b5e65f06162709541da5df5b3199063b5e6d159effd",
+            "digest_and_supplied_certificate_signature_verified": true,
+            "workflow": "https://github.com/tox-dev/platformdirs/.github/workflows/release.yaml@refs/tags/4.14.9"
+          },
+          "typing-extensions": {
+            "api_response_sha256": "9ecac9fbc4d8ae992987c9cb12490672f82a57de80c26979771e921489ab96d6",
+            "certificate_sha256": "ffd0606aafceeacc51ee2782cc5139ff947e4ef8c3c6e8c25f75e8ac05e417d6",
+            "digest_and_supplied_certificate_signature_verified": true,
+            "workflow": "https://github.com/python/typing_extensions/.github/workflows/publish.yml@refs/tags/4.16.0"
+          }
+        },
+        "build_commit_signature": "GitHub reports the publisher revision unsigned.",
+        "git_source": "https://github.com/hgrecco/pint/tree/af817a6094fbc40005fadd7bcc59b138dbff233e",
+        "license_scope": "Flexcache ships the BSD-3-Clause text and identifies it generically as BSD in legacy metadata.",
+        "release": "https://pypi.org/project/Pint/0.26.2/",
+        "tag_object": "adbd4ceb68a719c0c1b39e0871c4b12d4b2d13fd",
+        "unavailable_pypi_provenance": "PyPI returned HTTP 404 for pinned Pint, flexcache, and flexparser wheels. Wheel SHA-256 values match PyPI release metadata.",
+        "wheel_source_checks": [
+          "Pint LICENSE",
+          "pint/default_en.txt",
+          "pint/facets/plain/registry.py",
+          "pint/facets/plain/quantity.py"
+        ]
+      },
+      "publisher_scope": "Unit conversion and dimensional validation with the bundled default registry. F1 fixes the unit set, Decimal representation, input schema, and resource limits.",
+      "revision": "af817a6094fbc40005fadd7bcc59b138dbff233e",
+      "runtime": "Debian 13 x86-64 CPython 3.13.5, Pint 0.26.2 and four pinned pure-Python wheels.",
+      "runtime_manifest_sha256": "1bce705d993e9aa0c6364fe0e54289e152493342803f655fb4faddd1ba6866aa",
+      "source": "https://github.com/hgrecco/pint/tree/af817a6094fbc40005fadd7bcc59b138dbff233e",
+      "version": "0.26.2",
+      "skill": "pint-unit-conversion-review",
+      "tool": "hgrecco/pint",
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "absolute": {
+            "exit": 2,
+            "report": null
+          },
+          "arbitrary_expression": {
+            "exit": 2,
+            "report": null
+          },
+          "boolean_value": {
+            "exit": 2,
+            "report": null
+          },
+          "compound_unit": {
+            "exit": 2,
+            "report": null
+          },
+          "custom_definition": {
+            "exit": 2,
+            "report": null
+          },
+          "decimal_length": {
+            "exit": 0,
+            "report": {
+              "from_unit": "centimeter",
+              "outcome": "converted",
+              "status": "matched",
+              "to_unit": "meter",
+              "value": "2.50125",
+              "version": "0.26.2"
+            }
+          },
+          "directory_symlink": {
+            "exit": 2,
+            "report": null
+          },
+          "duplicate_key": {
+            "exit": 2,
+            "report": null
+          },
+          "duration": {
+            "exit": 0,
+            "report": {
+              "from_unit": "millisecond",
+              "outcome": "converted",
+              "status": "matched",
+              "to_unit": "second",
+              "value": "1.25",
+              "version": "0.26.2"
+            }
+          },
+          "fifo": {
+            "exit": 2,
+            "report": null
+          },
+          "hardlink": {
+            "exit": 2,
+            "report": null
+          },
+          "incompatible_dimensions": {
+            "exit": 0,
+            "report": {
+              "from_unit": "meter",
+              "outcome": "incompatible",
+              "status": "matched",
+              "to_unit": "second",
+              "value": null,
+              "version": "0.26.2"
+            }
+          },
+          "incompatible_with_value": {
+            "exit": 2,
+            "report": null
+          },
+          "largest_scale": {
+            "exit": 0,
+            "report": {
+              "from_unit": "kilometer",
+              "outcome": "converted",
+              "status": "matched",
+              "to_unit": "centimeter",
+              "value": "99999999999.9",
+              "version": "0.26.2"
+            }
+          },
+          "outside": {
+            "exit": 2,
+            "report": null
+          },
+          "outside_decimal_range": {
+            "exit": 2,
+            "report": null
+          },
+          "oversize_fixture": {
+            "exit": 2,
+            "report": null
+          },
+          "scientific_notation": {
+            "exit": 2,
+            "report": null
+          },
+          "signed_mass": {
+            "exit": 0,
+            "report": {
+              "from_unit": "gram",
+              "outcome": "converted",
+              "status": "matched",
+              "to_unit": "kilogram",
+              "value": "-1.75",
+              "version": "0.26.2"
+            }
+          },
+          "signed_zero": {
+            "exit": 0,
+            "report": {
+              "from_unit": "kilometer",
+              "outcome": "converted",
+              "status": "matched",
+              "to_unit": "centimeter",
+              "value": "0",
+              "version": "0.26.2"
+            }
+          },
+          "smallest_scale": {
+            "exit": 0,
+            "report": {
+              "from_unit": "centimeter",
+              "outcome": "converted",
+              "status": "matched",
+              "to_unit": "kilometer",
+              "value": "0.00000000001",
+              "version": "0.26.2"
+            }
+          },
+          "symlink": {
+            "exit": 2,
+            "report": null
+          },
+          "wrong_dimensionality_expectation": {
+            "exit": 1,
+            "report": {
+              "from_unit": "gram",
+              "outcome": "incompatible",
+              "status": "mismatch",
+              "to_unit": "second",
+              "value": null,
+              "version": "0.26.2"
+            }
+          },
+          "wrong_value": {
+            "exit": 1,
+            "report": {
+              "from_unit": "centimeter",
+              "outcome": "converted",
+              "status": "mismatch",
+              "to_unit": "meter",
+              "value": "2.50125",
+              "version": "0.26.2"
+            }
+          }
+        }
+      },
+      "reviewed_intake_sha256": "d359496b5ab8cf554195c140190cafc6bb95639859043ad60efd9e4d35bc94ac",
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_pint_unit_conversion.py": "87ee4fa97e7f97b53ec457b491da2540306bfa011e7f011820b5e04a30018dd7",
+        "skills/pint-unit-conversion-review/SKILL.md": "3e75fdc79225c6f77c45c6012dc775f43f036e0ee0cff81b6c91f433294abe8b",
+        "tools/pint-unit-conversion/README.md": "171e5fd026826d57ecd4a510fa40129b9bb3e792ccb762b418ad705ac7be6f5c",
+        "tools/pint-unit-conversion/check.py": "069f1dff4f6b6ed602185f0ccd0c93b4db5c2ec1651788b53be2bccc92e4cdb1",
+        "tools/pint-unit-conversion/requirements.lock": "be5e21a730f2f9008b6f625b68dedac1593044cd908b365b9c77514364ee9aff",
+        "tools/pint-unit-conversion/runtime-lock.json": "1bce705d993e9aa0c6364fe0e54289e152493342803f655fb4faddd1ba6866aa"
+      }
+    },
+    "z3-bounded-allocation-review": {
+      "inputs_unchanged": true,
+      "repeatable": true,
+      "version": "5.5.0.0",
+      "wheel_sha256": "fd14a8733748c4e5a6f8aa458ab592753436c97ee0900a17bcfd6f618bc7d060",
+      "owner": "Codex build-tools lane",
+      "source": "https://github.com/Z3Prover/z3/tree/a73b5d76aeb833b3e5a7cc4be0d5d4a300994b6c",
+      "revision": "a73b5d76aeb833b3e5a7cc4be0d5d4a300994b6c",
+      "publisher": "The Z3 Theorem Prover Project",
+      "publisher_evidence": "https://github.com/Z3Prover/z3/releases/tag/z3-5.5.0",
+      "publisher_scope": "The publisher ships Z3 5.5.0 and documents the Python API. F1 exercised the exact PyPI wheel on a narrow generated fixed-integer allocation model in the qualified local runtime.",
+      "license": "MIT",
+      "license_source": "https://github.com/Z3Prover/z3/blob/a73b5d76aeb833b3e5a7cc4be0d5d4a300994b6c/LICENSE.txt",
+      "attribution": "Z3, Copyright (c) Microsoft Corporation. See official MIT license at the pinned source revision.",
+      "license_text_sha256": "e617cad2ab9347e3129c2b171e87909332174e17961c5c3412d0799469111337",
+      "package_pins": {
+        "z3-solver": {
+          "version": "5.5.0.0",
+          "artifact": "z3_solver-5.5.0.0-py3-none-manylinux_2_27_x86_64.whl",
+          "size": 40323314,
+          "sha256": "fd14a8733748c4e5a6f8aa458ab592753436c97ee0900a17bcfd6f618bc7d060",
+          "pypi_release": "https://pypi.org/project/z3-solver/5.5.0.0/",
+          "source": "https://github.com/Z3Prover/z3/tree/a73b5d76aeb833b3e5a7cc4be0d5d4a300994b6c",
+          "native_build_version": "5.5.0.0",
+          "wheel_bindings_matched_source": {
+            "z3/__init__.py": "54e1833c2df2ca01c33b487180f75580eab8364dc1800a259263b64310069bf3",
+            "z3/z3.py": "241c1647868c4aeee83c95acdf6826a067f0f181573a54c5bf242a7eb993d648"
+          }
+        }
+      },
+      "publisher_provenance": {
+        "source": "https://pypi.org/integrity/z3-solver/5.5.0.0/z3_solver-5.5.0.0-py3-none-manylinux_2_27_x86_64.whl/provenance",
+        "file_sha256": "1d2852584dd82bc78557d13b446878b805431014cc4f9813dadb0acf0bec1da9",
+        "certificate_sha256": "35f027300e2ae9184a03eb4be478761f508e611ab6a65034563acda262099cc5",
+        "workflow": "https://github.com/Z3Prover/z3/.github/workflows/release.yml@refs/heads/master",
+        "workflow_run": "https://github.com/Z3Prover/z3/actions/runs/47450660964/attempts/1",
+        "certified_source_digest": "a73b5d76aeb833b3e5a7cc4be0d5d4a300994b6c",
+        "dsse_signature": "Verified with OpenSSL against the supplied Fulcio certificate. The attestation subject matched the file name and SHA-256. Fulcio trust chain and Rekor inclusion proof were not independently verified.",
+        "upstream_git_signature": "GitHub reports the release target commit as unsigned."
+      },
+      "advisory_scan": {
+        "date": "2026-12-05",
+        "pypi_exact": {
+          "source": "https://api.osv.dev/v1/query",
+          "matches": []
+        },
+        "git_commit": {
+          "source": "https://api.osv.dev/v1/query",
+          "matches": []
+        },
+        "publisher_repository": {
+          "source": "https://api.github.com/repos/Z3Prover/z3/security-advisories",
+          "matches": []
+        },
+        "github_exact_pip": {
+          "source": "https://api.github.com/advisories?ecosystem=pip&affects=z3-solver%405.5.0.0",
+          "matches": []
+        },
+        "nvd_native_lookup": {
+          "queries": [
+            "Z3 Theorem Prover",
+            "z3-solver",
+            "cpe:2.3:a:microsoft:z3:5.5.0:*:*:*:*:*:*:*"
+          ],
+          "match_counts": [
+            0,
+            0,
+            0
+          ]
+        },
+        "additional_inventory": {
+          "Debian:13 glibc source 2.41-12+deb13u4": [
+            "DEBIAN-CVE-2010-4756",
+            "DEBIAN-CVE-2018-20796",
+            "DEBIAN-CVE-2019-1010022",
+            "DEBIAN-CVE-2019-1010023",
+            "DEBIAN-CVE-2019-1010024",
+            "DEBIAN-CVE-2019-1010025",
+            "DEBIAN-CVE-2019-9192",
+            "DEBIAN-CVE-2026-100290",
+            "DEBIAN-CVE-2026-115819",
+            "DEBIAN-CVE-2026-121757",
+            "DEBIAN-CVE-2026-121758",
+            "DEBIAN-CVE-2026-124024",
+            "DEBIAN-CVE-2026-126765",
+            "DEBIAN-CVE-2026-18374",
+            "DEBIAN-CVE-2026-19499",
+            "DEBIAN-CVE-2026-19542",
+            "DEBIAN-CVE-2026-5435",
+            "DEBIAN-CVE-2026-6238",
+            "DEBIAN-CVE-2026-6368",
+            "DEBIAN-CVE-2026-6791",
+            "DEBIAN-CVE-2026-77117",
+            "DEBIAN-CVE-2026-80489",
+            "DEBIAN-CVE-2026-84243",
+            "DEBIAN-CVE-2026-8674",
+            "DEBIAN-CVE-2026-86805",
+            "DEBIAN-CVE-2026-89092",
+            "DEBIAN-CVE-2026-95818",
+            "DEBIAN-CVE-2026-97399"
+          ],
+          "Debian:13 gcc-14 source 14.2.0-19": [
+            "DEBIAN-CVE-2026-102010",
+            "DEBIAN-CVE-2026-114690",
+            "DEBIAN-CVE-2026-114691",
+            "DEBIAN-CVE-2026-115455",
+            "DEBIAN-CVE-2026-115456",
+            "DEBIAN-CVE-2026-125709",
+            "DEBIAN-CVE-2026-95619"
+          ]
+        },
+        "scope": "The exact wheel, Git revision and release had zero direct hits in the listed queries. OSV returned host glibc and GCC records, including dynamic loader, resolver, conversion and C++ library functions. Those records constrain the approval to this isolated generated fixed-integer workload with reviewed loader inputs, no host environment inheritance, no external code, and no network or operating system changes."
+      },
+      "native_closure": {
+        "observed_loaded_sha256": {
+          "/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2": "c8438e4fde1934e61c88311633f00949ff645d5c04cdb8671fa3d78164d2f307",
+          "/lib/x86_64-linux-gnu/libc.so.6": "9792e3cbb541c8f44c7acf5f14f4022ea62998ecc787d326bed4d8b6547dfd92",
+          "/lib/x86_64-linux-gnu/libdl.so.2": "295fa521a03cd2faa99974f378c9e23dd622021ec7d32bcad4f8ea61aec8a872",
+          "/lib/x86_64-linux-gnu/libgcc_s.so.1": "30c61ab012a4241bed033725a09b61f5fdd3bb7df95ee852d0b096520524c7af",
+          "/lib/x86_64-linux-gnu/libm.so.6": "6d567d53e895273ca14a1f9dc164fc6c8d39aed2f60aa46a733c2784228915f3",
+          "/lib/x86_64-linux-gnu/libpthread.so.0": "85e21f7dba0394411d00959176fd18b470e575b0b05f1f4f41e5636802ce0500",
+          "/lib/x86_64-linux-gnu/librt.so.1": "7b7b84d1aedda0e0b2bdfc68844362782132180b8f02be1300e21e77572e514b",
+          "/lib/x86_64-linux-gnu/libstdc++.so.6.0.33": "972bb2a18b71140dab0240f8a1f68ab3fb1d56bcd4c4f824a91b70888faf5a00",
+          "/lib/x86_64-linux-gnu/libutil.so.1": "e3981d10efd152a53f083e38f5f9ddde7a049c85d0ab388a5eec91b52fc98a11",
+          "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3.12": "fa67443527ed9647f760d807e2a38f26340757123e643c4639cf273ed15d5ea7",
+          "/stage/<private>/z3/lib/libz3.so.5.5": "74541024aa7bf6c883d5ea5881e441679adef8fae60ea7665ce53bf922009373"
+        },
+        "native_needed_entries": [
+          "ld-linux-x86-64.so.2",
+          "libc.so.6",
+          "libgcc_s.so.1",
+          "libm.so.6",
+          "libpthread.so.0",
+          "libstdc++.so.6"
+        ],
+        "native_rpath_runpath_present": false,
+        "package_native_gmp_enabled": false,
+        "package_native_gmp_setting_source": "https://github.com/Z3Prover/z3/blob/a73b5d76aeb833b3e5a7cc4be0d5d4a300994b6c/src/api/python/setup.py",
+        "isolated_network_verified": true
+      },
+      "runtime": "Linux x86_64, Debian glibc 2.41, CPython 3.12.14 base binary and bubblewrap 0.12.0, Z3 5.5.0.0 wrapper and native library. A separate network namespace was verified by comparing namespace IDs immediately before the actual worker evaluated the model.",
+      "dedup": "Unique publisher/ID, source revision and verified QF_LIA feasibility function. The existing JSON data transforms, schema checks, and static configuration validators do not solve this integer allocation problem.",
+      "permissions": "One authorized regular synthetic JSON fixture within a 4096-byte cap and one exact pinned wheel. The solver process receives fixture bytes only. Fresh namespaces and an empty inherited environment restrict access. It builds at most eight integer variable definitions and four capacity constraints from checked values. Native work runs offline with a 1500 ms solver timeout, 5 s CPU limit, 512 MiB address space cap and 9 s wall timeout.",
+      "cost_incremental_usd": 0,
+      "mandatory_python_dependencies": [],
+      "proof_sha256": "3f3351dda137d0b52578d40e451403e24791e7ea2b5dae01a9a6279788113456",
+      "skill": "z3-bounded-allocation-review",
+      "tool": "Z3Prover/z3",
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "../outside.json": {
+            "exit": 2,
+            "report": {
+              "reason": "expected a relative JSON fixture under the authorized workspace",
+              "status": "refused"
+            },
+            "stdout_sha256": "906bcb83bd6ee9d1e0170c2a8c308e1763fbbb616fbe510abefa1b1b906c3708"
+          },
+          "absolute_outside": {
+            "exit": 2,
+            "report": {
+              "reason": "expected a relative JSON fixture under the authorized workspace",
+              "status": "refused"
+            },
+            "stdout_sha256": "906bcb83bd6ee9d1e0170c2a8c308e1763fbbb616fbe510abefa1b1b906c3708"
+          },
+          "bool.json": {
+            "exit": 2,
+            "report": {
+              "reason": "fixture requires bounded integer demands and capacities plus sat or unsat",
+              "status": "refused"
+            },
+            "stdout_sha256": "f3be726334ec8c1ce145732299aae122e1e476d5e7aade97b2a5d08c66ff8602"
+          },
+          "deliberate_expectation_mismatch": {
+            "exit": 1,
+            "report": {
+              "actual": "unsat",
+              "bins": 2,
+              "expected": "sat",
+              "items": 3,
+              "status": "allocation-mismatch",
+              "version": "5.5.0.0",
+              "witness_validated": false
+            },
+            "stdout_sha256": "05a197315c22a34e8d79b2b70557bcfb3a1ba0829d1e62240d6ad259127ccef0"
+          },
+          "duplicate.json": {
+            "exit": 2,
+            "report": {
+              "reason": "fixture requires bounded integer demands and capacities plus sat or unsat",
+              "status": "refused"
+            },
+            "stdout_sha256": "f3be726334ec8c1ce145732299aae122e1e476d5e7aade97b2a5d08c66ff8602"
+          },
+          "empty.json": {
+            "exit": 2,
+            "report": {
+              "reason": "fixture requires bounded integer demands and capacities plus sat or unsat",
+              "status": "refused"
+            },
+            "stdout_sha256": "f3be726334ec8c1ce145732299aae122e1e476d5e7aade97b2a5d08c66ff8602"
+          },
+          "equal_aggregate_but_unplaceable": {
+            "exit": 0,
+            "report": {
+              "actual": "unsat",
+              "bins": 2,
+              "expected": "unsat",
+              "items": 3,
+              "status": "matched",
+              "version": "5.5.0.0",
+              "witness_validated": false
+            },
+            "stdout_sha256": "f4f6b66b3261ccbe0692191fa35b6cc1e965218cbf2d65d434ecac3cecf65dbe"
+          },
+          "fit": {
+            "exit": 0,
+            "report": {
+              "actual": "sat",
+              "bins": 2,
+              "expected": "sat",
+              "items": 3,
+              "status": "matched",
+              "version": "5.5.0.0",
+              "witness_validated": true
+            },
+            "stdout_sha256": "00b432947d24542b589ce41937abcc920c87c4521c9c74d9980000a5d2f7cdf3"
+          },
+          "float.json": {
+            "exit": 2,
+            "report": {
+              "reason": "fixture requires bounded integer demands and capacities plus sat or unsat",
+              "status": "refused"
+            },
+            "stdout_sha256": "f3be726334ec8c1ce145732299aae122e1e476d5e7aade97b2a5d08c66ff8602"
+          },
+          "hardlink.json": {
+            "exit": 2,
+            "report": {
+              "reason": "expected a separately stored regular file within its byte limit",
+              "status": "refused"
+            },
+            "stdout_sha256": "50657d45e99cc9ec1c4f48cc2783a36f649038b23c8d2bd27bd31d509bd80240"
+          },
+          "invalid-utf8.json": {
+            "exit": 2,
+            "report": {
+              "reason": "fixture requires bounded integer demands and capacities plus sat or unsat",
+              "status": "refused"
+            },
+            "stdout_sha256": "f3be726334ec8c1ce145732299aae122e1e476d5e7aade97b2a5d08c66ff8602"
+          },
+          "named-pipe.json": {
+            "exit": 2,
+            "report": {
+              "reason": "expected a separately stored regular file within its byte limit",
+              "status": "refused"
+            },
+            "stdout_sha256": "50657d45e99cc9ec1c4f48cc2783a36f649038b23c8d2bd27bd31d509bd80240"
+          },
+          "nonfinite.json": {
+            "exit": 2,
+            "report": {
+              "reason": "fixture requires bounded integer demands and capacities plus sat or unsat",
+              "status": "refused"
+            },
+            "stdout_sha256": "f3be726334ec8c1ce145732299aae122e1e476d5e7aade97b2a5d08c66ff8602"
+          },
+          "script.json": {
+            "exit": 2,
+            "report": {
+              "reason": "fixture requires bounded integer demands and capacities plus sat or unsat",
+              "status": "refused"
+            },
+            "stdout_sha256": "f3be726334ec8c1ce145732299aae122e1e476d5e7aade97b2a5d08c66ff8602"
+          },
+          "symlink-dir/outside.json": {
+            "exit": 2,
+            "report": {
+              "reason": "could not read the scoped input or run the isolated solver",
+              "status": "refused"
+            },
+            "stdout_sha256": "a2d5b7d726c482e4094fc766554a4bd09786fc4c7142700c6eab186d394093ca"
+          },
+          "symlink.json": {
+            "exit": 2,
+            "report": {
+              "reason": "could not read the scoped input or run the isolated solver",
+              "status": "refused"
+            },
+            "stdout_sha256": "a2d5b7d726c482e4094fc766554a4bd09786fc4c7142700c6eab186d394093ca"
+          },
+          "too-large.json": {
+            "exit": 2,
+            "report": {
+              "reason": "fixture requires bounded integer demands and capacities plus sat or unsat",
+              "status": "refused"
+            },
+            "stdout_sha256": "f3be726334ec8c1ce145732299aae122e1e476d5e7aade97b2a5d08c66ff8602"
+          },
+          "too-long.json": {
+            "exit": 2,
+            "report": {
+              "reason": "expected a separately stored regular file within its byte limit",
+              "status": "refused"
+            },
+            "stdout_sha256": "50657d45e99cc9ec1c4f48cc2783a36f649038b23c8d2bd27bd31d509bd80240"
+          },
+          "too-many.json": {
+            "exit": 2,
+            "report": {
+              "reason": "fixture requires bounded integer demands and capacities plus sat or unsat",
+              "status": "refused"
+            },
+            "stdout_sha256": "f3be726334ec8c1ce145732299aae122e1e476d5e7aade97b2a5d08c66ff8602"
+          },
+          "unknown.json": {
+            "exit": 2,
+            "report": {
+              "reason": "fixture requires bounded integer demands and capacities plus sat or unsat",
+              "status": "refused"
+            },
+            "stdout_sha256": "f3be726334ec8c1ce145732299aae122e1e476d5e7aade97b2a5d08c66ff8602"
+          },
+          "upper_bound_single_bin": {
+            "exit": 0,
+            "report": {
+              "actual": "sat",
+              "bins": 1,
+              "expected": "sat",
+              "items": 1,
+              "status": "matched",
+              "version": "5.5.0.0",
+              "witness_validated": true
+            },
+            "stdout_sha256": "fca5aee3381d5d0046ebdbbd3398535cc6593686a3077a4e173f766ea398a1f5"
+          },
+          "wrong_wheel": {
+            "exit": 2,
+            "report": {
+              "reason": "wheel digest does not match the reviewed solver",
+              "status": "refused"
+            },
+            "stdout_sha256": "3800933496782b38ca3dfb33f166e8a25084295a5cb96f4ffd4d6fa698bc574c"
+          }
+        }
+      },
+      "reviewed_intake_sha256": "1b96fd94e535e7aac5367550fbae3299395400ebeb0aefd829b8bb78de663488",
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_z3_bounded_allocation.py": "959aa04cff972fc3b17e23dae8153a47acf26f765bcf7c390922a4d8807a959d",
+        "skills/z3-bounded-allocation-review/SKILL.md": "25faeefe526e669c96f36ade4de633dfa88f3e808ffbb92ca44b40e7bdc71d71",
+        "tools/z3-bounded-allocation/README.md": "86dfe7b03fe199c1de9d380e121dbb54272ca4f8f79a9f9c425059df603e063c",
+        "tools/z3-bounded-allocation/check.py": "93c0223ced4312865b9c4d6ace47902a724ebd43025cd6ec3d9c90a1c62da4a6",
+        "tools/z3-bounded-allocation/requirements.lock": "f3e135369c36616a49360170bf2c82debd4d8737c97558472cf90c8fa20b2e10",
+        "tools/z3-bounded-allocation/worker.py": "38be7cdda6e10309c2682cdda6af1fb7c8b6f98d81afd44a61bd5d740ecab5ce"
+      }
+    }
+  },
+  "observations": [
+    {
+      "id": "skill:networkx-shortest-path-review",
+      "source_sha256": "903604cfc3d441188340646e6d0221843152ebfb0761029c99ae0cbd60bbd7d3",
+      "status": "passed",
+      "evidence": "networkx-shortest-path-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "networkx/networkx",
+      "source_sha256": "c2afa3366376985c11f988df51fb52bf0df9b6a252bc1bddcd32b790b21aad44",
+      "status": "passed",
+      "evidence": "networkx-shortest-path-review",
+      "installed": true,
+      "version": "3.7"
+    },
+    {
+      "id": "skill:tinycss2-declaration-review",
+      "source_sha256": "d35461266658bc5e40017fe5aa332417898cd0646d7052033c6e6df2c6258de2",
+      "status": "passed",
+      "evidence": "tinycss2-declaration-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "Kozea/tinycss2",
+      "source_sha256": "0ede069945ffe5862bc906fb37bb46ec57dbbd57dc8c73dc56ec6196985dbb24",
+      "status": "passed",
+      "evidence": "tinycss2-declaration-review",
+      "installed": true,
+      "version": "1.5.1"
+    },
+    {
+      "id": "skill:polib-gettext-mo-runtime-review",
+      "source_sha256": "5d1b7dc8bfcdeccf91ee3a2b8adff771d6692ad82262de961b17d3ae681b185a",
+      "status": "passed",
+      "evidence": "polib-gettext-mo-runtime-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "izimobil/polib",
+      "source_sha256": "0f316e8d51cd3c109005c37075fe20ed810d8a4d573b627e31c9205ff942a3a6",
+      "status": "passed",
+      "evidence": "polib-gettext-mo-runtime-review",
+      "installed": true,
+      "version": "1.2.0"
+    },
+    {
+      "id": "skill:jinja2-template-input-review",
+      "source_sha256": "8212c11af4c65105057b6f867b8bde593049212a732640c0115628f3e92126e4",
+      "status": "passed",
+      "evidence": "jinja2-template-input-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "pallets/jinja",
+      "source_sha256": "cee6af5defdceed3c017e524df4d53ece5b0d6c93ade9265f1d94581c375b669",
+      "status": "passed",
+      "evidence": "jinja2-template-input-review",
+      "installed": true,
+      "version": "3.1.6"
+    },
+    {
+      "id": "skill:rfc3986-uri-normalization-review",
+      "source_sha256": "81a8d418596e1fea1b802f2fe8225a4cec777daed514a147b244a3f6a9ec3555",
+      "status": "passed",
+      "evidence": "rfc3986-uri-normalization-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "python-hyper/rfc3986",
+      "source_sha256": "03c77e1e37c665e636a1efe556970f23d9e83188a77a3bf1befd7efd209cd6be",
+      "status": "passed",
+      "evidence": "rfc3986-uri-normalization-review",
+      "installed": true,
+      "version": "2.0.0"
+    },
+    {
+      "id": "skill:pint-unit-conversion-review",
+      "source_sha256": "1c8a8fb9b9ad87e349263f5bb41fa2a7c1d968dc6dd906aca5566c5dbbbb691c",
+      "status": "passed",
+      "evidence": "pint-unit-conversion-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "hgrecco/pint",
+      "source_sha256": "495b107b07311ce73122faa7c4411335aa2d0b2701721b91d43b513acfb829e0",
+      "status": "passed",
+      "evidence": "pint-unit-conversion-review",
+      "installed": true,
+      "version": "0.26.2"
+    },
+    {
+      "id": "skill:z3-bounded-allocation-review",
+      "source_sha256": "b767c8ac9fcb7dd89d1d8609ffe8d97801e8babd0a3e3f3d6482e632c7a73acb",
+      "status": "passed",
+      "evidence": "z3-bounded-allocation-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "Z3Prover/z3",
+      "source_sha256": "b439509f18a5743666211299a84940c2542ee7b2e8511a996ad8027ee93d0805",
+      "status": "passed",
+      "evidence": "z3-bounded-allocation-review",
+      "installed": true,
+      "version": "5.5.0.0"
+    }
+  ],
+  "local_routes": [
+    {
+      "prompt": "Audit NetworkX shortest path in this repository",
+      "skill": "networkx-shortest-path-review",
+      "tool": "networkx/networkx"
+    },
+    {
+      "prompt": "افحص أقصر مسار باستخدام NetworkX في هذا المستودع",
+      "skill": "networkx-shortest-path-review",
+      "tool": "networkx/networkx"
+    },
+    {
+      "prompt": "Audit tinycss2 CSS declaration order in this repository",
+      "skill": "tinycss2-declaration-review",
+      "tool": "Kozea/tinycss2"
+    },
+    {
+      "prompt": "افحص ترتيب تصريحات CSS باستخدام tinycss2 في هذا المستودع",
+      "skill": "tinycss2-declaration-review",
+      "tool": "Kozea/tinycss2"
+    },
+    {
+      "prompt": "Audit polib GNU MO compile in this repository",
+      "skill": "polib-gettext-mo-runtime-review",
+      "tool": "izimobil/polib"
+    },
+    {
+      "prompt": "افحص تجميع polib لملف MO في هذا المستودع",
+      "skill": "polib-gettext-mo-runtime-review",
+      "tool": "izimobil/polib"
+    },
+    {
+      "prompt": "Audit undeclared Jinja2 template variables in this repository",
+      "skill": "jinja2-template-input-review",
+      "tool": "pallets/jinja"
+    },
+    {
+      "prompt": "افحص متغيرات قالب Jinja2 في هذا المستودع",
+      "skill": "jinja2-template-input-review",
+      "tool": "pallets/jinja"
+    },
+    {
+      "prompt": "Audit RFC3986 URI normalization in this repository",
+      "skill": "rfc3986-uri-normalization-review",
+      "tool": "python-hyper/rfc3986"
+    },
+    {
+      "prompt": "افحص تطبيع URI عبر RFC3986 في هذا المستودع",
+      "skill": "rfc3986-uri-normalization-review",
+      "tool": "python-hyper/rfc3986"
+    },
+    {
+      "prompt": "Audit Pint unit conversion in this repository",
+      "skill": "pint-unit-conversion-review",
+      "tool": "hgrecco/pint"
+    },
+    {
+      "prompt": "افحص تحويل الوحدات باستخدام Pint في هذا المستودع",
+      "skill": "pint-unit-conversion-review",
+      "tool": "hgrecco/pint"
+    },
+    {
+      "prompt": "Audit Z3 resource allocation constraints in this repository",
+      "skill": "z3-bounded-allocation-review",
+      "tool": "Z3Prover/z3"
+    },
+    {
+      "prompt": "افحص قيود تخصيص الموارد باستخدام Z3 في هذا المستودع",
+      "skill": "z3-bounded-allocation-review",
+      "tool": "Z3Prover/z3"
+    }
+  ]
+}

@@ -18,6 +18,7 @@ HUB_URL = "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub"
 SHA_RE = re.compile(r"[a-f0-9]{40}")
 RELEASE_SOURCES = {
     "golang/go": "https://go.dev/dl/#go1.27.4",
+    "gnu/diffutils": "https://tracker.debian.org/pkg/diffutils",
     "gnu/glibc": "https://www.gnu.org/software/libc/",
     "pypa/pip": "https://pypi.org/project/pip/26.3/",
 }

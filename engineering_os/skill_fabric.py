@@ -192,7 +192,7 @@ def _load_policy():
         if "local_tool" in row:
             tool = row["local_tool"]
             if ("triggers" not in row or not isinstance(tool, str)
-                    or not re.fullmatch(r"[A-Za-z0-9-]+/[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*", tool)):
+                    or not re.fullmatch(r"[A-Za-z0-9-]+/[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*", tool)):
                 raise SkillFabricError(f"invalid local tool for {name}")
         names.add(name)
     # A host skill directory is shared with the user and other plugins. Foreign

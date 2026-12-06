@@ -2689,6 +2689,2790 @@
         "tools/lodepng-alpha-contract/check.py",
         "tools/lodepng-alpha-contract/decoder.c"
       ]
+    },
+    {
+      "id": "github-workflow-static-validation",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "github",
+          "actionlint"
+        ],
+        [
+          "workflow",
+          "workflows",
+          "actions",
+          "سير",
+          "عمل"
+        ],
+        [
+          "syntax",
+          "check",
+          "validate",
+          "audit",
+          "lint",
+          "تحقق",
+          "فحص",
+          "افحص",
+          "صيغه"
+        ]
+      ],
+      "local_tool": "rhysd/actionlint",
+      "role": "check one authorized GitHub Actions workflow for syntax, job references and expression contexts",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_actionlint_workflow_validation.py",
+        "tools/actionlint-workflow-validation/LICENSE.actionlint",
+        "tools/actionlint-workflow-validation/README.md",
+        "tools/actionlint-workflow-validation/check.py"
+      ]
+    },
+    {
+      "id": "spdx-license-policy-review",
+      "layers": [
+        "L01",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "spdx"
+        ],
+        [
+          "expression",
+          "expressions",
+          "identifier",
+          "تعبير",
+          "تعبيرات",
+          "معرف"
+        ],
+        [
+          "policy",
+          "allowlist",
+          "سياسه",
+          "السياسه",
+          "قائمه"
+        ]
+      ],
+      "local_tool": "aboutcode-org/license-expression",
+      "role": "evaluate SPDX expression choices against an authorized local license allowlist",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_spdx_license_policy.py",
+        "tools/spdx-license-policy/check.py"
+      ]
+    },
+    {
+      "id": "xz-stream-integrity-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "xz"
+        ],
+        [
+          "stream",
+          "file",
+          "artifact",
+          "ملف",
+          "تيار",
+          "تدفق"
+        ],
+        [
+          "integrity",
+          "digest",
+          "sha256",
+          "سلامه",
+          "السلامه",
+          "بصمه"
+        ]
+      ],
+      "local_tool": "tukaani-project/xz",
+      "role": "verify XZ decoded fingerprint and limits without writing decoded bytes",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_xz_stream_integrity.py",
+        "tools/debian-xz-integrity/README.md",
+        "tools/debian-xz-integrity/check.py"
+      ]
+    },
+    {
+      "id": "debian-package-metadata-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "debian",
+          "deb",
+          "ديبيان"
+        ],
+        [
+          "package",
+          "artifact",
+          "حزمه",
+          "الحزمه"
+        ],
+        [
+          "metadata",
+          "بيانات",
+          "البيانات"
+        ]
+      ],
+      "local_tool": "guillemj/dpkg",
+      "role": "compare Debian binary package control metadata without extraction or install",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_debian_package_metadata.py",
+        "tools/debian-binary-package-contract/README.md",
+        "tools/debian-binary-package-contract/check.py"
+      ]
+    },
+    {
+      "id": "pkgconfig-package-contract-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "pkgconf",
+          "pkgconfig"
+        ],
+        [
+          "package",
+          "pkg",
+          "حزمه",
+          "الحزمه"
+        ],
+        [
+          "contract",
+          "requires",
+          "requirements",
+          "metadata",
+          "متطلبات",
+          "عقد",
+          "بيانات"
+        ]
+      ],
+      "local_tool": "pkgconf/pkgconf",
+      "role": "check one isolated pkgconfig version and its declared requirements",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_pkgconf_contract.py",
+        "tools/pkgconf-contract/README.md",
+        "tools/pkgconf-contract/check.py"
+      ]
+    },
+    {
+      "id": "ninja-target-inventory-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "ninja",
+          "نينجا"
+        ],
+        [
+          "target",
+          "targets",
+          "هدف",
+          "اهداف",
+          "الاهداف"
+        ],
+        [
+          "inventory",
+          "manifest",
+          "جرد",
+          "بيان"
+        ]
+      ],
+      "local_tool": "ninja-build/ninja",
+      "role": "compare a bounded Ninja target inventory without executing recipes",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_ninja_target_inventory.py",
+        "tools/ninja-target-inventory/README.md",
+        "tools/ninja-target-inventory/check.py"
+      ]
+    },
+    {
+      "id": "typescript-module-type-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "typescript",
+          "تايبسكريبت"
+        ],
+        [
+          "type",
+          "types",
+          "typing",
+          "انواع",
+          "الانواع",
+          "نوع"
+        ],
+        [
+          "module",
+          "file",
+          "وحده",
+          "ملف"
+        ]
+      ],
+      "local_tool": "microsoft/typescript",
+      "role": "check one bounded TypeScript module using native compiler type diagnostics",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_typescript_module.py",
+        "tools/typescript-module-check/README.md",
+        "tools/typescript-module-check/check.py"
+      ]
+    },
+    {
+      "id": "casbin-tenant-decision-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "casbin",
+          "كاسبين",
+          "بيكاسبين"
+        ],
+        [
+          "tenant",
+          "tenants",
+          "المستاجر",
+          "مستاجر",
+          "مستاجرين"
+        ],
+        [
+          "authorization",
+          "roles",
+          "role",
+          "rbac",
+          "صلاحيات",
+          "تفويض"
+        ]
+      ],
+      "local_tool": "casbin/pycasbin",
+      "role": "verify exact synthetic tenant-role permissions and deny precedence using fixed PyCasbin",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_casbin_tenant_decisions.py",
+        "tools/casbin-tenant-decisions/check.py"
+      ]
+    },
+    {
+      "id": "postgres-deferred-constraint-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "postgres",
+          "postgresql",
+          "pglite",
+          "بوستغرس",
+          "بوستجريس"
+        ],
+        [
+          "deferred",
+          "deferrable",
+          "موجل",
+          "موجله",
+          "الموجله",
+          "الموجل"
+        ],
+        [
+          "constraint",
+          "foreign",
+          "fk",
+          "قيد",
+          "قيود"
+        ]
+      ],
+      "local_tool": "electric-sql/pglite",
+      "role": "verify PostgreSQL deferrable foreign-key commit and rollback using local synthetic rows",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_pglite_deferred_constraint.cjs",
+        "tools/pglite-deferred-constraint/check.cjs"
+      ]
+    },
+    {
+      "id": "spdx-sbom-provenance-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "spdx"
+        ],
+        [
+          "sbom"
+        ],
+        [
+          "provenance",
+          "namespace",
+          "مصدر",
+          "المصدر",
+          "اصل",
+          "توثيق"
+        ]
+      ],
+      "local_tool": "anchore/syft",
+      "role": "validate one supplied SBOM identity and its normalized package coordinates",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_spdx_sbom_provenance.py",
+        "tools/syft-spdx-provenance/README.md",
+        "tools/syft-spdx-provenance/check.py"
+      ]
+    },
+    {
+      "id": "pcm-wav-metadata-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "wav",
+          "واف"
+        ],
+        [
+          "pcm"
+        ],
+        [
+          "metadata",
+          "channels",
+          "bitrate",
+          "sample",
+          "قنوات",
+          "تردد",
+          "معدل",
+          "channel"
+        ]
+      ],
+      "local_tool": "ffmpeg/ffmpeg",
+      "role": "verify a fixed signed PCM WAV metadata contract without transcoding",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_pcm_wav_metadata.py",
+        "tools/ffprobe-pcm-wav/README.md",
+        "tools/ffprobe-pcm-wav/check.py"
+      ]
+    },
+    {
+      "id": "text-diff-budget-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "gnu",
+          "diffutils"
+        ],
+        [
+          "diff"
+        ],
+        [
+          "lines",
+          "line",
+          "budget",
+          "اسطر",
+          "الاسطر",
+          "حدود"
+        ]
+      ],
+      "local_tool": "gnu/diffutils",
+      "role": "compare two approved text snapshots against a local changed-line budget",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_text_diff_budget.py",
+        "tools/gnu-diff-budget/README.md",
+        "tools/gnu-diff-budget/check.py"
+      ]
+    },
+    {
+      "id": "kubernetes-configmap-schema-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "kubernetes",
+          "kubeconform",
+          "كوبيرنيتس"
+        ],
+        [
+          "configmap",
+          "configmaps"
+        ],
+        [
+          "schema",
+          "validate",
+          "validation",
+          "audit",
+          "افحص",
+          "مخطط",
+          "تحقق",
+          "فحص"
+        ]
+      ],
+      "local_tool": "yannh/kubeconform",
+      "role": "validate one authorized core/v1 Kubernetes ConfigMap using the pinned strict standalone Kubernetes 1.35.0 schema",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_kubeconform_configmap.py",
+        "tools/kubeconform-configmap/LICENSE.kubeconform",
+        "tools/kubeconform-configmap/LICENSE.schemas",
+        "tools/kubeconform-configmap/README.md",
+        "tools/kubeconform-configmap/check.py",
+        "tools/kubeconform-configmap/configmap-v1.json"
+      ]
+    },
+    {
+      "id": "editorconfig-text-policy-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "editorconfig",
+          "editorconfigchecker"
+        ],
+        [
+          "text",
+          "whitespace",
+          "policy",
+          "indentation",
+          "تنسيق",
+          "مسافات",
+          "سياسه"
+        ]
+      ],
+      "local_tool": "editorconfig-checker/editorconfig-checker",
+      "role": "check explicit cross-language text formatting rules in a local EditorConfig policy",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_editorconfig_text_policy.py",
+        "tools/editorconfig-text-policy/README.md",
+        "tools/editorconfig-text-policy/check.py"
+      ]
+    },
+    {
+      "id": "cpp-saturating-arithmetic-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "googletest",
+          "gtest",
+          "cpp"
+        ],
+        [
+          "saturating",
+          "saturation",
+          "مشبع",
+          "المشبع",
+          "تشبع"
+        ],
+        [
+          "arithmetic",
+          "addition",
+          "جمع",
+          "الجمع",
+          "للجمع"
+        ]
+      ],
+      "local_tool": "google/googletest",
+      "role": "run native GoogleTest on a bounded signed 32-bit saturating addition fixture",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_googletest_saturation.py",
+        "tools/googletest-saturation/check.py",
+        "tools/googletest-saturation/saturation_fixture.cc"
+      ]
+    },
+    {
+      "id": "pnpm-workspace-lock-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "pnpm"
+        ],
+        [
+          "lock",
+          "lockfile",
+          "قفل",
+          "القفل"
+        ],
+        [
+          "workspace",
+          "links",
+          "graph",
+          "روابط",
+          "مساحه",
+          "العمل"
+        ]
+      ],
+      "local_tool": "pnpm/pnpm",
+      "role": "verify direct local workspace links on a pnpm lockfile without installing",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_pnpm_workspace_lock.py",
+        "tools/pnpm-workspace-lock-contract/README.md",
+        "tools/pnpm-workspace-lock-contract/check.py"
+      ]
+    },
+    {
+      "id": "helm-configmap-render-proof",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "helm"
+        ],
+        [
+          "configmap"
+        ],
+        [
+          "render",
+          "rendering",
+          "template",
+          "تصيير",
+          "قالب"
+        ],
+        [
+          "fixture",
+          "synthetic",
+          "اصطناعي",
+          "تجريبي",
+          "الاصطناعي",
+          "التجريبي"
+        ]
+      ],
+      "local_tool": "helm/helm",
+      "role": "repeat and compare the two renders of one fixed synthetic Helm ConfigMap chart",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_helm_fixed_configmap_render.py",
+        "tools/helm-fixed-configmap-render/LICENSE.helm",
+        "tools/helm-fixed-configmap-render/README.md",
+        "tools/helm-fixed-configmap-render/check.py"
+      ]
+    },
+    {
+      "id": "osv-offline-advisory-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "osv"
+        ],
+        [
+          "advisory",
+          "advisories",
+          "استشاره",
+          "استشارات",
+          "تنبيهات"
+        ],
+        [
+          "offline",
+          "محلي",
+          "شبكه",
+          "الشبكه"
+        ]
+      ],
+      "local_tool": "google/osv-scanner",
+      "role": "match bounded npm and PyPI versions against an explicit offline advisory dataset",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_osv_offline_advisory.py",
+        "tools/osv-offline-advisory-snapshot/README.md",
+        "tools/osv-offline-advisory-snapshot/check.py"
+      ]
+    },
+    {
+      "id": "valkey-watch-conflict-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "valkey",
+          "فالكي"
+        ],
+        [
+          "watch",
+          "optimistic",
+          "conflict",
+          "تعارض"
+        ],
+        [
+          "transaction",
+          "transactions",
+          "exec",
+          "معامله",
+          "المعامله"
+        ]
+      ],
+      "local_tool": "valkey-io/valkey",
+      "role": "rehearse a synthetic Valkey optimistic transaction and verify conflict and rollback scope",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_valkey_watch_conflict.py",
+        "tools/valkey-watch-conflict/check.py"
+      ]
+    },
+    {
+      "id": "python-syntax-compatibility-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "python",
+          "cpython",
+          "بايثون"
+        ],
+        [
+          "grammar",
+          "syntax",
+          "صياغه",
+          "القواعد",
+          "قواعد"
+        ],
+        [
+          "compatibility",
+          "compatible",
+          "توافق",
+          "التوافق"
+        ]
+      ],
+      "local_tool": "python/cpython",
+      "role": "check one authorized Python source against an explicit grammar version using AST-only parsing",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_cpython_syntax_compat.py",
+        "tools/cpython-syntax-compat/README.md",
+        "tools/cpython-syntax-compat/check.py",
+        "tools/cpython-syntax-compat/run.sh",
+        "tools/cpython-syntax-compat/runtime-lock.json"
+      ]
+    },
+    {
+      "id": "git-bundle-handoff-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "git"
+        ],
+        [
+          "bundle",
+          "حزمه",
+          "الحزمه"
+        ],
+        [
+          "verify",
+          "handoff",
+          "prerequisites",
+          "تحقق",
+          "تسليم",
+          "متطلبات"
+        ]
+      ],
+      "local_tool": "git/git",
+      "role": "verify the prerequisites of one scoped local Git bundle handoff",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_git_bundle_handoff.py",
+        "tools/git-bundle-handoff/README.md",
+        "tools/git-bundle-handoff/check.py"
+      ]
+    },
+    {
+      "id": "httpx-redirect-contract-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "httpx"
+        ],
+        [
+          "redirect",
+          "redirects",
+          "توجيه",
+          "التوجيه"
+        ],
+        [
+          "contract",
+          "mock",
+          "عقد",
+          "محاكاه"
+        ]
+      ],
+      "local_tool": "encode/httpx",
+      "role": "audit a synthetic same-origin HTTPX POST redirect through MockTransport",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_httpx_redirect_contract.py",
+        "tools/httpx-redirect-contract/README.md",
+        "tools/httpx-redirect-contract/check.py",
+        "tools/httpx-redirect-contract/requirements.lock"
+      ]
+    },
+    {
+      "id": "graphviz-generated-layout-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "graphviz",
+          "جراففيز",
+          "غراففيز"
+        ],
+        [
+          "layout",
+          "dot",
+          "تخطيط"
+        ],
+        [
+          "graph",
+          "nodes",
+          "edges",
+          "رسم",
+          "عقد",
+          "الحواف",
+          "حواف"
+        ]
+      ],
+      "local_tool": "mdaines/viz-js",
+      "role": "measure deterministic Graphviz dot layout and expected inventory for one bounded generated graph",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_graphviz_generated_layout.py",
+        "tools/graphviz-generated-layout/LICENSE.expat",
+        "tools/graphviz-generated-layout/LICENSE.graphviz",
+        "tools/graphviz-generated-layout/LICENSE.viz",
+        "tools/graphviz-generated-layout/README.md",
+        "tools/graphviz-generated-layout/check.py",
+        "tools/graphviz-generated-layout/worker.cjs"
+      ]
+    },
+    {
+      "id": "polars-join-cardinality-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "polars"
+        ],
+        [
+          "join",
+          "joins",
+          "ربط",
+          "الربط",
+          "دمج"
+        ],
+        [
+          "cardinality",
+          "duplicate",
+          "duplicates",
+          "uniqueness",
+          "تكرار",
+          "تفرد"
+        ]
+      ],
+      "local_tool": "pola-rs/polars",
+      "role": "check native Polars left-key uniqueness against a fixed one-to-many join",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_polars_join_cardinality.py",
+        "tools/polars-join-cardinality/check.py"
+      ]
+    },
+    {
+      "id": "python-dependency-range-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "pipdeptree"
+        ],
+        [
+          "dependency",
+          "التبعيه",
+          "تبعيه"
+        ],
+        [
+          "range",
+          "version",
+          "نطاق",
+          "اصدار"
+        ]
+      ],
+      "local_tool": "tox-dev/pipdeptree",
+      "role": "verify one bounded synthetic Python dependency version range using offline metadata",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_pipdeptree_dependency_range.py",
+        "tools/pipdeptree-dependency-range/README.md",
+        "tools/pipdeptree-dependency-range/check.py"
+      ]
+    },
+    {
+      "id": "gitignore-pattern-contract-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "gitignore"
+        ],
+        [
+          "pattern",
+          "patterns",
+          "negation",
+          "انماط",
+          "نمط",
+          "استثناء"
+        ],
+        [
+          "audit",
+          "review",
+          "check",
+          "contract",
+          "فحص",
+          "مراجعه",
+          "عقد"
+        ]
+      ],
+      "local_tool": "cpburnz/python-pathspec",
+      "role": "check scoped GitIgnore pattern decisions for a fixed list of supplied paths",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_pathspec_gitignore_contract.py",
+        "tools/pathspec-gitignore-contract/README.md",
+        "tools/pathspec-gitignore-contract/check.py",
+        "tools/pathspec-gitignore-contract/worker.py"
+      ]
+    },
+    {
+      "id": "wasm-reference-types-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "wasm",
+          "webassembly",
+          "wabt"
+        ],
+        [
+          "reference",
+          "externref",
+          "validator",
+          "validate",
+          "تحقق",
+          "مرجعيه",
+          "مرجعي",
+          "مراجع",
+          "المرجعيه"
+        ]
+      ],
+      "local_tool": "WebAssembly/wabt",
+      "role": "validate the allowed WebAssembly reference types without executing a module",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_wasm_feature_profile.py",
+        "tools/wasm-feature-profile/README.md",
+        "tools/wasm-feature-profile/check.py"
+      ]
+    },
+    {
+      "id": "pydantic-ai-typed-fixture-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "pydantic"
+        ],
+        [
+          "ai"
+        ],
+        [
+          "typed",
+          "مهيكله",
+          "المهيكله",
+          "النوع"
+        ],
+        [
+          "fixture",
+          "synthetic",
+          "اصطناعي",
+          "الاصطناعي",
+          "الاصطناعيه",
+          "تجريبي"
+        ]
+      ],
+      "local_tool": "pydantic/pydantic-ai",
+      "role": "run the fixed Pydantic AI typed-tool fixture with its scripted sensor tool and refusal cases",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "activation/activate.sh",
+        "activation/locks/pydantic-ai/requirements.in",
+        "activation/locks/pydantic-ai/requirements.lock",
+        "activation/tests/pydantic_ai_typed_tool.py",
+        "activation/tools.json"
+      ]
+    },
+    {
+      "id": "inspect-ai-mock-scoring-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "inspect"
+        ],
+        [
+          "ai"
+        ],
+        [
+          "mock",
+          "وهمي",
+          "الوهمي",
+          "محاكي"
+        ],
+        [
+          "scoring",
+          "score",
+          "درجات",
+          "الدرجات",
+          "تقييم",
+          "التقييم"
+        ]
+      ],
+      "local_tool": "UKGovernmentBEIS/inspect_ai",
+      "role": "run the fixed Inspect AI mock scoring, timeout, and solver-error fixture",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "activation/activate.sh",
+        "activation/locks/inspect-ai/requirements.in",
+        "activation/locks/inspect-ai/requirements.lock",
+        "activation/tests/inspect_ai_mock_eval.py",
+        "activation/tools.json"
+      ]
+    },
+    {
+      "id": "shfmt-posix-format-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "shfmt"
+        ],
+        [
+          "posix"
+        ],
+        [
+          "format",
+          "formatting",
+          "تنسيق",
+          "التنسيق"
+        ]
+      ],
+      "local_tool": "mvdan/sh",
+      "role": "verify the fixed two-space POSIX formatting profile of one shell fixture without evaluating it",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_shfmt_posix_format.py",
+        "tools/shfmt-posix-format/README.md",
+        "tools/shfmt-posix-format/check.py"
+      ]
+    },
+    {
+      "id": "jsonpatch-atomic-contract-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "jsonpatch"
+        ],
+        [
+          "patch",
+          "الرقعة",
+          "الرقعه",
+          "رقعة",
+          "رقعه"
+        ],
+        [
+          "atomic",
+          "rollback",
+          "contract",
+          "الذرية",
+          "الذريه",
+          "تراجع",
+          "عقد"
+        ]
+      ],
+      "local_tool": "stefankoegl/python-json-patch",
+      "role": "verify one bounded RFC 6902 result or native atomic rollback on synthetic JSON",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_jsonpatch_atomic_contract.py",
+        "tools/jsonpatch-atomic-contract/README.md",
+        "tools/jsonpatch-atomic-contract/check.py",
+        "tools/jsonpatch-atomic-contract/requirements.lock"
+      ]
+    },
+    {
+      "id": "opentofu-canonical-format-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "opentofu"
+        ],
+        [
+          "hcl"
+        ],
+        [
+          "format",
+          "formatting",
+          "fmt",
+          "canonical",
+          "تنسيق",
+          "التنسيق"
+        ]
+      ],
+      "local_tool": "opentofu/opentofu",
+      "role": "check one scoped HCL fixture with the fixed offline OpenTofu canonical formatter",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_opentofu_format_check.py",
+        "tools/opentofu-format-check/README.md",
+        "tools/opentofu-format-check/check.py"
+      ]
+    },
+    {
+      "id": "pygments-json-highlight-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "pygments"
+        ],
+        [
+          "json"
+        ],
+        [
+          "highlight",
+          "highlighting",
+          "تمييز"
+        ]
+      ],
+      "local_tool": "pygments/pygments",
+      "role": "Check exact property token counts and escaped HTML text in one synthetic JSON highlighting contract.",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_pygments_json_highlight.py",
+        "tools/pygments-json-highlight/README.md",
+        "tools/pygments-json-highlight/check.py",
+        "tools/pygments-json-highlight/worker.py"
+      ]
+    },
+    {
+      "id": "pillow-exif-orientation-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "pillow"
+        ],
+        [
+          "exif"
+        ],
+        [
+          "orientation",
+          "geometry",
+          "rotation",
+          "اتجاه",
+          "الاتجاه",
+          "تدوير",
+          "ابعاد"
+        ]
+      ],
+      "local_tool": "python-pillow/Pillow",
+      "role": "check geometry and corner order after applying EXIF to a generated JPEG",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_pillow_exif_orientation.py",
+        "tools/pillow-exif-orientation/README.md",
+        "tools/pillow-exif-orientation/check.py",
+        "tools/pillow-exif-orientation/requirements.lock",
+        "tools/pillow-exif-orientation/runtime-lock.json"
+      ]
+    },
+    {
+      "id": "daylight-saving-schedule-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "dateutil"
+        ],
+        [
+          "dst",
+          "daylight",
+          "الصيفي"
+        ],
+        [
+          "schedule",
+          "wall",
+          "توقيت",
+          "التوقيت",
+          "مواعيد",
+          "المواعيد",
+          "للمواعيد"
+        ]
+      ],
+      "local_tool": "dateutil/dateutil",
+      "role": "check explicit local schedule DST gaps, folds and UTC expectations offline",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_dateutil_dst_check.py",
+        "tools/dateutil-dst-check/README.md",
+        "tools/dateutil-dst-check/check.py",
+        "tools/dateutil-dst-check/worker.py"
+      ]
+    },
+    {
+      "id": "hadolint-dockerfile-policy-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "hadolint"
+        ],
+        [
+          "dockerfile"
+        ],
+        [
+          "policy",
+          "lint",
+          "سياسه",
+          "سياسة",
+          "السياسه",
+          "السياسة",
+          "فحص"
+        ]
+      ],
+      "local_tool": "hadolint/hadolint",
+      "role": "check the fixed build-policy lint rules on one authorized Dockerfile fixture offline",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_hadolint_dockerfile_policy.py",
+        "tools/hadolint-dockerfile-policy/README.md",
+        "tools/hadolint-dockerfile-policy/check.py"
+      ]
+    },
+    {
+      "id": "isort-import-profile-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "isort"
+        ],
+        [
+          "import",
+          "imports",
+          "استيراد",
+          "الاستيراد",
+          "الاستيرادات"
+        ],
+        [
+          "order",
+          "group",
+          "grouping",
+          "profile",
+          "ترتيب",
+          "الترتيب",
+          "تجميع"
+        ]
+      ],
+      "local_tool": "PyCQA/isort",
+      "role": "check a synthetic import group contract against the explicitly selected isort profile",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_isort_profile_check.py",
+        "tools/isort-profile-check/README.md",
+        "tools/isort-profile-check/check.py",
+        "tools/isort-profile-check/worker.py"
+      ]
+    },
+    {
+      "id": "nats-subject-delivery-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "nats"
+        ],
+        [
+          "subject",
+          "subjects",
+          "موضوع",
+          "موضوعات"
+        ],
+        [
+          "delivery",
+          "matching",
+          "routing",
+          "تسليم",
+          "مطابقة",
+          "توجيه"
+        ]
+      ],
+      "local_tool": "nats-io/nats-server",
+      "role": "verify synthetic publication delivery to one NATS subscription in a private namespace",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_nats_subject_delivery.py",
+        "tools/nats-subject-delivery/README.md",
+        "tools/nats-subject-delivery/check.py",
+        "tools/nats-subject-delivery/worker.py"
+      ]
+    },
+    {
+      "id": "mdformat-commonmark-style-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "mdformat"
+        ],
+        [
+          "commonmark"
+        ],
+        [
+          "format",
+          "formatting",
+          "تنسيق"
+        ]
+      ],
+      "local_tool": "hukkin/mdformat",
+      "role": "Verify canonical CommonMark bytes and formatting drift for an approved Markdown contract.",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_mdformat_commonmark_contract.py",
+        "tools/mdformat-commonmark-contract/README.md",
+        "tools/mdformat-commonmark-contract/check.py",
+        "tools/mdformat-commonmark-contract/worker.py"
+      ]
+    },
+    {
+      "id": "pyarrow-ipc-roundtrip-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "arrow",
+          "pyarrow"
+        ],
+        [
+          "ipc"
+        ],
+        [
+          "roundtrip",
+          "round",
+          "اعاده",
+          "إعادة",
+          "قراءة",
+          "قراءه"
+        ]
+      ],
+      "local_tool": "apache/arrow",
+      "role": "verify a bounded synthetic Arrow IPC dictionary and nullable integer round trip",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_pyarrow_ipc_roundtrip.py",
+        "tools/pyarrow-ipc-roundtrip/README.md",
+        "tools/pyarrow-ipc-roundtrip/check.py",
+        "tools/pyarrow-ipc-roundtrip/requirements.lock"
+      ]
+    },
+    {
+      "id": "wasmtime-i32-add-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "wasmtime"
+        ],
+        [
+          "i32"
+        ],
+        [
+          "addition",
+          "add",
+          "arithmetic",
+          "جمع",
+          "الحساب",
+          "حساب"
+        ]
+      ],
+      "local_tool": "bytecodealliance/wasmtime",
+      "role": "exercise a fixed no-import i32 export and check its wrapping arithmetic result",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_wasmtime_i32_add.py",
+        "tools/wasmtime-i32-add/README.md",
+        "tools/wasmtime-i32-add/check.py",
+        "tools/wasmtime-i32-add/runtime-lock.json"
+      ]
+    },
+    {
+      "id": "jcs-json-digest-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "rfc8785",
+          "jcs"
+        ],
+        [
+          "json"
+        ],
+        [
+          "canonical",
+          "digest",
+          "توحيد",
+          "قياسي",
+          "بصمه",
+          "البصمه",
+          "بصمة",
+          "البصمة"
+        ]
+      ],
+      "local_tool": "trailofbits/rfc8785.py",
+      "role": "verify an authorized bounded JSON value using pinned RFC 8785 canonical bytes and SHA-256",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_jcs_json_digest.py",
+        "tools/jcs-json-digest/README.md",
+        "tools/jcs-json-digest/check.py",
+        "tools/jcs-json-digest/worker.py"
+      ]
+    },
+    {
+      "id": "rapidfuzz-label-ranking-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "rapidfuzz"
+        ],
+        [
+          "levenshtein",
+          "distance",
+          "edit",
+          "مسافه",
+          "مسافة",
+          "تحرير"
+        ],
+        [
+          "label",
+          "labels",
+          "ranking",
+          "ترتيب",
+          "الوسوم",
+          "تسميات",
+          "التسميات"
+        ]
+      ],
+      "local_tool": "rapidfuzz/RapidFuzz",
+      "role": "check deterministic ranking and Unicode edit distances for one synthetic label set",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_rapidfuzz_label_ranking.py",
+        "tools/rapidfuzz-label-ranking/README.md",
+        "tools/rapidfuzz-label-ranking/check.py",
+        "tools/rapidfuzz-label-ranking/requirements.lock",
+        "tools/rapidfuzz-label-ranking/runtime-lock.json"
+      ]
+    },
+    {
+      "id": "onnx-matmul-shape-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "onnx"
+        ],
+        [
+          "matmul"
+        ],
+        [
+          "shape",
+          "inference",
+          "استدلال",
+          "ابعاد",
+          "الابعاد",
+          "أبعاد"
+        ]
+      ],
+      "local_tool": "onnx/onnx",
+      "role": "verify static ONNX rank-two MatMul shape inference and a named batch dimension on a bounded synthetic graph",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_onnx_matmul_shape.py",
+        "tools/onnx-matmul-shape/README.md",
+        "tools/onnx-matmul-shape/check.py",
+        "tools/onnx-matmul-shape/requirements.lock"
+      ]
+    },
+    {
+      "id": "buildifier-build-format-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "buildifier"
+        ],
+        [
+          "bazel",
+          "starlark"
+        ],
+        [
+          "format",
+          "formatting",
+          "canonical",
+          "تنسيق",
+          "التنسيق"
+        ]
+      ],
+      "local_tool": "bazelbuild/buildtools",
+      "role": "verify canonical Buildifier formatting of one authorized Bazel BUILD fixture offline",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_buildifier_format_check.py",
+        "tools/buildifier-format-check/README.md",
+        "tools/buildifier-format-check/check.py"
+      ]
+    },
+    {
+      "id": "freezegun-clock-restoration-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "freezegun"
+        ],
+        [
+          "clock",
+          "time",
+          "datetime",
+          "ساعة",
+          "الساعة",
+          "ساعه",
+          "الساعه",
+          "وقت",
+          "الوقت"
+        ],
+        [
+          "freeze",
+          "frozen",
+          "tick",
+          "restore",
+          "restoration",
+          "تجميد",
+          "تثبيت",
+          "استعاده",
+          "استعادة"
+        ]
+      ],
+      "local_tool": "spulec/freezegun",
+      "role": "verify explicit UTC clock hold, manual advance and reference restoration in an isolated synthetic worker",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_freezegun_clock_contract.py",
+        "tools/freezegun-clock-contract/README.md",
+        "tools/freezegun-clock-contract/check.py",
+        "tools/freezegun-clock-contract/worker.py"
+      ]
+    },
+    {
+      "id": "rich-table-width-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "rich"
+        ],
+        [
+          "table",
+          "جدول"
+        ],
+        [
+          "width",
+          "عرض"
+        ]
+      ],
+      "local_tool": "Textualize/rich",
+      "role": "check width and ordered cell preservation in a bounded offline Rich table",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_rich_table_width.py",
+        "tools/rich-table-width-contract/README.md",
+        "tools/rich-table-width-contract/check.py",
+        "tools/rich-table-width-contract/worker.py"
+      ]
+    },
+    {
+      "id": "jsonschema-draft2020-local-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "jsonschema"
+        ],
+        [
+          "draft",
+          "مسوده",
+          "لمسوده",
+          "المسوده"
+        ],
+        [
+          "contract",
+          "عقد",
+          "العقد"
+        ]
+      ],
+      "local_tool": "python-jsonschema/jsonschema",
+      "role": "verify an approved synthetic Draft 2020-12 JSON contract with the fixed Python schema",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_jsonschema_draft2020_contract.py",
+        "tools/jsonschema-draft2020-contract/README.md",
+        "tools/jsonschema-draft2020-contract/check.py",
+        "tools/jsonschema-draft2020-contract/worker.py"
+      ]
+    },
+    {
+      "id": "networkx-shortest-path-review",
+      "layers": [
+        "L06",
+        "L07",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "networkx"
+        ],
+        [
+          "shortest",
+          "اقصر"
+        ],
+        [
+          "path",
+          "paths",
+          "مسار",
+          "مسارات",
+          "المسار"
+        ]
+      ],
+      "local_tool": "networkx/networkx",
+      "role": "verify directed weighted shortest-path distances and stable witness paths on a restricted synthetic graph",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_networkx_shortest_path.py",
+        "tools/networkx-shortest-path-check/README.md",
+        "tools/networkx-shortest-path-check/check.py",
+        "tools/networkx-shortest-path-check/worker.py"
+      ]
+    },
+    {
+      "id": "tinycss2-declaration-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "tinycss2"
+        ],
+        [
+          "css"
+        ],
+        [
+          "declaration",
+          "declarations",
+          "تصريح",
+          "تصريحات",
+          "التصريحات"
+        ]
+      ],
+      "local_tool": "Kozea/tinycss2",
+      "role": "verify ordered literal CSS declarations and important flags in a bounded tinycss2 fixture",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_tinycss2_declaration.py",
+        "tools/css-declaration-contract/README.md",
+        "tools/css-declaration-contract/check.py",
+        "tools/css-declaration-contract/worker.py"
+      ]
+    },
+    {
+      "id": "polib-gettext-mo-runtime-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "polib"
+        ],
+        [
+          "mo"
+        ],
+        [
+          "compile",
+          "compilation",
+          "تجميع",
+          "تحويل"
+        ]
+      ],
+      "local_tool": "izimobil/polib",
+      "role": "compile a fixed synthetic contextual PO catalogue and check its GNU MO runtime lookups",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_polib_mo_runtime.py",
+        "tools/polib-mo-runtime/README.md",
+        "tools/polib-mo-runtime/check.py",
+        "tools/polib-mo-runtime/worker.py"
+      ]
+    },
+    {
+      "id": "jinja2-template-input-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "jinja2"
+        ],
+        [
+          "template",
+          "قالب",
+          "القالب"
+        ],
+        [
+          "undeclared",
+          "context",
+          "المتغيرات",
+          "متغيرات"
+        ]
+      ],
+      "local_tool": "pallets/jinja",
+      "role": "check undeclared context identifiers in one bounded synthetic Jinja2 template syntax tree offline",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_jinja2_template_input_check.py",
+        "tools/jinja2-template-input-check/README.md",
+        "tools/jinja2-template-input-check/check.py",
+        "tools/jinja2-template-input-check/worker.py"
+      ]
+    },
+    {
+      "id": "rfc3986-uri-normalization-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "rfc3986"
+        ],
+        [
+          "uri"
+        ],
+        [
+          "normalization",
+          "normalize",
+          "تطبيع",
+          "التطبيع"
+        ]
+      ],
+      "local_tool": "python-hyper/rfc3986",
+      "role": "compare selected synthetic RFC 3986 URI text with expected normalization",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_rfc3986_synthetic_uri.py",
+        "tools/rfc3986-synthetic-uri/README.md",
+        "tools/rfc3986-synthetic-uri/check.py",
+        "tools/rfc3986-synthetic-uri/requirements.lock",
+        "tools/rfc3986-synthetic-uri/worker.py"
+      ]
+    },
+    {
+      "id": "pint-unit-conversion-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "pint"
+        ],
+        [
+          "unit",
+          "units",
+          "وحده",
+          "الوحده",
+          "وحدات",
+          "الوحدات"
+        ],
+        [
+          "conversion",
+          "convert",
+          "dimensionality",
+          "تحويل",
+          "التحويل",
+          "ابعاد",
+          "الأبعاد"
+        ]
+      ],
+      "local_tool": "hgrecco/pint",
+      "role": "check exact synthetic unit scaling and dimensional compatibility with a fixed unit set",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_pint_unit_conversion.py",
+        "tools/pint-unit-conversion/README.md",
+        "tools/pint-unit-conversion/check.py",
+        "tools/pint-unit-conversion/requirements.lock",
+        "tools/pint-unit-conversion/runtime-lock.json"
+      ]
+    },
+    {
+      "id": "z3-bounded-allocation-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "z3"
+        ],
+        [
+          "allocation",
+          "تخصيص"
+        ],
+        [
+          "constraint",
+          "constraints",
+          "قيود",
+          "قيد"
+        ]
+      ],
+      "local_tool": "Z3Prover/z3",
+      "role": "verify a bounded authorized synthetic allocation using the pinned local Z3 integer solver",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_z3_bounded_allocation.py",
+        "tools/z3-bounded-allocation/README.md",
+        "tools/z3-bounded-allocation/check.py",
+        "tools/z3-bounded-allocation/requirements.lock",
+        "tools/z3-bounded-allocation/worker.py"
+      ]
+    },
+    {
+      "id": "regex-grapheme-boundary-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "regex"
+        ],
+        [
+          "grapheme",
+          "المركبه",
+          "مركبه"
+        ],
+        [
+          "boundaries",
+          "boundary",
+          "حد",
+          "حدود"
+        ]
+      ],
+      "local_tool": "mrabarnett/mrab-regex",
+      "role": "verify Unicode cluster endpoints with a fixed native regex grapheme matcher",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_regex_grapheme_contract.py",
+        "tools/regex-grapheme-contract/README.md",
+        "tools/regex-grapheme-contract/check.py",
+        "tools/regex-grapheme-contract/worker.py"
+      ]
+    },
+    {
+      "id": "jsonlines-ndjson-framing-review",
+      "layers": [
+        "L06",
+        "L07",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "jsonlines"
+        ],
+        [
+          "ndjson",
+          "jsonl"
+        ],
+        [
+          "framing",
+          "count",
+          "completeness",
+          "تاطير",
+          "التاطير",
+          "اكتمال",
+          "عدد"
+        ]
+      ],
+      "local_tool": "wbolster/jsonlines",
+      "role": "verify physical JSON Lines object framing and trusted expected record count on one small synthetic export",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_jsonlines_ndjson_framing.py",
+        "tools/jsonlines-ndjson-framing/README.md",
+        "tools/jsonlines-ndjson-framing/check.py",
+        "tools/jsonlines-ndjson-framing/worker.py"
+      ]
+    },
+    {
+      "id": "hyperfine-fixed-benchmark-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "hyperfine"
+        ],
+        [
+          "benchmark",
+          "benchmarking",
+          "قياس"
+        ],
+        [
+          "iterations",
+          "runs",
+          "samples",
+          "تكرارات",
+          "التكرارات",
+          "التشغيلات"
+        ]
+      ],
+      "local_tool": "sharkdp/hyperfine",
+      "role": "verify trial counts for one fixed offline local benchmark",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_hyperfine_fixed_benchmark.py",
+        "tools/hyperfine-fixed-benchmark/README.md",
+        "tools/hyperfine-fixed-benchmark/check.py"
+      ]
+    },
+    {
+      "id": "xlsxwriter-workbook-format-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "xlsxwriter"
+        ],
+        [
+          "workbook",
+          "مصنف",
+          "المصنف"
+        ],
+        [
+          "format",
+          "formatting",
+          "تنسيق",
+          "التنسيق"
+        ]
+      ],
+      "local_tool": "jmcnamara/XlsxWriter",
+      "role": "verify numeric and header styles and the literal SUM formula of one generated synthetic workbook",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_xlsxwriter_synthetic_workbook.py",
+        "tools/xlsxwriter-synthetic-workbook/README.md",
+        "tools/xlsxwriter-synthetic-workbook/check.py",
+        "tools/xlsxwriter-synthetic-workbook/requirements.lock",
+        "tools/xlsxwriter-synthetic-workbook/worker.py"
+      ]
+    },
+    {
+      "id": "pdfminer-table-layout-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "pdf",
+          "pdfminer"
+        ],
+        [
+          "table",
+          "جدول",
+          "الجدول"
+        ],
+        [
+          "cell",
+          "cells",
+          "layout",
+          "خلايا",
+          "خليه",
+          "مواضع",
+          "احداثيات"
+        ],
+        [
+          "synthetic",
+          "generated",
+          "اصطناعي",
+          "اصطناعيه",
+          "الاصطناعي",
+          "مولد",
+          "المولد"
+        ]
+      ],
+      "local_tool": "pdfminer/pdfminer.six",
+      "role": "check extracted glyph coordinates and cell text in a generated fixed-format PDF",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_pdfminer_table_layout.py",
+        "tools/pdfminer-table-layout/README.md",
+        "tools/pdfminer-table-layout/check.py",
+        "tools/pdfminer-table-layout/requirements.lock",
+        "tools/pdfminer-table-layout/runtime-lock.json"
+      ]
+    },
+    {
+      "id": "docx-heading-contract-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "docx"
+        ],
+        [
+          "heading",
+          "headings",
+          "عناوين",
+          "عنوان"
+        ],
+        [
+          "structure",
+          "contract",
+          "بنية",
+          "بنيه"
+        ]
+      ],
+      "local_tool": "python-openxml/python-docx",
+      "role": "verify semantic heading order and an internal primary header relationship in a synthetic DOCX",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_docx_structure_contract.py",
+        "tools/docx-structure-contract/README.md",
+        "tools/docx-structure-contract/check.py",
+        "tools/docx-structure-contract/requirements.lock",
+        "tools/docx-structure-contract/worker.py"
+      ]
+    },
+    {
+      "id": "pathvalidate-portable-name-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "pathvalidate"
+        ],
+        [
+          "portable",
+          "النقل",
+          "نقل",
+          "للنقل"
+        ],
+        [
+          "names",
+          "name",
+          "اسماء",
+          "اسم"
+        ]
+      ],
+      "local_tool": "thombashi/pathvalidate",
+      "role": "review portable artifact basenames and NFC casefold collisions with no filesystem access",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "engineering_os/__init__.py",
+        "engineering_os/contracts.py",
+        "engineering_os/governor.py",
+        "scripts/probe_portable_filename_contract.py",
+        "scripts/security_scan.py",
+        "swarm/phase3/cage.py",
+        "tools/portable-filename-contract/README.md",
+        "tools/portable-filename-contract/check.py",
+        "tools/portable-filename-contract/worker.py"
+      ]
+    },
+    {
+      "id": "brotli-http-static-contract-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "brotli"
+        ],
+        [
+          "http",
+          "ترميز",
+          "الترميز"
+        ],
+        [
+          "static",
+          "asset",
+          "assets",
+          "ثابت",
+          "ثابته",
+          "اصل",
+          "أصل",
+          "اصول"
+        ]
+      ],
+      "local_tool": "google/brotli",
+      "role": "verify a fixed Brotli or identity HTTP representation and its byte budget",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_brotli_http_static_contract.py",
+        "tools/brotli-http-static-contract/README.md",
+        "tools/brotli-http-static-contract/check.py",
+        "tools/brotli-http-static-contract/requirements.lock",
+        "tools/brotli-http-static-contract/runtime-lock.json"
+      ]
+    },
+    {
+      "id": "difftastic-js-structure-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "difftastic"
+        ],
+        [
+          "javascript",
+          "js",
+          "جافاسكربت"
+        ],
+        [
+          "structural",
+          "structure",
+          "syntax",
+          "البنيوي",
+          "البنيوية",
+          "بنيوي"
+        ]
+      ],
+      "local_tool": "Wilfred/difftastic",
+      "role": "report Difftastic syntax deltas for two bounded authorized JavaScript fixtures offline",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_difftastic_js_structure_check.py",
+        "tools/difftastic-js-structure-check/README.md",
+        "tools/difftastic-js-structure-check/check.py"
+      ]
+    },
+    {
+      "id": "msgpack-message-framing-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "msgpack",
+          "messagepack"
+        ],
+        [
+          "framing",
+          "تاطير",
+          "التاطير"
+        ],
+        [
+          "message",
+          "messages",
+          "رساله",
+          "رسايل",
+          "الرسايل"
+        ]
+      ],
+      "local_tool": "msgpack/msgpack-python",
+      "role": "verify incremental MessagePack offsets and typed replay for a bounded synthetic batch",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_msgpack_message_framing.py",
+        "tools/msgpack-message-framing/README.md",
+        "tools/msgpack-message-framing/check.py",
+        "tools/msgpack-message-framing/requirements.lock",
+        "tools/msgpack-message-framing/worker.py"
+      ]
+    },
+    {
+      "id": "structlog-context-isolation-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "structlog"
+        ],
+        [
+          "context",
+          "سياق",
+          "السياق"
+        ],
+        [
+          "isolation",
+          "isolate",
+          "reset",
+          "عزل",
+          "العزل",
+          "استعاده"
+        ]
+      ],
+      "local_tool": "hynek/structlog",
+      "role": "verify synthetic asyncio request context isolation, parent isolation and instance token reset using structlog",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_structlog_context_isolation.py",
+        "tools/structlog-context-isolation/README.md",
+        "tools/structlog-context-isolation/check.py",
+        "tools/structlog-context-isolation/worker.py"
+      ]
+    },
+    {
+      "id": "fsspec-memory-transaction-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "fsspec"
+        ],
+        [
+          "memory",
+          "ذاكرة",
+          "الذاكرة",
+          "ذاكره",
+          "الذاكره"
+        ],
+        [
+          "transaction",
+          "transactions",
+          "معاملة",
+          "المعاملة",
+          "معامله",
+          "المعامله"
+        ]
+      ],
+      "local_tool": "fsspec/filesystem_spec",
+      "role": "verify creation and replacement visibility across a bounded fsspec memory transaction",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_fsspec_memory_transaction.py",
+        "tools/fsspec-memory-transaction/README.md",
+        "tools/fsspec-memory-transaction/check.py",
+        "tools/fsspec-memory-transaction/requirements.lock",
+        "tools/fsspec-memory-transaction/worker.py"
+      ]
+    },
+    {
+      "id": "pluggy-hook-order-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "pluggy"
+        ],
+        [
+          "hook",
+          "hooks",
+          "الخطافات",
+          "خطافات",
+          "خطاف"
+        ],
+        [
+          "order",
+          "priority",
+          "ترتيب",
+          "اولويه"
+        ]
+      ],
+      "local_tool": "pytest-dev/pluggy",
+      "role": "verify fixed pluggy hook priorities and explicit removal in an isolated fixture",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "engineering_os/__init__.py",
+        "engineering_os/contracts.py",
+        "engineering_os/governor.py",
+        "scripts/probe_pluggy_hook_order.py",
+        "scripts/security_scan.py",
+        "swarm/phase3/cage.py",
+        "tools/pluggy-hook-order/README.md",
+        "tools/pluggy-hook-order/check.py",
+        "tools/pluggy-hook-order/worker.py"
+      ]
+    },
+    {
+      "id": "cachetools-cache-contract-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "cachetools"
+        ],
+        [
+          "lru",
+          "ttl"
+        ],
+        [
+          "eviction",
+          "expiry",
+          "expire",
+          "expiration",
+          "طرد",
+          "الطرد",
+          "انتهاء",
+          "الانتهاء"
+        ]
+      ],
+      "local_tool": "tkem/cachetools",
+      "role": "verify deterministic in-memory LRU victims and TTL boundaries using fixed synthetic keys",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_cachetools_cache_contract.py",
+        "tools/cachetools-cache-contract/README.md",
+        "tools/cachetools-cache-contract/check.py",
+        "tools/cachetools-cache-contract/worker.py"
+      ]
+    },
+    {
+      "id": "websocket-binary-echo-review",
+      "layers": [
+        "L05",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "websocket",
+          "websockets"
+        ],
+        [
+          "echo",
+          "صدى",
+          "صدي"
+        ],
+        [
+          "binary",
+          "ثنائي",
+          "ثنائيه",
+          "ثنائية",
+          "الثنائيه",
+          "الثنائية",
+          "ثنايي",
+          "ثناييه",
+          "الثناييه"
+        ]
+      ],
+      "local_tool": "python-websockets/websockets",
+      "role": "verify the WebSocket upgrade, bounded binary echo and controlled size rejection using the pinned isolated loopback fixture",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_websocket_loopback_contract.py",
+        "tools/websocket-loopback-contract/README.md",
+        "tools/websocket-loopback-contract/check.py",
+        "tools/websocket-loopback-contract/requirements.lock",
+        "tools/websocket-loopback-contract/worker.py"
+      ]
+    },
+    {
+      "id": "shapely-polygon-topology-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "shapely",
+          "geos"
+        ],
+        [
+          "polygon",
+          "مضلع",
+          "المضلع"
+        ],
+        [
+          "boundary",
+          "hole",
+          "predicates",
+          "topology",
+          "حدود",
+          "فتحه",
+          "فتحة",
+          "طوبولوجيا"
+        ]
+      ],
+      "local_tool": "shapely/shapely",
+      "role": "check native GEOS inside, covered, and touched predicates for a fixed XY polygon and its hole",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_shapely_polygon_topology.py",
+        "tools/shapely-polygon-topology/README.md",
+        "tools/shapely-polygon-topology/check.py",
+        "tools/shapely-polygon-topology/requirements.lock",
+        "tools/shapely-polygon-topology/runtime-lock.json"
+      ]
+    },
+    {
+      "id": "jsonpointer-rfc6901-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "jsonpointer"
+        ],
+        [
+          "rfc6901",
+          "6901",
+          "pointer",
+          "المؤشر",
+          "مؤشر"
+        ],
+        [
+          "read",
+          "resolution",
+          "resolve",
+          "reference",
+          "مرجع",
+          "مراجع",
+          "قراءه"
+        ]
+      ],
+      "local_tool": "stefankoegl/python-json-pointer",
+      "role": "check read-only RFC 6901 string reference resolution for one fixed synthetic JSON document",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_jsonpointer_reference_check.py",
+        "tools/jsonpointer-reference-check/README.md",
+        "tools/jsonpointer-reference-check/check.py",
+        "tools/jsonpointer-reference-check/worker.py"
+      ]
+    },
+    {
+      "id": "croniter-utc-recurrence-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "croniter"
+        ],
+        [
+          "utc"
+        ],
+        [
+          "schedule",
+          "recurrence",
+          "جدول",
+          "الجدول",
+          "مواعيد",
+          "المواعيد"
+        ]
+      ],
+      "local_tool": "pallets-eco/croniter",
+      "role": "compute strictly next UTC times for a bounded generated Croniter rule",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_croniter_utc_recurrence.py",
+        "tools/croniter-utc-recurrence/README.md",
+        "tools/croniter-utc-recurrence/check.py",
+        "tools/croniter-utc-recurrence/requirements.lock",
+        "tools/croniter-utc-recurrence/worker.py"
+      ]
+    },
+    {
+      "id": "python-bidi-arabic-order-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "bidi",
+          "bidirectional"
+        ],
+        [
+          "arabic",
+          "العربي",
+          "العربيه"
+        ],
+        [
+          "ordering",
+          "order",
+          "ترتيب"
+        ]
+      ],
+      "local_tool": "MeirKriheli/python-bidi",
+      "role": "compare the visual code-point ordering of an approved mixed Arabic BiDi synthetic fixture",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "scripts/probe_arabic_bidi_order_contract.py",
+        "tools/arabic-bidi-order-contract/README.md",
+        "tools/arabic-bidi-order-contract/check.py",
+        "tools/arabic-bidi-order-contract/worker.py"
+      ]
     }
   ]
 }

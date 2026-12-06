@@ -1,0 +1,167 @@
+{
+  "bundled_native": {
+    "GEOS": {
+      "capi_version": "3.14.1-CAPI-1.20.5",
+      "license": "LGPL v2.1 as stated by the wheel bundle",
+      "revision": "c389f532d25fe6228861d9b19339f9cb57ca4bdb",
+      "scope": "Publisher workflow pins the GEOS version seen in the exact loaded wheel libraries.",
+      "source": "https://github.com/libgeos/geos/releases/tag/3.14.1",
+      "upstream_copying_sha256": "dc626520dcd53a22f727af3ee42c770e56c97a64fe3adb063799d8ab032fe551",
+      "version": "3.14.1",
+      "wheel_notice_sha256": "81d9aaf9ab7e3e6184568a70f27ee3e138d8d1e543b46dad5af88cff61cf1b36",
+      "wheel_workflow": "https://github.com/shapely/shapely/blob/229c71f7128713b37201f3c77336d32b52467454/.github/workflows/release.yml"
+    },
+    "OpenBLAS": {
+      "license": "BSD-3-Clause",
+      "name": "scipy-openblas",
+      "reuse": "Exact NumPy wheel and OpenBLAS member matched the Wave15 ONNX evidence in the same CPython 3.12.14 runtime.",
+      "source": "https://github.com/OpenMathLib/OpenBLAS/releases/tag/v0.3.34",
+      "upstream_license_sha256": "190b5a9c8d9723fe958ad33916bd7346d96fab3c5ea90832bb02d854f620fcff",
+      "upstream_revision": "e0166008be8e466242aa76b2ff75ce3f0fbf574a",
+      "upstream_version": "0.3.34",
+      "version": "0.3.34.237.2"
+    }
+  },
+  "host_packages": {
+    "libc6": {
+      "source": "glibc",
+      "source_version": "2.41-12+deb13u4",
+      "version": "2.41-12+deb13u4"
+    },
+    "libgcc-s1": {
+      "source": "gcc-14",
+      "source_version": "14.2.0-19",
+      "version": "14.2.0-19"
+    },
+    "libstdc++6": {
+      "source": "gcc-14",
+      "source_version": "14.2.0-19",
+      "version": "14.2.0-19"
+    }
+  },
+  "mapped_host_and_python_sha256": {
+    "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3.12": "fa67443527ed9647f760d807e2a38f26340757123e643c4639cf273ed15d5ea7",
+    "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2": "c8438e4fde1934e61c88311633f00949ff645d5c04cdb8671fa3d78164d2f307",
+    "/usr/lib/x86_64-linux-gnu/libc.so.6": "9792e3cbb541c8f44c7acf5f14f4022ea62998ecc787d326bed4d8b6547dfd92",
+    "/usr/lib/x86_64-linux-gnu/libdl.so.2": "295fa521a03cd2faa99974f378c9e23dd622021ec7d32bcad4f8ea61aec8a872",
+    "/usr/lib/x86_64-linux-gnu/libgcc_s.so.1": "30c61ab012a4241bed033725a09b61f5fdd3bb7df95ee852d0b096520524c7af",
+    "/usr/lib/x86_64-linux-gnu/libm.so.6": "6d567d53e895273ca14a1f9dc164fc6c8d39aed2f60aa46a733c2784228915f3",
+    "/usr/lib/x86_64-linux-gnu/libpthread.so.0": "85e21f7dba0394411d00959176fd18b470e575b0b05f1f4f41e5636802ce0500",
+    "/usr/lib/x86_64-linux-gnu/librt.so.1": "7b7b84d1aedda0e0b2bdfc68844362782132180b8f02be1300e21e77572e514b",
+    "/usr/lib/x86_64-linux-gnu/libstdc++.so.6.0.33": "972bb2a18b71140dab0240f8a1f68ab3fb1d56bcd4c4f824a91b70888faf5a00",
+    "/usr/lib/x86_64-linux-gnu/libutil.so.1": "e3981d10efd152a53f083e38f5f9ddde7a049c85d0ab388a5eec91b52fc98a11"
+  },
+  "packages": [
+    {
+      "filename": "shapely-2.2.0-cp312-cp312-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl",
+      "license": "BSD-3-Clause",
+      "license_file_sha256": {
+        "shapely-2.2.0.dist-info/licenses/LICENSE.txt": "4a207eac9bf257ed286e1c6f0fce253d1abfdb134fc61ec855e37f5692a3f754",
+        "shapely-2.2.0.dist-info/licenses/LICENSE_GEOS": "81d9aaf9ab7e3e6184568a70f27ee3e138d8d1e543b46dad5af88cff61cf1b36"
+      },
+      "name": "shapely",
+      "publisher_dependencies": [
+        "numpy>=1.26"
+      ],
+      "sha256": "650a5f4d8a8e3c96982079d8c99b6ddbe6602bbd1e34c75c2b95dbc0d28ac997",
+      "url": "https://files.pythonhosted.org/packages/ad/87/6842e4c996914a47b6bfd3ef14a543e67e993f86a9ea5679c34efc9314ab/shapely-2.2.0-cp312-cp312-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl",
+      "version": "2.2.0"
+    },
+    {
+      "filename": "numpy-2.5.5-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+      "license": "BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0",
+      "license_file_sha256": {
+        "numpy-2.5.5.dist-info/licenses/LICENSE.txt": "8c3433f4b8b93e30a2b54a376ef8d0576a3e1e8d14b14eb288da0a75e0c99627",
+        "numpy-2.5.5.dist-info/licenses/numpy/_core/include/numpy/libdivide/LICENSE.txt": "fbc539f47d0cf83bc61378080fb873d5c14630126cacbfe754035c3926daa5ec",
+        "numpy-2.5.5.dist-info/licenses/numpy/_core/src/common/pythoncapi-compat/COPYING": "3f2c1ffa76383a55ae0aac01c9737cd70050dff63e1f026694fbe9d662573c98",
+        "numpy-2.5.5.dist-info/licenses/numpy/_core/src/highway/LICENSE": "e340270d4f64384569a91d546acb5b094d69ce47f0c015db77abb74dc6f815af",
+        "numpy-2.5.5.dist-info/licenses/numpy/_core/src/multiarray/dragon4_LICENSE.txt": "f7b14309e5f54e5022b26448eefd419988ada2aec01d3c1162d84a0ea8f21f2c",
+        "numpy-2.5.5.dist-info/licenses/numpy/_core/src/npysort/x86-simd-sort/LICENSE.md": "211e7d737d6179a08f791ebb0a99897ce7cd2457410c542876d125576edfe910",
+        "numpy-2.5.5.dist-info/licenses/numpy/_core/src/umath/svml/LICENSE": "c17011467b4fe6e20fbfbeda4df09e58c2bca5480a063e55735a4000a379aad9",
+        "numpy-2.5.5.dist-info/licenses/numpy/fft/pocketfft/LICENSE.md": "a85ca13fdf90160b64a0698215868c13b74d835ad0a4e2ba44713b8c5058a056",
+        "numpy-2.5.5.dist-info/licenses/numpy/linalg/lapack_lite/LICENSE.txt": "a14cc25e10d40a3aa705b7de2fb764a6535d8ee9b2db4e1724900585457dfd55",
+        "numpy-2.5.5.dist-info/licenses/numpy/ma/LICENSE": "05f3b88351988ecfad10abe92c0c50e5875c6452d5009a0084cc291551ffcca6",
+        "numpy-2.5.5.dist-info/licenses/numpy/random/LICENSE.md": "103166b62b80443afb9eb3488e052ea06be0cff566b908f199e561fde49af19f",
+        "numpy-2.5.5.dist-info/licenses/numpy/random/src/distributions/LICENSE.md": "469778be8f33d54e1bcaab28c281cc472916d2d273f835e55bc487d30503face",
+        "numpy-2.5.5.dist-info/licenses/numpy/random/src/mt19937/LICENSE.md": "0e111337b25494a773106695f0e799f642b8567aaacca4f116a74a8177179156",
+        "numpy-2.5.5.dist-info/licenses/numpy/random/src/pcg64/LICENSE.md": "e7d4f4fb20358f314210a892ae17351e04993813646f697ec387385ca2a36918",
+        "numpy-2.5.5.dist-info/licenses/numpy/random/src/philox/LICENSE.md": "6f5828a57223d4cc7f8ea505a2623e7b978b242752c1515e355f46ba2cec1800",
+        "numpy-2.5.5.dist-info/licenses/numpy/random/src/sfc64/LICENSE.md": "9d4098846018319cd68e228ee6220361787f73bccbf00237a85e4fc9621b998f",
+        "numpy-2.5.5.dist-info/licenses/numpy/random/src/splitmix64/LICENSE.md": "268b0ca06759d31ea3ca68dd35f20e877916e927b1c2a835e4592a3c4354b1f9"
+      },
+      "name": "numpy",
+      "publisher_dependencies": [],
+      "sha256": "704d819265e5d1064d932968e9ee85fff2103ccc78c05b878c06943ba27b8507",
+      "url": "https://files.pythonhosted.org/packages/99/61/522b973ba38987b22a4a71beaed2ea6ac9fd4f687baaa2bc9a45100625e0/numpy-2.5.5-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+      "version": "2.5.5"
+    }
+  ],
+  "publisher": {
+    "license": "BSD-3-Clause",
+    "license_url": "https://github.com/shapely/shapely/blob/229c71f7128713b37201f3c77336d32b52467454/LICENSE.txt",
+    "name": "Shapely maintainers",
+    "revision": "229c71f7128713b37201f3c77336d32b52467454",
+    "source": "https://github.com/shapely/shapely/tree/229c71f7128713b37201f3c77336d32b52467454"
+  },
+  "runtime": {
+    "architecture": "x86_64",
+    "os": "Debian 13",
+    "python": "CPython 3.12.14"
+  },
+  "sandbox": {
+    "network": "separate network namespace",
+    "numeric_worker_threads": 1,
+    "source_and_runtime": "read-only",
+    "temporary_directory": "private tmpfs"
+  },
+  "wheel_native_linkage": {
+    "numpy.libs/libscipy_openblas64_-4b78795a.so": {
+      "dynamic_links": [
+        "0x0000000000000001 (NEEDED)             Shared library: [libm.so.6]",
+        "0x0000000000000001 (NEEDED)             Shared library: [libpthread.so.0]",
+        "0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]",
+        "0x0000000000000001 (NEEDED)             Shared library: [ld-linux-x86-64.so.2]"
+      ],
+      "sha256": "ad494a874a8241624183202c0313c67605d648c3b3d6807d899bd6b350347472"
+    },
+    "shapely.libs/libgeos-d1e818bb.so.3.14.1": {
+      "dynamic_links": [
+        "0x0000000000000001 (NEEDED)             Shared library: [libstdc++.so.6]",
+        "0x0000000000000001 (NEEDED)             Shared library: [libm.so.6]",
+        "0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]",
+        "0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]",
+        "0x0000000000000001 (NEEDED)             Shared library: [ld-linux-x86-64.so.2]"
+      ],
+      "sha256": "1e9192b9f1b9f43cd7adbb9999d23d9efda34695cc057bb1911bfc1f9c1d1c9d"
+    },
+    "shapely.libs/libgeos_c-ac38a227.so.1.20.5": {
+      "dynamic_links": [
+        "0x000000000000000f (RPATH)              Library rpath: [$ORIGIN]",
+        "0x0000000000000001 (NEEDED)             Shared library: [libgeos-d1e818bb.so.3.14.1]",
+        "0x0000000000000001 (NEEDED)             Shared library: [libstdc++.so.6]",
+        "0x0000000000000001 (NEEDED)             Shared library: [libm.so.6]",
+        "0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]",
+        "0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]"
+      ],
+      "sha256": "47a714ef803c586c8ec85473efe42fab96dadc1fe51663fc7123dd4743acb9a8"
+    },
+    "shapely/lib.cpython-312-x86_64-linux-gnu.so": {
+      "dynamic_links": [
+        "0x0000000000000001 (NEEDED)             Shared library: [libgeos_c-ac38a227.so.1.20.5]",
+        "0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]",
+        "0x000000000000000f (RPATH)              Library rpath: [$ORIGIN/../shapely.libs]"
+      ],
+      "sha256": "214e683d6d571695ea27c9885fd64d857d76adf194d7e9e9327aac422c5ece33"
+    }
+  },
+  "wheel_native_mapped_sha256": {
+    "numpy.libs/libscipy_openblas64_-4b78795a.so": "ad494a874a8241624183202c0313c67605d648c3b3d6807d899bd6b350347472",
+    "numpy/_core/_multiarray_umath.cpython-312-x86_64-linux-gnu.so": "1650f5b6a42b0022f9821b475725469237dbc77595f1d5c7ae7bbc0288002095",
+    "numpy/linalg/_umath_linalg.cpython-312-x86_64-linux-gnu.so": "bbb371a2756b95b972eab4127f90f470a0e801bd88879e0555fde7537fb27b1e",
+    "shapely.libs/libgeos-d1e818bb.so.3.14.1": "1e9192b9f1b9f43cd7adbb9999d23d9efda34695cc057bb1911bfc1f9c1d1c9d",
+    "shapely.libs/libgeos_c-ac38a227.so.1.20.5": "47a714ef803c586c8ec85473efe42fab96dadc1fe51663fc7123dd4743acb9a8",
+    "shapely/_geometry_helpers.cpython-312-x86_64-linux-gnu.so": "205ca8be2c947dfe8f7bd0e40212d1ed5590f2a7cb3923283b631b1c91aee9af",
+    "shapely/_geos.cpython-312-x86_64-linux-gnu.so": "e3e767cfaa9fa049ddbbfcea188642d5c90453b4356602449f5cc4a685845c1e",
+    "shapely/lib.cpython-312-x86_64-linux-gnu.so": "214e683d6d571695ea27c9885fd64d857d76adf194d7e9e9327aac422c5ece33"
+  }
+}
