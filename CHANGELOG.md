@@ -1,12 +1,6 @@
 # Changelog
 
-## Engineering OS0.2.2 — 2026-12-04
-
-Extends F1 with focused, bilingual selection of locally qualified developer tools
-for contracts, OpenAI workflows, browser quality, performance, and static code
-review. The first-turn selector reuses one policy read per request and passes
-forward only the selected skill and tool identifiers. The capability index binds
-observations to their local probe sources and reviewed runtime inputs.
+## Engineering OS0.2.3 — 2026-12-06
 
 Adds the F1 persistent runtime (`engineering_os/runtime.py`): a durable SQLite task
 queue with fenced leases, heartbeats, a watchdog, checkpoints, a per-kind circuit
@@ -15,6 +9,23 @@ standby on the same host. Its status reports measured uptime, latency percentile
 and recovery time, and reports an unmeasured value as absent. See the
 [runtime specification](docs/specs/gaie-20-layers/RUNTIME.md) for the guarantees,
 the limits and the deployment files. No always-on host is provisioned by this change.
+
+Its heartbeat is capped by a per-task run limit, enforced on every checkpoint and
+completion, and the supervisor's restart delay is bounded for any restart count.
+Leasing reads one task, not the backlog.
+
+Makes the generated-application HTML check independent of the Python release:
+the ambiguous openers `<!-->`, `<!--->` and `<![` are matched on the source text,
+because `html.parser` in Python 3.13 no longer reports them as malformed and one
+of them passed the check there.
+
+## Engineering OS0.2.2 — 2026-12-04
+
+Extends F1 with focused, bilingual selection of locally qualified developer tools
+for contracts, OpenAI workflows, browser quality, performance, and static code
+review. The first-turn selector reuses one policy read per request and passes
+forward only the selected skill and tool identifiers. The capability index binds
+observations to their local probe sources and reviewed runtime inputs.
 
 ## Engineering OS0.2.1 — 2026-12-01
 
