@@ -321,9 +321,10 @@ run to pass CI; the record then describes its `base_revision`, not the current t
 ## Enabling it in a checkout, and the live check
 
 `python3 -I scripts/install_f1_claude_auto.py` copies this folder's `settings.json`, as
-committed at HEAD, to the git-ignored `.claude/settings.local.json`. Every Claude Code
-session started in the checkout then applies F1 from its first message, without
-`--settings`. It refuses while any file of this mode (`settings.json`, `hook.py`,
+committed at HEAD, to the git-ignored `.claude/settings.local.json`. A Claude Code
+session started in the checkout then loads these hooks without `--settings`, once the folder
+is trusted (an interactive client asks first and its default answer is no); the records below
+say in which kinds of session that was observed. It refuses while any file of this mode (`settings.json`, `hook.py`,
 `fallback.py`, `tool-map.json`) has a working-tree edit or is a link, and unless each hook
 command is exactly the reviewed one the installer lists (`COMMANDS`), so a change to a
 command is reviewed together with the installer. `--check` reports `already-enabled`,
@@ -361,13 +362,15 @@ prompt note even when loaded, so only the start-context check can tell a loaded 
 looks for F1's two context patterns, not for every hook; like the scenarios it counts a session as
 finished when it exited, whatever the exit code; and a probe that crashes leaves an older record
 file as it was. Tests cover each control check failing on its own and the control running before
-the installer.
+the installer; the record itself holds no ordering fact, so the order rests on the probe's
+source at the run revision.
 
 `docs/evidence/f1-claude-cloud.json` records one fresh cloud session at `15c4a0f` on a personal
 environment whose setup script is the three lines above: the environment's own log shows the
 script printing `enabled` before Claude Code started, and the session's first tool call read
 `skills/security-review/SKILL.md`. The event list a second session can read holds no hook events,
-so that record does not show the F1 context arriving in the cloud; it is one Arabic session with no
+so that record does not show the F1 context arriving in the cloud; opening the
+skill first is also what `AGENTS.md` asks for without the hook. It is one Arabic session with no
 control, and its verdict is partial.
 
 `docs/evidence/f1-claude-interactive.json` records one interactive terminal session at `68bc406`

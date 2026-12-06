@@ -168,6 +168,7 @@ class InstalledProbe(unittest.TestCase):
                     "output": json.dumps({"hookSpecificOutput": {"additionalContext": context}})}
         done = {"type": "result", "subtype": "success"}
         clean = self.control_row([done])
+        self.assertIs(clean["passed"], True)
         self.assertEqual(clean["checks"], {name: True for name in probe.CONTROL_CHECKS})
         cases = {
             "no_f1_start_context": ([hook("SessionStart:startup", "F1 automatic mode is on."), done], 0),
@@ -179,6 +180,7 @@ class InstalledProbe(unittest.TestCase):
             with self.subTest(check=name):
                 row = self.control_row(events, exit_code)
                 self.assertIs(row["checks"][name], False)
+                self.assertIs(row["passed"], False)
                 self.assertEqual([key for key, value in row["checks"].items() if not value], [name])
                 record = valid_record()
                 record["control_before_install"] = row
@@ -284,6 +286,24 @@ class InstalledProbe(unittest.TestCase):
         text = RECORD.read_text(encoding="utf-8")
         for private in ("/tmp/", "/home/", "/root/"):
             self.assertNotIn(private, text)
+
+class PartialRecordTests(unittest.TestCase):
+    """The cloud and interactive records are single observations: they must not read as a pass."""
+
+    def test_the_partial_records_claim_no_pass_and_hold_no_private_path(self):
+        for name in ("f1-claude-cloud.json", "f1-claude-interactive.json"):
+            path = ROOT / "docs/evidence" / name
+            if not path.is_file():
+                continue
+            with self.subTest(record=name):
+                text = path.read_text(encoding="utf-8")
+                record = json.loads(text)
+                self.assertIsNone(record["passed"])
+                self.assertNotIn("pass", record["verdict"].lower())
+                self.assertTrue(record["not_shown"])
+                for private in ("/tmp/", "/home/", "/root/"):
+                    self.assertNotIn(private, text)
+
 
 if __name__ == "__main__":
     unittest.main()

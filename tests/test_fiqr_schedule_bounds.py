@@ -3,8 +3,9 @@
 Mutation follow-up to the FIQR campaign recorded for 881cece. Removing the clamp at the end of
 `solvers._fields` survived every test although inputs exist that tell it apart: with two ends a few
 floats apart, `gamma_start * ratio ** fraction` rounds past the larger end. The first test pins six
-such inputs; the second keeps them honest. Every one overshoots above, on a rising schedule: a search
-found no input that falls below the smaller end, so the `max(..., low)` half of the clamp is not
+such inputs; the second keeps them honest. Every one overshoots above, on a rising schedule: no input
+that falls below the smaller end is known (a short unrecorded search found none, which proves
+nothing), so the `max(..., low)` half of the clamp is not
 shown to be reachable and a mutant removing only that half still survives. The inputs depend on the
 platform's `pow`; where it rounds differently the second test fails and says so.
 
@@ -53,8 +54,9 @@ class FieldScheduleBoundsTests(unittest.TestCase):
         # an edit there. `exp` overflows only above log(largest float). An interior exponent is
         # L + f * (H - L) with 0 < f < 1. Falling schedule (H < L): the added term is at most 0 and
         # rounding is monotone, so the sum is at most L. Rising schedule: the sum can round above H
-        # only if (1 - f) * (H - L) is below the rounding error, about 1.5 * 2**-43; this branch
-        # runs only when H - L is above about 708, so 1 - f must be below about 2**-52, and
+        # only if (1 - f) * (H - L) is below the rounding error, a few times 2**-43; this branch
+        # runs only when H - L is above about 708, so 1 - f must be below about 2**-52 (a margin
+        # of a few times, not orders of magnitude), and
         # f = (n - 2) / (n - 1) is at most 1 - 2**-50 for n up to 2**50 + 1 sweeps. The exponent is
         # monotone in f and (n - 2) / (n - 1) grows with n, so the last interior step at
         # 2**50 + 1 sweeps bounds every smaller count and every other step.
