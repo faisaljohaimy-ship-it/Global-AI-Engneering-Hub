@@ -212,14 +212,24 @@ class Runtime:
     def lease(self, worker, kinds=None, ttl=30.0):
         """Lease the oldest ready task this worker may run, or return None."""
         with self._tx() as now:
-            rows = self.db.execute(
-                "SELECT * FROM tasks WHERE state='queued' AND not_before<=? ORDER BY created, id", (now,))
-            for row in rows.fetchall():
+            # Scan candidates lazily and without their bodies: a large backlog is not loaded
+            # to lease one task. Kinds that cannot be leased now are filtered in SQL.
+            blocked = [r["kind"] for r in self.db.execute("SELECT kind FROM breakers").fetchall()
+                       if not self._breaker_allows(r["kind"], now)]
+            wanted = sorted(kinds) if kinds is not None else None
+            sql = "SELECT id FROM tasks WHERE state='queued' AND not_before<=?"
+            args = [now]
+            if wanted is not None:
+                sql += " AND kind IN (%s)" % ",".join("?" * len(wanted))
+                args += wanted
+            if blocked:
+                sql += " AND kind NOT IN (%s)" % ",".join("?" * len(blocked))
+                args += blocked
+            chosen = self.db.execute(sql + " ORDER BY created, id LIMIT 1", args).fetchone()
+            rows = [] if chosen is None else [
+                self.db.execute("SELECT * FROM tasks WHERE id=?", (chosen["id"],)).fetchone()]
+            for row in rows:
                 kind = row["kind"]
-                if kinds is not None and kind not in kinds:
-                    continue
-                if not self._breaker_allows(kind, now):
-                    continue
                 breaker = self.db.execute("SELECT state FROM breakers WHERE kind=?", (kind,)).fetchone()
                 if breaker and breaker["state"] != "closed":
                     self.db.execute("UPDATE breakers SET state='half_open', probe=? WHERE kind=?",
@@ -230,7 +240,7 @@ class Runtime:
                     "UPDATE tasks SET state='leased', attempts=attempts+1, lease_owner=?, lease_token=?,"
                     " lease_expires=?, lease_beat=?, leased_at=?, lost_at=NULL,"
                     " first_leased=COALESCE(first_leased, ?) WHERE id=?",
-                    (worker, token, now + ttl, now, now, now, row["id"]))
+                    (worker, token, now + min(ttl, row["max_run"]), now, now, now, row["id"]))
                 if row["lost_at"] is not None:
                     self._event(now, "resumed", row["id"], worker, downtime=now - row["lost_at"])
                 return {"id": row["id"], "kind": kind, "payload": json.loads(row["payload"]),
@@ -240,6 +250,13 @@ class Runtime:
 
     def _held(self, task_id, worker, token):
         return "state='leased' AND id=? AND lease_owner=? AND lease_token=?", (task_id, worker, token)
+
+    def _in_time(self, task_id, worker, token, now):
+        """Raise LeaseLost when the attempt is past its run deadline, whatever the watchdog has seen."""
+        where, args = self._held(task_id, worker, token)
+        if not self.db.execute("SELECT 1 FROM tasks WHERE " + where + " AND ? < leased_at + max_run",
+                               (*args, now)).fetchone():
+            raise LeaseLost("the lease is no longer held or the attempt ran past max_run")
 
     def _require(self, cursor):
         if cursor.rowcount != 1:
@@ -255,7 +272,8 @@ class Runtime:
     def checkpoint(self, task_id, worker, token, data):
         where, args = self._held(task_id, worker, token)
         body = json.dumps(data, sort_keys=True, allow_nan=False)
-        with self._tx():
+        with self._tx() as now:
+            self._in_time(task_id, worker, token, now)
             self._require(self.db.execute("UPDATE tasks SET checkpoint=? WHERE " + where, (body, *args)))
 
     def complete(self, task_id, worker, token, result=None):
@@ -264,6 +282,7 @@ class Runtime:
             kind = self.db.execute("SELECT kind FROM tasks WHERE id=?", (task_id,)).fetchone()
             if not kind:
                 raise LeaseLost("unknown task")
+            self._in_time(task_id, worker, token, now)
             self._require(self.db.execute(
                 "UPDATE tasks SET state='done', result=?, error=NULL, finished=?, lease_owner=NULL,"
                 " lease_expires=NULL WHERE " + where,
@@ -552,6 +571,11 @@ def run_worker(state_dir, worker, handlers=None, ttl=30.0, poll=0.5, max_tasks=N
     return finished
 
 
+def restart_delay(restarts):
+    """Seconds before a worker slot is restarted: 0.5 s doubling to a 30 s cap, for any count."""
+    return min(2.0 ** min(restarts, 10) * 0.25, 30.0)
+
+
 def _stop_children(slots):
     for slot in slots:
         if slot["proc"] is not None and slot["proc"].poll() is None:
@@ -601,7 +625,7 @@ def supervise(state_dir, workers=2, interval=1.0, ttl=30.0, handlers_spec=None, 
                     with runtime._tx() as at:
                         runtime._event(at, "worker_exit", worker=slot["id"], code=proc.returncode)
                     slot["proc"], slot["restarts"] = None, slot["restarts"] + 1
-                    slot["next"] = now + min(2.0 ** slot["restarts"] * 0.25, 30.0)
+                    slot["next"] = now + restart_delay(slot["restarts"])
                 if now < slot["next"]:
                     continue
                 slot["id"] = "%s-w%d-%d" % (owner, index, slot["restarts"])

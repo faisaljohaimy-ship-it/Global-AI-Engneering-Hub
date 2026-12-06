@@ -13,7 +13,7 @@ a database, workers are separate processes, and a supervisor keeps them running.
 | Persistent queue | Tasks in SQLite (WAL, `synchronous=FULL`) in a private 0700 directory outside Git. |
 | Idempotent enqueue | The same task id and body is one task; a changed body under a used id is refused. Ids of the generated form `t<digits>` are reserved. |
 | Lease and fencing token | A worker leases a task for a TTL. Each lease has a higher token; `checkpoint`, `complete` and `fail` with an old token are refused. |
-| Heartbeat and run limit | A worker extends its lease while the handler runs, up to the task's `max_run` (default one hour). Past it the lease is lost, the worker process exits and the supervisor replaces it. The heartbeat shows the process is alive, not that the handler is progressing; `max_run` is the bound on a hung handler. |
+| Heartbeat and run limit | A worker extends its lease while the handler runs, up to the task's `max_run` (default one hour). The first lease is capped at `max_run` too, and a checkpoint or completion after the deadline is refused even before the watchdog has run. Past it the lease is lost, the worker process exits and the supervisor replaces it. The heartbeat shows the process is alive, not that the handler is progressing; `max_run` is the bound on a hung handler. |
 | Watchdog (`reap`) | Requeues a task whose lease expired, keeping its checkpoint, and forgets silent workers. Run by the supervisor, it also marks dead a queued task whose kind has no registered handler. |
 | Checkpoint recovery | A handler saves progress with `ctx.save`; the next attempt receives it. |
 | Retry and dead letter | A failed task retries with exponential backoff; after `max_attempts` it is `dead` and keeps its error. A task that keeps killing its worker also ends `dead`. |
@@ -90,7 +90,7 @@ availability figures are dominated by the injected 5 s pauses.
 
 ## What is not proven
 
-- The restart backoff and the demotion of a stalled supervisor have no test.
+- The demotion of a stalled supervisor has no test; the restart delay is tested as a function, not as timing.
 - The test workload's exactly-once check holds for one writer at a time; it is not a
   proof for a foreign side effect under a stale worker.
 - No 48-hour run, host reboot or network outage has been run on a deployed host.

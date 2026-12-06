@@ -233,6 +233,39 @@ class StoreTests(Base):
         self.assertEqual(runtime.reap(), ["k1"])
         self.assertEqual(runtime.task("k1")["state"], "dead")
 
+    def test_a_short_max_run_is_enforced_without_any_heartbeat(self):
+        runtime = self.open()
+        runtime.enqueue("noop", task_id="k1", max_run=1, max_attempts=2)
+        lease = runtime.lease("w1", ttl=30)
+        self.assertEqual(runtime.task("k1")["lease_expires"], 1001.0, "the first lease is capped at max_run")
+        self.clock.now += 5
+        for call in (lambda: runtime.complete("k1", "w1", lease["token"], "late"),
+                     lambda: runtime.checkpoint("k1", "w1", lease["token"], {"late": True})):
+            with self.assertRaises(rt.LeaseLost):
+                call()
+        self.assertEqual(runtime.reap(), ["k1"])
+        task = runtime.task("k1")
+        self.assertEqual((task["state"], task["result"], task["checkpoint"]), ("queued", None, None))
+
+    def test_restart_delay_is_bounded_for_any_restart_count(self):
+        self.assertEqual([rt.restart_delay(n) for n in (1, 2, 7, 1024, 10 ** 6)], [0.5, 1.0, 30.0, 30.0, 30.0])
+
+    def test_leasing_one_task_reads_one_body_from_a_large_backlog(self):
+        runtime = self.open(breaker_threshold=1, breaker_cooldown=1000)
+        for index in range(300):
+            runtime.enqueue("bulk" if index else "flaky", {"blob": "x" * 2000}, task_id="k%03d" % index)
+            self.clock.now += 0.001
+        first = runtime.lease("w1")
+        runtime.fail("k000", "w1", first["token"], "down", backoff=1)
+        self.clock.now += 5
+        statements = []
+        runtime.db.set_trace_callback(statements.append)
+        lease = runtime.lease("w2")
+        runtime.db.set_trace_callback(None)
+        self.assertEqual(lease["id"], "k001", "the open kind is skipped and the oldest other task is taken")
+        self.assertEqual(sum("SELECT * FROM tasks" in text for text in statements), 1)
+        self.assertEqual(runtime.lease("w3", {"flaky"}), None)
+
     def test_tasks_leased_before_the_breaker_opened_do_not_move_it(self):
         runtime = self.open(breaker_threshold=2, breaker_cooldown=30)
         for name in ("a", "b", "c", "d", "e", "f"):
