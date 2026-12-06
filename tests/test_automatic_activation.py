@@ -145,6 +145,7 @@ class AutomaticActivationTests(unittest.TestCase):
             ("Audit dotenv release metadata in this repository", "theskumar/python-dotenv"),
             ("Audit HTTP/1 stream isolation in this repository", "python-hyper/h2"),
             ("Audit platformdirs release metadata in this repository", "tox-dev/platformdirs"),
+            ("Audit PEP 508 dependency metadata in this repository", "pypa/pyproject-metadata"),
         )
         for prompt, tool in cases:
             with self.subTest(prompt=prompt):

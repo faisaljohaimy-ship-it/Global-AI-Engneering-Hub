@@ -3518,5 +3518,28 @@
       "tools/platformdirs-xdg-contract/check.py",
       "tools/platformdirs-xdg-contract/worker.py"
     ]
+  },
+  {
+    "id": "pypa/pyproject-metadata",
+    "source": "https://github.com/pypa/pyproject-metadata/tree/737644a1482a750ce8a38927b69bbbe07d4e8b65",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "737644a1482a750ce8a38927b69bbbe07d4e8b65",
+    "version": "0.12.1",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "engineering_os/__init__.py",
+      "engineering_os/contracts.py",
+      "engineering_os/governor.py",
+      "scripts/probe_pyproject_static_metadata.py",
+      "scripts/security_scan.py",
+      "swarm/phase3/cage.py",
+      "tools/pyproject-static-metadata/README.md",
+      "tools/pyproject-static-metadata/check.py",
+      "tools/pyproject-static-metadata/requirements.lock",
+      "tools/pyproject-static-metadata/worker.py"
+    ]
   }
 ]
