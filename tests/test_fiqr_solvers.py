@@ -1019,13 +1019,17 @@ class VerifyFixesAgainSolverTests(unittest.TestCase):
         """Verification of 5e86870: an integer or Fraction penalty past the float range raised
         OverflowError (SOL-R10-1), and no test showed that the limit sums every coefficient: without the
         offset, or the quadratic terms, or with the largest coefficient in place of the sum, every test
-        passed (SOL-R10-4)."""
+        passed (SOL-R10-4).
+
+        Verification of 79a47a0 (SOL-R11-2): the refusal said these must be 'a positive finite number',
+        which they are; it now names the float range, which they and a Fraction that rounds to 0.0 miss."""
         p = P.AssignmentProblem(items=("a", "b"), engines=("x", "y"),
                                 cost={("a", "x"): 1.0, ("a", "y"): 3.0, ("b", "x"): 2.0, ("b", "y"): 5.0},
                                 capacity={"x": 1, "y": 1})
-        for penalty in (10 ** 309, Fraction(10 ** 400)):
-            with self.subTest(penalty=type(penalty).__name__):
-                with self.assertRaisesRegex(P.ProblemError, "penalty must be a positive finite number"):
+        for penalty in (10 ** 309, Fraction(10 ** 400), Fraction(1, 10 ** 400)):
+            with self.subTest(penalty=penalty):
+                with self.assertRaisesRegex(P.ProblemError,
+                                            "^penalty must be a positive finite number within the float range$"):
                     Formulation(p, penalty)
                 for solve in (lambda: qaoa.solve_qaoa(p, seed=0, restarts=1, max_evals=10, shots=16, penalty=penalty),
                               lambda: solvers.solve_annealing(p, seed=0, sweeps=5, restarts=1, penalty=penalty),
@@ -1074,16 +1078,36 @@ class VerifyFixesAgainSolverTests(unittest.TestCase):
         """Verification of 5e86870 (SOL-R10-2): annealing and tempering step geometrically between the
         penalty and a cold temperature, so a tiny or subnormal penalty made temperatures 0
         (ZeroDivisionError), and a penalty near the limit over a tiny cost made them inf while the result
-        reported hot = penalty. Each case below breaks one bound only."""
+        reported hot = penalty. Each case below breaks one bound only.
+
+        Verification of 79a47a0 (SOL-R11-1, SOL-R11-4): requiring each ratio to be at least the smallest
+        normal float refused (one, 1e299), whose temperatures are all normal floats, and no case sat on a
+        bound, so > in place of >= passed. The bounds are now hot >= the smallest normal float and both
+        ratios finite; the cases below sit on each bound and one step past it."""
         def two(scale):
             return P.AssignmentProblem(items=("a", "b"), engines=("x", "y"),
                                        cost={("a", "x"): 1.0 * scale, ("a", "y"): 3.0 * scale,
                                              ("b", "x"): 2.0 * scale, ("b", "y"): 5.0 * scale},
                                        capacity={"x": 1, "y": 1})
         one = P.AssignmentProblem(items=("a",), engines=("x",), cost={("a", "x"): 1e-12})
-        cases = ((two(1e10), 1e-300),  # hot / cold below the smallest normal float; cold / hot is inf
-                 (one, 1e299),         # cold / hot below the smallest normal float; hot / cold is finite
+        tiny = sys.float_info.min
+        self.assertEqual(solvers._temperatures(Formulation(one, 1.0))[1], 1e-9)
+        self.assertEqual(solvers._temperatures(Formulation(two(1e3), 1.0))[1], 27.5)
+        # The largest penalty whose ratio to a cold temperature of 1e-9 is finite, and the smallest whose
+        # inverse ratio to 27.5 is: each is accepted and the next float past it refused.
+        largest = math.nextafter(sys.float_info.max * 1e-9, math.inf)
+        while not math.isfinite(largest / 1e-9):
+            largest = math.nextafter(largest, 0)
+        smallest = 27.5 / sys.float_info.max
+        while not math.isfinite(27.5 / smallest):
+            smallest = math.nextafter(smallest, math.inf)
+        self.assertTrue(math.isinf(math.nextafter(largest, math.inf) / 1e-9))
+        self.assertTrue(math.isinf(27.5 / math.nextafter(smallest, 0)))
+        cases = ((two(1e10), 1e-300),  # cold / hot is inf
                  (one, 4e299),         # hot / cold is inf
+                 (one, math.nextafter(largest, math.inf)),  # hot / cold is just past the largest float
+                 (two(1e3), math.nextafter(smallest, 0)),   # cold / hot is just past the largest float
+                 (one, math.nextafter(tiny, 0)),            # the largest subnormal, with both ratios finite
                  (one, 1e-310),        # a subnormal penalty, with both ratios finite
                  (two(1e3), 5e-324))   # the reproducer's ZeroDivisionError
         for problem, penalty in cases:
@@ -1091,8 +1115,10 @@ class VerifyFixesAgainSolverTests(unittest.TestCase):
                 with self.subTest(penalty=penalty, solver=solve.__name__):
                     with self.assertRaisesRegex(P.ProblemError, "temperature ladder outside the float range"):
                         solve(problem, seed=0, sweeps=3, penalty=penalty)
-        # Just inside the bounds, every temperature used is finite and above zero, and hot is the penalty.
-        for problem, penalty in ((one, 1e298), (two(1e3), 1e-300), (one, 3e-308)):
+        # On and just inside the bounds, every temperature used is finite and above zero, and hot is the
+        # penalty. (one, 1e299) has cold / hot below the smallest normal float and was refused by 79a47a0.
+        for problem, penalty in ((one, 1e298), (one, 1e299), (one, largest), (two(1e3), smallest),
+                                 (two(1e3), 1e-300), (one, 3e-308), (one, tiny)):
             for solve, size in ((solvers.solve_annealing, {"restarts": 1}), (solvers.solve_tempering, {"replicas": 4})):
                 with self.subTest(penalty=penalty, solver=solve.__name__):
                     seen = []
@@ -1101,6 +1127,40 @@ class VerifyFixesAgainSolverTests(unittest.TestCase):
                         result = solve(problem, seed=0, sweeps=3, penalty=penalty, **size)
                     self.assertTrue(seen and all(0 < t < math.inf and 0 < 1 / t < math.inf for t in seen), seen)
                     self.assertEqual(result["params"]["hot"], penalty)
+
+    def test_best_energy_is_the_qubo_energy_of_returned_bits(self):
+        """Verification of 79a47a0 (SOL-R11-3): annealing, tempering and SQA reported the chain's running
+        energy, a float sum that drifts. With costs of 1e15 over a tiny penalty it drifted to values far
+        below every energy of the QUBO. bestEnergy is now the QUBO energy of the best bits read out."""
+        items, engines = tuple(f"i{k}" for k in range(8)), tuple(f"e{k}" for k in range(4))
+        cost = {(i, e): 1e15 * (1 + (k % 7)) / 7 for k, (i, e) in enumerate((i, e) for i in items for e in engines)}
+        problem = P.AssignmentProblem(items=items, engines=engines, cost=cost, capacity={e: 2 for e in engines},
+                                      separate=(("i0", "i1"), ("i2", "i3")), load_weight=1e15)
+        runs = ((solvers.solve_annealing, {"sweeps": 20, "restarts": 2}),
+                (solvers.solve_tempering, {"sweeps": 20, "replicas": 3}),
+                (solvers.solve_sqa, {"sweeps": 5, "slices": 3}))
+        drifted = 0
+        for penalty in (3e-295, None):
+            form = Formulation(problem, penalty)
+            lowest = form.qubo.offset + math.fsum(min(0.0, v) for v in form.qubo.linear) + \
+                math.fsum(min(0.0, v) for v in form.qubo.quadratic.values())
+            for solve, size in runs:
+                with self.subTest(penalty=penalty, solver=solve.__name__):
+                    read, running = [], []
+                    decoded = solvers._decoded
+                    quench = solvers._Chain.quench
+                    def record(chain):
+                        quench(chain)
+                        running.append(chain.energy)
+                    with mock.patch.object(solvers, "_decoded", lambda f, bits: (read.append(f.qubo.energy(bits)),
+                                                                                 decoded(f, bits))[1]), \
+                            mock.patch.object(solvers._Chain, "quench", record):
+                        best = solve(problem, seed=0, penalty=penalty, **size)["details"]["bestEnergy"]
+                    self.assertEqual(best, min(read))
+                    self.assertGreaterEqual(best, lowest)
+                    drifted += any(r < lowest for r in running)
+        # The running energies did drift below every energy of the QUBO, so the case above can tell.
+        self.assertGreater(drifted, 0)
 
     def test_the_budget_message_is_exact_for_any_decimal_denominator(self):
         """Every earlier case had a power-of-10 denominator, where min and max of the twos and fives agree."""

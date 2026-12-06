@@ -173,13 +173,15 @@ def _temperatures(form, hot=None, cold=None):
     cold = max(0.01 * (sum(costs) / len(costs)) if cold is None else cold, 1e-9)
     # Verification of 5e86870 (SOL-R10-2): annealing and tempering step geometrically between
     # these, so a ratio outside the float range made temperatures 0 (ZeroDivisionError) or inf
-    # (a tiny or subnormal penalty, or a penalty near the QUBO's limit over a tiny cost). Within
-    # these bounds every temperature and its inverse are finite and above zero (each ratio at
-    # least the smallest normal float keeps the other finite).
-    tiny = sys.float_info.min
-    if not (hot / cold >= tiny and cold / hot >= tiny and hot >= tiny):
+    # (a tiny or subnormal penalty, or a penalty near the QUBO's limit over a tiny cost).
+    # Verification of 79a47a0 (SOL-R11-1): requiring each ratio to be at least the smallest normal
+    # float refused ladders whose temperatures are all normal floats. Annealing computes cold / hot
+    # and tempering hot / cold, so both must be finite; then neither is 0, every temperature lies
+    # between hot and cold, and with hot a normal float every inverse is finite.
+    if not (hot >= sys.float_info.min and math.isfinite(hot / cold) and math.isfinite(cold / hot)):
         raise ProblemError(f"the penalty {hot!r} and the cold temperature {cold!r} give a temperature "
-                           "ladder outside the float range")
+                           "ladder outside the float range: the penalty must be at least the smallest "
+                           "normal float, and each divided by the other must be finite")
     return hot, cold
 
 
@@ -229,7 +231,7 @@ def solve_annealing(problem, seed=0, sweeps=300, restarts=8, penalty=None):
             fraction = step / max(1, sweeps - 1)
             chain.sweep(hot * (cold / hot) ** fraction)
         chain.quench()
-        best_energy = min(best_energy, chain.energy)
+        best_energy = min(best_energy, form.qubo.energy(chain.bits))
         candidates.append(_decoded(form, chain.bits))
     return _result("simulated-annealing", "quantum-inspired", problem, candidates, seed,
                    {"sweeps": sweeps, "restarts": restarts, "hot": hot, "cold": cold, "schedule": "geometric"},
@@ -265,7 +267,7 @@ def solve_tempering(problem, seed=0, sweeps=300, replicas=8, penalty=None):
     return _result("parallel-tempering", "quantum-inspired", problem, candidates, seed,
                    {"sweeps": sweeps, "replicas": replicas, "hot": hot, "cold": cold},
                    {"qubo": form.describe(), "swapAcceptance": accepted / swaps if swaps else None,
-                    "bestEnergy": min(best_energy, *(c.energy for c in chains))})
+                    "bestEnergy": min(form.qubo.energy(bits) for bits in [best_bits] + [c.bits for c in chains])})
 
 
 def trotter_coupling(gamma, temperature, slices):
@@ -320,7 +322,7 @@ def solve_sqa(problem, seed=0, sweeps=300, slices=16, temperature=0.02, gamma_st
     for row in spins:
         chain = _Chain(form.qubo, neighbours, rng, bits=[1 if s < 0 else 0 for s in row])
         chain.quench()
-        energies.append(chain.energy)
+        energies.append(form.qubo.energy(chain.bits))
         candidates.append(_decoded(form, chain.bits))
     return _result("simulated-quantum-annealing", "quantum-inspired", problem, candidates, seed,
                    {"sweeps": sweeps, "slices": slices, "temperature": temperature,

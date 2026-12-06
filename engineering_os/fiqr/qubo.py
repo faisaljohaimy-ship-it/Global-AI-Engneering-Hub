@@ -98,6 +98,9 @@ def safe_penalty(problem):
     return linear + load + 1.0
 
 
+PENALTY_RANGE = "penalty must be a positive finite number within the float range"
+
+
 class Formulation:
     """A problem's QUBO and the map between its bits and assignments."""
 
@@ -111,9 +114,11 @@ class Formulation:
         except OverflowError:
             # Verification of 5e86870 (SOL-R10-1): an integer or Fraction past the float range
             # raised OverflowError here, as a float near the limit once did in the solvers.
-            raise ProblemError("penalty must be a positive finite number") from None
+            # Verification of 79a47a0 (SOL-R11-2): such a value is positive and finite, so the
+            # message names the float range, which it and a Fraction that rounds to 0.0 fall outside.
+            raise ProblemError(PENALTY_RANGE) from None
         if not math.isfinite(self.penalty) or self.penalty <= 0:
-            raise ProblemError("penalty must be a positive finite number")
+            raise ProblemError(PENALTY_RANGE)
         labels = [f"x[{item},{engine}]" for item, engine in self.pairs]
         self.slack = {}
         for engine in problem.engines:

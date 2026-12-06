@@ -5,6 +5,7 @@ import math
 import os
 import pathlib
 import re
+import statistics
 import subprocess
 import sys
 import tempfile
@@ -223,19 +224,26 @@ class RecordedEvidence(unittest.TestCase):
                 "Here, 1024 tasks of 200 paths of 255 ASCII characters took 13 to 17 s",
                 "Paths under a folder such as `.github`, whose folded form holds `.git`, took 22 to 25 s",
                 "together with one outside the BMP took 600 to 650 MB beyond the records",
-                "it refuses a missing field that `report` or `select` needs (they read the source digests, a "
-                "solver's parameters and the Qiskit cross-check only when present)",
+                "it refuses a missing field that `report` or `select` needs (they read these only when present: the "
+                "source digests, a solver's parameters and memory, the means and ranges of a solver's per-instance "
+                "figures except QAOA's, which `report` prints, and the Qiskit cross-check; and a solver's gap and "
+                "times only when they are not null)",
                 "suites that are not a non-empty list of objects or that share a name",
-                "a string that is not text (a lone surrogate)",
+                "a string that is not text (a lone surrogate) or that holds a control character",
                 "and the means and ranges of its per-instance figures (QAOA's shares, gate counts and depth, the "
                 "QUBO size, CP-SAT's ratio to its lower bound)",
                 "counts, and the ranges of per-instance counts, are integers from 0 to 10**12",
                 "the gap's count from the optimal runs (and at least 1) to the feasible runs",
-                "times, memory, costs and per-instance figures at least 0, shares from 0 to 1, each range from low "
-                "to high, a p50 time at most the p95, a gap interval from low to high, a mean gap of at least 0",
-                "proven-optimal and proven-infeasible instances at most the instances, and a solver that was "
-                "refused or unavailable has no runs, proven-infeasible runs, times or gap",
-                "`bench` refuses a seed outside a signed 64-bit integer, since its record would fail this check.",
+                "times, memory, costs and per-instance figures at least 0, shares from 0 to 1, means and ranges of "
+                "the same figures, each range from low to high with its mean within it, a p50 time at most the p95, "
+                "the mean gap and the gap interval from 0 to the largest gap, the interval from low to high",
+                "and, against the suite, a solver's runs, proven-infeasible runs and refusals at most its instances, "
+                "proven-infeasible runs at most its infeasible instances and a gap count at most its proven optima; "
+                "a measured solver has a run, a refused solver was refused on every instance and an unavailable one "
+                "was not, each count of failed runs breaking a rule is at least 1 and together they reach the failed "
+                "runs, and a solver that was refused or unavailable has no runs, proven-infeasible runs, times or gap",
+                "`bench` takes a seed from -2**63 to 2**63 - 1, a signed 64-bit integer: a bound chosen well inside "
+                "the float range, past which its record would fail this check.",
                 "It reads each suite once, so its time grows linearly with the record.",
                 "not a typical run: it is more than two hundred times the median.",
                 "and ran more than a hundred times longer. Neither matched CP-SAT."):
@@ -250,16 +258,32 @@ class RecordedEvidence(unittest.TestCase):
             with self.subTest(suite=name):
                 self.assertGreater(suites[name]["sgs-annealing"]["wallMs"]["p50"],
                                    100 * suites[name]["critical-path-sgs"]["wallMs"]["p50"])
-        # Counted from the sources, so the count is the same however the tests are discovered.
-        count = 0
+        # Counted from the sources, so the count is the same however the tests are discovered. Verification of
+        # 79a47a0 (TS11-03): a second method of one name in a class was counted twice though unittest runs it
+        # once, and the README's skip counts were not pinned; they are counted from the skip decorators.
+        count, skips = 0, {"ortools": 0, "qiskit": 0}
         for name in ("test_fiqr_contract.py", "test_fiqr_solvers.py", "test_fiqr_bench.py"):
             tree = ast.parse((ROOT / "tests" / name).read_text(encoding="utf-8"))
             for node in tree.body:
                 if isinstance(node, ast.ClassDef) and any(ast.unparse(base) == "unittest.TestCase" for base in node.bases):
-                    count += sum(1 for item in node.body
-                                 if isinstance(item, ast.FunctionDef) and item.name.startswith("test"))
+                    tests = [item for item in node.body if isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef))
+                             and item.name.startswith("test")]
+                    names = [item.name for item in tests]
+                    self.assertEqual(len(names), len(set(names)), f"{name}: {node.name} defines a test name twice")
+                    count += len(names)
+                    for item in tests:
+                        for decorator in item.decorator_list:
+                            if isinstance(decorator, ast.Call) and ast.unparse(decorator.func) == "unittest.skipUnless":
+                                condition = ast.unparse(decorator.args[0]).lower()
+                                kinds = [kind for kind in skips if kind in condition]
+                                self.assertEqual(len(kinds), 1, condition)
+                                skips[kinds[0]] += 1
         stated = re.findall(r"where all (\d+) FIQR tests passed", text)
         self.assertEqual(stated, [str(count)])
+        words = dict(zip(("one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"), range(1, 11)))
+        stated = re.findall(r"\((\w+) are skipped without them: (\w+) need OR-Tools, .*?, and (\w+) needs? Qiskit\)", text)
+        self.assertEqual([tuple(words[word] for word in found) for found in stated],
+                         [(skips["ortools"] + skips["qiskit"], skips["ortools"], skips["qiskit"])])
 
 
 class LabTests(unittest.TestCase):
@@ -573,16 +597,17 @@ class FinalReviewBenchTests(unittest.TestCase):
 
     def test_the_bench_refuses_a_seed_past_a_signed_64_bit_integer(self):
         """Verification of 5e86870 (EV10-03): `bench --seed 10**309` ran and wrote a record whose seeds
-        `report` and `select` refuse. The seed is now checked before any suite runs."""
-        says = f"the seed must be an integer from -{2 ** 63 - 1} to {2 ** 63 - 1}"
+        `report` and `select` refuse. The seed is now checked before any suite runs. Verification of
+        79a47a0 (E-R11-03, TS11-07): the bound refused -2**63, which is a signed 64-bit integer."""
+        says = f"the seed must be an integer from {-2 ** 63} to {2 ** 63 - 1}"
         ran = RuntimeError("the first suite ran")
         with mock.patch.object(bench, "_assignment_suite", side_effect=ran) as first:
-            for seed in (10 ** 309, 2 ** 63, -(2 ** 63), 1.5, True, "7"):
+            for seed in (10 ** 309, 2 ** 63, -(2 ** 63) - 1, 1.5, True, "7"):
                 with self.subTest(seed=seed):
                     with self.assertRaisesRegex(ValueError, re.escape(says)):
                         bench.run(quick=True, seed=seed)
             first.assert_not_called()
-            for seed in (2 ** 63 - 1, -(2 ** 63 - 1), 0):
+            for seed in (2 ** 63 - 1, -(2 ** 63), 0):
                 with self.subTest(seed=seed):
                     with self.assertRaises(RuntimeError) as caught:
                         bench.run(quick=True, seed=seed)
@@ -994,7 +1019,7 @@ class VerifyFixesAgainBenchTests(unittest.TestCase):
             ("schedule-12", "cp-sat", lambda s: s["wallMs"].update(p50=5000.0, p95=1.0), "wallMs.p50 exceeds wallMs.p95"),
             ("assignment-medium", "simulated-annealing", lambda s: s["gap"].update(ci95=[0.5, 0.1]),
              "gap.ci95 must run from low to high"),
-            ("assignment-small", "greedy", lambda s: s["gap"].update(mean=-0.5), "mean_gap must be in [0.0, inf]"),
+            ("assignment-small", "greedy", lambda s: s["gap"].update(mean=-0.5), "gap.mean must run from 0 to gap.max"),
             ("assignment-small", "greedy", lambda s: s.update(family="exotic"), "family must be one of"),
             # EV10-04: only the figures `report` prints were checked, so these ranges and means passed.
             ("assignment-small", "qaoa-simulated-p1", lambda s: s["ranges"].update(cx=[-9, -1]), "ranges.cx: must be an integer"),
@@ -1061,8 +1086,12 @@ class VerifyFixesAgainBenchTests(unittest.TestCase):
                 record["suites"][0].update(counts)
                 self.refused_by_check(record, says=("suite 'assignment-small': optimumKnown and infeasibleInstances "
                                                     "exceed instances",))
+        # At the bound, every instance proven optimal or infeasible. (assignment-small's gaps count 10 optimal
+        # instances, so since 79a47a0 its counts cannot drop to 6 and 4; schedule-30 has one instance left.)
         record = json.loads(EVIDENCE.read_bytes())
-        record["suites"][0].update(optimumKnown=6, infeasibleInstances=4)
+        entry = next(suite for suite in record["suites"] if suite["suite"] == "schedule-30")
+        self.assertEqual((entry["instances"], entry["optimumKnown"], entry["infeasibleInstances"]), (10, 9, 0))
+        entry.update(infeasibleInstances=1)
         self.assertIs(bench.check_record(record), record)
 
     def test_records_bench_writes_are_accepted_at_their_edges(self):
@@ -1088,10 +1117,13 @@ class VerifyFixesAgainBenchTests(unittest.TestCase):
                                "--min-feasibility", "0.5")
             self.assertEqual(chosen.returncode, 0, chosen.stderr)
             self.assertEqual(json.loads(chosen.stdout)["rejected"]["cp-sat"], "not available on this host")
-        # The largest count the README allows, in runs and in refused runs.
+        # The largest count the README allows, in instances, runs and refused runs. (Since 79a47a0 a solver's
+        # runs are bounded by the suite's instances, and a refused solver is refused on every instance.)
         record = json.loads(EVIDENCE.read_bytes())
         suites = {entry["suite"]: entry for entry in record["suites"]}
-        suites["assignment-small"]["solvers"]["greedy"]["runs"] = bench.MAX_RUNS
+        suites["assignment-small"]["instances"] = bench.MAX_RUNS
+        suites["assignment-small"]["solvers"]["greedy"].update(runs=bench.MAX_RUNS, feasible=bench.MAX_RUNS)
+        suites["assignment-medium"]["instances"] = bench.MAX_RUNS
         suites["assignment-medium"]["solvers"]["qaoa-simulated-p1"]["refusedRuns"] = bench.MAX_RUNS
         self.assertIs(bench.check_record(record), record)
         # Verification of 5e86870 (EV10-04): the means and ranges at their edges. A QAOA run's ground state
@@ -1101,10 +1133,13 @@ class VerifyFixesAgainBenchTests(unittest.TestCase):
         qaoa = suites["assignment-small"]["solvers"]["qaoa-simulated-p1"]
         for span in ([False, False], [False, True], [True, True]):
             with self.subTest(groundStateFeasible=span):
-                qaoa["ranges"].update(groundStateFeasible=span, bitstringCoverage=[0.0, 1.0], cx=[0, 0])
+                # Since 79a47a0 each mean lies within its range, so the two move together.
+                qaoa["ranges"].update(groundStateFeasible=span, bitstringCoverage=[0.0, 1.0], cx=[0, 0],
+                                      feasibleShotFraction=[0.0, 0.0], logicalDepthEstimate=[0, 0])
                 qaoa["means"].update(groundStateFeasible=sum(span) / 2, feasibleShotFraction=0.0, logicalDepthEstimate=0.0,
                                      cx=0.0)
                 suites["schedule-12"]["solvers"]["cp-sat"]["ranges"].update(lowerBoundRatio=[0.0, 0.0])
+                suites["schedule-12"]["solvers"]["cp-sat"]["means"].update(lowerBoundRatio=0.0)
                 self.assertIs(bench.check_record(record), record)
 
     def test_a_string_that_is_not_text_is_refused_by_both(self):
@@ -1127,15 +1162,15 @@ class VerifyFixesAgainBenchTests(unittest.TestCase):
         with mock.patch.object(portfolio, "_suite", wraps=portfolio._suite) as lookup:
             bench.check_record(record)
         self.assertEqual(lookup.call_count, 0)
-        record["suites"] += [{"suite": f"s{index}", "size": {}, "solvers": {}, "instances": 0, "optimumKnown": 0}
-                             for index in range(40_000)]
+        record["suites"] += [{"suite": f"s{index}", "size": {}, "solvers": {}, "instances": 0, "optimumKnown": 0,
+                              "infeasibleInstances": 0} for index in range(40_000)]
         started = time.perf_counter()
         bench.check_record(record)
         self.assertLess(time.perf_counter() - started, 15.0)
+        # Verification of 79a47a0 (E-R11-05): a missing count was read as 0 and reported as an excess.
         del record["suites"][-1]["instances"]
-        record["suites"][-1]["optimumKnown"] = "none"
         started = time.perf_counter()
-        self.refused_by_check(record, says=("optimumKnown",))
+        self.refused_by_check(record, says=("suite 's39999': instances: must be an integer",))
         self.assertLess(time.perf_counter() - started, 15.0)
         record = json.loads(EVIDENCE.read_bytes())
         record["suites"].append(dict(record["suites"][0]))
@@ -1154,13 +1189,239 @@ class VerifyFixesAgainBenchTests(unittest.TestCase):
         for extra in (0, 500):
             record = json.loads(EVIDENCE.read_bytes())
             record["suites"] = Counted(record["suites"] + [{"suite": f"s{index}", "size": {}, "solvers": {},
-                                                             "instances": 0, "optimumKnown": 0}
-                                                            for index in range(extra)])
+                                                             "instances": 0, "optimumKnown": 0,
+                                                             "infeasibleInstances": 0} for index in range(extra)])
             Counted.passes = 0
             bench.check_record(record)
             passes.append(Counted.passes)
         self.assertEqual(passes[0], passes[1])
         self.assertLess(passes[1], 10)
+
+    def test_gap_figures_lie_from_zero_to_the_largest_gap(self):
+        """Verification of 79a47a0 (E-R11-01, TS11-08): gap.max was only a number and ci95 only in order, so a
+        negative gap.max, a mean above it, or an interval below 0 or above it passed both commands."""
+        def gap(mean, top, low, high):
+            return lambda s: s.update(gap={"mean": mean, "max": top, "ci95": [low, high], "n": s["gap"]["n"]})
+        refused = [(gap(0.0, -1.0, 0.0, 0.0), "gap.mean must run from 0 to gap.max"),
+                   (gap(-1e-12, 0.5, 0.0, 0.1), "gap.mean must run from 0 to gap.max"),
+                   (gap(0.6, 0.5, 0.1, 0.4), "gap.mean must run from 0 to gap.max"),
+                   (gap(0.5 + 1e-12, 0.5, 0.1, 0.5), "gap.mean must run from 0 to gap.max"),
+                   (gap(0.0, 1.0, -5.0, -4.0), "gap.ci95 must lie within 0 to gap.max"),
+                   (gap(0.1, 1.0, -1e-12, 0.1), "gap.ci95 must lie within 0 to gap.max"),
+                   (gap(0.1, 0.5, 0.0, 0.5 + 1e-12), "gap.ci95 must lie within 0 to gap.max"),
+                   (gap(0.1, 0.5, 0.2 + 1e-12, 0.2), "gap.ci95 must run from low to high")]
+        for change, says in refused:
+            with self.subTest(says=says):
+                record = json.loads(EVIDENCE.read_bytes())
+                entry = next(suite for suite in record["suites"] if suite["suite"] == "assignment-medium")
+                change(entry["solvers"]["simulated-annealing"])
+                self.refused_by_check(record, says=("suite 'assignment-medium', solver 'simulated-annealing'", says))
+        for change in (gap(0.0, 0.0, 0.0, 0.0), gap(0.5, 0.5, 0.5, 0.5), gap(0.2, 0.5, 0.0, 0.5), gap(0.4, 0.5, 0.1, 0.3)):
+            record = json.loads(EVIDENCE.read_bytes())
+            entry = next(suite for suite in record["suites"] if suite["suite"] == "assignment-medium")
+            change(entry["solvers"]["simulated-annealing"])
+            self.assertIs(bench.check_record(record), record)
+
+    def test_bench_keeps_its_gap_figures_and_means_within_what_they_summarise(self):
+        """Verification of 79a47a0 (E-R11-01): the check now holds the gap figures to [0, gap.max] and each mean
+        to its range, but the mean of three gaps of 0.1 is 0.10000000000000002, above them, and a gap a
+        rounding step below a proven optimum was recorded as negative. `bench` would have written records
+        its own check refuses."""
+        self.assertEqual(statistics.fmean([0.1] * 3), 0.10000000000000002)
+        self.assertEqual(bench.relative_gap(1.0 - 1e-10, 1.0), 0.0)
+        self.assertEqual(bench.relative_gap(1.5, 1.0), 0.5)
+        with self.assertRaises(AssertionError):
+            bench.relative_gap(1.0 - 1e-8, 1.0)
+        rows = [row("feasible", 1.0, gap=0.1, extra={"groundStateProbability": 0.2}) for _ in range(3)]
+        summary = bench._summary(rows, 1)
+        self.assertEqual(summary["gap"], {"mean": 0.1, "max": 0.1, "ci95": [0.1, 0.1], "n": 3})
+        self.assertEqual((summary["means"], summary["ranges"]),
+                         ({"groundStateProbability": 0.2}, {"groundStateProbability": [0.2, 0.2]}))
+        self.assertIs(type(summary["means"]["groundStateProbability"]), float)
+        mixed = bench._summary([row("feasible", 1.0, gap=0.0, extra={"groundStateFeasible": value})
+                                for value in (True, False, True, True)], 1)
+        self.assertEqual((mixed["means"], mixed["ranges"]), ({"groundStateFeasible": 0.75},
+                                                             {"groundStateFeasible": [False, True]}))
+
+    def test_a_solver_s_counts_agree_with_its_suite(self):
+        """Verification of 79a47a0 (E-R11-02): the counts were compared only with each other, so runs of 1000
+        in a suite of 10 instances passed both commands and `select` admitted the solver on them."""
+        def unavailable(refused):
+            stats = bench._summary([row("refused", 0.01) for _ in range(refused)] +
+                                   [row("unavailable", 0.01) for _ in range(10 - refused)], 1)
+            stats["family"] = "classical-exact"
+            return lambda s: (s.clear(), s.update(stats))
+        cases = [
+            ("assignment-small", "greedy", lambda s: s.update(runs=1000, feasible=1000),
+             "runs, provenInfeasibleRuns and refusedRuns exceed the suite's instances"),
+            ("assignment-small", "greedy", lambda s: s.update(refusedRuns=1),
+             "runs, provenInfeasibleRuns and refusedRuns exceed the suite's instances"),
+            ("schedule-30", "critical-path-sgs", lambda s: s.update(runs=9, feasible=9, provenInfeasibleRuns=1),
+             "provenInfeasibleRuns exceeds the suite's infeasibleInstances"),
+            ("assignment-small", "greedy", lambda s: s.update(runs=0, feasible=0, optimalHits=0, gap=None, refusedRuns=10),
+             "a measured solver needs a run"),
+            ("assignment-medium", "qaoa-simulated-p1", lambda s: s.update(refusedRuns=9),
+             "a refused solver must have been refused on every instance"),
+            ("assignment-medium", "greedy", lambda s: s.update(failedRunsBreaking={"no assignment": 8}),
+             "failedRunsBreaking counts fewer than the failed runs"),
+            ("assignment-medium", "greedy", lambda s: s.update(failedRunsBreaking={"no assignment": 9, "budget": 0}),
+             "failedRunsBreaking.budget must be at least 1"),
+            ("assignment-small", "qaoa-simulated-p1", lambda s: s["means"].update(qubits=s["ranges"]["qubits"][1] + 0.5),
+             "means.qubits lies outside ranges.qubits"),
+            ("assignment-small", "qaoa-simulated-p1", lambda s: s["ranges"].update(groundStateFeasible=[True, True]) or
+             s["means"].update(groundStateFeasible=0.5), "means.groundStateFeasible lies outside ranges.groundStateFeasible"),
+            ("assignment-small", "qaoa-simulated-p1", lambda s: s["ranges"].pop("cx"), "means and ranges must name the same figures"),
+            ("assignment-small", "simulated-annealing", lambda s: s["ranges"].pop("quboVariables"),
+             "means and ranges must name the same figures"),
+        ]
+        for suite, solver, change, says in cases:
+            with self.subTest(suite=suite, solver=solver, says=says):
+                record = json.loads(EVIDENCE.read_bytes())
+                entry = next(s for s in record["suites"] if s["suite"] == suite)
+                change(entry["solvers"][solver])
+                self.refused_by_check(record, says=(f"suite {suite!r}, solver {solver!r}", says))
+        # An unavailable solver refused on some instances but not all is accepted; on all, it is recorded as refused.
+        record = json.loads(EVIDENCE.read_bytes())
+        entry = next(s for s in record["suites"] if s["suite"] == "schedule-12")
+        unavailable(9)(entry["solvers"]["cp-sat"])
+        self.assertEqual(entry["solvers"]["cp-sat"]["status"], "unavailable")
+        self.assertIs(bench.check_record(record), record)
+        entry["solvers"]["cp-sat"]["refusedRuns"] = 10
+        self.refused_by_check(record, says=("an unavailable solver cannot have been refused on every instance",))
+        # gap.n at most the instances proven optimal.
+        record = json.loads(EVIDENCE.read_bytes())
+        entry = next(s for s in record["suites"] if s["suite"] == "schedule-30")
+        self.assertEqual((entry["optimumKnown"], entry["solvers"]["cp-sat"]["gap"]["n"]), (9, 9))
+        entry["optimumKnown"] = 8
+        self.refused_by_check(record, says=("solver 'cp-sat'", "gap.n exceeds the suite's optimumKnown"))
+        # One case through both commands.
+        record = json.loads(EVIDENCE.read_bytes())
+        record["suites"][0]["solvers"]["greedy"].update(runs=1000, feasible=1000)
+        self.refused_by_both(record, says=("exceed the suite's instances",))
+
+    def test_every_count_and_failed_run_breakdown_is_required(self):
+        """Verification of 79a47a0 (E-R11-05, TS11-05): a missing suite count was read as 0, and a missing
+        provenInfeasibleRuns or failedRunsBreaking was not noticed."""
+        for key in ("instances", "optimumKnown", "infeasibleInstances"):
+            with self.subTest(key=key):
+                record = json.loads(EVIDENCE.read_bytes())
+                del record["suites"][2][key]
+                self.refused_by_check(record, says=(f"suite 'schedule-12': {key}: must be an integer",))
+        for key, says in (("provenInfeasibleRuns", "provenInfeasibleRuns: must be an integer"),
+                          ("failedRunsBreaking", "failedRunsBreaking must map rule kinds to counts"),
+                          ("refusedRuns", "refusedRuns: must be an integer")):
+            with self.subTest(key=key):
+                record = json.loads(EVIDENCE.read_bytes())
+                del record["suites"][0]["solvers"]["greedy"][key]
+                self.refused_by_check(record, says=("solver 'greedy'", says))
+
+    def test_every_per_instance_count_and_share_is_typed(self):
+        """Verification of 79a47a0 (E-R11-06, TS11-05): dropping quboVariables or logicalDepthEstimate from
+        COUNTS, any() for all() in the boolean check, or letting a share rise past 1 by a little, passed."""
+        owners = {"quboVariables": "simulated-annealing"}
+        record = json.loads(EVIDENCE.read_bytes())
+        small = record["suites"][0]["solvers"]
+        self.assertTrue(all(key in small[owners.get(key, "qaoa-simulated-p1")]["ranges"] for key in bench.COUNTS))
+        for key in sorted(bench.COUNTS):
+            with self.subTest(key=key):
+                record = json.loads(EVIDENCE.read_bytes())
+                stats = record["suites"][0]["solvers"][owners.get(key, "qaoa-simulated-p1")]
+                low, high = stats["ranges"][key]
+                stats["ranges"][key] = [low + 0.5, high]
+                self.refused_by_check(record, says=(f"ranges.{key}: must be an integer",))
+        cases = ((lambda s: s["ranges"].update(groundStateFeasible=[True, 1]), "must be a pair of booleans"),
+                 (lambda s: s["ranges"].update(groundStateFeasible=[0, 1]), "must be a pair of booleans"),
+                 (lambda s: s["ranges"].update(bitstringCoverage=[0.5, 1.0000001]), "within 0 to 1"),
+                 (lambda s: s["means"].update(groundStateProbability=1.0000001), "must be from 0 to 1"))
+        for change, says in cases:
+            with self.subTest(says=says):
+                record = json.loads(EVIDENCE.read_bytes())
+                change(record["suites"][0]["solvers"]["qaoa-simulated-p1"])
+                self.refused_by_check(record, says=(says,))
+
+    def test_zero_times_and_equal_percentiles_are_accepted_and_a_step_out_of_order_is_not(self):
+        """Verification of 79a47a0 (TS11-06): cpuMsMean 0.0 (a coarse process clock), peakKiBFirstInstance 0.0
+        and p50 == p95 (one instance) are values `bench` can write, and no case accepted them; the order
+        checks were pinned only by wide inversions."""
+        for change in (lambda s: s.update(cpuMsMean=0.0), lambda s: s.update(peakKiBFirstInstance=0.0),
+                       lambda s: s.update(wallMs={"p50": 1.5, "p95": 1.5}), lambda s: s.update(wallMs={"p50": 0.0, "p95": 0.0})):
+            record = json.loads(EVIDENCE.read_bytes())
+            change(record["suites"][0]["solvers"]["greedy"])
+            self.assertIs(bench.check_record(record), record)
+        cases = ((lambda s: s.update(wallMs={"p50": 1.5 + 1e-9, "p95": 1.5}), "wallMs.p50 exceeds wallMs.p95"),
+                 (lambda s: s.update(cpuMsMean=-1e-12), "cpuMsMean is negative"),
+                 (lambda s: s.update(peakKiBFirstInstance=-1e-12), "peakKiBFirstInstance is negative"),
+                 (lambda s: s.update(wallMs={"p50": -1e-12, "p95": 0.0}), "wallMs needs p50 and p95 of at least 0"))
+        for change, says in cases:
+            with self.subTest(says=says):
+                record = json.loads(EVIDENCE.read_bytes())
+                change(record["suites"][0]["solvers"]["greedy"])
+                self.refused_by_check(record, says=(says,))
+
+    def test_a_record_written_without_or_tools_is_accepted_by_both(self):
+        """Verification of 79a47a0 (TS11-01): on a host without OR-Tools (CI), bench writes schedule suites
+        with no proven optimum, so the heuristics are feasible with no gap. No test read such a record, and
+        refusing every feasible solver without a gap passed."""
+        blocked = {"ortools": None, "ortools.sat": None, "ortools.sat.python": None}
+        with mock.patch.dict(sys.modules, blocked):
+            written = {name: bench._schedule_suite(name, {"jobs": 5}, range(10), 0, 1.0)
+                       for name in ("schedule-12", "schedule-30")}
+        for suite in written.values():
+            self.assertEqual((suite["optimumKnown"], suite["solvers"]["cp-sat"]["status"]), (0, "unavailable"))
+            heuristic = suite["solvers"]["critical-path-sgs"]
+            self.assertEqual((heuristic["gap"], heuristic["optimalHits"]), (None, 0))
+            self.assertGreater(heuristic["feasible"], 0)
+        record = json.loads(EVIDENCE.read_bytes())
+        record["suites"] = [written.get(suite["suite"], suite) for suite in record["suites"]]
+        self.assertIs(bench.check_record(record), record)
+        with tempfile.TemporaryDirectory() as folder:
+            path = pathlib.Path(folder) / "r.json"
+            path.write_text(json.dumps(record))
+            report = self.fiqr("report", "--evidence", str(path))
+            self.assertEqual(report.returncode, 0, report.stderr)
+            self.assertIn("| cp-sat | classical-exact | unavailable |", report.stdout)
+            chosen = self.fiqr("select", "--evidence", str(path), "--suite", "schedule-12", "--max-ms", "100000",
+                               "--min-feasibility", "0.1")
+            self.assertEqual(chosen.returncode, 0, chosen.stderr)
+            chosen = json.loads(chosen.stdout)
+            self.assertEqual(chosen["rejected"]["cp-sat"], "not available on this host")
+            self.assertIn(chosen["selected"], ("critical-path-sgs", "sgs-annealing"))
+
+    def test_a_control_character_in_a_string_is_refused_by_both(self):
+        """Verification of 79a47a0 (E-R11-04): `report` printed control characters raw, so a suite name holding
+        an escape sequence or a line break reached the terminal and the Markdown table."""
+        changes = {"suite name": lambda r: r["suites"][1].update(suite="assignment-medium\x1b[2J"),
+                   "command": lambda r: r.update(command="python3\n| injected | row |"),
+                   "params": lambda r: r["suites"][0]["solvers"]["greedy"]["params"].update(note="\x9b31m"),
+                   "a key": lambda r: r["environment"].update({"tab\there": 1}),
+                   "delete": lambda r: r["environment"].update(system="Linux\x7f")}
+        for name, change in changes.items():
+            with self.subTest(field=name):
+                record = json.loads(EVIDENCE.read_bytes())
+                change(record)
+                self.refused_by_both(record, says=("a control character",))
+
+    def test_the_suite_names_are_compared_a_bounded_number_of_times(self):
+        """Verification of 79a47a0 (TS11-02): the pass count missed a scan of the names seen so far, which a
+        list in place of the set makes quadratic. Here comparisons of suite names stay linear in the suites."""
+        class Name(str):
+            compared = 0
+            __hash__ = str.__hash__
+
+            def __eq__(self, other):
+                Name.compared += 1
+                return str.__eq__(self, other)
+
+        compared = []
+        for extra in (300, 600):
+            record = json.loads(EVIDENCE.read_bytes())
+            record["suites"] += [{"suite": Name(f"s{index}"), "size": {}, "solvers": {}, "instances": 0,
+                                  "optimumKnown": 0, "infeasibleInstances": 0} for index in range(extra)]
+            Name.compared = 0
+            bench.check_record(record)
+            compared.append(Name.compared)
+        self.assertLessEqual(compared[1], 2 * compared[0] + 8, compared)
+        self.assertLess(compared[1], 4 * 600, compared)
 
     def test_select_refuses_a_number_that_is_not_finite_in_a_field_it_does_not_read(self):
         """`select` ranked from a record holding 1e400 in a confidence interval; `report` refused it."""

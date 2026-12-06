@@ -25,6 +25,7 @@ import math
 import pathlib
 import platform
 import random
+import re
 import statistics
 import sys
 import time
@@ -37,8 +38,10 @@ SCHEMA = "fiqr.bench/1.2.0"
 # The most runs a record may count for one solver: `portfolio` reads trials as integers up to this.
 MAX_RUNS = 10 ** 12
 # Verification of 5e86870 (EV10-03): `bench --seed 10**309` ran and wrote a record whose seeds
-# are past the float range, which `report` and `select` refuse. A seed is a signed 64-bit integer.
-MAX_SEED = 2 ** 63 - 1
+# are past the float range, which `report` and `select` refuse. Verification of 79a47a0 (E-R11-03):
+# the bound is a choice, a signed 64-bit integer, well inside the float range the check needs;
+# -2**63 was refused although it is one.
+MIN_SEED, MAX_SEED = -2 ** 63, 2 ** 63 - 1
 COST = {"costUsd": 0.0, "costBasis": "local CPU only; no metered or paid service is called"}
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 SOURCES = ("engineering_os/fiqr/__init__.py", "engineering_os/fiqr/contract.py", "engineering_os/fiqr/problem.py",
@@ -60,7 +63,9 @@ def relative_gap(objective, optimum):
     gap = (objective - optimum) / max(abs(optimum), 1e-12)
     if gap < -1e-9:
         raise AssertionError(f"objective {objective} beats the proven optimum {optimum}")
-    return gap
+    # Verification of 79a47a0 (E-R11-01): a gap within the tolerance below 0 is rounding, and the
+    # record check holds every gap figure at 0 or more.
+    return max(gap, 0.0)
 
 
 def _percentile(values, fraction):
@@ -129,8 +134,7 @@ def _summary(rows, seed):
         "refusedRuns": sum(1 for row in rows if row["status"] == "refused"),
         "failedRunsBreaking": dict(sorted(failed.items())),
         "optimalHits": sum(1 for row in trials if row.get("gap") is not None and row["gap"] <= 1e-9),
-        "gap": None if not gaps else {"mean": statistics.fmean(gaps), "max": max(gaps),
-                                      "ci95": _bootstrap(gaps, seed), "n": len(gaps)},
+        "gap": None if not gaps else _gap_summary(gaps, seed),
         "wallMs": None if status != "measured" else {"p50": _percentile(wall, 0.5), "p95": _percentile(wall, 0.95)},
         "cpuMsMean": None if status != "measured" else statistics.fmean(cpu),
         "peakKiBFirstInstance": next((row["peakKiB"] for row in rows if row.get("peakKiB") is not None), None),
@@ -140,10 +144,24 @@ def _summary(rows, seed):
     extras = [row["extra"] for row in (measured or rows) if row.get("extra")]
     if extras:
         keys = sorted({key for extra in extras for key, value in extra.items() if isinstance(value, (int, float))})
-        summary["means"] = {key: statistics.fmean(extra[key] for extra in extras if key in extra) for key in keys}
-        summary["ranges"] = {key: [min(extra[key] for extra in extras if key in extra),
-                                   max(extra[key] for extra in extras if key in extra)] for key in keys}
+        summary["means"], summary["ranges"] = {}, {}
+        for key in keys:
+            values = [extra[key] for extra in extras if key in extra]
+            summary["ranges"][key] = [min(values), max(values)]
+            summary["means"][key] = _within(statistics.fmean(values), min(values), max(values))
     return summary
+
+
+def _within(value, low, high):
+    """`value` held to [low, high] as a float: a mean or a bootstrap bound may round one step past the
+    values it summarises, and the record check holds each to them (verification of 79a47a0, E-R11-01)."""
+    return float(min(max(value, low), high))
+
+
+def _gap_summary(gaps, seed):
+    low, high = min(gaps), max(gaps)
+    return {"mean": _within(statistics.fmean(gaps), low, high), "max": high,
+            "ci95": [_within(value, low, high) for value in _bootstrap(gaps, seed)], "n": len(gaps)}
 
 
 def _assignment_suite(name, sizes, seeds, solver_table, base_seed):
@@ -314,8 +332,8 @@ def assignment_table(suite):
 
 def run(quick=False, seed=20261205):
     """Run every suite and return the evidence record (nothing is written here)."""
-    if type(seed) is not int or not -MAX_SEED <= seed <= MAX_SEED:
-        raise ValueError(f"the seed must be an integer from -{MAX_SEED} to {MAX_SEED}")
+    if type(seed) is not int or not MIN_SEED <= seed <= MAX_SEED:
+        raise ValueError(f"the seed must be an integer from {MIN_SEED} to {MAX_SEED}")
     reps = 3 if quick else 10
     suites = [
         _assignment_suite("assignment-small", ASSIGNMENT_SUITES["assignment-small"], range(seed, seed + reps),
@@ -406,14 +424,16 @@ def check_record(record):
         if name in names:
             raise _malformed(f"suite {name!r}", "two suites have this name")
         names.add(name)
-        counts = [_count(suite.get(key, 0), f"suite {name!r}: {key}")
+        # Verification of 79a47a0 (E-R11-05): a missing count was read as 0, so a missing
+        # `instances` was reported as an excess. `bench` writes all three.
+        counts = [_count(suite.get(key), f"suite {name!r}: {key}")
                   for key in ("instances", "optimumKnown", "infeasibleInstances")]
         # Verification of 5e86870 (EV10-05): `bench` counts each instance as proven optimal,
         # proven infeasible or neither, so the two counts never exceed the instances.
         if counts[1] + counts[2] > counts[0]:
             raise _malformed(f"suite {name!r}", "optimumKnown and infeasibleInstances exceed instances")
         for solver, stats in suite["solvers"].items():
-            _check_statistics(stats, f"suite {name!r}, solver {solver!r}")
+            _check_statistics(stats, f"suite {name!r}, solver {solver!r}", *counts)
     from engineering_os.fiqr import portfolio  # portfolio imports this module, so not at the top
     try:
         # Verification of 4b29f85: each suite is read once (a lookup by name scanned every suite).
@@ -443,7 +463,7 @@ def _real(value, where):
     return value
 
 
-def _check_statistics(stats, where):
+def _check_statistics(stats, where, instances, optimum_known, infeasible):
     if not isinstance(stats, dict) or stats.get("status") not in ("measured", "refused", "unavailable") \
             or not isinstance(stats.get("family"), str):
         raise _malformed(where, "needs a status (measured, refused or unavailable) and a family")
@@ -479,6 +499,14 @@ def _check_statistics(stats, where):
         _real(gap.get("max"), f"{where}: gap.max")
         if not 1 <= _count(gap.get("n"), f"{where}: gap.n") <= stats["feasible"] or stats["optimalHits"] > gap["n"]:
             raise _malformed(where, "gap.n must run from the optimal runs (and 1) to the feasible runs")
+        # Verification of 79a47a0 (E-R11-01, E-R11-02): `bench` writes every gap figure from 0 to the
+        # largest gap, and a gap only against a proven optimum.
+        if gap["n"] > optimum_known:
+            raise _malformed(where, "gap.n exceeds the suite's optimumKnown")
+        if not 0 <= gap["mean"] <= gap["max"]:
+            raise _malformed(where, "gap.mean must run from 0 to gap.max")
+        if interval[0] < 0 or interval[1] > gap["max"]:
+            raise _malformed(where, "gap.ci95 must lie within 0 to gap.max")
     elif stats["optimalHits"]:
         raise _malformed(where, "optimal runs need a gap")
     proven = _count(stats.get("provenInfeasibleRuns"), f"{where}: provenInfeasibleRuns")
@@ -499,13 +527,33 @@ def _check_statistics(stats, where):
                                 "proven-infeasible runs, wallMs, cpuMsMean or gap")
     if stats["status"] == "refused" and not stats["refusedRuns"]:
         raise _malformed(where, "a refused solver needs refusedRuns")
+    # Verification of 79a47a0 (E-R11-02): the counts were compared only with each other, so runs of
+    # 1000 in a suite of 10 instances passed and `select` admitted the solver on them. `bench` records
+    # one run per instance, as a trial, a proven-infeasible run, a refusal or not available; a solver
+    # is refused only when every instance was refused, and measured only when one was run.
+    refused = stats["refusedRuns"]
+    if runs + proven + refused > instances:
+        raise _malformed(where, "runs, provenInfeasibleRuns and refusedRuns exceed the suite's instances")
+    if proven > infeasible:
+        raise _malformed(where, "provenInfeasibleRuns exceeds the suite's infeasibleInstances")
+    if stats["status"] == "measured" and not runs + proven:
+        raise _malformed(where, "a measured solver needs a run")
+    if stats["status"] == "refused" and refused != instances:
+        raise _malformed(where, "a refused solver must have been refused on every instance")
+    if stats["status"] == "unavailable" and refused == instances:
+        raise _malformed(where, "an unavailable solver cannot have been refused on every instance")
+    # `bench` counts each failed trial once per rule it breaks (or as 'no plan'), so every count is at
+    # least 1, none exceeds the failed runs, and together they reach them.
     broke = stats.get("failedRunsBreaking")
-    if broke is not None:
-        if not isinstance(broke, dict) or not all(isinstance(kind, str) for kind in broke):
-            raise _malformed(where, "failedRunsBreaking must map rule kinds to counts")
-        for kind, count in broke.items():
-            if _count(count, f"{where}: failedRunsBreaking.{kind}") > runs - stats["feasible"]:
-                raise _malformed(where, f"failedRunsBreaking.{kind} exceeds the failed runs")
+    if not isinstance(broke, dict) or not all(isinstance(kind, str) for kind in broke):
+        raise _malformed(where, "failedRunsBreaking must map rule kinds to counts")
+    for kind, count in broke.items():
+        if not 1 <= _count(count, f"{where}: failedRunsBreaking.{kind}"):
+            raise _malformed(where, f"failedRunsBreaking.{kind} must be at least 1")
+        if count > runs - stats["feasible"]:
+            raise _malformed(where, f"failedRunsBreaking.{kind} exceeds the failed runs")
+    if sum(broke.values()) < runs - stats["feasible"]:
+        raise _malformed(where, "failedRunsBreaking counts fewer than the failed runs")
     _check_quantum_fields(stats, where)
 
 
@@ -547,15 +595,24 @@ def _check_quantum_fields(stats, where):
             raise _malformed(where, f"ranges.{key} must run from low to high within 0 to 1")
         if not 0 <= low <= high:
             raise _malformed(where, f"ranges.{key} must run from low to high, from at least 0")
+    # Verification of 79a47a0 (E-R11-02): `bench` writes a mean and a range for each figure, the mean
+    # within the range (a share of true values within a pair of booleans).
+    if set(means) != set(ranges):
+        raise _malformed(where, "means and ranges must name the same figures")
+    for key, value in means.items():
+        if not ranges[key][0] <= value <= ranges[key][1]:
+            raise _malformed(where, f"means.{key} lies outside ranges.{key}")
 
 
 def _all_finite(value, depth=0):
     """Raise ValueError if a number in `value` (nested lists and objects) is not finite, or a
-    string or key is not text UTF-8 can encode.
+    string or key is not text UTF-8 can encode or holds a control character.
 
     An integer past the float range counts as not finite: `report` and `select` read numbers as floats.
     Verification of 4b29f85: JSON allows a lone surrogate ("\\ud800"), which no output can encode, so
     a record passed the check and then `report` or `select`, whichever printed that string, failed.
+    Verification of 79a47a0 (E-R11-04): `report` printed control characters raw, so a suite name
+    holding an escape sequence or a line break reached the terminal and the Markdown table as is.
     """
     if depth > 64:
         raise ValueError(f"a malformed {SCHEMA} record: nested too deeply")
@@ -579,12 +636,19 @@ def _all_finite(value, depth=0):
             _all_finite(item, depth + 1)
 
 
+CONTROL = re.compile(r"[\x00-\x1f\x7f-\x9f]")
+
+
 def _utf8(text):
     try:
         text.encode("utf-8")
     except UnicodeEncodeError as exc:
         raise ValueError(f"a malformed {SCHEMA} record: a string holds {text[exc.start]!r}, "
                          "which is not text (a lone surrogate)") from None
+    control = CONTROL.search(text)
+    if control:
+        raise ValueError(f"a malformed {SCHEMA} record: a string holds {control.group()!r}, "
+                         "a control character")
 
 
 def _markdown(record):
