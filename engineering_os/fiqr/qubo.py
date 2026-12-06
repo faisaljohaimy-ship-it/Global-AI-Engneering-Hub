@@ -118,11 +118,12 @@ class Formulation:
             raise ProblemError(PENALTY_RANGE)
         try:
             self.penalty = self.safe if penalty is None else float(penalty)
-        except OverflowError:
+        except (OverflowError, ValueError):
             # Verification of 5e86870 (SOL-R10-1): an integer or Fraction past the float range
             # raised OverflowError here, as a float near the limit once did in the solvers.
             # Verification of 79a47a0 (SOL-R11-2): such a value is positive and finite, so the
             # message names the float range, which it and a Fraction that rounds to 0.0 fall outside.
+            # Verification of 63d89e4 (SOLR13-2): Decimal('sNaN') raised a bare ValueError here.
             raise ProblemError(PENALTY_RANGE) from None
         if not math.isfinite(self.penalty) or self.penalty <= 0:
             raise ProblemError(PENALTY_RANGE)

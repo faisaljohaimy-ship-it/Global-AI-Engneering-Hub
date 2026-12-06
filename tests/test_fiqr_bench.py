@@ -228,26 +228,33 @@ class RecordedEvidence(unittest.TestCase):
                 "source digests, a solver's parameters and memory, the means and ranges of a solver's per-instance "
                 "figures except QAOA's, which `report` prints, and the Qiskit cross-check; and a solver's gap and "
                 "times only when they are not null)",
-                "suites that are not a non-empty list of objects or that share a name",
-                "a string that is not text (a lone surrogate) or that holds a control, Unicode format or separator "
-                "character",
+                "suites that are not a non-empty list of objects, whose names are not short lowercase identifiers "
+                "(as a solver's name is) or that share a name",
+                "a string that is not text (a lone surrogate) or that holds a control or Unicode format character "
+                "or a line or paragraph separator",
                 "and the means and ranges of its per-instance figures (QAOA's shares, gate counts and depth, the "
                 "QUBO size, CP-SAT's ratio to its lower bound)",
                 "counts, and the ranges of per-instance counts, are integers from 0 to 10**12",
                 "the gap's count from the optimal runs (and at least 1) to the feasible runs",
                 "times, memory, costs and per-instance figures at least 0, shares from 0 to 1, means and ranges of "
                 "the same figures, each range from low to high with its mean within it, QAOA's figures all present "
-                "or all absent (and present for a measured QAOA solver), a p50 time at most the p95, "
+                "or all absent, and present exactly for a measured quantum-simulation (QAOA) solver, a p50 time at "
+                "most the p95, "
                 "the mean gap and the gap interval from 0 to the largest gap, the interval from low to high",
                 "and, against the suite, a solver's runs, proven-infeasible runs and refusals at most its instances, "
                 "proven-infeasible runs at most its infeasible instances and a gap count at most its proven optima; "
-                "a measured solver has a run, a refused solver was refused on every instance and an unavailable one "
+                "a measured solver has a run or a proven-infeasible run, a refused solver was refused on every "
+                "instance and an unavailable one "
                 "was not, each count of failed runs breaking a rule is at least 1 and together they reach the failed "
                 "runs, and a solver that was refused or unavailable has no runs, proven-infeasible runs, times or gap",
                 "`bench` takes a seed from -2**63 to 2**63 - 1, a signed 64-bit integer. The bound is a choice: this "
                 "check refuses a record's seed only past the float range, about 2**1024, and the instance seeds, "
                 "which count up from the seed, can pass 2**63 - 1.",
                 "It reads each suite once, so its time grows linearly with the record.",
+                "`report` escapes each character of a string it prints that Markdown reads as markup (a backslash, "
+                "`|`, `<`, `>`, `&`, a backtick, `*`, `_`, `[`, `]` and `~`), so no string adds a table cell or row, "
+                "raw HTML, a link or a code span; the command is printed as a code span whose fence is longer than "
+                "any run of backticks in it.",
                 "not a typical run: it is more than two hundred times the median.",
                 "and ran more than a hundred times longer. Neither matched CP-SAT."):
             with self.subTest(sentence=sentence[:60]):
@@ -267,6 +274,14 @@ class RecordedEvidence(unittest.TestCase):
         count, skips = 0, {"ortools": 0, "qiskit": 0}
         for name in ("test_fiqr_contract.py", "test_fiqr_solvers.py", "test_fiqr_bench.py"):
             tree = ast.parse((ROOT / "tests" / name).read_text(encoding="utf-8"))
+            # Verification of ed80f0c (TS12-06): a test skipped any other way, with skipIf or skipTest, was not
+            # counted, so the README's skip counts could go stale with this test passing. Only a skipUnless
+            # decorator of a test method skips here; any other use of a skip is refused.
+            skipping = {"skip", "skipIf", "skipUnless", "skipTest", "SkipTest", "expectedFailure"}
+            uses = [getattr(node, "attr", None) or node.id for node in ast.walk(tree)
+                    if isinstance(node, ast.Attribute) and node.attr in skipping
+                    or isinstance(node, ast.Name) and node.id in skipping]
+            decorated = 0
             for node in tree.body:
                 if isinstance(node, ast.ClassDef) and any(ast.unparse(base) == "unittest.TestCase" for base in node.bases):
                     tests = [item for item in node.body if isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef))
@@ -281,6 +296,8 @@ class RecordedEvidence(unittest.TestCase):
                                 kinds = [kind for kind in skips if kind in condition]
                                 self.assertEqual(len(kinds), 1, condition)
                                 skips[kinds[0]] += 1
+                                decorated += 1
+            self.assertEqual(uses, ["skipUnless"] * decorated, f"{name}: a test is skipped other than by skipUnless")
         stated = re.findall(r"where all (\d+) FIQR tests passed", text)
         self.assertEqual(stated, [str(count)])
         words = dict(zip(("one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"), range(1, 11)))
@@ -787,6 +804,10 @@ class VerifyFixesBenchTests(unittest.TestCase):
                 self.assertIn("malformed", done.stderr)
                 with self.assertRaises(ValueError):
                     bench.markdown(json.loads(body))
+
+
+# A '|' that splits a Markdown table cell: one after an even run of backslashes, none included.
+UNESCAPED_BAR = re.compile(r"(?<!\\)(?:\\\\)*\|")
 
 
 class VerifyFixesAgainBenchTests(unittest.TestCase):
@@ -1502,8 +1523,8 @@ class VerifyFixesAgainBenchTests(unittest.TestCase):
         """Verification of ed80f0c (EV12-02): the README counts QAOA's figures among those `report` needs,
         yet a measured QAOA solver without them, or without one, passed, and `report` left it out of its
         QAOA table. A QAOA solver refused on every instance keeps only the QUBO size it was refused for."""
-        says = ("QAOA's figures must be all present or all absent, and present for a measured "
-                "quantum-simulation solver")
+        says = ("QAOA's figures must be all present or all absent: present for a measured "
+                "quantum-simulation solver, and absent for every other")
 
         qaoa = {"groundStateProbability", "groundStateFeasible", "feasibleShotFraction", "distinctBitstrings",
                 "bitstringCoverage", "qubits", "cx", "logicalDepthEstimate", "evaluations"}
@@ -1543,7 +1564,7 @@ class VerifyFixesAgainBenchTests(unittest.TestCase):
             with self.subTest(field=name):
                 record = json.loads(EVIDENCE.read_bytes())
                 change(record)
-                self.refused_by_both(record, says=("a Unicode format or separator character",))
+                self.refused_by_both(record, says=("a Unicode format character or a line or paragraph separator",))
         record = json.loads(EVIDENCE.read_bytes())
         record["suites"][0]["solvers"]["greedy"]["params"]["note"] = "\u062d\u0644 \u062c\u0634\u0639 \u2014 greedy, \u00e9"
         self.assertIs(bench.check_record(record), record)
@@ -1570,7 +1591,117 @@ class VerifyFixesAgainBenchTests(unittest.TestCase):
         table = [line for line in report.stdout.splitlines() if line.startswith("|")]
         self.assertGreater(len(table), 20)
         for line in table:
-            self.assertEqual(len(re.findall(r"(?<!\\)\|", line)), 9, line)
+            self.assertEqual(len(UNESCAPED_BAR.findall(line)), 9, line)
+
+    def test_the_control_ranges_are_refused_from_edge_to_edge(self):
+        """Verification of ed80f0c (TS12-02): the control-character cases sat inside the ranges, so dropping
+        NUL, \\x1f or \\x9f, or widening a range to '~' or a no-break space, passed. Each edge is a case here."""
+        for character in ("\x00", "\x1f", "\x7f", "\x80", "\x9f"):
+            with self.subTest(character=character):
+                record = json.loads(EVIDENCE.read_bytes())
+                record["suites"][0]["solvers"]["greedy"]["params"]["note"] = f"a{character}b"
+                self.refused_by_check(record, says=(f"{character!r}, a control character",))
+        for character in (" ", "~", "\xa0"):
+            with self.subTest(character=character):
+                record = json.loads(EVIDENCE.read_bytes())
+                record["suites"][0]["solvers"]["greedy"]["params"]["note"] = f"a{character}b"
+                self.assertIs(bench.check_record(record), record)
+
+    def test_every_string_report_prints_is_escaped_for_markdown(self):
+        """Verification of 63d89e4 (EV13-01): only a '|' in a rule kind was escaped. A backslash before it
+        then escaped the backslash and split the cell, and raw HTML in a kind or a suite name added cells
+        or rows. Every string `report` prints is escaped now, the command is a code span that a backtick
+        cannot close, and a suite's name is a short lowercase identifier."""
+        self.assertEqual(UNESCAPED_BAR.findall("a | b \\| c \\\\| d \\\\\\| e"), ["|", "\\\\|"])
+        record = json.loads(EVIDENCE.read_bytes())
+        medium = record["suites"][1]["solvers"]
+        medium["greedy"]["failedRunsBreaking"] = {"budget\\|over": 9}
+        medium["simulated-annealing"]["failedRunsBreaking"] = {"<td>FORGED</td></tr><tr><td>x": 4}
+        record["command"] = "bench `--quick` <b>x</b>"
+        record["seed"] = "<s>1</s>"
+        record["environment"].update(cpuCount="<i>4</i>", machine="x86_64 [a](b) *c* ~d~ & e `f`",
+                                     implementation="<i>CPython</i>", python="<i>3.12</i>", system="<i>Linux</i>")
+        record["optional"] = {"ortools": "<i>9</i>", "qiskit": "<i>2</i>"}
+        record["crossCheck"].update(qiskit="<i>2.6</i>", qubits="<i>6</i>", depthP="<i>p</i>")
+        record["suites"][0]["size"]["<b>items</b>"] = "<b>3</b>"
+        # A name may hold '_', which Markdown reads as emphasis after a '.'.
+        record["suites"][0]["suite"] = "a._b_"
+        small = record["suites"][0]["solvers"]
+        small["g._x_"], small["q._y_"] = small.pop("greedy"), small.pop("qaoa-simulated-p1")
+        medium["q._z_"] = medium.pop("qaoa-simulated-p1")
+        self.assertIs(bench.check_record(record), record)
+        with tempfile.TemporaryDirectory() as folder:
+            path = pathlib.Path(folder) / "r.json"
+            path.write_text(json.dumps(record))
+            report = self.fiqr("report", "--evidence", str(path))
+        self.assertEqual(report.returncode, 0, report.stderr)
+        self.assertIn("| budget\\\\\\|over 9 |", report.stdout)
+        self.assertIn("| \\<td\\>FORGED\\</td\\>\\</tr\\>\\<tr\\>\\<td\\>x 4 |", report.stdout)
+        self.assertIn("Recorded with ``bench `--quick` <b>x</b>`` (seed", report.stdout)
+        self.assertIn("\\<i\\>Linux\\</i\\> x86\\_64 \\[a\\](b) \\*c\\* \\~d\\~ \\& e \\`f\\`, \\<i\\>4\\</i\\> CPUs;", report.stdout)
+        self.assertIn("\\<b\\>items\\</b\\> \\<b\\>3\\</b\\>", report.stdout)
+        self.assertIn("**a.\\_b\\_** (", report.stdout)
+        self.assertIn("| g.\\_x\\_ | classical-heuristic |", report.stdout)
+        self.assertEqual(report.stdout.count("| q.\\_y\\_ | "), 2)
+        self.assertIn("| q.\\_z\\_ | quantum-simulation | refused |", report.stdout)
+        # Outside the command's code span, no '<' is left unescaped, and every row keeps its header's cells.
+        text = report.stdout.replace("``bench `--quick` <b>x</b>``", "")
+        self.assertEqual(re.findall(r"(?<!\\)(?:\\\\)*<", text), [])
+        for line in (line for line in report.stdout.splitlines() if line.startswith("|")):
+            self.assertEqual(len(UNESCAPED_BAR.findall(line)), 9, line)
+        # A command that starts or ends with a backtick is padded inside its fence, as CommonMark asks.
+        for command, span in (("`a``b`", "``` `a``b` ```"), ("`a``b", "``` `a``b ```"), ("a``b`", "``` a``b` ```")):
+            with self.subTest(command=command):
+                record = json.loads(EVIDENCE.read_bytes())
+                record["command"] = command
+                with tempfile.TemporaryDirectory() as folder:
+                    path = pathlib.Path(folder) / "r.json"
+                    path.write_text(json.dumps(record))
+                    report = self.fiqr("report", "--evidence", str(path))
+                self.assertEqual(report.returncode, 0, report.stderr)
+                self.assertIn(f"Recorded with {span} (seed", report.stdout)
+        for name in ("<b>s</b>", "Assignment-small", "-s", "s s", "s|t", "assignment-small\u034f", "a" * 65, ""):
+            with self.subTest(suite=name):
+                changed = json.loads(EVIDENCE.read_bytes())
+                changed["suites"][0]["suite"] = name
+                self.refused_by_check(changed, says=("a suite's name must be a short lowercase identifier",))
+        for name in ("a", "9", "a" * 64, "schedule-31", "q+._-1"):
+            with self.subTest(suite=name):
+                changed = json.loads(EVIDENCE.read_bytes())
+                changed["suites"][0]["suite"] = name
+                self.assertIs(bench.check_record(changed), changed)
+
+    def test_a_format_or_separator_character_first_in_a_string_is_refused(self):
+        """Verification of 63d89e4 (EV13-02): every refused case had the character inside or at the end of
+        its string, so a check that skipped each string's first character passed."""
+        changes = {"first in a suite name": lambda r: r["suites"][1].update(suite="\u202eassignment-medium"),
+                   "first in a key": lambda r: r["environment"].update({"\u200bx": 1}),
+                   "a string of one": lambda r: r["suites"][0]["solvers"]["greedy"]["params"].update(note="\u2028")}
+        for name, change in changes.items():
+            with self.subTest(case=name):
+                record = json.loads(EVIDENCE.read_bytes())
+                change(record)
+                self.refused_by_check(record, says=("a Unicode format character or a line or paragraph separator",))
+
+    def test_qaoa_figures_are_refused_on_any_other_solver(self):
+        """Verification of 63d89e4 (EV13-03): QAOA's figures were required of a measured quantum-simulation
+        solver but refused on no other, so greedy carrying all nine was printed as a QAOA solver."""
+        says = ("QAOA's figures must be all present or all absent: present for a measured "
+                "quantum-simulation solver, and absent for every other")
+        record = json.loads(EVIDENCE.read_bytes())
+        figures = record["suites"][0]["solvers"]["qaoa-simulated-p1"]
+        for solver, change in (("greedy", lambda s: s.update(means=dict(figures["means"]), ranges=dict(figures["ranges"]))),
+                               ("qaoa-simulated-p1", lambda s: s.update(family="quantum-inspired")),
+                               ("qaoa-simulated-p1", lambda s: s.update(family="classical-heuristic"))):
+            with self.subTest(solver=solver, change=change):
+                changed = json.loads(EVIDENCE.read_bytes())
+                change(changed["suites"][0]["solvers"][solver])
+                self.refused_by_check(changed, says=(f"solver {solver!r}", says))
+        # A QAOA solver refused on every instance holds none of them, and is accepted.
+        refused = next(s for s in record["suites"] if s["suite"] == "assignment-medium")["solvers"]["qaoa-simulated-p1"]
+        self.assertEqual((refused["status"], refused["family"]), ("refused", "quantum-simulation"))
+        self.assertFalse(bench.QAOA & refused["means"].keys())
+        self.assertIs(bench.check_record(record), record)
 
 if __name__ == "__main__":
     unittest.main()

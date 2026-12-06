@@ -189,11 +189,15 @@ def _temperatures(form, hot=None, cold=None):
     return hot, cold
 
 
-def _positive(name, value):
+def _positive(name, value, least=1):
     """Verification of ed80f0c (SOL-R12-4): tempering with no sweeps decoded no bits and raised
-    TypeError, and annealing with no restarts reported an energy of inf, which JSON cannot hold."""
-    if type(value) is not int or value < 1:
-        raise ProblemError(f"{name} must be an integer of at least 1")
+    TypeError, and annealing with no restarts reported an energy of inf, which JSON cannot hold.
+
+    Verification of 63d89e4 (SOLR13-3): only a plain int is read, as for SQA's slices and QAOA's
+    depth: a bool, a float, or an integer of another type such as numpy's or an int subclass is
+    refused, and the message says so. The result echoes the value, and JSON cannot hold numpy's."""
+    if type(value) is not int or value < least:
+        raise ProblemError(f"{name} must be a plain int of at least {least}")
 
 
 class _Chain:
@@ -307,9 +311,26 @@ def solve_sqa(problem, seed=0, sweeps=300, slices=16, temperature=0.02, gamma_st
     """
     # Review of a50df05: with slices=1, spins[k-1] and spins[(k+1) % slices] are the row being
     # updated, which coupled every spin to itself and added 4J to every proposed flip.
-    if type(slices) is not int or slices < 2:
-        raise ProblemError("slices must be an integer of at least 2")
+    _positive("slices", slices, 2)
     _positive("sweeps", sweeps)
+    # Verification of 63d89e4 (SOLR13-4): a temperature or field of 0, a negative one or NaN raised
+    # ZeroDivisionError, TypeError or ValueError, or returned a result JSON cannot hold. Each must be a
+    # positive finite int or float (the result echoes it), and so must the coupling between slices at
+    # every step.
+    for name, value in (("temperature", temperature), ("gamma_start", gamma_start), ("gamma_end", gamma_end)):
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 < value < math.inf:
+            raise ProblemError(f"{name} must be a positive finite int or float")
+    couplings = []
+    for step in range(sweeps):
+        fraction = step / max(1, sweeps - 1)
+        gamma = gamma_start * (gamma_end / gamma_start) ** fraction
+        try:
+            couplings.append(trotter_coupling(gamma, temperature, slices))
+        except (ValueError, ZeroDivisionError, OverflowError):
+            couplings.append(math.inf)
+        if not math.isfinite(couplings[-1]):
+            raise ProblemError(f"the field {gamma!r} over {slices} slices at the temperature {temperature!r} "
+                               "gives a coupling between slices outside the float range")
     form = Formulation(problem, penalty)
     rng = random.Random(seed)
     h, J, _ = form.qubo.ising()
@@ -321,10 +342,7 @@ def solve_sqa(problem, seed=0, sweeps=300, slices=16, temperature=0.02, gamma_st
         links[i].append((j, value / norm))
         links[j].append((i, value / norm))
     spins = [[rng.choice((-1, 1)) for _ in range(n)] for _ in range(slices)]
-    for step in range(sweeps):
-        fraction = step / max(1, sweeps - 1)
-        gamma = gamma_start * (gamma_end / gamma_start) ** fraction
-        coupling = trotter_coupling(gamma, temperature, slices)
+    for coupling in couplings:
         for k in range(slices):
             row, before, after = spins[k], spins[k - 1], spins[(k + 1) % slices]
             for i in rng.sample(range(n), n):

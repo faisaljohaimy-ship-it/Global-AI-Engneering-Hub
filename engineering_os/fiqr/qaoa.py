@@ -15,7 +15,7 @@ import math
 import random
 
 from engineering_os.fiqr.qubo import Formulation
-from engineering_os.fiqr.solvers import NOT_ONE_HOT, _result
+from engineering_os.fiqr.solvers import NOT_ONE_HOT, _positive, _result
 
 MAX_QUBITS = 16
 DEFAULT_QUBITS = 12
@@ -148,6 +148,8 @@ def solve_qaoa(problem, seed=0, depth=1, shots=1024, restarts=3, cvar=None, max_
         raise ValueError("cvar must be a float in (0, 1]")
     if type(depth) is not int or not 1 <= depth <= 8 or type(shots) is not int or not 1 <= shots <= 1_000_000:
         raise ValueError("depth must be 1..8 and shots 1..1000000")
+    # Verification of 63d89e4 (SOLR13-4): no restarts left no angles and raised TypeError.
+    _positive("restarts", restarts)
     energies = [form.qubo.energy([(k >> q) & 1 for q in range(n)]) for k in range(1 << n)]
     scale = form.qubo.scale() or 1.0
     sim = _Simulator(energies, scale)

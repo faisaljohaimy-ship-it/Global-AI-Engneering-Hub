@@ -374,13 +374,28 @@ def _gap(stats):
 
 def _broke(stats):
     kinds = stats.get("failedRunsBreaking") or {}
-    return ", ".join(f"{_cell(kind)} {count}" for kind, count in kinds.items()) or "–"
+    return ", ".join(f"{_md(kind)} {count}" for kind, count in kinds.items()) or "–"
 
 
-def _cell(text):
-    """A rule kind in a table cell. Verification of ed80f0c (EV12-04): a '|' in a kind split its cell,
-    so the row had more cells than its header. Solver names and families cannot hold one."""
-    return text.replace("|", "\\|")
+# Verification of ed80f0c (EV12-04): a '|' in a rule kind split its cell, so the row had more cells
+# than its header. Verification of 63d89e4 (EV13-01): escaping only '|' left a backslash before it,
+# which then escaped the backslash and split the cell, and raw HTML, which added cells or rows. Every
+# string `report` prints from a record passes through `_md`, which escapes each character that can
+# change a table's cells or rows or start an HTML tag, an entity, a link, a code span or emphasis.
+MARKDOWN = re.compile(r"([\\|<>&`*_\[\]~])")
+
+
+def _md(value):
+    return MARKDOWN.sub(r"\\\1", str(value))
+
+
+def _code(text):
+    """`text` as a code span: inside one nothing is escaped, so the fence is longer than any run of
+    backticks in it, with a space at each end if it starts or ends with one."""
+    text = str(text)
+    fence = "`" * (max((len(run) for run in re.findall("`+", text)), default=0) + 1)
+    pad = " " if text.startswith("`") or text.endswith("`") else ""
+    return f"{fence}{pad}{text}{pad}{fence}"
 
 
 def _feasible(stats):
@@ -428,6 +443,11 @@ def check_record(record):
         if not isinstance(name, str) or not isinstance(suite.get("size"), dict) \
                 or not isinstance(suite.get("solvers"), dict):
             raise ValueError(f"a malformed {SCHEMA} record: a suite needs a name, a size and solvers")
+        # Verification of 63d89e4 (EV13-01, EV13-04): a suite's name is printed as a title, so raw HTML
+        # in one rendered as a table, and an invisible character made two names look alike. It is now
+        # a short lowercase identifier, as a solver's name is.
+        if not NAME.fullmatch(name):
+            raise _malformed(f"suite {name!r}", "a suite's name must be a short lowercase identifier")
         if name in names:
             raise _malformed(f"suite {name!r}", "two suites have this name")
         names.add(name)
@@ -452,6 +472,9 @@ def check_record(record):
         # Re-review of the fixes: a JSON integer past the float range raised OverflowError.
         raise ValueError(f"a malformed {SCHEMA} record: {exc}") from None
     return record
+
+
+NAME = re.compile(r"[a-z0-9][a-z0-9+._-]{0,63}")
 
 
 def _malformed(where, what):
@@ -614,15 +637,18 @@ def _check_quantum_fields(stats, where):
     for key, value in means.items():
         if not ranges[key][0] <= value <= ranges[key][1]:
             raise _malformed(where, f"means.{key} lies outside ranges.{key}")
+    # Verification of 63d89e4 (EV13-03): the figures were required of a measured quantum-simulation
+    # solver but not refused on any other, so greedy with QAOA's figures was printed as a QAOA solver.
     held = QAOA & means.keys()
-    if held and held != QAOA or not held and stats["status"] == "measured" and stats["family"] == "quantum-simulation":
-        raise _malformed(where, "QAOA's figures must be all present or all absent, and present for a measured "
-                                "quantum-simulation solver")
+    if held and held != QAOA or bool(held) != (stats["status"] == "measured" and stats["family"] == "quantum-simulation"):
+        raise _malformed(where, "QAOA's figures must be all present or all absent: present for a measured "
+                                "quantum-simulation solver, and absent for every other")
 
 
 def _all_finite(value, depth=0):
     """Raise ValueError if a number in `value` (nested lists and objects) is not finite, or a
-    string or key is not text UTF-8 can encode or holds a control character.
+    string or key is not text UTF-8 can encode or holds a control character, a Unicode format
+    character (category Cf) or a line or paragraph separator (Zl, Zp).
 
     An integer past the float range counts as not finite: `report` and `select` read numbers as floats.
     Verification of 4b29f85: JSON allows a lone surrogate ("\\ud800"), which no output can encode, so
@@ -672,32 +698,32 @@ def _utf8(text):
         for character in dict.fromkeys(text):
             if unicodedata.category(character) in FORMAT:
                 raise ValueError(f"a malformed {SCHEMA} record: a string holds {character!r}, "
-                                 "a Unicode format or separator character")
+                                 "a Unicode format character or a line or paragraph separator")
 
 
 def _markdown(record):
     env, optional = record["environment"], record["optional"]
-    lines = [f"Recorded with `{record['command']}` (seed {record['seed']}) on {env['implementation']} {env['python']}, "
-             f"{env['system']} {env['machine']}, {env['cpuCount']} CPUs; OR-Tools {optional['ortools'] or 'absent'}, "
-             f"Qiskit {optional['qiskit'] or 'absent'}. Times are this host's milliseconds. Gap is "
-             "(objective − proven optimum) / optimum, with a bootstrap 95% interval.", ""]
+    lines = [f"Recorded with {_code(record['command'])} (seed {_md(record['seed'])}) on {_md(env['implementation'])} "
+             f"{_md(env['python'])}, {_md(env['system'])} {_md(env['machine'])}, {_md(env['cpuCount'])} CPUs; OR-Tools "
+             f"{_md(optional['ortools'] or 'absent')}, Qiskit {_md(optional['qiskit'] or 'absent')}. Times are this "
+             "host's milliseconds. Gap is (objective − proven optimum) / optimum, with a bootstrap 95% interval.", ""]
     check = record.get("crossCheck")
     if check:
-        lines += [f"QAOA simulator against Qiskit {check['qiskit']} `Statevector` ({check['qubits']} qubits, "
-                  f"p={check['depthP']}): largest probability difference {check['maxProbabilityDifference']:.1e}, "
+        lines += [f"QAOA simulator against Qiskit {_md(check['qiskit'])} `Statevector` ({_md(check['qubits'])} qubits, "
+                  f"p={_md(check['depthP'])}): largest probability difference {check['maxProbabilityDifference']:.1e}, "
                   f"agrees: {'yes' if check['agrees'] else 'no'}.", ""]
     for suite in record["suites"]:
-        size = ", ".join(f"{key} {value}" for key, value in suite["size"].items())
-        lines += [f"**{suite['suite']}** ({size}): {suite['instances']} instances, optimum proven for "
+        size = ", ".join(f"{_md(key)} {_md(value)}" for key, value in suite["size"].items())
+        lines += [f"**{_md(suite['suite'])}** ({size}): {suite['instances']} instances, optimum proven for "
                   f"{suite['optimumKnown']}, proven infeasible {suite.get('infeasibleInstances', 0)}.", "",
                   "| Solver | Family | Feasible | Optimal | Mean gap (95% CI) | p50 ms | p95 ms | Failed runs broke |",
                   "|---|---|---|---|---|---|---|---|"]
         for name, stats in suite["solvers"].items():
             if stats["status"] != "measured":
-                lines.append(f"| {name} | {stats['family']} | {stats['status']} | | | | | |")
+                lines.append(f"| {_md(name)} | {_md(stats['family'])} | {_md(stats['status'])} | | | | | |")
                 continue
             wall = stats["wallMs"]
-            lines.append(f"| {name} | {stats['family']} | {_feasible(stats)} | {stats['optimalHits']} | "
+            lines.append(f"| {_md(name)} | {_md(stats['family'])} | {_feasible(stats)} | {stats['optimalHits']} | "
                          f"{_gap(stats)} | {_number(wall['p50'], 2)} | {_number(wall['p95'], 2)} | {_broke(stats)} |")
         quantum = {name: stats for name, stats in suite["solvers"].items()
                    if stats["status"] == "measured" and "groundStateProbability" in stats.get("means", {})}
@@ -708,7 +734,7 @@ def _markdown(record):
             for name, stats in quantum.items():
                 means = stats["means"]
                 low, high = stats["ranges"]["bitstringCoverage"]
-                lines.append(f"| {name} | {means['groundStateProbability']:.3f} | {means['groundStateFeasible']:.0%} | "
+                lines.append(f"| {_md(name)} | {means['groundStateProbability']:.3f} | {means['groundStateFeasible']:.0%} | "
                              f"{means['feasibleShotFraction']:.3f} | {_span(stats, 'qubits')} | "
                              f"{_span(stats, 'distinctBitstrings')} ({low:.0%}–{high:.0%}) | {means['cx']:.1f} | "
                              f"{means['logicalDepthEstimate']:.1f} |")

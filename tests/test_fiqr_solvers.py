@@ -4,6 +4,7 @@ import math
 import random
 import sys
 import decimal
+import enum
 import json
 import unittest
 from fractions import Fraction
@@ -1130,10 +1131,22 @@ class VerifyFixesAgainSolverTests(unittest.TestCase):
                     with self.assertRaises(P.ProblemError) as refused:
                         solve(problem, seed=0, sweeps=3, penalty=penalty)
                     self.assertEqual(str(refused.exception), expected)
+        # Verification of ed80f0c (TS12-05): `largest` over 1e-9 is one float below the largest float, so a
+        # bound of < in place of <= passed. Over these cold temperatures each ratio is the largest float itself.
+        def single(cost):
+            return P.AssignmentProblem(items=("a",), engines=("x",), cost={("a", "x"): cost})
+        hot_over_cold = (single(1.242e-7), 2.2327348734989957e+299)  # cold 1.2419999999999998e-09
+        cold_over_hot = (single(399.99999999999994), tiny)            # cold 3.9999999999999996
+        for (problem, penalty), ratio in ((hot_over_cold, lambda hot, cold: hot / cold),
+                                          (cold_over_hot, lambda hot, cold: cold / hot)):
+            cold = solvers._temperatures(Formulation(problem, 1.0))[1]
+            self.assertEqual(ratio(penalty, cold), sys.float_info.max)
+            self.assertTrue(math.isinf(ratio(math.nextafter(penalty, math.inf), cold)) or
+                            math.isinf(ratio(math.nextafter(penalty, 0), cold)))
         # On and just inside the bounds, every temperature used is finite and above zero, and hot is the
         # penalty. (one, 1e299) has cold / hot below the smallest normal float and was refused by 79a47a0.
         for problem, penalty in ((one, 1e298), (one, 1e299), (one, largest), (two(1e3), smallest),
-                                 (two(1e3), 1e-300), (one, 3e-308), (one, tiny)):
+                                 (two(1e3), 1e-300), (one, 3e-308), (one, tiny), hot_over_cold, cold_over_hot):
             for solve, size in ((solvers.solve_annealing, {"restarts": 1}), (solvers.solve_tempering, {"replicas": 4})):
                 with self.subTest(penalty=penalty, solver=solve.__name__):
                     seen = []
@@ -1154,7 +1167,7 @@ class VerifyFixesAgainSolverTests(unittest.TestCase):
         runs = ((solvers.solve_annealing, {"sweeps": 20, "restarts": 2}),
                 (solvers.solve_tempering, {"sweeps": 20, "replicas": 3}),
                 (solvers.solve_sqa, {"sweeps": 5, "slices": 3}))
-        drifted = 0
+        drifted, tells = 0, dict.fromkeys((solve.__name__ for solve, _ in runs), False)
         for penalty in (3e-295, None):
             form = Formulation(problem, penalty)
             lowest = form.qubo.offset + math.fsum(min(0.0, v) for v in form.qubo.linear) + \
@@ -1174,8 +1187,13 @@ class VerifyFixesAgainSolverTests(unittest.TestCase):
                     self.assertEqual(best, min(read))
                     self.assertGreaterEqual(best, lowest)
                     drifted += any(r < lowest for r in running)
+                    tells[solve.__name__] |= min(running) != min(read)
         # The running energies did drift below every energy of the QUBO, so the case above can tell.
         self.assertGreater(drifted, 0)
+        # Verification of ed80f0c (TS12-07): that count was summed over the solvers, and SQA drifts only in
+        # the run at the default penalty. Each solver must have a run where the running energy it would have
+        # reported differs from the QUBO energy of the bits it read out.
+        self.assertEqual(tells, dict.fromkeys(tells, True))
 
     def test_best_energy_counts_the_quench_and_the_best_snapshot(self):
         """Verification of ed80f0c (SOL-R12-1): the case above could not tell when annealing read its
@@ -1192,9 +1210,13 @@ class VerifyFixesAgainSolverTests(unittest.TestCase):
                                          ("i0", "e2"): 5.203392694643139e-13},
                                    capacity={"e1": 0}, load_weight=0.5)
         decoded, quench = solvers._decoded, solvers._Chain.quench
+        # Verification of 63d89e4 (SOLR13-1): tempering reading its energy before the quench passed, as no
+        # case had its quench lower a chain below the snapshot. The third case does: one sweep of two
+        # replicas on the rough problem.
         for problem, solve, size in ((rough, solvers.solve_annealing, {"sweeps": 1, "restarts": 2}),
-                                     (flat, solvers.solve_tempering, {"sweeps": 6, "replicas": 4})):
-            with self.subTest(solver=solve.__name__):
+                                     (flat, solvers.solve_tempering, {"sweeps": 6, "replicas": 4}),
+                                     (rough, solvers.solve_tempering, {"sweeps": 1, "replicas": 2})):
+            with self.subTest(solver=solve.__name__, size=size):
                 form = Formulation(problem)
                 read, before = [], []
                 def record(chain):
@@ -1208,9 +1230,12 @@ class VerifyFixesAgainSolverTests(unittest.TestCase):
                 if solve is solvers.solve_annealing:
                     # The quench lowered every restart's best: its energy before the quench is above it.
                     self.assertGreater(min(before), min(read))
-                else:
+                elif problem is flat:
                     # The last bits read are the best snapshot, below every quenched chain.
                     self.assertLess(read[-1], min(read[:-1]))
+                else:
+                    # Only the quench reaches the best: every chain before it, and the snapshot, are above it.
+                    self.assertGreater(min(before + [read[-1]]), min(read))
 
     def test_the_budget_message_is_exact_for_any_decimal_denominator(self):
         """Every earlier case had a power-of-10 denominator, where min and max of the twos and fives agree."""
@@ -1250,7 +1275,7 @@ class VerifyFixesAgainSolverTests(unittest.TestCase):
                 with self.subTest(solver=solve.__name__, name=name, value=value):
                     with self.assertRaises(P.ProblemError) as refused:
                         solve(problem, seed=0, **{name: value})
-                    self.assertEqual(str(refused.exception), f"{name} must be an integer of at least 1")
+                    self.assertEqual(str(refused.exception), f"{name} must be a plain int of at least 1")
         # At the bound, one of each, the result is a plan whose figures JSON can hold.
         for solve, size in ((solvers.solve_annealing, {"sweeps": 1, "restarts": 1}),
                             (solvers.solve_tempering, {"sweeps": 1, "replicas": 1}),
@@ -1273,11 +1298,74 @@ class VerifyFixesAgainSolverTests(unittest.TestCase):
         for penalty, read in ((decimal.Decimal("2.5"), 2.5), (Fraction(5, 2), 2.5), (3, 3.0), (2.5, 2.5)):
             with self.subTest(penalty=penalty):
                 self.assertEqual(Formulation(problem, penalty).penalty, read)
-        for penalty in (decimal.Decimal("NaN"), decimal.Decimal("Infinity"), decimal.Decimal("1e400"),
-                        decimal.Decimal("-1"), decimal.Decimal(0)):
+        # Verification of 63d89e4 (SOLR13-2): a signalling NaN raised a bare ValueError in float().
+        for penalty in (decimal.Decimal("NaN"), decimal.Decimal("sNaN"), decimal.Decimal("-sNaN"),
+                        decimal.Decimal("Infinity"), decimal.Decimal("1e400"), decimal.Decimal("-1"),
+                        decimal.Decimal(0)):
             with self.subTest(penalty=penalty), self.assertRaises(P.ProblemError) as refused:
                 Formulation(problem, penalty)
             self.assertEqual(str(refused.exception), PENALTY_RANGE)
+
+    def test_counts_temperatures_and_fields_are_checked_before_a_solver_runs(self):
+        """Verification of 63d89e4 (SOLR13-3, SOLR13-4): a count was read through int(), so an int subclass
+        or an IntEnum passed, QAOA with no restarts raised TypeError, and SQA's temperature and fields were
+        not checked: 0, a negative value or NaN raised ZeroDivisionError, TypeError or ValueError, or gave a
+        result JSON cannot hold. A count must now be a plain int, a temperature or field a positive finite int
+        or float, and the coupling between slices a float at every step."""
+        class Count(int):
+            pass
+
+        class Level(enum.IntEnum):
+            ONE = 1
+
+        problem = P.AssignmentProblem(items=("a", "b"), engines=("x", "y"),
+                                      cost={("a", "x"): 1.0, ("a", "y"): 3.0, ("b", "x"): 2.0, ("b", "y"): 5.0},
+                                      capacity={"x": 1, "y": 1})
+        for solve, name, least, extra in ((solvers.solve_annealing, "sweeps", 1, {}),
+                                          (solvers.solve_annealing, "restarts", 1, {}),
+                                          (solvers.solve_tempering, "sweeps", 1, {}),
+                                          (solvers.solve_tempering, "replicas", 1, {}),
+                                          (solvers.solve_sqa, "sweeps", 1, {}),
+                                          (solvers.solve_sqa, "slices", 2, {"sweeps": 1}),
+                                          (qaoa.solve_qaoa, "restarts", 1, {"shots": 16, "max_evals": 5})):
+            for value in (Count(3), Level.ONE, least - 1, float(least), True, None):
+                with self.subTest(solver=solve.__name__, name=name, value=value):
+                    with self.assertRaises(P.ProblemError) as refused:
+                        solve(problem, seed=0, **extra, **{name: value})
+                    self.assertEqual(str(refused.exception), f"{name} must be a plain int of at least {least}")
+            with self.subTest(solver=solve.__name__, name=name, value=least):
+                result = solve(problem, seed=0, **extra, **{name: least})
+                json.dumps(result, allow_nan=False)
+                self.assertIn(result["status"], ("feasible", "no-feasible-sample"))
+                self.assertIs(type(result["params"][name]), int)
+        for name in ("temperature", "gamma_start", "gamma_end"):
+            for value in (0, 0.0, -0.02, -math.inf, math.nan, math.inf, True, "1", Fraction(1, 2),
+                          decimal.Decimal(1), None):
+                with self.subTest(name=name, value=value):
+                    with self.assertRaises(P.ProblemError) as refused:
+                        solvers.solve_sqa(problem, seed=0, sweeps=2, **{name: value})
+                    self.assertEqual(str(refused.exception), f"{name} must be a positive finite int or float")
+        # A temperature so high, or a field so weak, that the coupling or the field leaves the float range
+        # at one step is refused with the step's field: the first case at the first step, the other two at
+        # the last, where the field reaches 0.0 or tanh of it does.
+        for size, field in (({"temperature": 1e306}, 3.0), ({"gamma_start": 1e300, "gamma_end": 1e-300}, 0.0),
+                            ({"gamma_start": 1e-300, "gamma_end": 5e-324, "temperature": 1.0}, 5e-324)):
+            with self.subTest(size=size):
+                with self.assertRaises(P.ProblemError) as refused:
+                    solvers.solve_sqa(problem, seed=0, sweeps=2, **size)
+                temperature = size.get("temperature", 0.02)
+                self.assertEqual(str(refused.exception),
+                                 f"the field {field!r} over 16 slices at the temperature {temperature!r} "
+                                 "gives a coupling between slices outside the float range")
+        # Near those bounds, and with int temperatures and fields, the result is one JSON can hold.
+        for size in ({"temperature": 1e300}, {"temperature": 5e-324}, {"gamma_start": 1e308, "gamma_end": 1e308},
+                     {"gamma_start": 1e-300, "gamma_end": 1e-300, "temperature": 1.0},
+                     {"temperature": 1, "gamma_start": 3, "gamma_end": 1}):
+            with self.subTest(size=size):
+                result = solvers.solve_sqa(problem, seed=0, sweeps=2, **size)
+                json.dumps(result, allow_nan=False)
+                self.assertEqual(result["status"], "feasible")
+                self.assertTrue(math.isfinite(result["details"]["bestEnergy"]))
 
 
 class FinalReviewScheduleTests(unittest.TestCase):
