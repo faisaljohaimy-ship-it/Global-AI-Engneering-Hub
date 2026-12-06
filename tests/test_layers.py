@@ -13,8 +13,9 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
-from engineering_os import adapters, contracts, control, control_plane, layers
+from engineering_os import adapters, build_engine, contracts, control, control_plane, layers
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 NAMES = [
@@ -317,6 +318,26 @@ class VerificationTests(TempCase):
         tree = Synthetic(self.base)
         tree.verify(["L04", "L05"])
         self.assertEqual(tree.receipt("L04")["tests"], tree.receipt("L05")["tests"])
+
+    def test_verification_uses_private_scratch_under_state(self):
+        tree = Synthetic(self.base)
+        with mock.patch.object(layers, "probe_interfaces", wraps=layers.probe_interfaces) as probe:
+            tree.verify(["L04"])
+        scratch = pathlib.Path(probe.call_args.kwargs["scratch"])
+        self.assertEqual(scratch.parent, tree.state.resolve())
+        self.assertFalse(scratch.exists())
+
+    def test_factory_verification_uses_trusted_parent_for_shared_state(self):
+        tree = Synthetic(self.base)
+        trusted_parent = pathlib.Path(self.base) / "factory"
+        trusted_parent.mkdir(mode=0o700)
+        with mock.patch.object(build_engine, "_untrusted_directory", return_value="shared ancestor"), \
+                mock.patch.object(build_engine, "_run_parent", return_value=(trusted_parent, None)), \
+                mock.patch.object(layers, "probe_interfaces", wraps=layers.probe_interfaces) as probe:
+            self.assertEqual(tree.verify(["L16"])["layers"][0]["status"], "VERIFIED")
+        scratch = pathlib.Path(probe.call_args.kwargs["scratch"])
+        self.assertEqual(scratch.parent, trusted_parent.resolve())
+        self.assertFalse(scratch.exists())
 
     def test_acceptance_requires_the_bound_case_to_run_and_its_evidence_to_match(self):
         tree = Synthetic(self.base)
