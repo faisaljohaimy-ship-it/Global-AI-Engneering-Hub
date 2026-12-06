@@ -34,6 +34,8 @@ from engineering_os.fiqr import problem as assignment
 from engineering_os.fiqr import qaoa, schedule, solvers
 
 SCHEMA = "fiqr.bench/1.2.0"
+# The most runs a record may count for one solver: `portfolio` reads trials as integers up to this.
+MAX_RUNS = 10 ** 12
 COST = {"costUsd": 0.0, "costBasis": "local CPU only; no metered or paid service is called"}
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 SOURCES = ("engineering_os/fiqr/__init__.py", "engineering_os/fiqr/contract.py", "engineering_os/fiqr/problem.py",
@@ -364,31 +366,112 @@ def _span(stats, key, digits=0):
 def markdown(record):
     """The README's result tables, generated from a record so the two cannot drift apart.
 
-    A record that is not of this schema, is missing a field, has a suite list that is not a
-    list of objects, or holds a number that is not finite, raises ValueError.
+    A record `check_record` refuses raises ValueError.
+    """
+    return _markdown(check_record(record))
+
+
+def check_record(record):
+    """Raise ValueError unless `record` is a well-formed record of this schema; return it.
+
+    `report` and `select` refuse the same records. Verification of 5ab95bb: `suites` as an object
+    or a string printed a header-only report, and a float literal such as 1e400, which JSON reads
+    as inf, printed "inf". Verification of 8daa53f: `report` printed runs of 10**12 + 1, true, -1,
+    "ten" or null and an empty suite list, and `select` ranked from a record holding a number that
+    is not finite in a field it does not read.
+
+    A record passes only if `report` can print it and `select` can read every one of its suites.
+    Among others, it is refused when its suites are not a non-empty list of objects, a number
+    anywhere is not finite or is an integer past the float range, or a solver's counts, times,
+    gap or cost do not have the types and bounds `bench.run` writes.
     """
     if not isinstance(record, dict) or record.get("schema") != SCHEMA:
         raise ValueError(f"not a {SCHEMA} record")
-    # Verification of 5ab95bb: `suites` as an object or a string printed a header-only report
-    # (exit 0), and a float literal such as 1e400, which JSON reads as inf, printed "inf".
     suites = record.get("suites")
-    if not isinstance(suites, list) or not all(isinstance(suite, dict) for suite in suites):
-        raise ValueError(f"a malformed {SCHEMA} record: suites must be a list of objects")
+    if not isinstance(suites, list) or not suites or not all(isinstance(suite, dict) for suite in suites):
+        raise ValueError(f"a malformed {SCHEMA} record: suites must be a non-empty list of objects")
     _all_finite(record)
+    for suite in suites:
+        name = suite.get("suite")
+        if not isinstance(name, str) or not isinstance(suite.get("size"), dict) \
+                or not isinstance(suite.get("solvers"), dict):
+            raise ValueError(f"a malformed {SCHEMA} record: a suite needs a name, a size and solvers")
+        for key in ("instances", "optimumKnown", "infeasibleInstances"):
+            _count(suite.get(key, 0), f"suite {name!r}: {key}")
+        for solver, stats in suite["solvers"].items():
+            _check_statistics(stats, f"suite {name!r}, solver {solver!r}")
+    from engineering_os.fiqr import portfolio  # portfolio imports this module, so not at the top
     try:
-        return _markdown(record)
-    except (KeyError, TypeError, AttributeError, IndexError, OverflowError) as exc:
+        for suite in suites:
+            portfolio.candidates_from_evidence(record, "0" * 64, suite["suite"])
+        _markdown(record)
+    except (KeyError, TypeError, AttributeError, IndexError, OverflowError, ValueError) as exc:
         # Review of a50df05: `report` on a malformed record printed a traceback and exited 1.
         # Re-review of the fixes: a JSON integer past the float range raised OverflowError.
-        raise ValueError(f"a malformed {SCHEMA} record: {exc!r}") from None
+        raise ValueError(f"a malformed {SCHEMA} record: {exc}") from None
+    return record
+
+
+def _malformed(where, what):
+    return ValueError(f"a malformed {SCHEMA} record: {where}: {what}")
+
+
+def _count(value, where):
+    if type(value) is not int or not 0 <= value <= MAX_RUNS:
+        raise _malformed(where, f"must be an integer from 0 to {MAX_RUNS}")
+    return value
+
+
+def _real(value, where):
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise _malformed(where, "must be a number")
+    return value
+
+
+def _check_statistics(stats, where):
+    if not isinstance(stats, dict) or stats.get("status") not in ("measured", "refused", "unavailable") \
+            or not isinstance(stats.get("family"), str):
+        raise _malformed(where, "needs a status (measured, refused or unavailable) and a family")
+    runs = _count(stats.get("runs"), f"{where}: runs")
+    for key in ("feasible", "optimalHits"):
+        if _count(stats.get(key), f"{where}: {key}") > runs:
+            raise _malformed(where, f"{key} exceeds runs")
+    _count(stats.get("refusedRuns"), f"{where}: refusedRuns")
+    if _real(stats.get("costUsd"), f"{where}: costUsd") < 0:
+        raise _malformed(where, "costUsd is negative")
+    wall = stats.get("wallMs")
+    if wall is not None:
+        if not isinstance(wall, dict) or any(_real(wall.get(key), f"{where}: wallMs.{key}") < 0 for key in ("p50", "p95")):
+            raise _malformed(where, "wallMs needs p50 and p95 of at least 0")
+    gap = stats.get("gap")
+    if gap is not None:
+        if not isinstance(gap, dict):
+            raise _malformed(where, "gap must be an object or null")
+        _real(gap.get("mean"), f"{where}: gap.mean")
+        interval = gap.get("ci95")
+        if not isinstance(interval, list) or len(interval) != 2:
+            raise _malformed(where, "gap.ci95 must be a pair of numbers")
+        for value in interval:
+            _real(value, f"{where}: gap.ci95")
+    if stats["status"] == "measured" and wall is None:
+        raise _malformed(where, "a measured solver needs wallMs")
 
 
 def _all_finite(value, depth=0):
-    """Raise ValueError if a float in `value` (nested lists and objects) is not finite."""
+    """Raise ValueError if a number in `value` (nested lists and objects) is not finite.
+
+    An integer past the float range counts as not finite: `report` and `select` read numbers as floats.
+    """
     if depth > 64:
         raise ValueError(f"a malformed {SCHEMA} record: nested too deeply")
     if isinstance(value, float) and not math.isfinite(value):
         raise ValueError(f"a malformed {SCHEMA} record: {value!r} is not a finite number")
+    if isinstance(value, int) and not isinstance(value, bool):
+        try:
+            float(value)
+        except OverflowError:
+            raise ValueError(f"a malformed {SCHEMA} record: an integer of {value.bit_length()} bits "
+                             "is past the float range") from None
     if isinstance(value, dict):
         for item in value.values():
             _all_finite(item, depth + 1)

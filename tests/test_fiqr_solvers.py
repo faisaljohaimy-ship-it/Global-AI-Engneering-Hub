@@ -19,6 +19,50 @@ def every_assignment(problem):
         yield dict(zip(problem.items, combination))
 
 
+BOUND_REASON = "an exact integer sum of the model could exceed CP-SAT's limit of 2**62 - 1"
+
+
+DOMAIN_REASON = "the model's variable domains, summed, would exceed int64"
+
+
+def energy_by_definition(form, number):
+    """The energy of the bits of `number`, computed from the formulation's definition in Fractions.
+
+    The cost and load terms plus the penalty times the count of broken rules: one-hot as
+    (engines - 1)**2, a separated pair on one engine, and (load + slack - limit)**2 per quota.
+    """
+    problem, lam = form.problem, contract.exact_money(form.penalty)
+    on = lambda position: number >> position & 1  # noqa: E731
+    energy, broken = Fraction(0), 0
+    for pair, position in form.index.items():
+        energy += contract.exact_money(problem.cost[pair]) * on(position)
+    for engine in problem.engines:
+        count = sum(on(form.index[(item, engine)]) for item in problem.items if (item, engine) in form.index)
+        energy += contract.exact_money(problem.load_weight) * count * count
+    for item in problem.items:
+        broken += (sum(on(form.index[(item, e)]) for e in problem.engines if (item, e) in form.index) - 1) ** 2
+    for left, right in problem.separate:
+        broken += sum(on(form.index[(left, e)]) * on(form.index[(right, e)]) for e in problem.engines
+                      if (left, e) in form.index and (right, e) in form.index)
+    for engine, slack in form.slack.items():
+        filled = sum(on(form.index[(item, engine)]) for item in problem.items if (item, engine) in form.index)
+        filled += sum(weight * on(position) for position, weight in zip(slack, _slack_weights(problem.capacity[engine])))
+        broken += (filled - problem.capacity[engine]) ** 2
+    return energy + lam * broken
+
+
+def exact_ground_states(problem):
+    form = Formulation(problem)
+    energies = [energy_by_definition(form, number) for number in range(1 << form.qubo.n)]
+    return sum(1 for energy in energies if energy == min(energies))
+
+
+def bound_refusal(result):
+    """Verification of 8daa53f: with OR-Tools, CP-SAT's validator also refuses these models, so the
+    status alone passed when the bound was removed; the reason says which rule refused."""
+    return result["status"], result["plan"], result["details"].get("reason")
+
+
 class ProblemTests(unittest.TestCase):
     def small(self, **changes):
         values = dict(items=("a", "b", "c"), engines=("x", "y"),
@@ -253,9 +297,8 @@ class QaoaTests(unittest.TestCase):
                 details = qaoa.solve_qaoa(problem, seed=seed, depth=1, shots=256, restarts=1, max_evals=60)["details"]
                 # Review of #87: the bar is uniform sampling's chance of a ground state, which
                 # depends on how many there are, not a fixed two.
-                qubo = Formulation(problem).qubo
-                energies = [qubo.energy([(k >> q) & 1 for q in range(qubo.n)]) for k in range(1 << qubo.n)]
-                self.assertEqual(details["groundStates"], sum(1 for e in energies if e <= min(energies) + 1e-9))
+                # Verification of 8daa53f: the count is the exact one, not one within a tolerance.
+                self.assertEqual(details["groundStates"], exact_ground_states(problem))
                 if problem is tied:
                     # Re-review of 4b03bfb: without this, a change that broke the tie would quietly
                     # remove the case the "count of one is wrong" guard depends on.
@@ -390,7 +433,7 @@ class ScheduleTests(unittest.TestCase):
         problem = schedule.ScheduleProblem([schedule.Job("a", 1, (("x", 999999999.999999),))], {"x": 1},
                                            cost_weight=999999999.999999)
         result = schedule.solve_cpsat(problem)
-        self.assertEqual((result["status"], result["plan"]), ("refused", None))
+        self.assertEqual(bound_refusal(result), ("refused", None, BOUND_REASON))
 
     def test_cp_sat_counts_every_engine_a_job_may_use_in_its_bound(self):
         """Re-review of #87: the bound counted one engine per job, but CP-SAT bounds the expression
@@ -399,7 +442,7 @@ class ScheduleTests(unittest.TestCase):
         jobs = [schedule.Job(f"j{i}", 1, tuple((e, 999999999.999999) for e in engines)) for i in range(256)]
         problem = schedule.ScheduleProblem(jobs, {e: 1 for e in engines}, tardiness_weight=0, cost_weight=0.000001)
         result = schedule.solve_cpsat(problem)
-        self.assertEqual((result["status"], result["plan"]), ("refused", None))
+        self.assertEqual(bound_refusal(result), ("refused", None, BOUND_REASON))
 
     def test_cp_sat_bounds_the_reduced_objective_so_a_long_horizon_is_accepted(self):
         """Review of #87: the 2**62 bound was taken before dividing by the coefficients' common factor,
@@ -420,7 +463,7 @@ class ScheduleTests(unittest.TestCase):
             return schedule.ScheduleProblem([schedule.Job("a", 1, engines)], {e: 1 for e, _ in engines}, budget=1e9)
         past, at_limit = problem(686018427.387904), problem(686018427.387903)
         self.assertEqual(sum(past.cost_units("a", e) for e, _ in past.jobs["a"].engines), 2 ** 62)
-        self.assertEqual(schedule.solve_cpsat(past)["status"], "refused")
+        self.assertEqual(bound_refusal(schedule.solve_cpsat(past)), ("refused", None, BOUND_REASON))
         self.assertEqual(schedule.solve_cpsat(at_limit)["status"], "optimal" if HAS_ORTOOLS else "unavailable")
 
     def test_cp_sat_bounds_the_budget_sum_even_without_a_cost_weight(self):
@@ -429,7 +472,7 @@ class ScheduleTests(unittest.TestCase):
         engines = [f"e{k}" for k in range(20)]
         jobs = [schedule.Job(f"j{i}", 1, tuple((e, 1e9) for e in engines)) for i in range(256)]
         problem = schedule.ScheduleProblem(jobs, {e: 256 for e in engines}, budget=1.0, cost_weight=0.0)
-        self.assertEqual(schedule.solve_cpsat(problem)["status"], "refused")
+        self.assertEqual(bound_refusal(schedule.solve_cpsat(problem)), ("refused", None, BOUND_REASON))
 
     def test_cp_sat_bounds_the_horizon_and_clamps_a_late_deadline(self):
         """Re-review of 4b03bfb: a duration of 2**61 passed the bound and CP-SAT returned MODEL_INVALID,
@@ -439,7 +482,7 @@ class ScheduleTests(unittest.TestCase):
         OR-Tools 9.15.6755 solved H = (2**62 - 1) // 2 and returned MODEL_INVALID for one more."""
         edge = schedule.CP_SAT_LIMIT // 2
         past = schedule.ScheduleProblem([schedule.Job("a", edge + 1, (("x", 1.0),))], {"x": 1})
-        self.assertEqual(schedule.solve_cpsat(past)["status"], "refused")
+        self.assertEqual(bound_refusal(schedule.solve_cpsat(past)), ("refused", None, BOUND_REASON))
         for deadline in (0, 2 ** 63):
             with self.subTest(deadline=deadline):
                 problem = schedule.ScheduleProblem([schedule.Job("a", edge, (("x", 1.0),), deadline=deadline)], {"x": 1})
@@ -815,8 +858,12 @@ class VerifyFixesSolverTests(unittest.TestCase):
             P._decimal(1, 3)
 
     def test_qaoa_ground_states_do_not_depend_on_the_cost_scale(self):
-        """An absolute 1e-9 counted all four states as ground states once costs were near 1e-12."""
-        for scale in (1.0, 1e-12, 1e12):
+        """An absolute 1e-9 counted all four states as ground states once costs were near 1e-12.
+
+        Verification of 8daa53f: a tolerance relative to the QUBO counted three at 1e-14 and four
+        at 1e-15, because the penalty's constant sets its floor.
+        """
+        for scale in (1.0, 1e-12, 1e12, 1e-14, 1e-15, 1e-300):
             with self.subTest(scale=scale):
                 p = P.AssignmentProblem(items=("a", "b"), engines=("x", "y"),
                                         cost={("a", "x"): 1 * scale, ("a", "y"): 3 * scale,
@@ -850,6 +897,80 @@ class VerifyFixesSolverTests(unittest.TestCase):
         result = schedule.solve_cpsat(schedule.ScheduleProblem(jobs, {"x": 1}), time_limit=5.0)
         self.assertEqual(result["status"], "refused")
         self.assertIn("CP-SAT refuses the model", result["details"]["reason"])
+
+
+class VerifyFixesAgainSolverTests(unittest.TestCase):
+    """Independent verification of 8daa53f."""
+
+    def test_exact_energies_follow_the_definition(self):
+        """Every bit vector of formulations with load, separations, quotas and slack."""
+        checked = 0
+        for seed in range(24):
+            problem = P.random_problem(seed, items=2 + seed % 3, engines=2 + seed % 2, separations=seed % 2,
+                                       quota_slack=seed % 3, load_weight=(0.0, 0.5, 0.3)[seed % 3])
+            form = Formulation(problem)
+            if form.qubo.n > 12:
+                continue
+            units, denominator = form.exact_energies()
+            with self.subTest(seed=seed, bits=form.qubo.n):
+                self.assertEqual([Fraction(u, denominator) for u in units],
+                                 [energy_by_definition(form, number) for number in range(1 << form.qubo.n)])
+                # The float QUBO is the same polynomial, rounded.
+                for number in range(1 << form.qubo.n):
+                    bits = [number >> q & 1 for q in range(form.qubo.n)]
+                    self.assertAlmostEqual(form.qubo.energy(bits), units[number] / denominator, places=9)
+            checked += 1
+        self.assertGreater(checked, 12)
+        with self.assertRaises(P.ProblemError):
+            Formulation(P.random_problem(1, items=8, engines=3)).exact_energies()
+
+    def test_qaoa_ground_states_are_counted_exactly(self):
+        """A relative tolerance merged states 1e-13 apart and counted a budget breaker as a ground state;
+        removing it split decimal ties."""
+        near = P.AssignmentProblem(items=("a", "b"), engines=("x", "y"),
+                                   cost={("a", "x"): 1.0, ("a", "y"): 1.0000000000001, ("b", "x"): 5.0, ("b", "y"): 2.0},
+                                   spend={("a", "y"): 0.5, ("b", "y"): 0.5}, budget=0.5)
+        details = qaoa.solve_qaoa(near, seed=0, restarts=1, max_evals=10, shots=16)["details"]
+        self.assertEqual((details["groundStates"], details["groundStateFeasible"]), (1, True))
+        # 0.1 + 0.2 and 0.3 + 0.0 are equal decimals; their float QUBO energies differ in the last places.
+        tie = P.AssignmentProblem(items=("a", "b"), engines=("x", "y"),
+                                  cost={("a", "x"): 0.1, ("a", "y"): 0.3, ("b", "x"): 0.0, ("b", "y"): 0.2},
+                                  capacity={"x": 1, "y": 1})
+        self.assertEqual(qaoa.solve_qaoa(tie, seed=0)["details"]["groundStates"], 2)
+        self.assertEqual(exact_ground_states(tie), 2)
+        for seed in (12, 3, 7):
+            base = P.random_problem(seed, items=3, engines=2, separations=1, quota_slack=0, load_weight=0.5)
+            for scale in (1.0, 1e-12, 1e-14):
+                small = P.AssignmentProblem(items=base.items, engines=base.engines,
+                                            cost={pair: value * scale for pair, value in base.cost.items()},
+                                            capacity=base.capacity, separate=base.separate,
+                                            load_weight=base.load_weight * scale)
+                with self.subTest(seed=seed, scale=scale):
+                    details = qaoa.solve_qaoa(small, seed=0, restarts=1, max_evals=20, shots=16)["details"]
+                    self.assertEqual(details["groundStates"], exact_ground_states(small))
+
+    def test_the_budget_message_is_exact_for_any_decimal_denominator(self):
+        """Every earlier case had a power-of-10 denominator, where min and max of the twos and fives agree."""
+        p = P.AssignmentProblem(items=("a", "b"), engines=("x",), cost={("a", "x"): 1, ("b", "x"): 1},
+                                spend={("a", "x"): 0.5, ("b", "x"): 0.75}, budget=1.0)
+        self.assertEqual(P.evaluate(p, {"a": "x", "b": "x"})["violations"], ["spend 1.25 exceeds budget 1.0"])
+        for units, denominator, text in ((5, 4, "1.25"), (1, 8, "0.125"), (3, 20, "0.15"), (7, 50, "0.14"),
+                                         (1, 1024, "0.0009765625"), (-3, 16, "-0.1875"), (8, 4, "2.0")):
+            with self.subTest(denominator=denominator):
+                self.assertEqual(P._decimal(units, denominator), text)
+                self.assertEqual(decimal.Decimal(text), decimal.Decimal(units) / decimal.Decimal(denominator))
+
+    def test_deadlines_count_in_the_cp_sat_domain_bound(self):
+        """No test had a deadline, so dropping the deadline term from the domain sum passed.
+
+        Two jobs with deadlines on one engine: seven variables of 0..H and two flags. At
+        H = (2**63 - 1 - 3) // 7 + 1 the sum passes int64; without the deadlines' two it would not.
+        """
+        horizon = (2 ** 63 - 1 - 3) // 7 + 1
+        lengths = (horizon // 2, horizon - horizon // 2)
+        jobs = [schedule.Job(name, length, (("x", 0),), deadline=length) for name, length in zip("ab", lengths)]
+        result = schedule.solve_cpsat(schedule.ScheduleProblem(jobs, {"x": 1}), time_limit=5.0)
+        self.assertEqual((result["status"], result["details"]["reason"]), ("refused", DOMAIN_REASON))
 
 
 class FinalReviewScheduleTests(unittest.TestCase):
@@ -912,7 +1033,7 @@ class FinalReviewScheduleTests(unittest.TestCase):
         """TS-08: one job of 2**60 with deadline 0 and weight 4 has an objective of 5 * 2**60, past the limit."""
         problem = schedule.ScheduleProblem([schedule.Job("a", 2 ** 60, (("x", 1.0),), deadline=0)], {"x": 1},
                                            tardiness_weight=4.0)
-        self.assertEqual(schedule.solve_cpsat(problem)["status"], "refused")
+        self.assertEqual(bound_refusal(schedule.solve_cpsat(problem)), ("refused", None, BOUND_REASON))
         lighter = schedule.ScheduleProblem([schedule.Job("a", 2 ** 60, (("x", 1.0),), deadline=0)], {"x": 1},
                                            tardiness_weight=2.0)  # 3 * 2**60 is within the limit
         self.assertEqual(schedule.solve_cpsat(lighter)["status"], "optimal" if HAS_ORTOOLS else "unavailable")
@@ -925,7 +1046,7 @@ class FinalReviewScheduleTests(unittest.TestCase):
         """
         jobs = [schedule.Job(name, 2 ** 59, (("x", 1.0),), deadline=0) for name in ("a", "b")]
         problem = schedule.ScheduleProblem(jobs, {"x": 1}, tardiness_weight=2.0)
-        self.assertEqual(schedule.solve_cpsat(problem)["status"], "refused")
+        self.assertEqual(bound_refusal(schedule.solve_cpsat(problem)), ("refused", None, BOUND_REASON))
 
 
 if __name__ == "__main__":

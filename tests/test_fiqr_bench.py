@@ -134,7 +134,13 @@ class RecordedEvidence(unittest.TestCase):
                 exact = suite["solvers"]["cp-sat" if suite["kind"] == "schedule" else "exhaustive"]
                 self.assertEqual((exact["status"], exact["optimalHits"]), ("measured", suite["optimumKnown"]))
         self.assertEqual((suites["schedule-30"]["optimumKnown"], s30["cp-sat"]["params"]["timeLimit"]), (9, 10.0))
-        self.assertIn("hit its 10 s limit on one instance", said)
+        self.assertIn("hit its 10 s limit on one instance without a proof", said)
+        # Verification of 8daa53f: "that instance sets its p95 time" overstated it; with ten runs the
+        # p95 is interpolated between the two slowest, and the sentence now says so.
+        self.assertEqual((s30["cp-sat"]["runs"], s30["cp-sat"]["optimalHits"]), (10, 9))
+        self.assertGreater(s30["cp-sat"]["wallMs"]["p95"], 200 * s30["cp-sat"]["wallMs"]["p50"])
+        self.assertIn("interpolated between the two slowest, so that one run lifts p95 hundreds of times above the median", said)
+        self.assertNotIn("sets its p95", said)
         missed = {name for name, stats in small.items() if stats["optimalHits"] < stats["runs"]}
         self.assertEqual((missed, small["simulated-quantum-annealing"]["optimalHits"]), ({"simulated-quantum-annealing"}, 9))
         self.assertIn("except simulated quantum annealing, which missed it once", said)
@@ -163,6 +169,9 @@ class RecordedEvidence(unittest.TestCase):
         self.assertNotIn("most of them", said)
         fastest_qaoa = min(stats["wallMs"]["p50"] for name, stats in small.items() if name.startswith("qaoa"))
         self.assertLess(small["exhaustive"]["wallMs"]["p95"], fastest_qaoa)
+        # Verification of 8daa53f: "faster than any QAOA run" claimed more than this comparison of a p95 and medians.
+        self.assertIn("had a p95 time below the median time of every QAOA configuration", said)
+        self.assertNotIn("faster than any QAOA run", said)
         counts = [medium[name]["feasible"] for name in ("simulated-annealing", "simulated-quantum-annealing", "parallel-tempering")]
         self.assertIn("Simulated annealing was feasible on {} of 10 instances, simulated quantum annealing on {} and "
                       "parallel tempering on {}".format(*counts), said)
@@ -509,23 +518,29 @@ class FixReviewBenchTests(unittest.TestCase):
         return subprocess.run([sys.executable, "-B", "-m", "engineering_os.fiqr", *args], cwd=ROOT,
                               capture_output=True, text=True, timeout=120)
 
-    def test_select_reads_a_record_with_foreign_entries_as_candidates_do(self):
-        """A non-object before the suite passed the candidate check, then crashed the new lookup."""
+    def test_select_refuses_a_record_with_foreign_entries_as_report_does(self):
+        """A non-object before the suite passed the candidate check, then crashed the new lookup.
+
+        Verification of 8daa53f: `select` ranked from this record while `report` refused it, so
+        both now refuse it (exit 2). The library reader still skips foreign entries.
+        """
         record = json.loads(EVIDENCE.read_bytes())
         # Bound to this checkout here, so the test does not depend on the committed record's digests.
         record["sources"] = bench.source_digests()
+        clean = portfolio.candidates_from_evidence(record, "c" * 64, "schedule-30")
         record["suites"].insert(0, 7)
         record["suites"].insert(1, None)
+        self.assertEqual(portfolio.candidates_from_evidence(record, "c" * 64, "schedule-30"), clean)
         with tempfile.TemporaryDirectory() as folder:
             path = pathlib.Path(folder) / "r.json"
             path.write_text(json.dumps(record))
-            done = self.fiqr("select", "--evidence", str(path), "--suite", "schedule-30", "--max-ms", "10000",
-                             "--min-feasibility", "0.7")
-        self.assertNotIn("Traceback", done.stderr)
-        self.assertEqual(done.returncode, 0, done.stderr)
-        result = json.loads(done.stdout)
-        self.assertEqual(set(result["configurations"]), {row["name"] for row in result["ranking"]})
-        self.assertIs(result["sourcesMatch"], True)
+            for args in (("select", "--evidence", str(path), "--suite", "schedule-30", "--max-ms", "10000",
+                          "--min-feasibility", "0.7"), ("report", "--evidence", str(path))):
+                with self.subTest(command=args[0]):
+                    done = self.fiqr(*args)
+                    self.assertNotIn("Traceback", done.stderr)
+                    self.assertEqual((done.returncode, done.stdout), (2, ""), done.stderr)
+                    self.assertIn("malformed", done.stderr)
 
     def test_select_says_whether_the_record_matches_this_checkout(self):
         record = json.loads(EVIDENCE.read_bytes())
@@ -644,6 +659,124 @@ class VerifyFixesBenchTests(unittest.TestCase):
                 self.assertIn("malformed", done.stderr)
                 with self.assertRaises(ValueError):
                     bench.markdown(json.loads(body))
+
+
+class VerifyFixesAgainBenchTests(unittest.TestCase):
+    """Independent verification of 8daa53f: `report` and `select` refuse the same records."""
+
+    def fiqr(self, *args):
+        return subprocess.run([sys.executable, "-B", "-m", "engineering_os.fiqr", *args], cwd=ROOT,
+                              capture_output=True, text=True, timeout=120)
+
+    def refused_by_both(self, record, text=None):
+        body = json.dumps(record) if text is None else text
+        with tempfile.TemporaryDirectory() as folder:
+            path = pathlib.Path(folder) / "r.json"
+            path.write_text(body)
+            for args in (("report", "--evidence", str(path)),
+                         ("select", "--evidence", str(path), "--suite", "assignment-small", "--max-ms", "1000",
+                          "--min-feasibility", "0.5")):
+                with self.subTest(command=args[0]):
+                    done = self.fiqr(*args)
+                    self.assertNotIn("Traceback", done.stderr)
+                    self.assertEqual((done.returncode, done.stdout), (2, ""), done.stderr)
+                    self.assertIn("malformed", done.stderr)
+        with self.assertRaises(ValueError):
+            bench.check_record(json.loads(body))
+
+    def test_both_commands_accept_the_committed_record(self):
+        record = json.loads(EVIDENCE.read_bytes())
+        self.assertIs(bench.check_record(record), record)
+        self.assertEqual(portfolio.MAX_TRIALS, bench.MAX_RUNS)
+
+    def test_a_count_of_the_wrong_type_or_size_is_refused_by_both(self):
+        """`report` printed runs of 10**12 + 1, true, -1, "ten" or null and exited 0."""
+        for key in ("runs", "feasible", "refusedRuns", "optimalHits"):
+            for value in (bench.MAX_RUNS + 1, True, -1, "ten", None, 1.0):
+                with self.subTest(key=key, value=value):
+                    record = json.loads(EVIDENCE.read_bytes())
+                    record["suites"][0]["solvers"]["greedy"][key] = value
+                    self.refused_by_both(record)
+        record = json.loads(EVIDENCE.read_bytes())
+        stats = record["suites"][0]["solvers"]["greedy"]
+        stats["feasible"] = stats["runs"] + 1
+        self.refused_by_both(record)
+
+    def test_refused_runs_are_bounded_like_trials(self):
+        """No test held `refusedRuns` to the trial bound."""
+        with self.assertRaises(portfolio.PortfolioError):
+            portfolio.SolverCandidate(name="greedy", family="classical-heuristic", available=True, trials=1,
+                                      feasible=1, mean_gap=0.0, p95_ms=1.0, cost_usd=0.0, evidence="c" * 64,
+                                      refused=portfolio.MAX_TRIALS + 1)
+        portfolio.SolverCandidate(name="greedy", family="classical-heuristic", available=True, trials=1,
+                                  feasible=1, mean_gap=0.0, p95_ms=1.0, cost_usd=0.0, evidence="c" * 64,
+                                  refused=portfolio.MAX_TRIALS)
+
+    def test_the_wilson_bound_checks_its_z(self):
+        """The new check of `z` had no test; without it nan gave 0.0 and 10**400 an OverflowError."""
+        for z in (math.nan, -1.0, 11.0, 10 ** 400, "1.96", True):
+            with self.subTest(z=z), self.assertRaises(portfolio.PortfolioError):
+                portfolio.wilson_lower(5, 10, z=z)
+        self.assertGreater(portfolio.wilson_lower(5, 10, z=10.0), 0.0)
+        self.assertEqual(portfolio.wilson_lower(5, 10, z=0.0), 0.5)
+
+    def test_a_record_nested_past_the_limit_is_refused_by_both(self):
+        """No test covered the nesting limit; without it a record nested 900 deep printed, exit 0."""
+        def nested(levels):
+            value = []
+            for _ in range(levels - 1):
+                value = [value]
+            return value
+        record = json.loads(EVIDENCE.read_bytes())
+        record["deep"] = nested(64)
+        self.assertIs(bench.check_record(record), record)
+        for levels in (65, 900):
+            with self.subTest(levels=levels):
+                record["deep"] = nested(levels)
+                with self.assertRaisesRegex(ValueError, "nested too deeply"):
+                    bench.check_record(record)
+                self.refused_by_both(record)
+
+    def test_a_record_without_suites_or_with_malformed_statistics_is_refused_by_both(self):
+        """An empty suite list printed a header-only report and exited 0."""
+        cases = {"no suites": lambda r: r.update(suites=[]),
+                 "status": lambda r: r["suites"][0]["solvers"]["greedy"].update(status="fine"),
+                 "family": lambda r: r["suites"][0]["solvers"]["greedy"].update(family=None),
+                 "wall": lambda r: r["suites"][0]["solvers"]["greedy"]["wallMs"].update(p95=-1.0),
+                 "wall type": lambda r: r["suites"][0]["solvers"]["greedy"].update(wallMs=[1, 2]),
+                 "measured without times": lambda r: r["suites"][0]["solvers"]["greedy"].update(wallMs=None),
+                 "gap": lambda r: r["suites"][0]["solvers"]["greedy"]["gap"].update(mean="0"),
+                 "interval": lambda r: r["suites"][0]["solvers"]["greedy"]["gap"].update(ci95=[0.0]),
+                 "cost": lambda r: r["suites"][0]["solvers"]["greedy"].update(costUsd=-0.5),
+                 "suite name": lambda r: r["suites"][0].update(suite=3),
+                 "suite count": lambda r: r["suites"][0].update(instances=True),
+                 "solvers": lambda r: r["suites"][0].update(solvers=[]),
+                 "a solver": lambda r: r["suites"][0]["solvers"].update(greedy=7),
+                 # Refused by the selector's own checks: a negative gap, a family or name it does not
+                 # know, or two suites of one name.
+                 "negative gap": lambda r: r["suites"][0]["solvers"]["greedy"]["gap"].update(mean=-0.5),
+                 "unknown family": lambda r: r["suites"][0]["solvers"]["greedy"].update(family="oracle"),
+                 "solver name": lambda r: r["suites"][1]["solvers"].update(Greedy=r["suites"][1]["solvers"]["greedy"]),
+                 "two suites of one name": lambda r: r["suites"].append(r["suites"][0]),
+                 # Refused by the report alone: a field only it prints.
+                 "no environment": lambda r: r.pop("environment"),
+                 "qaoa means": lambda r: r["suites"][0]["solvers"]["qaoa-simulated-p1"]["means"].pop("cx")}
+        for name, change in cases.items():
+            with self.subTest(case=name):
+                record = json.loads(EVIDENCE.read_bytes())
+                change(record)
+                self.refused_by_both(record)
+
+    def test_select_refuses_a_number_that_is_not_finite_in_a_field_it_does_not_read(self):
+        """`select` ranked from a record holding 1e400 in a confidence interval; `report` refused it."""
+        record = json.loads(EVIDENCE.read_bytes())
+        record["suites"][0]["solvers"]["greedy"]["gap"]["ci95"][1] = "far"
+        text = json.dumps(record)
+        self.assertEqual(text.count('"far"'), 1)
+        self.refused_by_both(record, text.replace('"far"', "1e400"))
+        huge = json.loads(EVIDENCE.read_bytes())
+        huge["suites"][0]["solvers"]["greedy"]["peakKiBFirstInstance"] = 10 ** 400
+        self.refused_by_both(huge)
 
 
 if __name__ == "__main__":

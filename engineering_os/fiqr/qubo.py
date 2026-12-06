@@ -7,11 +7,16 @@ larger than the objective's whole range over all bit vectors, every bit vector
 that breaks one of them costs more than every one that keeps them, so the QUBO's
 minimum is the constrained optimum. The budget is not encoded. It is checked,
 with every other rule, by `problem.evaluate` on each decoded sample.
+
+The QUBO's coefficients are floats. `Formulation.exact_energies` gives every bit
+vector's energy in exact arithmetic, with the problem's numbers and the penalty each
+read as the decimal it prints as, the rule `problem` uses for money.
 """
 
 import itertools
 import math
 
+from engineering_os.fiqr.contract import exact_money
 from engineering_os.fiqr.problem import ProblemError, evaluate
 
 MAX_BRUTE_BITS = 22
@@ -20,19 +25,20 @@ MAX_BRUTE_BITS = 22
 class QUBO:
     """E(x) = offset + sum(linear[i] x_i) + sum(quadratic[i, j] x_i x_j), i < j, x in {0, 1}."""
 
-    def __init__(self, labels):
+    def __init__(self, labels, zero=0.0):
         self.labels = list(labels)
         self.n = len(self.labels)
-        self.linear = [0.0] * self.n
+        self.zero = zero
+        self.linear = [zero] * self.n
         self.quadratic = {}
-        self.offset = 0.0
+        self.offset = zero
 
     def add(self, i, j, value):
         if i == j:
             self.linear[i] += value
         else:
             key = (i, j) if i < j else (j, i)
-            self.quadratic[key] = self.quadratic.get(key, 0.0) + value
+            self.quadratic[key] = self.quadratic.get(key, self.zero) + value
 
     def prune(self):
         self.quadratic = {key: value for key, value in self.quadratic.items() if value != 0.0}
@@ -110,25 +116,26 @@ class Formulation:
                 self.slack[engine] = list(range(len(labels), len(labels) + len(weights)))
                 labels += [f"s[{engine},{k}]" for k in range(len(weights))]
         self.qubo = QUBO(labels)
-        self._build()
+        self._build(self.qubo, self.problem.cost, self.problem.load_weight, self.penalty)
 
-    def _build(self):
-        problem, q, lam = self.problem, self.qubo, self.penalty
+    def _build(self, q, cost, load_weight, lam):
+        """Add every term to `q`, in floats for `self.qubo` or in integers for `exact_energies`."""
+        problem = self.problem
         for (item, engine), k in self.index.items():
-            q.add(k, k, problem.cost[(item, engine)])
-        if problem.load_weight:
+            q.add(k, k, cost[(item, engine)])
+        if load_weight:
             for engine in problem.engines:
                 members = [self.index[(i, engine)] for i in problem.items if (i, engine) in self.index]
                 for a in members:
-                    q.add(a, a, problem.load_weight)
+                    q.add(a, a, load_weight)
                 for a, b in itertools.combinations(members, 2):
-                    q.add(a, b, 2.0 * problem.load_weight)
+                    q.add(a, b, 2 * load_weight)
         for item in problem.items:
             members = [self.index[(item, e)] for e in problem.engines if (item, e) in self.index]
             for a in members:
                 q.add(a, a, -lam)
             for a, b in itertools.combinations(members, 2):
-                q.add(a, b, 2.0 * lam)
+                q.add(a, b, 2 * lam)
             q.offset += lam
         for left, right in problem.separate:
             for engine in problem.engines:
@@ -136,14 +143,37 @@ class Formulation:
                     q.add(self.index[(left, engine)], self.index[(right, engine)], lam)
         for engine, slack in self.slack.items():
             limit = problem.capacity[engine]
-            terms = [(self.index[(i, engine)], 1.0) for i in problem.items if (i, engine) in self.index]
-            terms += list(zip(slack, (float(w) for w in _slack_weights(limit))))
+            terms = [(self.index[(i, engine)], 1) for i in problem.items if (i, engine) in self.index]
+            terms += list(zip(slack, _slack_weights(limit)))
             for t, a in terms:
-                q.add(t, t, lam * (a * a - 2.0 * limit * a))
+                q.add(t, t, lam * (a * a - 2 * limit * a))
             for (t, a), (u, b) in itertools.combinations(terms, 2):
-                q.add(t, u, 2.0 * lam * a * b)
+                q.add(t, u, 2 * lam * a * b)
             q.offset += lam * limit * limit
         q.prune()
+
+    def exact_energies(self):
+        """Every bit vector's energy in exact arithmetic: `(units, denominator)`.
+
+        `units[k]` over `denominator` is the energy of the bits of k (bit q is `(k >> q) & 1`),
+        with the problem's numbers and the penalty each read as the decimal it prints as.
+        Verification of 8daa53f: the float QUBO rounds its coefficients and its sums, so a
+        tolerance could not both keep a decimal tie (0.1 + 0.2 against 0.3 + 0.0) and split
+        energies 1e-14 apart. Exact energies need no tolerance.
+        """
+        if self.qubo.n > MAX_BRUTE_BITS:
+            raise ProblemError(f"{self.qubo.n} bits exceed the brute-force limit {MAX_BRUTE_BITS}")
+        exact, lam = self.problem.exact, exact_money(self.penalty)
+        denominator = math.lcm(exact.denominator, lam.denominator)
+        scale = denominator // exact.denominator
+        q = QUBO(self.qubo.labels, zero=0)
+        self._build(q, {pair: scale * units for pair, units in exact.cost.items()}, scale * exact.load_weight,
+                    lam.numerator * (denominator // lam.denominator))
+        units = []
+        for number in range(1 << q.n):
+            total = q.offset + sum(q.linear[i] for i in range(q.n) if number >> i & 1)
+            units.append(total + sum(value for (i, j), value in q.quadratic.items() if number >> i & number >> j & 1))
+        return units, denominator
 
     def encode(self, assignment):
         """Bits of an assignment, with the slack that makes each quota term zero where it can."""

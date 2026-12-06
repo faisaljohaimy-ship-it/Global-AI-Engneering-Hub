@@ -32,7 +32,7 @@ No speedup or quantum advantage is claimed or implied.
    - Evidence belongs to one attempt. A queued task carries none, a claim starts with none, a retry clears it, and completion needs receipts recorded during the attempt that completes.
    - The clock is the caller's. These functions cannot tell a wrong clock from a right one, so whatever persists the records must pass one trusted, monotonic clock.
    - `validate_graph` refuses cycles, unknown dependencies, duplicate ids and plans of more than 1024 tasks (terminal ones included; the scheduler takes at most 256 live tasks). It returns a deterministic topological order and the pairs that must never run at the same time:
-     - tasks in one repository whose file scopes overlap (a path equal to, or inside, a path of the other), compared without case or Unicode-form differences. The overlaps are found in one pass over all paths, sorted so each path comes just before the paths inside it; memory is one key per path. Here, 1024 tasks of 200 paths of 255 characters took about 14 s, most of it the coordination store's own path checks, with a peak under 100 MB;
+     - tasks in one repository whose file scopes overlap (a path equal to, or inside, a path of the other), compared without case or Unicode-form differences. The overlaps are found in one pass over all paths, sorted so each path comes just before the paths inside it; memory is one key per path. Here, 1024 tasks of 200 paths of 255 characters took 13 to 17 s, most of it the coordination store's own path checks, and about 120 MB beyond the records themselves (a process peak near 210 MB);
      - tasks in one repository on the same branch (the coordination store lets one active task own a branch);
      - tasks that share a worktree (one worktree holds one checkout).
 2. **Engine assignment (`problem.py`, `qubo.py`).**
@@ -92,7 +92,7 @@ Exit codes:
 
 - 0: done.
 - 1: the solver ran and found no feasible plan or answer, or `select` admitted no solver.
-- 2: the input was refused, including a problem a solver declines for its size (QAOA above 12 qubits, an objective CP-SAT cannot hold exactly) and a file of the wrong shape (a missing field, a suite list that is not a list of objects, a number that is not finite, or an integer past the float range), which is reported without a traceback.
+- 2: the input was refused, including a problem a solver declines for its size (QAOA above 12 qubits, an objective CP-SAT cannot hold exactly) and a malformed record, which is reported without a traceback. `report` and `select` apply one check (`bench.check_record`): a record passes only if `report` can print it and `select` can read every one of its suites. Among others, it refuses a missing field, suites that are not a non-empty list of objects, a number that is not finite or an integer past the float range anywhere in the record, and a solver's counts, times, gap or cost that are not of the types and ranges `bench` writes (counts are integers from 0 to 10**12).
 - 3: the chosen solver is not installed on this host (CP-SAT without OR-Tools).
 
 Anything that is not a regular file (a device, a named pipe or a folder) is refused unread. A file larger than 4 MiB is refused after exactly 4 MiB and one byte are read: the file is read with `os.read` on its descriptor, so no buffer reads further. Files are opened without blocking, so a pipe with no writer is refused at once.
@@ -117,15 +117,15 @@ QAOA simulator against Qiskit 2.6.3 `Statevector` (6 qubits, p=2): largest proba
 
 | Solver | Family | Feasible | Optimal | Mean gap (95% CI) | p50 ms | p95 ms | Failed runs broke |
 |---|---|---|---|---|---|---|---|
-| exhaustive | classical-exact | 10/10 | 10 | 0.000 (0.000 to 0.000) | 0.05 | 0.10 | – |
-| greedy | classical-heuristic | 10/10 | 10 | 0.000 (0.000 to 0.000) | 0.03 | 0.07 | – |
-| greedy+local-search | classical-heuristic | 10/10 | 10 | 0.000 (0.000 to 0.000) | 0.08 | 0.12 | – |
-| parallel-tempering | quantum-inspired | 10/10 | 10 | 0.000 (0.000 to 0.000) | 3.12 | 3.41 | – |
-| qaoa-simulated-p1 | quantum-simulation | 10/10 | 10 | 0.000 (0.000 to 0.000) | 8.89 | 10.48 | – |
-| qaoa-simulated-p1-cvar | quantum-simulation | 10/10 | 10 | 0.000 (0.000 to 0.000) | 7.97 | 12.86 | – |
-| qaoa-simulated-p2 | quantum-simulation | 10/10 | 10 | 0.000 (0.000 to 0.000) | 33.62 | 54.06 | – |
-| simulated-annealing | quantum-inspired | 10/10 | 10 | 0.000 (0.000 to 0.000) | 2.96 | 4.12 | – |
-| simulated-quantum-annealing | quantum-inspired | 10/10 | 9 | 0.014 (0.000 to 0.042) | 10.82 | 11.42 | – |
+| exhaustive | classical-exact | 10/10 | 10 | 0.000 (0.000 to 0.000) | 0.04 | 0.05 | – |
+| greedy | classical-heuristic | 10/10 | 10 | 0.000 (0.000 to 0.000) | 0.02 | 0.05 | – |
+| greedy+local-search | classical-heuristic | 10/10 | 10 | 0.000 (0.000 to 0.000) | 0.05 | 0.10 | – |
+| parallel-tempering | quantum-inspired | 10/10 | 10 | 0.000 (0.000 to 0.000) | 3.21 | 3.38 | – |
+| qaoa-simulated-p1 | quantum-simulation | 10/10 | 10 | 0.000 (0.000 to 0.000) | 8.87 | 10.45 | – |
+| qaoa-simulated-p1-cvar | quantum-simulation | 10/10 | 10 | 0.000 (0.000 to 0.000) | 5.92 | 7.03 | – |
+| qaoa-simulated-p2 | quantum-simulation | 10/10 | 10 | 0.000 (0.000 to 0.000) | 28.60 | 32.67 | – |
+| simulated-annealing | quantum-inspired | 10/10 | 10 | 0.000 (0.000 to 0.000) | 3.00 | 3.33 | – |
+| simulated-quantum-annealing | quantum-inspired | 10/10 | 9 | 0.014 (0.000 to 0.042) | 10.03 | 10.51 | – |
 
 | Simulated QAOA | Ground-state probability | Ground state feasible | Feasible shots | Qubits | Bit strings sampled (share of all) | CX gates | Logical depth (estimate) |
 |---|---|---|---|---|---|---|---|
@@ -137,35 +137,35 @@ QAOA simulator against Qiskit 2.6.3 `Statevector` (6 qubits, p=2): largest proba
 
 | Solver | Family | Feasible | Optimal | Mean gap (95% CI) | p50 ms | p95 ms | Failed runs broke |
 |---|---|---|---|---|---|---|---|
-| exhaustive | classical-exact | 10/10 | 10 | 0.000 (0.000 to 0.000) | 28.46 | 62.37 | – |
-| greedy | classical-heuristic | 1/10 | 0 | 0.084 (0.084 to 0.084) | 0.04 | 0.08 | no assignment 9 |
-| greedy+local-search | classical-heuristic | 1/10 | 1 | 0.000 (0.000 to 0.000) | 0.04 | 0.38 | no assignment 9 |
-| parallel-tempering | quantum-inspired | 2/10 | 0 | 0.191 (0.070 to 0.312) | 12.63 | 13.05 | budget 8, not one-hot 8 |
+| exhaustive | classical-exact | 10/10 | 10 | 0.000 (0.000 to 0.000) | 20.46 | 37.06 | – |
+| greedy | classical-heuristic | 1/10 | 0 | 0.084 (0.084 to 0.084) | 0.03 | 0.07 | no assignment 9 |
+| greedy+local-search | classical-heuristic | 1/10 | 1 | 0.000 (0.000 to 0.000) | 0.03 | 0.26 | no assignment 9 |
+| parallel-tempering | quantum-inspired | 2/10 | 0 | 0.191 (0.070 to 0.312) | 12.47 | 15.28 | budget 8, not one-hot 8 |
 | qaoa-simulated-p1 | quantum-simulation | refused | | | | | |
-| simulated-annealing | quantum-inspired | 6/10 | 1 | 0.085 (0.032 to 0.155) | 11.74 | 12.70 | budget 4 |
-| simulated-quantum-annealing | quantum-inspired | 3/10 | 0 | 0.191 (0.105 to 0.286) | 60.47 | 69.51 | budget 6, not one-hot 1 |
+| simulated-annealing | quantum-inspired | 6/10 | 1 | 0.085 (0.032 to 0.155) | 9.44 | 10.72 | budget 4 |
+| simulated-quantum-annealing | quantum-inspired | 3/10 | 0 | 0.191 (0.105 to 0.286) | 57.70 | 60.83 | budget 6, not one-hot 1 |
 
 **schedule-12** (engines 2, jobs 12, slots 2): 10 instances, optimum proven for 10, proven infeasible 0.
 
 | Solver | Family | Feasible | Optimal | Mean gap (95% CI) | p50 ms | p95 ms | Failed runs broke |
 |---|---|---|---|---|---|---|---|
-| cp-sat | classical-exact | 10/10 | 10 | 0.000 (0.000 to 0.000) | 4.86 | 169.99 | – |
-| critical-path-sgs | classical-heuristic | 10/10 | 2 | 0.151 (0.069 to 0.235) | 0.26 | 0.30 | – |
-| sgs-annealing | quantum-inspired | 10/10 | 8 | 0.017 (0.000 to 0.041) | 198.14 | 210.54 | – |
+| cp-sat | classical-exact | 10/10 | 10 | 0.000 (0.000 to 0.000) | 6.11 | 120.35 | – |
+| critical-path-sgs | classical-heuristic | 10/10 | 2 | 0.151 (0.069 to 0.235) | 0.19 | 0.30 | – |
+| sgs-annealing | quantum-inspired | 10/10 | 8 | 0.017 (0.000 to 0.041) | 151.78 | 190.85 | – |
 
 **schedule-30** (budget_ratio 1.3, engines 3, jobs 30, slots 2): 10 instances, optimum proven for 9, proven infeasible 0.
 
 | Solver | Family | Feasible | Optimal | Mean gap (95% CI) | p50 ms | p95 ms | Failed runs broke |
 |---|---|---|---|---|---|---|---|
-| cp-sat | classical-exact | 10/10 | 9 | 0.000 (0.000 to 0.000) | 14.90 | 7764.18 | – |
-| critical-path-sgs | classical-heuristic | 10/10 | 1 | 0.468 (0.259 to 0.689) | 0.79 | 1.00 | – |
-| sgs-annealing | quantum-inspired | 10/10 | 3 | 0.072 (0.026 to 0.121) | 762.91 | 962.43 | – |
+| cp-sat | classical-exact | 10/10 | 9 | 0.000 (0.000 to 0.000) | 18.80 | 7491.09 | – |
+| critical-path-sgs | classical-heuristic | 10/10 | 1 | 0.468 (0.259 to 0.689) | 0.83 | 1.06 | – |
+| sgs-annealing | quantum-inspired | 10/10 | 3 | 0.072 (0.026 to 0.121) | 675.05 | 756.38 | – |
 <!-- fiqr-report:end -->
 
 **What the numbers support.**
 
-- At these sizes the exact methods, exhaustive search and CP-SAT, are the right default. They reached the proven optimum on every instance that has one. On the 30-job suite, CP-SAT hit its 10 s limit on one instance without a proof, and that instance sets its p95 time.
-- On the small assignment, every method reached the optimum on every instance except simulated quantum annealing, which missed it once. For QAOA this shows little: its 1024 shots, over 32 or 64 bit strings (5 or 6 qubits), drew 24 to 51 distinct strings per instance with `qaoa-simulated-p1` (75% to 81% of all) and 20 to 47 with `qaoa-simulated-p2` (44% to 78%), and with a mean ground-state probability of 0.100 and 0.151, an expected 103 and 155 shots landed on the ground state. The CVaR variant, `qaoa-simulated-p1-cvar`, is in the table above. Exhaustive search over the same space was faster than any QAOA run.
+- At these sizes the exact methods, exhaustive search and CP-SAT, are the right default. They reached the proven optimum on every instance that has one. On the 30-job suite, CP-SAT hit its 10 s limit on one instance without a proof. That run is its slowest, and with ten runs the p95 time is interpolated between the two slowest, so that one run lifts p95 hundreds of times above the median.
+- On the small assignment, every method reached the optimum on every instance except simulated quantum annealing, which missed it once. For QAOA this shows little: its 1024 shots, over 32 or 64 bit strings (5 or 6 qubits), drew 24 to 51 distinct strings per instance with `qaoa-simulated-p1` (75% to 81% of all) and 20 to 47 with `qaoa-simulated-p2` (44% to 78%), and with a mean ground-state probability of 0.100 and 0.151, an expected 103 and 155 shots landed on the ground state. The CVaR variant, `qaoa-simulated-p1-cvar`, is in the table above. Exhaustive search over the same space had a p95 time below the median time of every QAOA configuration.
 - On the medium assignment the budget binds, and the QUBO methods do not see it. Simulated annealing was feasible on 6 of 10 instances, simulated quantum annealing on 3 and parallel tempering on 2. Most of their failed runs broke the budget; some also returned samples that were not one-hot. Greedy found no assignment on 9 of 10.
 - For scheduling, SGS annealing beat the critical-path rule (mean gap 0.017 against 0.151 at 12 jobs, 0.072 against 0.468 at 30) and ran hundreds of times longer. Neither matched CP-SAT.
 - QAOA simulation is a correct research instrument, cross-checked against Qiskit, and no more. None of this shows any advantage for quantum or quantum-inspired methods, and none is claimed.
@@ -217,6 +217,6 @@ FIQR is not yet bound in `governance/layers.json`. Its tests are listed as `unbo
 
 Accepted limits:
 
-- CI installs neither OR-Tools nor Qiskit. There, the CP-SAT model and the Qiskit cross-check are skipped tests, and CP-SAT counts as not available. They were run on this host in the scratch virtual environment, where all 136 FIQR tests passed (six are skipped without them: five need OR-Tools, including the two CP-SAT seed tests and the validator's edge, and one needs Qiskit). CI checks the bounds that refuse a problem before OR-Tools is imported, but a change to the CP-SAT model itself is caught only where OR-Tools is installed.
+- CI installs neither OR-Tools nor Qiskit. There, the CP-SAT model and the Qiskit cross-check are skipped tests, and CP-SAT counts as not available. They were run on this host in the scratch virtual environment, where all 149 FIQR tests passed (six are skipped without them: five need OR-Tools, including the two CP-SAT seed tests and the validator's edge, and one needs Qiskit). CI checks the bounds that refuse a problem before OR-Tools is imported, but a change to the CP-SAT model itself is caught only where OR-Tools is installed.
 - Fencing tokens are integers below 2^53. A task would need about 9 × 10^15 claims or expiries to reach that, so overflow is not handled.
 - The clock is the caller's (see the contract section).

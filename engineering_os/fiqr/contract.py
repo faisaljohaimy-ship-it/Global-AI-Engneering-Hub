@@ -59,8 +59,9 @@ MAX_ACCEPTANCE = 50
 MAX_ATTEMPTS = 20
 # One plan, terminal tasks included; the scheduler takes at most 256 of them live
 # (schedule.MAX_JOBS). Verification of 5ab95bb: 1024 tasks of 200 paths of 255 characters
-# each take about 14 s here, most of it the coordination store's own path checks, and under
-# 100 MB; the CLI's 4 MiB input limit holds about 80 such tasks.
+# each take 13 to 17 s here, most of it the coordination store's own path checks, and about
+# 120 MB beyond the records themselves (a process peak near 210 MB); the CLI's 4 MiB input
+# limit holds about 80 such tasks.
 MAX_TASKS = 1024
 
 OWNER = r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?"
@@ -129,9 +130,10 @@ def _is_git(part):
 def _scope(value):
     paths = _call(_store._scope, value)
     for path in paths:
-        # Verification of 5ab95bb: checking every part of 200 deep paths took most of the time a
-        # plan needs. casefold maps one code point at a time, so a part spells .git or git~1 only if
-        # the whole path, cleaned and folded, contains it; that test is one pass in C.
+        # Verification of 5ab95bb: checking every part of 200 deep paths took about 40% of the time
+        # a plan of 1024 such tasks needs (22 s without this test, 13 s with it, here). casefold maps
+        # one code point at a time, so a part spells .git or git~1 only if the whole path, cleaned
+        # and folded, contains it; that test is one pass in C.
         folded = path.translate(_HFS_DROP).casefold()
         if (".git" in folded or "git~1" in folded) and any(_is_git(part) for part in path.split("/")):
             raise ContractError("allowedPaths must not name a .git folder in any spelling")

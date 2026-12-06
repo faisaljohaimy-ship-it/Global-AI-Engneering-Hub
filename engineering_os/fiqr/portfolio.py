@@ -20,7 +20,7 @@ FAMILIES = ("classical-exact", "classical-heuristic", "quantum-inspired", "quant
 # Solvers that need an optional package, and the module that must import for them to run.
 NEEDS = {"cp-sat": "ortools.sat.python.cp_model"}
 # Verification of 5ab95bb: a count of 10**160 runs overflowed the Wilson bound's floats.
-MAX_TRIALS = 10 ** 12
+MAX_TRIALS = bench.MAX_RUNS
 
 
 def configured(name):

@@ -143,6 +143,8 @@ def main(argv=None):
         elif args.command == "select":
             record, raw = _load(args.evidence)
             digest = hashlib.sha256(raw).hexdigest()
+            # Verification of 8daa53f: `select` and `report` refuse the same malformed records.
+            bench.check_record(record)
             candidates = portfolio.candidates_from_evidence(record, digest, args.suite)
             result = portfolio.select_solver(candidates, max_ms=args.max_ms, max_cost_usd=args.max_cost_usd,
                                              min_feasibility=args.min_feasibility, min_trials=args.min_trials)

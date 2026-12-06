@@ -421,6 +421,18 @@ class VerifyFixesContractTests(unittest.TestCase):
         self.assertLess(peak, 48 * 2 ** 20)  # about 7 MB here; the parent sets needed about 350 MB
         self.assertLess(elapsed, 60)
 
+    def test_only_a_path_that_could_spell_git_has_its_parts_checked(self):
+        """Verification of 8daa53f: no test failed when the one-pass test before the part checks was removed."""
+        paths = [self.deep(0, k) for k in range(20)] + ["docs/github/x", "src/gi.t/y"]
+        with mock.patch.object(contract, "_is_git", wraps=contract._is_git) as check:
+            self.assertEqual(len(contract._scope(paths)), len(paths))
+            self.assertEqual(check.call_count, 0)
+            self.assertEqual(contract._scope([".github/workflows/ci.yml"]), [".github/workflows/ci.yml"])
+            self.assertEqual(check.call_count, 3)
+            for spelled in ("a/.GIT/b", "a/.g\u200cit/b", "a/GIT~1", "a/.git::$DATA", "x/.git. /y"):
+                with self.subTest(path=spelled), self.assertRaises(ContractError):
+                    contract._scope([spelled])
+
     def test_a_name_that_extends_a_path_does_not_hide_the_paths_beneath_it(self):
         """`docs.md` and `docs-x` sort between `docs` and `docs/fiqr` when the separator is `/`."""
         for ids in (("a", "b", "c", "d"), ("d", "c", "b", "a")):
@@ -437,6 +449,17 @@ class VerifyFixesContractTests(unittest.TestCase):
         moved = [dict(record, repository="example-org/other-repo") if record["taskId"] in "bd" else record
                  for record in records]
         self.assertEqual(contract.validate_graph(moved)["conflicts"], [["a", "c"], ["b", "d"]])
+
+    def test_a_branch_name_conflicts_only_within_one_repository(self):
+        """Verification of 8daa53f: no test had two repositories with one branch name, so comparing
+        branches across repositories survived."""
+        shared = dict(branch="claude/shared", allowedPaths=["docs"])
+        apart = [own("a", **shared), own("b", repository="example-org/other-repo", **shared)]
+        self.assertEqual(contract.validate_graph(apart)["conflicts"], [])
+        together = [own("a", **shared), own("b", repository="Example-Org/Example-Repo", **shared)]
+        self.assertEqual(contract.validate_graph(together)["conflicts"], [["a", "b"]])
+        together[1]["allowedPaths"] = ["src"]
+        self.assertEqual(contract.validate_graph(together)["conflicts"], [["a", "b"]])
 
     def test_the_sweep_matches_the_pairwise_rule_across_many_scopes(self):
         """Library callers (the scheduler's jobs) pass paths the contract never sees: NUL, `.`, roots, `//`."""
