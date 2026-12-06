@@ -131,9 +131,11 @@ Grant every command the specialist must run, word for word. Its own instructions
 `python3 -m engineering_os.agent_team role ROLE --json` and end with its tests and a
 commit; the gate refuses any command not in the grant, and a commit message needs
 quotes, which a granted command cannot hold. So grant the role check and the test
-commands, and commit the specialist's work yourself after `revoke`. A live run with a
-real model (`docs/evidence/f1-claude-live.json`) showed the refusal when the role check
-was not granted: the specialist went on and wrote the granted file, one turn later.
+commands, and commit the specialist's work yourself after `revoke`. An earlier live run
+with a real model showed the refusal when the role check was not granted: the specialist
+went on and wrote the granted file, one turn later. The current record
+(`docs/evidence/f1-claude-live.json`) does not contain that refusal: its specialist ran no
+shell command.
 
 `grant` checks the store: the task must be active under that lease for at least
 another minute, on the branch checked out here, and its paths must cover every
@@ -346,6 +348,14 @@ newest 500 commits that change `settings.json`) is not recognised: enable,
 by hand before the installer runs again, never for it to be merged with the current hooks.
 A cloud environment can run the same command in its setup script, since each container
 starts fresh.
+
+`docs/evidence/f1-claude-installed.json` records `scripts/probe_f1_claude_installed.py`: in a
+fresh clone it confirms that no settings file carries an F1 hook, runs the installer, and
+starts two fresh `claude -p` sessions (an Arabic and an English read-only engineering
+request) with no `--settings` argument, then removes the install. A session passes only if
+F1's start context and shortlist arrived and its first tool call was the Skill tool for a
+shortlisted skill, or a Read or shell print of that skill's `SKILL.md` whose result shows
+the skill's own `name:` line. It does not show that a cloud container runs the installer.
 
 `docs/evidence/f1-claude-live.json` records `scripts/probe_f1_claude_live.py`: four fresh
 `claude -p` sessions with a real model (it needs `--confirm-model-use`): an ordinary
