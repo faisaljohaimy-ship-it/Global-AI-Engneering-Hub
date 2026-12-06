@@ -33,10 +33,12 @@ class InstalledProbe(unittest.TestCase):
             return probe.skill_use(transcript(folder, name, data, result, **kwargs), list(shortlist), folder)
 
     def test_no_session_is_given_a_settings_argument(self):
-        for name in probe.SCENARIOS:
+        for name in (*probe.SCENARIOS, probe.CONTROL):
             argv = probe.session_argv("claude", name)
-            self.assertFalse([word for word in argv if "settings" in word and word != probe.live.PROMPTS[name]])
-            self.assertIn("--include-hook-events", argv)
+            flags = [word for word in argv if word.startswith("-")]
+            self.assertEqual(flags, ["-p", "--output-format", "--verbose", "--include-hook-events",
+                                     "--no-session-persistence", "--permission-mode", "--max-turns",
+                                     "--max-budget-usd"])
 
     def test_the_skill_tool_counts_for_a_shortlisted_skill_only(self):
         self.assertEqual(self.use("Skill", {"skill": "security-review"}, "Launching skill"),
@@ -53,6 +55,45 @@ class InstalledProbe(unittest.TestCase):
         self.assertIsNone(self.use("Bash", {"command": "echo hi; " + command}, SKILL_TEXT))  # not first
         self.assertIsNone(self.use("Bash", {"command": "grep name skills/security-review/SKILL.md"}, SKILL_TEXT))
         self.assertIsNone(self.use("Bash", {"command": "cat skills/security-review/SKILL.md.bak"}, SKILL_TEXT))
+
+    def test_a_read_counts_only_inside_the_clone_and_with_the_name_line(self):
+        with tempfile.TemporaryDirectory() as folder:
+            inside = str(pathlib.Path(folder) / "skills/security-review/SKILL.md")
+            for text, expected in (("     1\u2192---\n     2\u2192name: security-review\n",
+                                    {"skill": "security-review", "route": "read"}), ("File does not exist.", None)):
+                path = transcript(folder, "Read", {"file_path": inside}, text)
+                self.assertEqual(probe.skill_use(path, ["security-review"], folder), expected)
+            path = transcript(folder, "Read", {"file_path": "/elsewhere/skills/security-review/SKILL.md"}, SKILL_TEXT)
+            self.assertIsNone(probe.skill_use(path, ["security-review"], folder))
+
+    def test_only_the_first_line_of_a_shell_command_is_read(self):
+        self.assertIsNone(self.use("Bash", {"command": "cat README.md\ncat skills/security-review/SKILL.md"},
+                                   SKILL_TEXT))
+        self.assertIsNone(self.use("Bash", {"command": "cat skills/release-engineering/SKILL.md"},
+                                   "name: release-engineering\n"))
+
+    def test_the_verdict_follows_every_recorded_fact(self):
+        good = {"sources": {f"{probe.live.MODE}/settings.json": "d"},
+                "install": {"no_f1_hook_before": True, "check_before": "not-enabled", "install_exit": 0,
+                            "local_settings_equal_committed": True, "local_settings_sha256": "d",
+                            "work_tree_clean_after_install": True, "remove_exit": 0,
+                            "local_settings_absent_after_remove": True},
+                "control_before_install": {"checks": {"no_f1_start_context": True}},
+                "scenarios": {name: {"checks": {"a": True}, "skill_used": {"skill": "s"}}
+                              for name in probe.SCENARIOS}}
+        self.assertTrue(probe.passed(good))
+        for change in (("install", "no_f1_hook_before", False), ("install", "check_before", "already-enabled"),
+                       ("install", "local_settings_sha256", "e"), ("install", "remove_exit", 2),
+                       ("control_before_install", "checks", {"no_f1_start_context": False})):
+            bad = json.loads(json.dumps(good))
+            bad[change[0]][change[1]] = change[2]
+            self.assertFalse(probe.passed(bad), change)
+        bad = json.loads(json.dumps(good))
+        bad["scenarios"][probe.SCENARIOS[0]]["skill_used"] = None
+        self.assertFalse(probe.passed(bad))
+        bad = json.loads(json.dumps(good))
+        bad["scenarios"][probe.SCENARIOS[1]]["checks"]["a"] = False
+        self.assertFalse(probe.passed(bad))
 
     def test_a_subagent_call_is_not_the_main_session_using_the_skill(self):
         self.assertIsNone(self.use("Skill", {"skill": "security-review"}, "Launching skill", parent="p1"))
@@ -87,7 +128,9 @@ class InstalledProbe(unittest.TestCase):
         for path, digest in record["sources"].items():
             self.assertEqual(hashlib.sha256((ROOT / path).read_bytes()).hexdigest(), digest, path)
         self.assertTrue(record["passed"])
+        self.assertTrue(probe.passed(record))  # recomputed from the recorded facts
         self.assertEqual(record["host"]["settings_argument"], "none")
+        self.assertEqual(record["control_before_install"]["f1_start_context_bytes"], 0)
         for name in probe.SCENARIOS:
             self.assertTrue(record["scenarios"][name]["passed"], name)
             self.assertIn(record["scenarios"][name]["skill_used"]["skill"], record["scenarios"][name]["shortlist"])

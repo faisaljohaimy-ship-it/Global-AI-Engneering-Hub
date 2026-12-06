@@ -350,8 +350,8 @@ A cloud environment can run the same command in its setup script, since each con
 starts fresh.
 
 `docs/evidence/f1-claude-installed.json` records `scripts/probe_f1_claude_installed.py`: in a
-fresh clone it confirms that no settings file carries an F1 hook, runs the installer, and
-starts two fresh `claude -p` sessions (an Arabic and an English read-only engineering
+fresh clone it reads five settings files for an F1 hook, runs a control session that must
+receive no F1 context before the install, runs the installer, and starts two fresh `claude -p` sessions (an Arabic and an English read-only engineering
 request) with no `--settings` argument, then removes the install. A session passes only if
 F1's start context and shortlist arrived and its first tool call was the Skill tool for a
 shortlisted skill, or a Read or shell print of that skill's `SKILL.md` whose result shows
