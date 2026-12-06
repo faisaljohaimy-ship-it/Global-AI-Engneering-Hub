@@ -192,12 +192,13 @@ try:
            "unexpected_successes": len(result.unexpectedSuccesses), "successful": result.wasSuccessful(),
            "method_counts": result.method_counts,
            "case_runs": {case: result.case_successes[case] == count for case, count in result.started.items()},
+           "skip_reasons": [{"case": test.id(), "reason": reason} for test, reason in result.skipped],
            "error": None}
 except BaseException as exc:
     doc = {"ran": 0, "failures": 0, "errors": 1, "skipped": 0, "expected_failures": 0,
            "unexpected_successes": 0, "successful": False,
            "method_counts": {"passed": 0, "failed": 0, "skipped": 0},
-           "case_runs": {},
+           "case_runs": {}, "skip_reasons": [],
            "error": (type(exc).__name__ + ": " + str(exc))[:500]}
 _write(doc)
 '''

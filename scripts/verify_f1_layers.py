@@ -96,6 +96,7 @@ class RunObserver:
         self.original = layers._run
         self.entries = []
         self.case_runs = {}
+        self.skip_reasons = {}
 
     def __call__(self, *args, **kwargs):
         argv = args[0] if args else kwargs["argv"]
@@ -131,6 +132,7 @@ class RunObserver:
                             key[len(prefix):]: value for key, value in doc.get("case_runs", {}).items()
                             if key.startswith(prefix)
                         }
+                        self.skip_reasons[test] = doc.get("skip_reasons", [])
         elif argv[-1].endswith(".mjs"):
             entry["test"] = Path(argv[-1]).relative_to(ROOT).as_posix()
         write_json(self.directory / f"{number:03d}-run.json", entry)
@@ -177,18 +179,18 @@ def preflight(evidence, metadata):
     require(code == 0 and not timed_out and isolation.get("sandboxed") is True
             and isolation.get("tier") == "full", "Trusted Node did not execute in the full governor sandbox")
 
-    runtime = evidence / "browser-preflight"
-    runtime.mkdir(mode=0o700)
     package = ROOT / "motion-library/verify/node_modules/playwright"
-    env = {"PATH": os.environ.get("PATH", os.defpath), "HOME": str(runtime), "TMPDIR": str(runtime),
-           "LANG": "C.UTF-8", "PLAYWRIGHT_BROWSERS_PATH": "0"}
     script = """const p = require(process.argv[1]);
     (async () => { const browser = await p.chromium.launch({headless: true});
       console.log(JSON.stringify({playwright: require(process.argv[1] + '/package.json').version,
         chromium: browser.version()})); await browser.close();
     })().catch(error => {console.error(error); process.exitCode = 1;});"""
-    browser = subprocess.run([node, "-e", script, str(package)], env=env, cwd=runtime,
-                             capture_output=True, text=True, timeout=90)
+    # Browser caches are transient, including on preflight failure. Keep them outside the evidence root.
+    with tempfile.TemporaryDirectory(prefix="browser-preflight-", dir=evidence.parent) as runtime:
+        env = {"PATH": os.environ.get("PATH", os.defpath), "HOME": runtime, "TMPDIR": runtime,
+               "LANG": "C.UTF-8", "PLAYWRIGHT_BROWSERS_PATH": "0"}
+        browser = subprocess.run([node, "-e", script, str(package)], env=env, cwd=runtime,
+                                 capture_output=True, text=True, timeout=90)
     (evidence / "browser-preflight.log").write_text(browser.stdout + browser.stderr, encoding="utf-8")
     require(browser.returncode == 0, "The lockfile-installed Playwright Chromium runtime failed its launch preflight")
     metadata["browser"] = json.loads(browser.stdout)
@@ -263,6 +265,7 @@ def summarize(evidence, observer, verification):
             skipped.append({"path": path, "skip_events": row["skipped"],
                             "skipped_methods": row.get("method_counts", {}).get("skipped"),
                             "reason": row.get("reason"),
+                            "skip_reasons": observer.skip_reasons.get(path, []),
                             "cases_without_success": [name for name, passed in observer.case_runs.get(path, {}).items()
                                                       if passed is not True]})
     states = Counter(row["status"] for row in current)
@@ -272,8 +275,9 @@ def summarize(evidence, observer, verification):
               "unique_test_files": len(unique), "file_statuses": dict(Counter(row["status"] for row in unique.values())),
               "python_method_counts": dict(methods), "node_test_counts": dict(node_counts),
               "skip_events": sum(row["skipped"] for row in unique.values()), "skips": skipped,
-              "skip_detail_note": "Runner JSON retains skip counts; false case_runs may also mean expected failure."
-                                  " Original runner logs and JSON are included without reclassifying those cases.",
+              "skip_detail_note": "Python skip reasons come from unittest events. Counts of skipped methods and events"
+                                  " can differ. False case_runs may also mean failure or expected failure."
+                                  " Original runner logs and JSON retain those distinctions.",
               "required_cases": REQUIRED_CASES, "problems": problems}
     write_json(evidence / "unique-tests.json", list(unique.values()))
     write_json(evidence / "case-runs.json", observer.case_runs)

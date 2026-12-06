@@ -93,8 +93,19 @@ jobs:
               # Independently reviewed CI provisioning: install only the binary supplied
               # by the pinned setup-node action into a NEW root-owned prefix. Never
               # change ownership or permissions of an existing runtime or its ancestors.
-              prefix = pathlib.Path('/opt/f1-layer-runtime') / (
-                  os.environ['GITHUB_RUN_ID'] + '-' + os.environ['GITHUB_RUN_ATTEMPT'])
+              for base in map(pathlib.Path, ('/run', '/var/lib', '/srv')):
+                  try:
+                      if base.resolve(strict=True) != base or not base.is_dir():
+                          continue
+                      if os.statvfs(base).f_flag & (os.ST_NOEXEC | os.ST_RDONLY):
+                          continue
+                      governor._trusted_source(str(base))
+                  except (OSError, governor.GovernorDenied):
+                      continue
+                  break
+              else:
+                  raise SystemExit('No trusted non-system parent is available for the Node runtime')
+              prefix = base / ('f1-layer-runtime-' + os.environ['GITHUB_RUN_ID'] + '-' + os.environ['GITHUB_RUN_ATTEMPT'])
               if prefix.exists() or prefix.is_symlink():
                   raise SystemExit('Refusing to reuse a Node runtime prefix')
               destination = prefix / 'bin/node'
@@ -140,5 +151,6 @@ jobs:
         with:
           name: f1-layers-${{ env.F1_HEAD_SHA }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ env.F1_EVIDENCE_ROOT }}
+          include-hidden-files: true
           if-no-files-found: error
           retention-days: 14
