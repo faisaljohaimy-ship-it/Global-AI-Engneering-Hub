@@ -92,7 +92,7 @@ Exit codes:
 
 - 0: done.
 - 1: the solver ran and found no feasible plan or answer, or `select` admitted no solver.
-- 2: the input was refused, including a problem a solver declines for its size (QAOA above 12 qubits, an objective CP-SAT cannot hold exactly) and a malformed record, which is reported without a traceback. `report` and `select` apply one check (`bench.check_record`): a record passes only if `report` can print it and `select` can read every one of its suites. Among others, it refuses a missing field that `report` or `select` needs (they read these only when present: the source digests, a solver's parameters and memory, the means and ranges of a solver's per-instance figures except QAOA's, which `report` prints, and the Qiskit cross-check; and a solver's gap and times only when they are not null), suites that are not a non-empty list of objects, whose names are not short lowercase identifiers (as a solver's name is) or that share a name, a number that is not finite or an integer past the float range anywhere in the record, a string that is not text (a lone surrogate) or that holds a control or Unicode format character or a line or paragraph separator, and, against the types and ranges `bench` writes, each solver's status, counts, times, memory, cost and gap, and the means and ranges of its per-instance figures (QAOA's shares, gate counts and depth, the QUBO size, CP-SAT's ratio to its lower bound): counts, and the ranges of per-instance counts, are integers from 0 to 10**12, feasible and optimal runs at most the runs, each count of failed runs breaking a rule at most the failed runs, the gap's count from the optimal runs (and at least 1) to the feasible runs, times, memory, costs and per-instance figures at least 0, shares from 0 to 1, means and ranges of the same figures, each range from low to high with its mean within it, QAOA's figures all present or all absent, and present exactly for a measured quantum-simulation (QAOA) solver, a p50 time at most the p95, the mean gap and the gap interval from 0 to the largest gap, the interval from low to high, proven-optimal and proven-infeasible instances at most the instances, and, against the suite, a solver's runs, proven-infeasible runs and refusals at most its instances, proven-infeasible runs at most its infeasible instances and a gap count at most its proven optima; a measured solver has a run or a proven-infeasible run, a refused solver was refused on every instance and an unavailable one was not, each count of failed runs breaking a rule is at least 1 and together they reach the failed runs, and a solver that was refused or unavailable has no runs, proven-infeasible runs, times or gap. `bench` takes a seed from -2**63 to 2**63 - 1, a signed 64-bit integer. The bound is a choice: this check refuses a record's seed only past the float range, about 2**1024, and the instance seeds, which count up from the seed, can pass 2**63 - 1. It reads each suite once, so its time grows linearly with the record. `report` escapes each character of a string it prints that Markdown reads as markup (a backslash, `|`, `<`, `>`, `&`, a backtick, `*`, `_`, `[`, `]` and `~`), so no string adds a table cell or row, raw HTML, a link or a code span; the command is printed as a code span whose fence is longer than any run of backticks in it.
+- 2: the input was refused, including a problem a solver declines for its size (QAOA above 12 qubits, an objective CP-SAT cannot hold exactly) and a malformed record, which is reported without a traceback. `report` and `select` apply one check (`bench.check_record`): a record passes only if `report` can print it and `select` can read every one of its suites. Among others, it refuses a missing field that `report` or `select` needs (they read these only when present: the source digests, a solver's parameters and memory, the means and ranges of a solver's per-instance figures except QAOA's, which `report` prints, and the Qiskit cross-check; and a solver's gap and times only when they are not null), suites that are not a non-empty list of objects, whose names are not short lowercase identifiers (1 to 64 characters of a-z, 0-9, `+`, `.`, `_` and `-`, the first a letter or digit, as a solver's name is) or that share a name, a number that is not finite or an integer past the float range anywhere in the record, a string that is not text (a lone surrogate) or that holds a control or Unicode format character or a line or paragraph separator, and, against the types and ranges `bench` writes, each solver's status, counts, times, memory, cost and gap, and the means and ranges of its per-instance figures (QAOA's shares, gate counts and depth, the QUBO size, CP-SAT's ratio to its lower bound): counts, and the ranges of per-instance counts, are integers from 0 to `10**12`, feasible and optimal runs at most the runs, each count of failed runs breaking a rule at most the failed runs, the gap's count from the optimal runs (and at least 1) to the feasible runs, times, memory, costs and per-instance figures at least 0, shares from 0 to 1, means and ranges of the same figures, each range from low to high with its mean within it, QAOA's figures all present or all absent, and present exactly for a measured quantum-simulation (QAOA) solver, a p50 time at most the p95, the mean gap and the gap interval from 0 to the largest gap, the interval from low to high, proven-optimal and proven-infeasible instances at most the instances, and, against the suite, a solver's runs, proven-infeasible runs and refusals at most its instances, proven-infeasible runs at most its infeasible instances and a gap count at most its proven optima; a measured solver has a run or a proven-infeasible run, a refused solver was refused on every instance and an unavailable one was not, each count of failed runs breaking a rule is at least 1 and together they reach the failed runs, and a solver that was refused or unavailable has no runs, proven-infeasible runs, times or gap. It also refuses an optional package's version that is not a non-empty string or null, and a Qiskit cross-check that is not null or an object holding Qiskit's version as a non-empty string, its qubits and depth as integers from 1 to `10**12`, a largest probability difference of at least 0, and an agreement that is true exactly when that difference is below 1e-9. `bench` takes a seed from `-2**63` to `2**63 - 1`, a signed 64-bit integer. The bound is a choice: this check refuses a record's seed only past the float range, about `2**1024`, and the instance seeds, which count up from the seed, can pass `2**63 - 1`. It reads each suite once, so its time grows linearly with the record. `report` escapes each ASCII punctuation character but `-` of a string it prints with a backslash (a `-` starts markup only at the start of a line, where `report` prints no string), so in CommonMark, and in pandoc's reading of GitHub Markdown, no string adds a table cell or row, raw HTML, an entity, a link, emphasis or a code span. A site that links names or numbers in rendered text, as GitHub links an @mention, an issue number or an emoji code, can still do so. The command is printed as a code span whose fence is longer than any run of backticks in it, with a space at each end where CommonMark would otherwise change its text. Names are ASCII identifiers, but other strings, such as a rule kind or a parameter, may hold any printable character, so two of them can look alike: a Cyrillic letter for a Latin one, or a blank such as U+3164, which is a letter and not a format character. Only control and format characters and separators are refused.
 - 3: the chosen solver is not installed on this host (CP-SAT without OR-Tools).
 
 Anything that is not a regular file (a device, a named pipe or a folder) is refused unread. A file larger than 4 MiB is refused after exactly 4 MiB and one byte are read: the file is read with `os.read` on its descriptor, so no buffer reads further. Files are opened without blocking, so a pipe with no writer is refused at once.
@@ -109,23 +109,23 @@ How to read the tables:
 - Times are this host's and do not transfer to other hosts. Every method ran on the local CPU, so the recorded cost is 0.
 
 <!-- fiqr-report:start -->
-Recorded with `python3 -m engineering_os.fiqr bench` (seed 20261205) on CPython 3.13.18, Linux x86\_64, 4 CPUs; OR-Tools 9.15.6755, Qiskit 2.6.3. Times are this host's milliseconds. Gap is (objective − proven optimum) / optimum, with a bootstrap 95% interval.
+Recorded with `python3 -m engineering_os.fiqr bench` (seed 20261205) on CPython 3\.13\.18, Linux x86\_64, 4 CPUs; OR-Tools 9\.15\.6755, Qiskit 2\.6\.3. Times are this host's milliseconds. Gap is (objective − proven optimum) / optimum, with a bootstrap 95% interval.
 
-QAOA simulator against Qiskit 2.6.3 `Statevector` (6 qubits, p=2): largest probability difference 4.5e-17, agrees: yes.
+QAOA simulator against Qiskit 2\.6\.3 `Statevector` (6 qubits, p=2): largest probability difference 4.5e-17, agrees: yes.
 
 **assignment-small** (engines 2, items 3, quota\_slack 1, separations 1): 10 instances, optimum proven for 10, proven infeasible 0.
 
 | Solver | Family | Feasible | Optimal | Mean gap (95% CI) | p50 ms | p95 ms | Failed runs broke |
 |---|---|---|---|---|---|---|---|
-| exhaustive | classical-exact | 10/10 | 10 | 0.000 (0.000 to 0.000) | 0.04 | 0.05 | – |
-| greedy | classical-heuristic | 10/10 | 10 | 0.000 (0.000 to 0.000) | 0.02 | 0.05 | – |
-| greedy+local-search | classical-heuristic | 10/10 | 10 | 0.000 (0.000 to 0.000) | 0.05 | 0.07 | – |
-| parallel-tempering | quantum-inspired | 10/10 | 10 | 0.000 (0.000 to 0.000) | 2.97 | 3.13 | – |
-| qaoa-simulated-p1 | quantum-simulation | 10/10 | 10 | 0.000 (0.000 to 0.000) | 9.18 | 10.24 | – |
-| qaoa-simulated-p1-cvar | quantum-simulation | 10/10 | 10 | 0.000 (0.000 to 0.000) | 6.16 | 6.97 | – |
-| qaoa-simulated-p2 | quantum-simulation | 10/10 | 10 | 0.000 (0.000 to 0.000) | 32.17 | 34.49 | – |
-| simulated-annealing | quantum-inspired | 10/10 | 10 | 0.000 (0.000 to 0.000) | 2.91 | 3.04 | – |
-| simulated-quantum-annealing | quantum-inspired | 10/10 | 9 | 0.014 (0.000 to 0.042) | 9.72 | 10.56 | – |
+| exhaustive | classical-exact | 10/10 | 10 | 0.000 (0.000 to 0.000) | 0.04 | 0.10 | – |
+| greedy | classical-heuristic | 10/10 | 10 | 0.000 (0.000 to 0.000) | 0.02 | 0.08 | – |
+| greedy\+local-search | classical-heuristic | 10/10 | 10 | 0.000 (0.000 to 0.000) | 0.06 | 0.09 | – |
+| parallel-tempering | quantum-inspired | 10/10 | 10 | 0.000 (0.000 to 0.000) | 3.15 | 7.05 | – |
+| qaoa-simulated-p1 | quantum-simulation | 10/10 | 10 | 0.000 (0.000 to 0.000) | 6.90 | 8.80 | – |
+| qaoa-simulated-p1-cvar | quantum-simulation | 10/10 | 10 | 0.000 (0.000 to 0.000) | 7.59 | 8.39 | – |
+| qaoa-simulated-p2 | quantum-simulation | 10/10 | 10 | 0.000 (0.000 to 0.000) | 27.24 | 32.57 | – |
+| simulated-annealing | quantum-inspired | 10/10 | 10 | 0.000 (0.000 to 0.000) | 3.34 | 3.86 | – |
+| simulated-quantum-annealing | quantum-inspired | 10/10 | 9 | 0.014 (0.000 to 0.042) | 10.09 | 10.22 | – |
 
 | Simulated QAOA | Ground-state probability | Ground state feasible | Feasible shots | Qubits | Bit strings sampled (share of all) | CX gates | Logical depth (estimate) |
 |---|---|---|---|---|---|---|---|
@@ -133,33 +133,33 @@ QAOA simulator against Qiskit 2.6.3 `Statevector` (6 qubits, p=2): largest proba
 | qaoa-simulated-p1-cvar | 0.089 | 100% | 0.290 | 5–6 | 24–54 (73%–97%) | 16.2 | 16.0 |
 | qaoa-simulated-p2 | 0.151 | 100% | 0.471 | 5–6 | 20–47 (44%–78%) | 32.4 | 30.0 |
 
-**assignment-medium** (budget\_ratio 1.4, engines 3, items 9, quota\_slack 0, separations 2): 10 instances, optimum proven for 10, proven infeasible 0.
+**assignment-medium** (budget\_ratio 1\.4, engines 3, items 9, quota\_slack 0, separations 2): 10 instances, optimum proven for 10, proven infeasible 0.
 
 | Solver | Family | Feasible | Optimal | Mean gap (95% CI) | p50 ms | p95 ms | Failed runs broke |
 |---|---|---|---|---|---|---|---|
-| exhaustive | classical-exact | 10/10 | 10 | 0.000 (0.000 to 0.000) | 20.01 | 37.83 | – |
-| greedy | classical-heuristic | 1/10 | 0 | 0.084 (0.084 to 0.084) | 0.03 | 0.06 | no assignment 9 |
-| greedy+local-search | classical-heuristic | 1/10 | 1 | 0.000 (0.000 to 0.000) | 0.03 | 0.25 | no assignment 9 |
-| parallel-tempering | quantum-inspired | 2/10 | 0 | 0.191 (0.070 to 0.312) | 11.60 | 12.19 | budget 8, not one-hot 8 |
+| exhaustive | classical-exact | 10/10 | 10 | 0.000 (0.000 to 0.000) | 25.28 | 43.28 | – |
+| greedy | classical-heuristic | 1/10 | 0 | 0.084 (0.084 to 0.084) | 0.04 | 0.07 | no assignment 9 |
+| greedy\+local-search | classical-heuristic | 1/10 | 1 | 0.000 (0.000 to 0.000) | 0.04 | 0.32 | no assignment 9 |
+| parallel-tempering | quantum-inspired | 2/10 | 0 | 0.191 (0.070 to 0.312) | 9.76 | 11.26 | budget 8, not one-hot 8 |
 | qaoa-simulated-p1 | quantum-simulation | refused | | | | | |
-| simulated-annealing | quantum-inspired | 6/10 | 1 | 0.085 (0.032 to 0.155) | 9.29 | 11.39 | budget 4 |
-| simulated-quantum-annealing | quantum-inspired | 3/10 | 0 | 0.191 (0.105 to 0.286) | 56.75 | 59.42 | budget 6, not one-hot 1 |
+| simulated-annealing | quantum-inspired | 6/10 | 1 | 0.085 (0.032 to 0.155) | 11.59 | 13.45 | budget 4 |
+| simulated-quantum-annealing | quantum-inspired | 3/10 | 0 | 0.191 (0.105 to 0.286) | 58.06 | 59.99 | budget 6, not one-hot 1 |
 
 **schedule-12** (engines 2, jobs 12, slots 2): 10 instances, optimum proven for 10, proven infeasible 0.
 
 | Solver | Family | Feasible | Optimal | Mean gap (95% CI) | p50 ms | p95 ms | Failed runs broke |
 |---|---|---|---|---|---|---|---|
-| cp-sat | classical-exact | 10/10 | 10 | 0.000 (0.000 to 0.000) | 5.02 | 153.53 | – |
-| critical-path-sgs | classical-heuristic | 10/10 | 2 | 0.151 (0.069 to 0.235) | 0.24 | 0.37 | – |
-| sgs-annealing | quantum-inspired | 10/10 | 8 | 0.017 (0.000 to 0.041) | 201.79 | 252.90 | – |
+| cp-sat | classical-exact | 10/10 | 10 | 0.000 (0.000 to 0.000) | 4.65 | 192.85 | – |
+| critical-path-sgs | classical-heuristic | 10/10 | 2 | 0.151 (0.069 to 0.235) | 0.19 | 0.25 | – |
+| sgs-annealing | quantum-inspired | 10/10 | 8 | 0.017 (0.000 to 0.041) | 155.91 | 179.32 | – |
 
-**schedule-30** (budget\_ratio 1.3, engines 3, jobs 30, slots 2): 10 instances, optimum proven for 9, proven infeasible 0.
+**schedule-30** (budget\_ratio 1\.3, engines 3, jobs 30, slots 2): 10 instances, optimum proven for 9, proven infeasible 0.
 
 | Solver | Family | Feasible | Optimal | Mean gap (95% CI) | p50 ms | p95 ms | Failed runs broke |
 |---|---|---|---|---|---|---|---|
-| cp-sat | classical-exact | 10/10 | 9 | 0.000 (0.000 to 0.000) | 14.73 | 7242.99 | – |
-| critical-path-sgs | classical-heuristic | 10/10 | 1 | 0.468 (0.259 to 0.689) | 0.83 | 1.09 | – |
-| sgs-annealing | quantum-inspired | 10/10 | 3 | 0.072 (0.026 to 0.121) | 684.99 | 740.26 | – |
+| cp-sat | classical-exact | 10/10 | 9 | 0.000 (0.000 to 0.000) | 14.79 | 7110.72 | – |
+| critical-path-sgs | classical-heuristic | 10/10 | 1 | 0.468 (0.259 to 0.689) | 0.76 | 0.93 | – |
+| sgs-annealing | quantum-inspired | 10/10 | 3 | 0.072 (0.026 to 0.121) | 653.90 | 736.07 | – |
 <!-- fiqr-report:end -->
 
 **What the numbers support.**
@@ -217,6 +217,6 @@ FIQR is not yet bound in `governance/layers.json`. Its tests are listed as `unbo
 
 Accepted limits:
 
-- CI installs neither OR-Tools nor Qiskit. There, the CP-SAT model and the Qiskit cross-check are skipped tests, and CP-SAT counts as not available. They were run on this host in the scratch virtual environment, where all 188 FIQR tests passed (six are skipped without them: five need OR-Tools, including the two CP-SAT seed tests and the validator's edge, and one needs Qiskit). CI checks the bounds that refuse a problem before OR-Tools is imported, but a change to the CP-SAT model itself is caught only where OR-Tools is installed.
+- CI installs neither OR-Tools nor Qiskit. There, the CP-SAT model and the Qiskit cross-check are skipped tests, and CP-SAT counts as not available. They were run on this host in the scratch virtual environment, where all 196 FIQR tests passed (six are skipped without them: five need OR-Tools, including the two CP-SAT seed tests and the validator's edge, and one needs Qiskit). CI checks the bounds that refuse a problem before OR-Tools is imported, but a change to the CP-SAT model itself is caught only where OR-Tools is installed.
 - Fencing tokens are integers below 2^53. A task would need about 9 × 10^15 claims or expiries to reach that, so overflow is not handled.
 - The clock is the caller's (see the contract section).

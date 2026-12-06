@@ -79,7 +79,7 @@ class SolverCandidate:
 
     def __post_init__(self):
         if not isinstance(self.name, str) or not re.fullmatch(r"[a-z0-9][a-z0-9+._-]{0,63}", self.name):
-            raise PortfolioError("candidate name must be a short lowercase identifier")
+            raise PortfolioError(f"candidate name must be {bench.IDENTIFIER}")
         if self.family not in FAMILIES:
             raise PortfolioError(f"family must be one of {FAMILIES}")
         if type(self.available) is not bool:

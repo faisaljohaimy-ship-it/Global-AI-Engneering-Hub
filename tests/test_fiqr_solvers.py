@@ -241,7 +241,9 @@ class SolverTests(unittest.TestCase):
     def test_the_trotter_coupling_reproduces_one_free_spin_exactly(self):
         """Review of #87: the slices were P times too stiff. One spin with no classical field must give
         Tr exp((gamma/T) sigma_x) = 2 cosh(gamma/T) for any number of slices P."""
-        for gamma, temperature, slices in ((0.7, 0.5, 8), (3.0, 0.02, 16), (0.05, 0.3, 4), (1e-3, 0.02, 16)):
+        # The last case has gamma / (P T) = 5e-10, below the 1e-8 where the coupling is taken from logs.
+        for gamma, temperature, slices in ((0.7, 0.5, 8), (3.0, 0.02, 16), (0.05, 0.3, 4), (1e-3, 0.02, 16),
+                                           (1.6e-10, 0.02, 16)):
             with self.subTest(gamma=gamma, temperature=temperature, slices=slices):
                 a = gamma / (slices * temperature)
                 k = solvers.trotter_coupling(gamma, temperature, slices) / temperature
@@ -1363,18 +1365,22 @@ class VerifyFixesAgainSolverTests(unittest.TestCase):
                 json.dumps(result, allow_nan=False)
                 self.assertIn(result["status"], ("feasible", "no-feasible-sample"))
                 self.assertIs(type(result["params"][name]), int)
+        # Verification of d1cad33 (SOLR14-01, SOLR14-03): an int past the float range passed, then raised
+        # OverflowError, or ValueError while its refusal was written. It is refused like the rest.
+        largest = sys.float_info.max
         for name in ("temperature", "gamma_start", "gamma_end"):
             for value in (0, 0.0, -0.02, -math.inf, math.nan, math.inf, True, "1", Fraction(1, 2),
-                          decimal.Decimal(1), None):
+                          decimal.Decimal(1), None, 10 ** 400, 10 ** 5000, int(largest) + 1, -(10 ** 400)):
                 with self.subTest(name=name, value=value):
                     with self.assertRaises(P.ProblemError) as refused:
                         solvers.solve_sqa(problem, seed=0, sweeps=2, **{name: value})
-                    self.assertEqual(str(refused.exception), f"{name} must be a positive finite int or float")
-        # A temperature so high, or a field so weak, that the coupling or the field leaves the float range
-        # at one step is refused with the step's field: the first case at the first step, the other two at
-        # the last, where the field reaches 0.0 or tanh of it does.
-        for size, field in (({"temperature": 1e306}, 3.0), ({"gamma_start": 1e300, "gamma_end": 1e-300}, 0.0),
-                            ({"gamma_start": 1e-300, "gamma_end": 5e-324, "temperature": 1.0}, 5e-324)):
+                    self.assertEqual(str(refused.exception), f"{name} must be a positive int or float within the float range")
+        # A temperature so high that the coupling leaves the float range at one step is refused with the
+        # step's field: at the first step, or at the last for the 5e-324 field. 10**308 is an int within the
+        # float range whose product with 16 slices is not.
+        for size, field in (({"temperature": 1e306}, 3.0), ({"temperature": 10 ** 308}, 3.0),
+                            ({"temperature": int(largest)}, 3.0),
+                            ({"temperature": 3e305, "gamma_end": 5e-324}, 5e-324)):
             with self.subTest(size=size):
                 with self.assertRaises(P.ProblemError) as refused:
                     solvers.solve_sqa(problem, seed=0, sweeps=2, **size)
@@ -1382,15 +1388,123 @@ class VerifyFixesAgainSolverTests(unittest.TestCase):
                 self.assertEqual(str(refused.exception),
                                  f"the field {field!r} over 16 slices at the temperature {temperature!r} "
                                  "gives a coupling between slices outside the float range")
-        # Near those bounds, and with int temperatures and fields, the result is one JSON can hold.
+        # Near those bounds, with int temperatures and fields, and with fields so far apart that their ratio
+        # or gamma / (P T) leaves the float range (SOLR14-02: these were refused at a field of 0.0 the schedule
+        # never reaches, or ran at a field of inf), the result is one JSON can hold. Three sweeps put a step
+        # between the ends.
         for size in ({"temperature": 1e300}, {"temperature": 5e-324}, {"gamma_start": 1e308, "gamma_end": 1e308},
                      {"gamma_start": 1e-300, "gamma_end": 1e-300, "temperature": 1.0},
-                     {"temperature": 1, "gamma_start": 3, "gamma_end": 1}):
+                     {"temperature": 1, "gamma_start": 3, "gamma_end": 1},
+                     {"gamma_start": 1e300, "gamma_end": 1e-300}, {"gamma_start": 1e-300, "gamma_end": 1e300},
+                     {"gamma_start": 1e-300, "gamma_end": 5e-324, "temperature": 1.0},
+                     {"temperature": 1e305, "gamma_end": 5e-324}, {"gamma_start": int(largest)},
+                     {"gamma_start": largest, "gamma_end": 5e-324}):
             with self.subTest(size=size):
-                result = solvers.solve_sqa(problem, seed=0, sweeps=2, **size)
+                result = solvers.solve_sqa(problem, seed=0, sweeps=3, **size)
                 json.dumps(result, allow_nan=False)
                 self.assertEqual(result["status"], "feasible")
                 self.assertTrue(math.isfinite(result["details"]["bestEnergy"]))
+                self.assertEqual(result["params"]["gammaStart"], size.get("gamma_start", 3.0))
+
+    def test_the_field_schedule_runs_geometrically_between_its_ends(self):
+        """Verification of d1cad33 (SOLR14-02): the schedule divided one field by the other, which underflowed
+        to 0.0 or overflowed to inf when they were far apart. With 1e300 to 1e-300 every step after the first
+        ran at a field of 0.0, and with 1e-300 to 1e300 at a field of inf, where the schedule has 1.0 halfway.
+        Each field now starts and ends at the two given and lies between them, geometrically."""
+        largest, tiny = sys.float_info.max, 5e-324
+        # (1e3, 1e-318): their ratio is subnormal, so dividing them loses digits (a halfway field off by 1e-3).
+        for start, end in ((3.0, 1e-3), (1e300, 1e-300), (1e-300, 1e300), (largest, tiny), (tiny, largest),
+                           (2.0, 2.0), (1e-3, 3.0), (1e3, 1e-318), (1e-318, 1e3)):
+            for sweeps in (1, 2, 3, 8, 301):
+                with self.subTest(start=start, end=end, sweeps=sweeps):
+                    fields = list(solvers._fields(start, end, sweeps))
+                    self.assertEqual(len(fields), sweeps)
+                    self.assertEqual(fields[0], start)
+                    self.assertEqual(fields[-1], end if sweeps > 1 else start)
+                    self.assertTrue(all(min(start, end) <= field <= max(start, end) for field in fields))
+                    for step, field in enumerate(fields):
+                        exact = math.log(start) + step / max(1, sweeps - 1) * (math.log(end) - math.log(start))
+                        if field >= sys.float_info.min and math.exp(exact) >= sys.float_info.min:
+                            self.assertAlmostEqual(math.log(field), exact, delta=1e-12 * max(1.0, abs(exact)))
+        self.assertEqual(list(solvers._fields(1e-300, 1e300, 3))[1], 1.0)
+        self.assertEqual(list(solvers._fields(1e300, 1e-300, 3))[1], 1.0)
+        # Where the ratio of the ends is a normal float, each field is the one d1cad33 computed, to the last
+        # bit, so a seeded run gives the same result as it did there.
+        for start, end in ((3.0, 1e-3), (1e-3, 3.0), (2.0, 2.0), (3.0, 0.5)):
+            fields = list(solvers._fields(start, end, 301))
+            self.assertEqual(fields[1:-1], [start * (end / start) ** (step / 300) for step in range(1, 300)])
+
+    def test_the_trotter_coupling_does_not_underflow(self):
+        """Verification of d1cad33 (SOLR14-02): gamma / (P T) underflowed to 0 when the field was tiny next to
+        P T, and ln tanh of it raised ValueError, so finite couplings (373.6 for a field of 5e-324 at T = 1
+        over 16 slices) were refused as outside the float range. Below and above the 1e-8 where the logs take
+        over, the coupling matches -(T/2) ln tanh(gamma / (P T)) computed with 60 digits."""
+        context = decimal.Context(prec=60)
+
+        def exact(gamma, temperature, slices):
+            x = context.divide(decimal.Decimal(gamma), context.multiply(decimal.Decimal(slices), decimal.Decimal(temperature)))
+            if x < decimal.Decimal("1e-15"):
+                tanh = context.subtract(x, context.divide(context.power(x, 3), 3))
+            else:
+                e = context.exp(context.multiply(2, x))
+                tanh = context.divide(context.subtract(e, 1), context.add(e, 1))
+            return float(context.multiply(decimal.Decimal(temperature) / -2, context.ln(tanh)))
+
+        # Past an x of about 1, ln tanh x is near 0 and float tanh loses digits to it, as it did before this
+        # change, so the cases stay below.
+        for gamma, temperature, slices in ((0.32, 0.02, 16), (3.2e-3, 0.02, 16), (3.2e-9, 0.02, 16),
+                                           (3.1e-9, 0.02, 16), (1.6e-10, 0.02, 16), (1e-300, 0.02, 16),
+                                           (5e-324, 1.0, 16), (5e-324, 1e300, 2), (3.0, 1e305, 16),
+                                           # x = 1e-5, where ln x is off ln tanh x by x**2 / 3.
+                                           (1.6e-6, 0.01, 16)):
+            with self.subTest(gamma=gamma, temperature=temperature, slices=slices):
+                coupling = solvers.trotter_coupling(gamma, temperature, slices)
+                self.assertTrue(math.isfinite(coupling))
+                self.assertAlmostEqual(coupling / exact(gamma, temperature, slices), 1.0, delta=1e-13)
+        self.assertAlmostEqual(solvers.trotter_coupling(5e-324, 1.0, 16), 373.6, places=1)
+        self.assertEqual(solvers.trotter_coupling(3.0, 1e306, 16), math.inf)
+
+    def test_sqa_checks_the_problem_before_its_schedule(self):
+        """Verification of d1cad33 (SOLR14-06): every sweep's coupling was computed and stored before the
+        problem and penalty were checked, so a refused penalty with 10**7 sweeps took a second and 134 MiB.
+        The penalty is refused before any field is computed, and the schedule is read one field at a time."""
+        problem = P.AssignmentProblem(items=("a",), engines=("x", "y"), cost={("a", "x"): 1.0, ("a", "y"): 2.0})
+        with mock.patch.object(solvers, "_fields", side_effect=AssertionError("the schedule ran first")):
+            with self.assertRaises(P.ProblemError) as refused:
+                solvers.solve_sqa(problem, seed=0, sweeps=10 ** 7, penalty=-1.0)
+        self.assertEqual(str(refused.exception), PENALTY_RANGE)
+        self.assertIsInstance(solvers._fields(3.0, 1e-3, 10 ** 9), type(x for x in ()))
+
+    def test_qaoa_checks_every_parameter_before_its_qubit_limit(self):
+        """Verification of d1cad33 (SOLR14-04, SOLR14-05): QAOA's checks ran after its return for a problem
+        past the qubit limit, so that refusal echoed restarts of 0, True or NaN (which JSON cannot hold), and
+        max_evals and max_qubits were never checked: None raised TypeError and NaN ran. Every parameter is
+        now checked first, whatever the problem's size."""
+        problem = P.AssignmentProblem(items=("a", "b"), engines=("x", "y"),
+                                      cost={("a", "x"): 1.0, ("a", "y"): 3.0, ("b", "x"): 2.0, ("b", "y"): 5.0})
+        base = {"shots": 16, "restarts": 1, "max_evals": 5}
+        refused = qaoa.solve_qaoa(problem, seed=0, max_qubits=1, **base)
+        self.assertEqual(refused["status"], "refused")
+        json.dumps(refused, allow_nan=False)
+        counts = "must be a plain int of at least 1"
+        cases = [("restarts", value, f"restarts {counts}") for value in (0, True, math.nan, 1.0)]
+        cases += [("max_evals", value, f"max_evals {counts}") for value in (0, None, math.nan, 2.5, True)]
+        cases += [("max_qubits", value, f"max_qubits {counts}") for value in (0, None, math.nan, 12.0, True)]
+        cases += [("depth", 0, "depth must be 1..8 and shots 1..1000000"),
+                  ("shots", 0, "depth must be 1..8 and shots 1..1000000"),
+                  ("cvar", 2.0, "cvar must be a float in (0, 1]"), ("cvar", math.nan, "cvar must be a float in (0, 1]")]
+        for limit in ({"max_qubits": 1}, {}):
+            for name, value, message in cases:
+                with self.subTest(limit=limit, name=name, value=value):
+                    with self.assertRaises(ValueError) as caught:
+                        qaoa.solve_qaoa(problem, seed=0, **{**base, **limit, name: value})
+                    self.assertEqual(str(caught.exception), message)
+        for name in ("max_evals", "max_qubits"):
+            with self.subTest(name=name, value=1):
+                result = qaoa.solve_qaoa(problem, seed=0, **{**base, name: 1})
+                json.dumps(result, allow_nan=False)
+                self.assertIn(result["status"], ("refused",) if name == "max_qubits" else ("feasible", "no-feasible-sample"))
+                self.assertIs(type(result["params"]["maxEvaluations"]), int)
 
 
 class FinalReviewScheduleTests(unittest.TestCase):

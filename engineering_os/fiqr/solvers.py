@@ -297,8 +297,45 @@ def trotter_coupling(gamma, temperature, slices):
     chain as the full H at temperature P T, where the coupling is P times larger; mixing
     the two conventions makes the slices P times too stiff. For one free spin the chain
     reproduces Tr exp((gamma/T) sigma_x) = 2 cosh(gamma/T) exactly, for any P.
+
+    Verification of d1cad33 (SOLR14-02): gamma / (P T) underflowed to 0 when the field was tiny next
+    to P T (or P T overflowed), and ln tanh of it raised ValueError, though the coupling, close to
+    -(T/2) ln(gamma / (P T)), is finite. Below 1e-8, tanh x equals x to double precision, so there
+    ln tanh x is taken as ln gamma - ln P - ln T, which nothing underflows. The result is inf only
+    when the coupling itself leaves the float range.
     """
-    return -0.5 * temperature * math.log(math.tanh(gamma / (slices * temperature)))
+    gamma, temperature = float(gamma), float(temperature)
+    ratio = gamma / (slices * temperature)
+    if ratio < 1e-8:
+        return -0.5 * temperature * (math.log(gamma) - math.log(slices) - math.log(temperature))
+    return -0.5 * temperature * math.log(math.tanh(ratio))
+
+
+def _fields(gamma_start, gamma_end, sweeps):
+    """The transverse field at each sweep, geometric from gamma_start to gamma_end.
+
+    Verification of d1cad33 (SOLR14-02): gamma_end / gamma_start underflowed to 0.0 or overflowed to
+    inf when the two were far apart, so a run was refused at a field of 0.0 its schedule never
+    reaches, or ran at a field of inf. Where that ratio is not a normal float, each field is taken in
+    the log domain. The first and last fields are the two ends exactly, and every field lies between
+    them."""
+    low, high = min(gamma_start, gamma_end), max(gamma_start, gamma_end)
+    ratio = gamma_end / gamma_start
+    normal = sys.float_info.min <= ratio <= sys.float_info.max
+    start, end = math.log(gamma_start), math.log(gamma_end)
+    for step in range(sweeps):
+        if step == 0 or step == sweeps - 1:
+            yield gamma_start if step == 0 else gamma_end
+            continue
+        fraction = step / (sweeps - 1)
+        if normal:
+            gamma = gamma_start * ratio ** fraction
+        else:
+            try:
+                gamma = math.exp(start + fraction * (end - start))
+            except OverflowError:
+                gamma = high
+        yield min(max(gamma, low), high)
 
 
 def solve_sqa(problem, seed=0, sweeps=300, slices=16, temperature=0.02, gamma_start=3.0,
@@ -317,21 +354,19 @@ def solve_sqa(problem, seed=0, sweeps=300, slices=16, temperature=0.02, gamma_st
     # ZeroDivisionError, TypeError or ValueError, or returned a result JSON cannot hold. Each must be a
     # positive finite int or float (the result echoes it), and so must the coupling between slices at
     # every step.
+    # Verification of d1cad33 (SOLR14-01): an int past the float range passed that check and raised
+    # OverflowError, or ValueError while its refusal was written. Each must now lie within the float
+    # range, and is read as a float. SOLR14-06: the couplings were computed and stored, one per sweep,
+    # before the problem and penalty were checked; they are now checked after, one at a time.
     for name, value in (("temperature", temperature), ("gamma_start", gamma_start), ("gamma_end", gamma_end)):
-        if isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 < value < math.inf:
-            raise ProblemError(f"{name} must be a positive finite int or float")
-    couplings = []
-    for step in range(sweeps):
-        fraction = step / max(1, sweeps - 1)
-        gamma = gamma_start * (gamma_end / gamma_start) ** fraction
-        try:
-            couplings.append(trotter_coupling(gamma, temperature, slices))
-        except (ValueError, ZeroDivisionError, OverflowError):
-            couplings.append(math.inf)
-        if not math.isfinite(couplings[-1]):
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 < value <= sys.float_info.max:
+            raise ProblemError(f"{name} must be a positive int or float within the float range")
+    form = Formulation(problem, penalty)
+    heat, start, end = float(temperature), float(gamma_start), float(gamma_end)
+    for gamma in _fields(start, end, sweeps):
+        if not math.isfinite(trotter_coupling(gamma, heat, slices)):
             raise ProblemError(f"the field {gamma!r} over {slices} slices at the temperature {temperature!r} "
                                "gives a coupling between slices outside the float range")
-    form = Formulation(problem, penalty)
     rng = random.Random(seed)
     h, J, _ = form.qubo.ising()
     n = form.qubo.n
@@ -342,14 +377,15 @@ def solve_sqa(problem, seed=0, sweeps=300, slices=16, temperature=0.02, gamma_st
         links[i].append((j, value / norm))
         links[j].append((i, value / norm))
     spins = [[rng.choice((-1, 1)) for _ in range(n)] for _ in range(slices)]
-    for coupling in couplings:
+    for gamma in _fields(start, end, sweeps):
+        coupling = trotter_coupling(gamma, heat, slices)
         for k in range(slices):
             row, before, after = spins[k], spins[k - 1], spins[(k + 1) % slices]
             for i in rng.sample(range(n), n):
                 s = row[i]
                 local = h[i] + sum(value * row[j] for j, value in links[i])
                 delta = (-2.0 * s * local) / slices + 2.0 * coupling * s * (before[i] + after[i])
-                if delta <= 0 or rng.random() < math.exp(-delta / temperature):
+                if delta <= 0 or rng.random() < math.exp(-delta / heat):
                     row[i] = -s
     neighbours = form.qubo.neighbours()
     candidates, energies = [], []

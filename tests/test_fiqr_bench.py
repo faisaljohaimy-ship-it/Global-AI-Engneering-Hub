@@ -19,6 +19,35 @@ from engineering_os.fiqr import bench, portfolio, qaoa, schedule
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 EVIDENCE = ROOT / "docs/evidence/fiqr-benchmarks.json"
 README = ROOT / "docs/fiqr/README.md"
+SKIPPING = frozenset({"skip", "skipIf", "skipUnless", "skipTest", "SkipTest", "expectedFailure"})
+# The prefix of the attributes unittest sets on a skipped or expected-to-fail test or class, written in two
+# parts so that this file does not hold it.
+UNITTEST_MARK = "__" + "unittest_"
+
+
+def skip_uses(tree):
+    """Each use of a unittest skip in `tree`, in the order ast.walk meets it.
+
+    Verification of ed80f0c (TS12-06): a test skipped with skipIf or skipTest was not counted. Verification
+    of d1cad33 (TS14-05): a skip imported under another name, a class's skip attribute and expectedFailure
+    still went through. A name in SKIPPING is a use wherever it is read or imported, aliased or not, and so
+    is any name, attribute or string holding unittest's own mark. A skip built from a computed name, as
+    with getattr, is not found.
+    """
+    uses = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Attribute) and node.attr in SKIPPING:
+            uses.append(node.attr)
+        elif isinstance(node, ast.Name) and node.id in SKIPPING:
+            uses.append(node.id)
+        elif isinstance(node, ast.alias) and node.name in SKIPPING:
+            uses.append(node.name)
+        for text in (getattr(node, "attr", None), getattr(node, "id", None), getattr(node, "name", None),
+                     getattr(node, "asname", None), getattr(node, "value", None)):
+            if isinstance(text, str) and UNITTEST_MARK in text:
+                uses.append(UNITTEST_MARK)
+                break
+    return uses
 HAS_ORTOOLS = importlib.util.find_spec("ortools") is not None
 TIMING = {"wallMs", "cpuMsMean", "peakKiBFirstInstance"}
 ASSIGNMENT_SOLVERS = {"exhaustive", "greedy", "greedy+local-search", "simulated-annealing", "parallel-tempering",
@@ -229,12 +258,13 @@ class RecordedEvidence(unittest.TestCase):
                 "figures except QAOA's, which `report` prints, and the Qiskit cross-check; and a solver's gap and "
                 "times only when they are not null)",
                 "suites that are not a non-empty list of objects, whose names are not short lowercase identifiers "
-                "(as a solver's name is) or that share a name",
+                "(1 to 64 characters of a-z, 0-9, `+`, `.`, `_` and `-`, the first a letter or digit, as a solver's "
+                "name is) or that share a name",
                 "a string that is not text (a lone surrogate) or that holds a control or Unicode format character "
                 "or a line or paragraph separator",
                 "and the means and ranges of its per-instance figures (QAOA's shares, gate counts and depth, the "
                 "QUBO size, CP-SAT's ratio to its lower bound)",
-                "counts, and the ranges of per-instance counts, are integers from 0 to 10**12",
+                "counts, and the ranges of per-instance counts, are integers from 0 to `10**12`",
                 "the gap's count from the optimal runs (and at least 1) to the feasible runs",
                 "times, memory, costs and per-instance figures at least 0, shares from 0 to 1, means and ranges of "
                 "the same figures, each range from low to high with its mean within it, QAOA's figures all present "
@@ -247,14 +277,25 @@ class RecordedEvidence(unittest.TestCase):
                 "instance and an unavailable one "
                 "was not, each count of failed runs breaking a rule is at least 1 and together they reach the failed "
                 "runs, and a solver that was refused or unavailable has no runs, proven-infeasible runs, times or gap",
-                "`bench` takes a seed from -2**63 to 2**63 - 1, a signed 64-bit integer. The bound is a choice: this "
-                "check refuses a record's seed only past the float range, about 2**1024, and the instance seeds, "
-                "which count up from the seed, can pass 2**63 - 1.",
+                "It also refuses an optional package's version that is not a non-empty string or null, and a Qiskit "
+                "cross-check that is not null or an object holding Qiskit's version as a non-empty string, its qubits "
+                "and depth as integers from 1 to `10**12`, a largest probability difference of at least 0, and an "
+                "agreement that is true exactly when that difference is below 1e-9.",
+                # Verification of d1cad33 (EV14-06): bare powers such as 2**63 rendered as bold text.
+                "`bench` takes a seed from `-2**63` to `2**63 - 1`, a signed 64-bit integer. The bound is a choice: "
+                "this check refuses a record's seed only past the float range, about `2**1024`, and the instance "
+                "seeds, which count up from the seed, can pass `2**63 - 1`.",
                 "It reads each suite once, so its time grows linearly with the record.",
-                "`report` escapes each character of a string it prints that Markdown reads as markup (a backslash, "
-                "`|`, `<`, `>`, `&`, a backtick, `*`, `_`, `[`, `]` and `~`), so no string adds a table cell or row, "
-                "raw HTML, a link or a code span; the command is printed as a code span whose fence is longer than "
-                "any run of backticks in it.",
+                "`report` escapes each ASCII punctuation character but `-` of a string it prints with a backslash "
+                "(a `-` starts markup only at the start of a line, where `report` prints no string), so in "
+                "CommonMark, and in pandoc's reading of GitHub Markdown, no string adds a table cell or row, raw "
+                "HTML, an entity, a link, emphasis or a code span. A site that links names or numbers in rendered text, as GitHub links an "
+                "@mention, an issue number or an emoji code, can still do so. The command is printed as a code span "
+                "whose fence is longer than any run of backticks in it, with a space at each end where CommonMark "
+                "would otherwise change its text. Names are ASCII identifiers, but other strings, such as a rule "
+                "kind or a parameter, may hold any printable character, so two of them can look alike: a Cyrillic "
+                "letter for a Latin one, or a blank such as U+3164, which is a letter and not a format character. "
+                "Only control and format characters and separators are refused.",
                 "not a typical run: it is more than two hundred times the median.",
                 "and ran more than a hundred times longer. Neither matched CP-SAT."):
             with self.subTest(sentence=sentence[:60]):
@@ -276,11 +317,8 @@ class RecordedEvidence(unittest.TestCase):
             tree = ast.parse((ROOT / "tests" / name).read_text(encoding="utf-8"))
             # Verification of ed80f0c (TS12-06): a test skipped any other way, with skipIf or skipTest, was not
             # counted, so the README's skip counts could go stale with this test passing. Only a skipUnless
-            # decorator of a test method skips here; any other use of a skip is refused.
-            skipping = {"skip", "skipIf", "skipUnless", "skipTest", "SkipTest", "expectedFailure"}
-            uses = [getattr(node, "attr", None) or node.id for node in ast.walk(tree)
-                    if isinstance(node, ast.Attribute) and node.attr in skipping
-                    or isinstance(node, ast.Name) and node.id in skipping]
+            # decorator of a test method skips here; any other use of a skip is refused (see `skip_uses`).
+            uses = skip_uses(tree)
             decorated = 0
             for node in tree.body:
                 if isinstance(node, ast.ClassDef) and any(ast.unparse(base) == "unittest.TestCase" for base in node.bases):
@@ -304,6 +342,32 @@ class RecordedEvidence(unittest.TestCase):
         stated = re.findall(r"\((\w+) are skipped without them: (\w+) need OR-Tools, .*?, and (\w+) needs? Qiskit\)", text)
         self.assertEqual([tuple(words[word] for word in found) for found in stated],
                          [(skips["ortools"] + skips["qiskit"], skips["ortools"], skips["qiskit"])])
+
+
+    def test_the_skip_guard_finds_every_form_of_skip(self):
+        """Verification of d1cad33 (TS14-05): `from unittest import skipIf as maybe`, a class's skip
+        attribute and, once dropped from the guard's names, expectedFailure each skipped a test with the
+        README's skip count unchanged. The guard is run here on each form."""
+        mark = UNITTEST_MARK + "skip__"
+        cases = {
+            "@unittest.skipUnless(HAVE, 'x')\ndef test_a(self): pass": ["skipUnless"],
+            "@unittest.skipIf(True, 'x')\ndef test_a(self): pass": ["skipIf"],
+            "@unittest.skip('x')\ndef test_a(self): pass": ["skip"],
+            "@unittest.expectedFailure\ndef test_a(self): pass": ["expectedFailure"],
+            "@expectedFailure\ndef test_a(self): pass": ["expectedFailure"],
+            "def test_a(self):\n    self.skipTest('x')": ["skipTest"],
+            "def test_a(self):\n    raise unittest.SkipTest('x')": ["SkipTest"],
+            "from unittest import skipIf as maybe\n@maybe(True, 'x')\ndef test_a(self): pass": ["skipIf"],
+            "from unittest import expectedFailure as known": ["expectedFailure"],
+            f"class T(unittest.TestCase):\n    {mark} = True": [UNITTEST_MARK],
+            f"setattr(T, '{mark}', True)": [UNITTEST_MARK],
+            f"T.{mark} = True": [UNITTEST_MARK],
+            "from unittest import mock\nx = skipper = 1": [],
+        }
+        for source, uses in cases.items():
+            with self.subTest(source=source):
+                self.assertEqual(skip_uses(ast.parse(source)), uses)
+        self.assertEqual(SKIPPING, {"skip", "skipIf", "skipUnless", "skipTest", "SkipTest", "expectedFailure"})
 
 
 class LabTests(unittest.TestCase):
@@ -1598,7 +1662,8 @@ class VerifyFixesAgainBenchTests(unittest.TestCase):
             path.write_text(json.dumps(record))
             report = self.fiqr("report", "--evidence", str(path))
         self.assertEqual(report.returncode, 0, report.stderr)
-        self.assertIn("| no assignment \\| 0 \\| 0.000 (0.000 to 0.000) \\| 0.01 \\| 0.01 \\| none 9 |", report.stdout)
+        self.assertIn("| no assignment \\| 0 \\| 0\\.000 \\(0\\.000 to 0\\.000\\) \\| 0\\.01 \\| 0\\.01 \\| none 9 |",
+                      report.stdout)
         self.assertIn("| budget\\| 4 |", report.stdout)
         changed = json.loads(EVIDENCE.read_bytes())
         changed["suites"][0]["solvers"]["gr|eedy"] = changed["suites"][0]["solvers"].pop("greedy")
@@ -1637,7 +1702,7 @@ class VerifyFixesAgainBenchTests(unittest.TestCase):
         record["environment"].update(cpuCount="<i>4</i>", machine="x86_64 [a](b) *c* ~d~ & e `f`",
                                      implementation="<i>CPython</i>", python="<i>3.12</i>", system="<i>Linux</i>")
         record["optional"] = {"ortools": "<i>9</i>", "qiskit": "<i>2</i>"}
-        record["crossCheck"].update(qiskit="<i>2.6</i>", qubits="<i>6</i>", depthP="<i>p</i>")
+        record["crossCheck"].update(qiskit="<i>2.6</i>")
         record["suites"][0]["size"]["<b>items</b>"] = "<b>3</b>"
         # A name may hold '_', which Markdown reads as emphasis after a '.'.
         record["suites"][0]["suite"] = "a._b_"
@@ -1651,21 +1716,29 @@ class VerifyFixesAgainBenchTests(unittest.TestCase):
             report = self.fiqr("report", "--evidence", str(path))
         self.assertEqual(report.returncode, 0, report.stderr)
         self.assertIn("| budget\\\\\\|over 9 |", report.stdout)
-        self.assertIn("| \\<td\\>FORGED\\</td\\>\\</tr\\>\\<tr\\>\\<td\\>x 4 |", report.stdout)
+        self.assertIn("| \\<td\\>FORGED\\<\\/td\\>\\<\\/tr\\>\\<tr\\>\\<td\\>x 4 |", report.stdout)
         self.assertIn("Recorded with ``bench `--quick` <b>x</b>`` (seed", report.stdout)
-        self.assertIn("\\<i\\>Linux\\</i\\> x86\\_64 \\[a\\](b) \\*c\\* \\~d\\~ \\& e \\`f\\`, \\<i\\>4\\</i\\> CPUs;", report.stdout)
-        self.assertIn("\\<b\\>items\\</b\\> \\<b\\>3\\</b\\>", report.stdout)
-        self.assertIn("**a.\\_b\\_** (", report.stdout)
-        self.assertIn("| g.\\_x\\_ | classical-heuristic |", report.stdout)
-        self.assertEqual(report.stdout.count("| q.\\_y\\_ | "), 2)
-        self.assertIn("| q.\\_z\\_ | quantum-simulation | refused |", report.stdout)
+        self.assertIn("\\<i\\>Linux\\<\\/i\\> x86\\_64 \\[a\\]\\(b\\) \\*c\\* \\~d\\~ \\& e \\`f\\`, "
+                      "\\<i\\>4\\<\\/i\\> CPUs;", report.stdout)
+        self.assertIn("Qiskit \\<i\\>2\\.6\\<\\/i\\> `Statevector`", report.stdout)
+        self.assertIn("\\<b\\>items\\<\\/b\\> \\<b\\>3\\<\\/b\\>", report.stdout)
+        self.assertIn("**a\\.\\_b\\_** (", report.stdout)
+        self.assertIn("| g\\.\\_x\\_ | classical-heuristic |", report.stdout)
+        self.assertEqual(report.stdout.count("| q\\.\\_y\\_ | "), 2)
+        self.assertIn("| q\\.\\_z\\_ | quantum-simulation | refused |", report.stdout)
         # Outside the command's code span, no '<' is left unescaped, and every row keeps its header's cells.
         text = report.stdout.replace("``bench `--quick` <b>x</b>``", "")
         self.assertEqual(re.findall(r"(?<!\\)(?:\\\\)*<", text), [])
         for line in (line for line in report.stdout.splitlines() if line.startswith("|")):
             self.assertEqual(len(UNESCAPED_BAR.findall(line)), 9, line)
         # A command that starts or ends with a backtick is padded inside its fence, as CommonMark asks.
-        for command, span in (("`a``b`", "``` `a``b` ```"), ("`a``b", "``` `a``b ```"), ("a``b`", "``` a``b` ```")):
+        # Verification of d1cad33 (EV14-04): so is one that starts and ends with a space and is not all
+        # spaces, which CommonMark would strip, and an empty one, which would be no span.
+        for command, span in (("`a``b`", "``` `a``b` ```"), ("`a``b", "``` `a``b ```"), ("a``b`", "``` a``b` ```"),
+                              (" a ", "`  a  `"), ("", "`  `"), (" a", "` a`"), ("a ", "`a `"), ("  ", "`  `"),
+                              ("a", "`a`"),
+                              # Verification of d1cad33 (TS14-03): a run of backticks only at an end.
+                              ("`x", "`` `x ``"), ("x`", "`` x` ``")):
             with self.subTest(command=command):
                 record = json.loads(EVIDENCE.read_bytes())
                 record["command"] = command
@@ -1679,8 +1752,11 @@ class VerifyFixesAgainBenchTests(unittest.TestCase):
             with self.subTest(suite=name):
                 changed = json.loads(EVIDENCE.read_bytes())
                 changed["suites"][0]["suite"] = name
-                self.refused_by_check(changed, says=("a suite's name must be a short lowercase identifier",))
-        for name in ("a", "9", "a" * 64, "schedule-31", "q+._-1"):
+                self.refused_by_check(changed, says=("a suite's name must be a short lowercase identifier: 1 to 64 "
+                                                     "characters of a-z, 0-9, '+', '.', '_' and '-', the first a "
+                                                     "letter or digit",))
+        # Verification of d1cad33 (TS14-08): a name may end in any of its characters.
+        for name in ("a", "9", "a" * 64, "schedule-31", "q+._-1", "a.", "a-", "a+", "a_"):
             with self.subTest(suite=name):
                 changed = json.loads(EVIDENCE.read_bytes())
                 changed["suites"][0]["suite"] = name
@@ -1724,6 +1800,128 @@ class VerifyFixesAgainBenchTests(unittest.TestCase):
         self.assertEqual((refused["status"], refused["family"]), ("refused", "quantum-simulation"))
         self.assertFalse(bench.QAOA & refused["means"].keys())
         self.assertIs(bench.check_record(record), record)
+        # Verification of d1cad33 (EV14-03): no case gave the figures to a QAOA solver that was not measured,
+        # so a check that required them only of measured solvers, and refused them on none, passed.
+        for status in ("refused", "unavailable"):
+            with self.subTest(status=status):
+                changed = json.loads(EVIDENCE.read_bytes())
+                medium = next(s for s in changed["suites"] if s["suite"] == "assignment-medium")["solvers"]
+                if status == "unavailable":
+                    medium["qaoa-simulated-p1"].update(status="unavailable", refusedRuns=0)
+                medium["qaoa-simulated-p1"].update(means=dict(figures["means"]), ranges=dict(figures["ranges"]))
+                self.refused_by_check(changed, says=("solver 'qaoa-simulated-p1'", says))
+        # The unavailable solver above, without the figures, is accepted.
+        changed = json.loads(EVIDENCE.read_bytes())
+        next(s for s in changed["suites"] if s["suite"] == "assignment-medium")["solvers"][
+            "qaoa-simulated-p1"].update(status="unavailable", refusedRuns=0)
+        self.assertIs(bench.check_record(changed), changed)
+
+    def test_every_ascii_punctuation_character_is_escaped_and_nothing_else(self):
+        """Verification of d1cad33 (EV14-01, EV14-02): GitHub linked a URL, a 'www.' name or an e-mail
+        address in a rule kind, and '$' and ':' were left for math and emoji. Each ASCII punctuation
+        character but '-' is now escaped, and no letter, digit, space or character past ASCII is."""
+        import string
+        self.assertEqual(len(string.punctuation.replace("-", "")), 31)
+        for character in string.punctuation.replace("-", ""):
+            with self.subTest(character=character):
+                self.assertEqual(bench._md(f"a{character}b"), f"a\\{character}b")
+        for character in string.ascii_letters + string.digits + " -\u3164é–\u00a0":
+            with self.subTest(character=character):
+                self.assertEqual(bench._md(f"a{character}b"), f"a{character}b")
+        record = json.loads(EVIDENCE.read_bytes())
+        medium = record["suites"][1]["solvers"]
+        medium["greedy"]["failedRunsBreaking"] = {"see https://example.com/x?a=1": 5, "www.example.com": 4}
+        medium["simulated-annealing"]["failedRunsBreaking"] = {"a@b.co $x$ :smile: #87": 4}
+        self.assertIs(bench.check_record(record), record)
+        with tempfile.TemporaryDirectory() as folder:
+            path = pathlib.Path(folder) / "r.json"
+            path.write_text(json.dumps(record))
+            report = self.fiqr("report", "--evidence", str(path))
+        self.assertEqual(report.returncode, 0, report.stderr)
+        self.assertIn("| see https\\:\\/\\/example\\.com\\/x\\?a\\=1 5, www\\.example\\.com 4 |", report.stdout)
+        self.assertIn("| a\\@b\\.co \\$x\\$ \\:smile\\: \\#87 4 |", report.stdout)
+        # A blank that is a letter, not a format character, is accepted, as the README says.
+        record["suites"][0]["solvers"]["greedy"]["params"]["note"] = "a\u3164b"
+        self.assertIs(bench.check_record(record), record)
+
+    def test_a_solver_name_says_what_an_identifier_is(self):
+        """Verification of d1cad33 (EV14-08): neither the README nor the message said what a short
+        lowercase identifier is."""
+        changed = json.loads(EVIDENCE.read_bytes())
+        changed["suites"][0]["solvers"]["Greedy"] = changed["suites"][0]["solvers"].pop("greedy")
+        self.refused_by_check(changed, says=("solver 'Greedy'", bench.IDENTIFIER))
+        self.assertEqual(bench.IDENTIFIER, "a short lowercase identifier: 1 to 64 characters of a-z, 0-9, '+', "
+                                           "'.', '_' and '-', the first a letter or digit")
+
+    def test_the_versions_and_the_cross_check_are_checked(self):
+        """Verification of d1cad33 (EV14-07): neither the optional packages' versions nor the Qiskit
+        cross-check was checked, so `report` printed "agrees: yes" for a largest difference of 0.5, and
+        qubits of -6."""
+        refused = {
+            "optional as a list": lambda r: r.update(optional=[]),
+            "an empty version": lambda r: r["optional"].update(ortools=""),
+            "a number as a version": lambda r: r["optional"].update(qiskit=2),
+            "a boolean as a version": lambda r: r["optional"].update(ortools=True),
+            "a cross-check as a list": lambda r: r.update(crossCheck=[]),
+            "a cross-check as a string": lambda r: r.update(crossCheck="yes"),
+            "an empty cross-check": lambda r: r.update(crossCheck={}),
+            "no Qiskit version": lambda r: r["crossCheck"].pop("qiskit"),
+            "an empty Qiskit version": lambda r: r["crossCheck"].update(qiskit=""),
+            "a number as Qiskit's version": lambda r: r["crossCheck"].update(qiskit=2.6),
+            "no qubits": lambda r: r["crossCheck"].pop("qubits"),
+            "qubits of 0": lambda r: r["crossCheck"].update(qubits=0),
+            "qubits of -6": lambda r: r["crossCheck"].update(qubits=-6),
+            "qubits of true": lambda r: r["crossCheck"].update(qubits=True),
+            "qubits of 6.0": lambda r: r["crossCheck"].update(qubits=6.0),
+            "qubits as a string": lambda r: r["crossCheck"].update(qubits="6"),
+            "qubits past the bound": lambda r: r["crossCheck"].update(qubits=bench.MAX_RUNS + 1),
+            "a depth of 0": lambda r: r["crossCheck"].update(depthP=0),
+            "a depth as a string": lambda r: r["crossCheck"].update(depthP="p"),
+            "no difference": lambda r: r["crossCheck"].pop("maxProbabilityDifference"),
+            "a negative difference": lambda r: r["crossCheck"].update(maxProbabilityDifference=-1e-12),
+            "a boolean difference": lambda r: r["crossCheck"].update(maxProbabilityDifference=False),
+            "a difference as a string": lambda r: r["crossCheck"].update(maxProbabilityDifference="0"),
+            "no agreement": lambda r: r["crossCheck"].pop("agrees"),
+            "an agreement as a string": lambda r: r["crossCheck"].update(agrees="yes"),
+            "an agreement of 1": lambda r: r["crossCheck"].update(agrees=1),
+            "agreeing at 0.5": lambda r: r["crossCheck"].update(maxProbabilityDifference=0.5, agrees=True),
+            "agreeing at 1e-9": lambda r: r["crossCheck"].update(maxProbabilityDifference=1e-9, agrees=True),
+            "disagreeing at 0": lambda r: r["crossCheck"].update(maxProbabilityDifference=0, agrees=False),
+        }
+        for name, change in refused.items():
+            with self.subTest(case=name):
+                record = json.loads(EVIDENCE.read_bytes())
+                self.assertIsNotNone(record["crossCheck"])
+                change(record)
+                self.refused_by_check(record, says=("optional" if "version" in name and "Qiskit" not in name
+                                                    or name == "optional as a list" else "crossCheck",))
+        accepted = {
+            "no cross-check": lambda r: r.update(crossCheck=None),
+            "an absent cross-check": lambda r: r.pop("crossCheck"),
+            "no optional package": lambda r: r.update(optional={"ortools": None, "qiskit": None}),
+            "an unknown version": lambda r: r["optional"].update(ortools="unknown"),
+            "one qubit at depth 1": lambda r: r["crossCheck"].update(qubits=1, depthP=1),
+            "the bound": lambda r: r["crossCheck"].update(qubits=bench.MAX_RUNS, depthP=bench.MAX_RUNS),
+            "an exact agreement": lambda r: r["crossCheck"].update(maxProbabilityDifference=0, agrees=True),
+            "just below 1e-9": lambda r: r["crossCheck"].update(maxProbabilityDifference=9.99e-10, agrees=True),
+            "disagreeing at 1e-9": lambda r: r["crossCheck"].update(maxProbabilityDifference=1e-9, agrees=False),
+            "disagreeing at 0.5": lambda r: r["crossCheck"].update(maxProbabilityDifference=0.5, agrees=False),
+        }
+        for name, change in accepted.items():
+            with self.subTest(case=name):
+                record = json.loads(EVIDENCE.read_bytes())
+                change(record)
+                self.assertIs(bench.check_record(record), record)
+        record = json.loads(EVIDENCE.read_bytes())
+        record["crossCheck"].update(maxProbabilityDifference=0.5, agrees=False)
+        self.assertIn("largest probability difference 5.0e-01, agrees: no.", bench.markdown(record))
+        # Verification of d1cad33 (TS14-04): a record bench writes without the optional packages, as in CI.
+        record = json.loads(EVIDENCE.read_bytes())
+        record.update(optional={"ortools": None, "qiskit": None}, crossCheck=None)
+        text = bench.markdown(record)
+        self.assertIn("; OR-Tools absent, Qiskit absent. Times", text)
+        self.assertNotIn("QAOA simulator against Qiskit", text)
+
 
 if __name__ == "__main__":
     unittest.main()

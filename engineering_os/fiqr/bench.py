@@ -382,7 +382,12 @@ def _broke(stats):
 # which then escaped the backslash and split the cell, and raw HTML, which added cells or rows. Every
 # string `report` prints from a record passes through `_md`, which escapes each character that can
 # change a table's cells or rows or start an HTML tag, an entity, a link, a code span or emphasis.
-MARKDOWN = re.compile(r"([\\|<>&`*_\[\]~])")
+# Verification of d1cad33 (EV14-01, EV14-02): GitHub's Markdown also links a URL, a 'www.' name and an
+# e-mail address that no character above starts, and some renderers read '$' as math. CommonMark lets
+# a backslash escape any ASCII punctuation character, and an escaped one is plain text, so `_md` now
+# escapes them all but '-', which starts markup (a list item, a rule or a heading's underline) only at
+# the start of a line, where `report` prints no string: a string can start no construct with them.
+MARKDOWN = re.compile(r"([!-,./:-@\[-`{-~])")
 
 
 def _md(value):
@@ -391,10 +396,16 @@ def _md(value):
 
 def _code(text):
     """`text` as a code span: inside one nothing is escaped, so the fence is longer than any run of
-    backticks in it, with a space at each end if it starts or ends with one."""
+    backticks in it, with a space at each end where CommonMark would otherwise change the text.
+
+    Verification of d1cad33 (EV14-04): CommonMark strips one space from each end of a span that starts
+    and ends with one and is not all spaces, and an empty span is no span. A space at each end is now
+    added for those too, as for a text that starts or ends with a backtick, and CommonMark strips it.
+    """
     text = str(text)
     fence = "`" * (max((len(run) for run in re.findall("`+", text)), default=0) + 1)
-    pad = " " if text.startswith("`") or text.endswith("`") else ""
+    spaced = text.startswith(" ") and text.endswith(" ") and text.strip(" ")
+    pad = " " if not text or text.startswith("`") or text.endswith("`") or spaced else ""
     return f"{fence}{pad}{text}{pad}{fence}"
 
 
@@ -445,9 +456,10 @@ def check_record(record):
             raise ValueError(f"a malformed {SCHEMA} record: a suite needs a name, a size and solvers")
         # Verification of 63d89e4 (EV13-01, EV13-04): a suite's name is printed as a title, so raw HTML
         # in one rendered as a table, and an invisible character made two names look alike. It is now
-        # a short lowercase identifier, as a solver's name is.
+        # a short lowercase identifier, as a solver's name is. Verification of d1cad33 (EV14-08): the
+        # message now says what one is.
         if not NAME.fullmatch(name):
-            raise _malformed(f"suite {name!r}", "a suite's name must be a short lowercase identifier")
+            raise _malformed(f"suite {name!r}", f"a suite's name must be {IDENTIFIER}")
         if name in names:
             raise _malformed(f"suite {name!r}", "two suites have this name")
         names.add(name)
@@ -461,6 +473,7 @@ def check_record(record):
             raise _malformed(f"suite {name!r}", "optimumKnown and infeasibleInstances exceed instances")
         for solver, stats in suite["solvers"].items():
             _check_statistics(stats, f"suite {name!r}, solver {solver!r}", *counts)
+    _check_versions(record)
     from engineering_os.fiqr import portfolio  # portfolio imports this module, so not at the top
     try:
         # Verification of 4b29f85: each suite is read once (a lookup by name scanned every suite).
@@ -475,6 +488,38 @@ def check_record(record):
 
 
 NAME = re.compile(r"[a-z0-9][a-z0-9+._-]{0,63}")
+IDENTIFIER = ("a short lowercase identifier: 1 to 64 characters of a-z, 0-9, '+', '.', '_' and '-', "
+              "the first a letter or digit")
+
+
+def _check_versions(record):
+    """The optional packages' versions and the Qiskit cross-check, as `bench` writes them.
+
+    Verification of d1cad33 (EV14-07): neither was checked, so `report` printed "agrees: yes" for a
+    cross-check whose largest difference was 0.5, and qubits of -6. `bench` writes a version as a
+    string (or "unknown"), or null when the package is absent, and the cross-check as null or an
+    object whose agreement is its largest difference below 1e-9.
+    """
+    optional = record.get("optional")
+    if not isinstance(optional, dict):
+        raise _malformed("optional", "must be an object")
+    for name in ("ortools", "qiskit"):
+        version = optional.get(name)
+        if version is not None and (not isinstance(version, str) or not version):
+            raise _malformed(f"optional.{name}", "must be a non-empty version string or null")
+    check = record.get("crossCheck")
+    if check is None:
+        return
+    if not isinstance(check, dict) or not isinstance(check.get("qiskit"), str) or not check["qiskit"]:
+        raise _malformed("crossCheck", "must be null or an object with Qiskit's version")
+    for key in ("qubits", "depthP"):
+        if type(check.get(key)) is not int or not 1 <= check[key] <= MAX_RUNS:
+            raise _malformed(f"crossCheck.{key}", f"must be an integer from 1 to {MAX_RUNS}")
+    difference = _real(check.get("maxProbabilityDifference"), "crossCheck.maxProbabilityDifference")
+    if difference < 0:
+        raise _malformed("crossCheck.maxProbabilityDifference", "is negative")
+    if type(check.get("agrees")) is not bool or check["agrees"] != (difference < 1e-9):
+        raise _malformed("crossCheck.agrees", "must be true exactly when the largest difference is below 1e-9")
 
 
 def _malformed(where, what):

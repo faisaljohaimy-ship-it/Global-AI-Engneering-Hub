@@ -135,6 +135,17 @@ def solve_qaoa(problem, seed=0, depth=1, shots=1024, restarts=3, cvar=None, max_
     mass instead of the full expectation. The first restart starts from a linear
     ramp of angles; the others start from seeded random angles.
     """
+    # Verification of d1cad33 (SOLR14-04, SOLR14-05): these checks ran after the return for a problem
+    # past the qubit limit, so that refusal echoed restarts of 0 or NaN, which JSON cannot hold, and
+    # max_evals and max_qubits were never checked (None raised TypeError). All run first now.
+    if cvar is not None and not (isinstance(cvar, float) and 0 < cvar <= 1):
+        raise ValueError("cvar must be a float in (0, 1]")
+    if type(depth) is not int or not 1 <= depth <= 8 or type(shots) is not int or not 1 <= shots <= 1_000_000:
+        raise ValueError("depth must be 1..8 and shots 1..1000000")
+    # Verification of 63d89e4 (SOLR13-4): no restarts left no angles and raised TypeError.
+    _positive("restarts", restarts)
+    _positive("max_evals", max_evals)
+    _positive("max_qubits", max_qubits)
     form = Formulation(problem, penalty)
     n = form.qubo.n
     params = {"depthP": depth, "shots": shots, "restarts": restarts, "cvar": cvar,
@@ -144,12 +155,6 @@ def solve_qaoa(problem, seed=0, depth=1, shots=1024, restarts=3, cvar=None, max_
                          {"qubo": form.describe(), "refused": f"{n} qubits exceed the limit {min(max_qubits, MAX_QUBITS)}"})
         result["status"] = "refused"
         return result
-    if cvar is not None and not (isinstance(cvar, float) and 0 < cvar <= 1):
-        raise ValueError("cvar must be a float in (0, 1]")
-    if type(depth) is not int or not 1 <= depth <= 8 or type(shots) is not int or not 1 <= shots <= 1_000_000:
-        raise ValueError("depth must be 1..8 and shots 1..1000000")
-    # Verification of 63d89e4 (SOLR13-4): no restarts left no angles and raised TypeError.
-    _positive("restarts", restarts)
     energies = [form.qubo.energy([(k >> q) & 1 for q in range(n)]) for k in range(1 << n)]
     scale = form.qubo.scale() or 1.0
     sim = _Simulator(energies, scale)
