@@ -182,8 +182,19 @@ def candidates_from_evidence(record, digest, suite, available=None):
     when `available` is given, `available` names it: the set narrows, never widens.
     The recording host's own packages say nothing about this one.
     """
+    return candidates_from_suite(_suite(record, suite), digest, available)
+
+
+def candidates_from_suite(entry, digest, available=None):
+    """Candidates from one suite entry of a record, as `candidates_from_evidence` gives them.
+
+    Verification of 4b29f85: `bench.check_record` looked each suite up by name, and each lookup
+    scanned every suite, so a 4 MiB record of 58,871 suites took about 3 minutes. It now passes
+    each entry here once.
+    """
+    suite = entry.get("suite")
     result = []
-    for name, stats in sorted(_suite(record, suite)["solvers"].items()):
+    for name, stats in sorted(entry["solvers"].items()):
         try:
             # Re-review of the fixes: `available` cannot admit a name this checkout does not
             # configure. Verification of 5ab95bb: nor one that cannot run here (cp-sat without

@@ -391,19 +391,24 @@ def check_record(record):
     if not isinstance(suites, list) or not suites or not all(isinstance(suite, dict) for suite in suites):
         raise ValueError(f"a malformed {SCHEMA} record: suites must be a non-empty list of objects")
     _all_finite(record)
+    names = set()
     for suite in suites:
         name = suite.get("suite")
         if not isinstance(name, str) or not isinstance(suite.get("size"), dict) \
                 or not isinstance(suite.get("solvers"), dict):
             raise ValueError(f"a malformed {SCHEMA} record: a suite needs a name, a size and solvers")
+        if name in names:
+            raise _malformed(f"suite {name!r}", "two suites have this name")
+        names.add(name)
         for key in ("instances", "optimumKnown", "infeasibleInstances"):
             _count(suite.get(key, 0), f"suite {name!r}: {key}")
         for solver, stats in suite["solvers"].items():
             _check_statistics(stats, f"suite {name!r}, solver {solver!r}")
     from engineering_os.fiqr import portfolio  # portfolio imports this module, so not at the top
     try:
+        # Verification of 4b29f85: each suite is read once (a lookup by name scanned every suite).
         for suite in suites:
-            portfolio.candidates_from_evidence(record, "0" * 64, suite["suite"])
+            portfolio.candidates_from_suite(suite, "0" * 64)
         _markdown(record)
     except (KeyError, TypeError, AttributeError, IndexError, OverflowError, ValueError) as exc:
         # Review of a50df05: `report` on a malformed record printed a traceback and exited 1.
@@ -455,12 +460,56 @@ def _check_statistics(stats, where):
             _real(value, f"{where}: gap.ci95")
     if stats["status"] == "measured" and wall is None:
         raise _malformed(where, "a measured solver needs wallMs")
+    # Verification of 4b29f85: a solver marked refused but holding runs was printed as refused by
+    # `report` and selected by `select`. `bench.run` records no run, time or gap for a solver it
+    # did not measure, and a refused solver was refused at least once.
+    if stats["status"] != "measured" and (runs or wall is not None or gap is not None):
+        raise _malformed(where, f"status {stats['status']!r}, but a solver not measured has no runs, wallMs or gap")
+    if stats["status"] == "refused" and not stats["refusedRuns"]:
+        raise _malformed(where, "a refused solver needs refusedRuns")
+    broke = stats.get("failedRunsBreaking")
+    if broke is not None:
+        if not isinstance(broke, dict) or not all(isinstance(kind, str) for kind in broke):
+            raise _malformed(where, "failedRunsBreaking must map rule kinds to counts")
+        for kind, count in broke.items():
+            if _count(count, f"{where}: failedRunsBreaking.{kind}") > runs - stats["feasible"]:
+                raise _malformed(where, f"failedRunsBreaking.{kind} exceeds the failed runs")
+    _check_quantum_fields(stats, where)
+
+
+def _check_quantum_fields(stats, where):
+    """The QAOA means and ranges `report` prints: shares in [0, 1], counts, and low <= high.
+
+    Verification of 4b29f85: `report` printed a share of 1e307 as "inf%" and qubits of -5 to -1.
+    """
+    means, ranges = stats.get("means", {}), stats.get("ranges", {})
+    if not isinstance(means, dict) or not isinstance(ranges, dict):
+        raise _malformed(where, "means and ranges must be objects")
+    for key in ("groundStateProbability", "groundStateFeasible", "feasibleShotFraction"):
+        if key in means and not 0 <= _real(means[key], f"{where}: means.{key}") <= 1:
+            raise _malformed(where, f"means.{key} must be from 0 to 1")
+    for key in ("cx", "logicalDepthEstimate"):
+        if key in means and _real(means[key], f"{where}: means.{key}") < 0:
+            raise _malformed(where, f"means.{key} is negative")
+    for key, check in (("bitstringCoverage", _real), ("qubits", _count), ("distinctBitstrings", _count)):
+        if key not in ranges:
+            continue
+        span = ranges[key]
+        if not isinstance(span, list) or len(span) != 2:
+            raise _malformed(where, f"ranges.{key} must be a pair")
+        low, high = (check(value, f"{where}: ranges.{key}") for value in span)
+        if not low <= high or (key == "bitstringCoverage" and not 0 <= low <= high <= 1):
+            raise _malformed(where, f"ranges.{key} must run from low to high" +
+                             (" within 0 to 1" if key == "bitstringCoverage" else ""))
 
 
 def _all_finite(value, depth=0):
-    """Raise ValueError if a number in `value` (nested lists and objects) is not finite.
+    """Raise ValueError if a number in `value` (nested lists and objects) is not finite, or a
+    string or key is not text UTF-8 can encode.
 
     An integer past the float range counts as not finite: `report` and `select` read numbers as floats.
+    Verification of 4b29f85: JSON allows a lone surrogate ("\\ud800"), which no output can encode, so
+    a record passed the check and then `report` or `select`, whichever printed that string, failed.
     """
     if depth > 64:
         raise ValueError(f"a malformed {SCHEMA} record: nested too deeply")
@@ -472,12 +521,24 @@ def _all_finite(value, depth=0):
         except OverflowError:
             raise ValueError(f"a malformed {SCHEMA} record: an integer of {value.bit_length()} bits "
                              "is past the float range") from None
+    if isinstance(value, str):
+        _utf8(value)
     if isinstance(value, dict):
-        for item in value.values():
+        for key, item in value.items():
+            if isinstance(key, str):
+                _utf8(key)
             _all_finite(item, depth + 1)
     elif isinstance(value, list):
         for item in value:
             _all_finite(item, depth + 1)
+
+
+def _utf8(text):
+    try:
+        text.encode("utf-8")
+    except UnicodeEncodeError as exc:
+        raise ValueError(f"a malformed {SCHEMA} record: a string holds {text[exc.start]!r}, "
+                         "which is not text (a lone surrogate)") from None
 
 
 def _markdown(record):

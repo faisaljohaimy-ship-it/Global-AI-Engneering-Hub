@@ -58,10 +58,14 @@ MAX_DEPENDENCIES = 128
 MAX_ACCEPTANCE = 50
 MAX_ATTEMPTS = 20
 # One plan, terminal tasks included; the scheduler takes at most 256 of them live
-# (schedule.MAX_JOBS). Verification of 5ab95bb: 1024 tasks of 200 paths of 255 characters
+# (schedule.MAX_JOBS). Verification of 5ab95bb: 1024 tasks of 200 paths of 255 ASCII characters
 # each take 13 to 17 s here, most of it the coordination store's own path checks, and about
 # 120 MB beyond the records themselves (a process peak near 210 MB); the CLI's 4 MiB input
-# limit holds about 80 such tasks.
+# limit holds about 80 such tasks. Verification of 4b29f85: paths under a folder such as
+# .github, whose folded form holds ".git", take 22 to 25 s, since each part is then checked; and
+# paths with a character outside the BMP (stored at 4 bytes each) made of characters that fold
+# to three (U+FB03 to "ffi") take 600 to 650 MB beyond the records (a peak near 0.9 GB), as the
+# folded keys are larger than the paths.
 MAX_TASKS = 1024
 
 OWNER = r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?"

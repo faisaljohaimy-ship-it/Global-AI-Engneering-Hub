@@ -2,6 +2,7 @@ import importlib.util
 import itertools
 import math
 import random
+import sys
 import decimal
 import unittest
 from fractions import Fraction
@@ -924,6 +925,33 @@ class VerifyFixesAgainSolverTests(unittest.TestCase):
         with self.assertRaises(P.ProblemError):
             Formulation(P.random_problem(1, items=8, engines=3)).exact_energies()
 
+    def test_exact_energies_scale_to_a_common_denominator(self):
+        """Verification of 4b29f85 (test strength): in every earlier case one denominator, the costs' or the
+        penalty's, divided the other, so their larger one could replace their least common multiple."""
+        problem = P.AssignmentProblem(items=("a", "b", "c"), engines=("x", "y"),
+                                      cost={("a", "x"): 0.25, ("a", "y"): 0.75, ("b", "x"): 1.5, ("b", "y"): 0.25,
+                                            ("c", "x"): 0.75, ("c", "y"): 1.25},
+                                      capacity={"x": 1, "y": 2}, separate=(("a", "b"),), load_weight=0.5)
+        # Costs in quarters; penalties in fifths (10.2 = 51/5), in tenths (7.3) and in quarters (6.25).
+        for penalty in (10.2, 7.3, 6.25, None):
+            form = Formulation(problem, penalty)
+            units, denominator = form.exact_energies()
+            with self.subTest(penalty=penalty, bits=form.qubo.n):
+                self.assertEqual([Fraction(u, denominator) for u in units],
+                                 [energy_by_definition(form, number) for number in range(1 << form.qubo.n)])
+
+    def test_exact_energies_take_formulations_up_to_the_bit_limit(self):
+        """Mutation check of the verification of 4b29f85 (T9): only a formulation far past the limit (about
+        29 bits) was tested, so refusing one of exactly MAX_BRUTE_BITS bits failed no test. A 22-bit
+        formulation takes about 30 s, so the limit is lowered to a small formulation's size here."""
+        form = Formulation(P.random_problem(3, items=3, engines=2))
+        bits = form.qubo.n
+        with mock.patch("engineering_os.fiqr.qubo.MAX_BRUTE_BITS", bits):
+            self.assertEqual(len(form.exact_energies()[0]), 1 << bits)
+        with mock.patch("engineering_os.fiqr.qubo.MAX_BRUTE_BITS", bits - 1):
+            with self.assertRaisesRegex(P.ProblemError, f"{bits} bits exceed the brute-force limit {bits - 1}"):
+                form.exact_energies()
+
     def test_qaoa_ground_states_are_counted_exactly(self):
         """A relative tolerance merged states 1e-13 apart and counted a budget breaker as a ground state;
         removing it split decimal ties."""
@@ -948,6 +976,44 @@ class VerifyFixesAgainSolverTests(unittest.TestCase):
                 with self.subTest(seed=seed, scale=scale):
                     details = qaoa.solve_qaoa(small, seed=0, restarts=1, max_evals=20, shots=16)["details"]
                     self.assertEqual(details["groundStates"], exact_ground_states(small))
+
+    def test_a_ground_state_that_breaks_the_budget_is_reported(self):
+        """Verification of 4b29f85 (SOL-1): no test had a ground state that breaks the budget, which the QUBO
+        does not encode, so `groundStateFeasible = True`, or `any` for `all`, survived every test."""
+        def problem(cost):
+            return P.AssignmentProblem(items=("a", "b"), engines=("x", "y"), cost=cost,
+                                       spend={("a", "x"): 1.0, ("b", "x"): 1.0}, budget=1.0, capacity={"x": 2, "y": 2})
+        # The one cheapest assignment puts both items on x and spends 2.0 against a budget of 1.0.
+        unique = problem({("a", "x"): 1.0, ("a", "y"): 2.0, ("b", "x"): 1.0, ("b", "y"): 2.0})
+        # Two cheapest assignments: both on x (over budget) and a on y (within it).
+        tie = problem({("a", "x"): 1.0, ("a", "y"): 1.0, ("b", "x"): 1.0, ("b", "y"): 2.0})
+        for name, case, expected in (("unique", unique, (1, False)), ("tie", tie, (2, False))):
+            with self.subTest(case=name):
+                details = qaoa.solve_qaoa(case, seed=0, restarts=1, max_evals=10, shots=16)["details"]
+                self.assertEqual((details["groundStates"], details["groundStateFeasible"]), expected)
+                self.assertEqual(exact_ground_states(case), expected[0])
+
+    def test_a_penalty_that_overflows_the_qubo_is_refused(self):
+        """Verification of 4b29f85 (SOL-2): a finite penalty of 1e308 made coefficients infinite, and QAOA,
+        annealing and tempering raised OverflowError instead of refusing it."""
+        p = P.AssignmentProblem(items=("a", "b"), engines=("x", "y"),
+                                cost={("a", "x"): 1.0, ("a", "y"): 3.0, ("b", "x"): 2.0, ("b", "y"): 5.0},
+                                capacity={"x": 1, "y": 1})
+        for penalty in (1e308, 1e300, sys.float_info.max):
+            with self.subTest(penalty=penalty):
+                with self.assertRaisesRegex(P.ProblemError, "coefficients sum past 1e\\+300"):
+                    Formulation(p, penalty)
+                for solve in (lambda: qaoa.solve_qaoa(p, seed=0, restarts=1, max_evals=10, shots=16, penalty=penalty),
+                              lambda: solvers.solve_annealing(p, seed=0, sweeps=5, restarts=1, penalty=penalty),
+                              lambda: solvers.solve_tempering(p, seed=0, sweeps=5, replicas=2, penalty=penalty)):
+                    with self.assertRaises(P.ProblemError):
+                        solve()
+        # A large penalty within the limit is accepted, and the exact energies still find one ground state.
+        form = Formulation(p, 1e200)
+        self.assertLessEqual(sum(abs(v) for v in (form.qubo.offset, *form.qubo.linear, *form.qubo.quadratic.values())),
+                             1e300)
+        self.assertEqual(qaoa.solve_qaoa(p, seed=0, restarts=1, max_evals=10, shots=16, penalty=1e200)["details"]
+                         ["groundStates"], 1)
 
     def test_the_budget_message_is_exact_for_any_decimal_denominator(self):
         """Every earlier case had a power-of-10 denominator, where min and max of the twos and fives agree."""

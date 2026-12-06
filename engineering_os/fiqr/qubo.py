@@ -20,6 +20,9 @@ from engineering_os.fiqr.contract import exact_money
 from engineering_os.fiqr.problem import ProblemError, evaluate
 
 MAX_BRUTE_BITS = 22
+# The largest sum of the QUBO's coefficient magnitudes. Energies, their differences and QAOA's
+# phases stay far inside the float range below it.
+MAX_WEIGHT = 1e300
 
 
 class QUBO:
@@ -117,6 +120,12 @@ class Formulation:
                 labels += [f"s[{engine},{k}]" for k in range(len(weights))]
         self.qubo = QUBO(labels)
         self._build(self.qubo, self.problem.cost, self.problem.load_weight, self.penalty)
+        # Verification of 4b29f85: a finite penalty near the float limit (1e308) made coefficients
+        # infinite, and QAOA and the annealers raised OverflowError instead of refusing it.
+        q = self.qubo
+        weight = sum(abs(value) for value in (q.offset, *q.linear, *q.quadratic.values()))
+        if not weight <= MAX_WEIGHT:
+            raise ProblemError(f"penalty {self.penalty!r} makes the QUBO's coefficients sum past {MAX_WEIGHT:g}")
 
     def _build(self, q, cost, load_weight, lam):
         """Add every term to `q`, in floats for `self.qubo` or in integers for `exact_energies`."""

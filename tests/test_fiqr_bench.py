@@ -7,6 +7,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 
 from unittest import mock
@@ -139,8 +140,12 @@ class RecordedEvidence(unittest.TestCase):
         # p95 is interpolated between the two slowest, and the sentence now says so.
         self.assertEqual((s30["cp-sat"]["runs"], s30["cp-sat"]["optimalHits"]), (10, 9))
         self.assertGreater(s30["cp-sat"]["wallMs"]["p95"], 200 * s30["cp-sat"]["wallMs"]["p50"])
-        self.assertIn("interpolated between the two slowest, so that one run lifts p95 hundreds of times above the median", said)
-        self.assertNotIn("sets its p95", said)
+        # Verification of 4b29f85: "that one run lifts p95" misattributed it; the second slowest, a proven
+        # optimum, took about 4.4 s in a re-run and carries 45% of the interpolation's weight.
+        self.assertIn("interpolated between the two slowest runs, so it reflects that run and the slowest proven one, "
+                      "not a typical run: it is hundreds of times the median", said)
+        for overstated in ("sets its p95", "that one run lifts"):
+            self.assertNotIn(overstated, said)
         missed = {name for name, stats in small.items() if stats["optimalHits"] < stats["runs"]}
         self.assertEqual((missed, small["simulated-quantum-annealing"]["optimalHits"]), ({"simulated-quantum-annealing"}, 9))
         self.assertIn("except simulated quantum annealing, which missed it once", said)
@@ -170,8 +175,12 @@ class RecordedEvidence(unittest.TestCase):
         fastest_qaoa = min(stats["wallMs"]["p50"] for name, stats in small.items() if name.startswith("qaoa"))
         self.assertLess(small["exhaustive"]["wallMs"]["p95"], fastest_qaoa)
         # Verification of 8daa53f: "faster than any QAOA run" claimed more than this comparison of a p95 and medians.
-        self.assertIn("had a p95 time below the median time of every QAOA configuration", said)
-        self.assertNotIn("faster than any QAOA run", said)
+        self.assertIn("Exhaustive search, on the same instances, had a p95 time below the median time of every QAOA "
+                      "configuration", said)
+        # Verification of 4b29f85: exhaustive search enumerates 4 or 8 assignments; QAOA samples 32 or 64
+        # bit strings, slack bits included, so "over the same space" was inexact.
+        for overstated in ("faster than any QAOA run", "over the same space"):
+            self.assertNotIn(overstated, said)
         counts = [medium[name]["feasible"] for name in ("simulated-annealing", "simulated-quantum-annealing", "parallel-tempering")]
         self.assertIn("Simulated annealing was feasible on {} of 10 instances, simulated quantum annealing on {} and "
                       "parallel tempering on {}".format(*counts), said)
@@ -668,7 +677,8 @@ class VerifyFixesAgainBenchTests(unittest.TestCase):
         return subprocess.run([sys.executable, "-B", "-m", "engineering_os.fiqr", *args], cwd=ROOT,
                               capture_output=True, text=True, timeout=120)
 
-    def refused_by_both(self, record, text=None):
+    def refused_by_both(self, record, text=None, says=()):
+        """Both commands exit 2 without a traceback, and the message holds each of `says`."""
         body = json.dumps(record) if text is None else text
         with tempfile.TemporaryDirectory() as folder:
             path = pathlib.Path(folder) / "r.json"
@@ -680,14 +690,25 @@ class VerifyFixesAgainBenchTests(unittest.TestCase):
                     done = self.fiqr(*args)
                     self.assertNotIn("Traceback", done.stderr)
                     self.assertEqual((done.returncode, done.stdout), (2, ""), done.stderr)
-                    self.assertIn("malformed", done.stderr)
-        with self.assertRaises(ValueError):
+                    for phrase in ("malformed", *says):
+                        self.assertIn(phrase, done.stderr)
+        with self.assertRaises(ValueError) as refused:
             bench.check_record(json.loads(body))
+        for phrase in says:
+            self.assertIn(phrase, str(refused.exception))
+
+    def refused_by_check(self, record, says=()):
+        """`check_record`, which both commands apply, refuses `record` with each of `says` in its message."""
+        with self.assertRaises(ValueError) as refused:
+            bench.check_record(record)
+        for phrase in ("malformed", *says):
+            self.assertIn(phrase, str(refused.exception))
 
     def test_both_commands_accept_the_committed_record(self):
         record = json.loads(EVIDENCE.read_bytes())
         self.assertIs(bench.check_record(record), record)
-        self.assertEqual(portfolio.MAX_TRIALS, bench.MAX_RUNS)
+        # Verification of 4b29f85: the tests used bench.MAX_RUNS + 1, so the documented 10**12 was not pinned.
+        self.assertEqual((portfolio.MAX_TRIALS, bench.MAX_RUNS), (10 ** 12, 10 ** 12))
 
     def test_a_count_of_the_wrong_type_or_size_is_refused_by_both(self):
         """`report` printed runs of 10**12 + 1, true, -1, "ten" or null and exited 0."""
@@ -766,6 +787,165 @@ class VerifyFixesAgainBenchTests(unittest.TestCase):
                 record = json.loads(EVIDENCE.read_bytes())
                 change(record)
                 self.refused_by_both(record)
+
+    def test_a_malformed_statistic_is_named_by_suite_solver_and_field(self):
+        """Mutation check of 4b29f85: the cases above change only the measured `greedy` solver, and the
+        selector or the report refuses most of them too, so removing a statistics rule failed no test.
+        Here each rule is the only one that refuses its case, or the only one that names the field:
+        `optimalHits` past `runs`, a negative p50 and a refused solver's malformed gap pass both readers,
+        and the readers' own messages for a negative cost or a measured solver without times name no
+        solver or field."""
+        def runs_plus_one(key):
+            return lambda s: s.update({key: s["runs"] + 1})
+        cases = [
+            ("assignment-small", "greedy", runs_plus_one("feasible"), "feasible exceeds runs"),
+            ("assignment-small", "greedy", runs_plus_one("optimalHits"), "optimalHits exceeds runs"),
+            ("assignment-small", "greedy", lambda s: s["wallMs"].update(p50=-1.0), "wallMs needs p50 and p95"),
+            ("assignment-small", "greedy", lambda s: s["wallMs"].update(p95=-1.0), "wallMs needs p50 and p95"),
+            ("assignment-small", "greedy", lambda s: s.update(costUsd=-0.5), "costUsd is negative"),
+            ("assignment-small", "greedy", lambda s: s.update(wallMs=None), "a measured solver needs wallMs"),
+            ("assignment-medium", "qaoa-simulated-p1", runs_plus_one("feasible"), "feasible exceeds runs"),
+            ("assignment-medium", "qaoa-simulated-p1", lambda s: s.update(costUsd=-1.0), "costUsd is negative"),
+            ("assignment-medium", "qaoa-simulated-p1", lambda s: s.update(gap="x"), "gap must be an object"),
+            ("assignment-medium", "qaoa-simulated-p1", lambda s: s.update(gap={"mean": "x", "ci95": [0.0, 0.0]}),
+             "gap.mean: must be a number"),
+            ("assignment-medium", "qaoa-simulated-p1", lambda s: s.update(gap={"mean": 0.0, "ci95": [0.0]}),
+             "gap.ci95 must be a pair"),
+            ("assignment-medium", "qaoa-simulated-p1", lambda s: s.update(gap={"mean": 0.0, "ci95": ["a", "b"]}),
+             "gap.ci95: must be a number"),
+            # Verification of 4b29f85 (EV-03): booleans, null and a boolean time.
+            ("assignment-small", "greedy", lambda s: s["gap"].update(ci95=[True, False]), "gap.ci95: must be a number"),
+            ("assignment-small", "greedy", lambda s: s["gap"].update(ci95=None), "gap.ci95 must be a pair"),
+            ("assignment-small", "greedy", lambda s: s["wallMs"].update(p50=True), "wallMs.p50: must be a number"),
+            # EV-05: a status that disagrees with the counts.
+            ("assignment-small", "greedy", lambda s: s.update(status="refused"),
+             "status 'refused', but a solver not measured has no runs"),
+            ("assignment-small", "greedy", lambda s: s.update(status="unavailable"),
+             "status 'unavailable', but a solver not measured has no runs"),
+            ("assignment-medium", "qaoa-simulated-p1", lambda s: s.update(refusedRuns=0), "a refused solver needs refusedRuns"),
+            ("assignment-medium", "qaoa-simulated-p1", lambda s: s.update(wallMs={"p50": 1.0, "p95": 1.0}),
+             "status 'refused', but a solver not measured has no runs, wallMs or gap"),
+            # F4: the counts of failed runs that broke each rule.
+            ("assignment-medium", "greedy", lambda s: s.update(failedRunsBreaking={"no assignment": "ten"}),
+             "failedRunsBreaking.no assignment: must be an integer"),
+            ("assignment-medium", "greedy", lambda s: s.update(failedRunsBreaking={"budget": -1}),
+             "failedRunsBreaking.budget: must be an integer"),
+            ("assignment-medium", "greedy", lambda s: s.update(failedRunsBreaking={"budget": True}),
+             "failedRunsBreaking.budget: must be an integer"),
+            ("assignment-medium", "greedy", lambda s: s.update(failedRunsBreaking={"no assignment": 10}),
+             "failedRunsBreaking.no assignment exceeds the failed runs"),
+            ("assignment-medium", "greedy", lambda s: s.update(failedRunsBreaking=[1]),
+             "failedRunsBreaking must map rule kinds to counts"),
+            # EV-06: the QAOA fields `report` prints.
+            ("assignment-small", "qaoa-simulated-p1", lambda s: s["means"].update(groundStateFeasible=1e307),
+             "means.groundStateFeasible must be from 0 to 1"),
+            ("assignment-small", "qaoa-simulated-p1", lambda s: s["means"].update(groundStateProbability=-3.0),
+             "means.groundStateProbability must be from 0 to 1"),
+            ("assignment-small", "qaoa-simulated-p1", lambda s: s["means"].update(feasibleShotFraction=1.5),
+             "means.feasibleShotFraction must be from 0 to 1"),
+            ("assignment-small", "qaoa-simulated-p1", lambda s: s["means"].update(cx=-1.0), "means.cx is negative"),
+            ("assignment-small", "qaoa-simulated-p1", lambda s: s["means"].update(logicalDepthEstimate=-1.0),
+             "means.logicalDepthEstimate is negative"),
+            ("assignment-small", "qaoa-simulated-p1", lambda s: s["ranges"].update(bitstringCoverage=[0.5, 1e307]),
+             "ranges.bitstringCoverage must run from low to high within 0 to 1"),
+            ("assignment-small", "qaoa-simulated-p1", lambda s: s["ranges"].update(qubits=[-5, -1]),
+             "ranges.qubits: must be an integer"),
+            ("assignment-small", "qaoa-simulated-p1", lambda s: s["ranges"].update(qubits=[6, 5]),
+             "ranges.qubits must run from low to high"),
+            ("assignment-small", "qaoa-simulated-p1", lambda s: s["ranges"].update(distinctBitstrings=[True, True]),
+             "ranges.distinctBitstrings: must be an integer"),
+            ("assignment-small", "qaoa-simulated-p1", lambda s: s["ranges"].update(qubits=[5]), "ranges.qubits must be a pair"),
+            ("assignment-small", "qaoa-simulated-p1", lambda s: s.update(means=[]), "means and ranges must be objects"),
+            # Mutation check of the verification of 4b29f85: the selector refuses a family that is not a
+            # string too, but without naming the solver.
+            ("assignment-medium", "qaoa-simulated-p1", lambda s: s.update(family=7),
+             "needs a status (measured, refused or unavailable) and a family"),
+            ("assignment-small", "greedy", lambda s: s.update(refusedRuns=-1), "refusedRuns: must be an integer"),
+        ]
+        for index, (suite, solver, change, what) in enumerate(cases):
+            with self.subTest(suite=suite, solver=solver, what=what):
+                record = json.loads(EVIDENCE.read_bytes())
+                entry = next(s for s in record["suites"] if s["suite"] == suite)
+                if solver == "qaoa-simulated-p1" and suite == "assignment-medium":
+                    self.assertEqual(entry["solvers"][solver]["status"], "refused")
+                change(entry["solvers"][solver])
+                says = (f"suite {suite!r}, solver {solver!r}", what)
+                # Both commands apply check_record; the CLI is run for the first case and for one status case.
+                if index == 0 or what.startswith("status 'refused'"):
+                    self.refused_by_both(record, says=says)
+                else:
+                    self.refused_by_check(record, says=says)
+        # Mutation check of the verification of 4b29f85 (T5): only `instances` was tested of the suite counts.
+        for key in ("instances", "optimumKnown", "infeasibleInstances"):
+            for value in (bench.MAX_RUNS + 1, -1, True):
+                with self.subTest(key=key, value=value):
+                    record = json.loads(EVIDENCE.read_bytes())
+                    record["suites"][0][key] = value
+                    self.refused_by_check(record, says=(f"suite 'assignment-small': {key}: must be an integer",))
+
+    def test_records_bench_writes_are_accepted_at_their_edges(self):
+        """Mutation check of the verification of 4b29f85 (T1, T6): no test accepted a record with an
+        unavailable solver, which is what a host without OR-Tools (such as CI) records for CP-SAT, nor a
+        count of exactly 10**12, so refusing either one failed no test."""
+        record = json.loads(EVIDENCE.read_bytes())
+        suites = {entry["suite"]: entry for entry in record["suites"]}
+        for name, rows in (("schedule-12", [row("unavailable", 0.01) for _ in range(10)]),
+                           ("schedule-30", [row("refused", 0.01), *[row("unavailable", 0.01) for _ in range(9)]])):
+            summary = bench._summary(rows, 1)
+            summary["family"] = "classical-exact"
+            self.assertEqual((summary["status"], summary["runs"], summary["wallMs"]), ("unavailable", 0, None))
+            suites[name]["solvers"]["cp-sat"] = summary
+        self.assertIs(bench.check_record(record), record)
+        with tempfile.TemporaryDirectory() as folder:
+            path = pathlib.Path(folder) / "r.json"
+            path.write_text(json.dumps(record))
+            report = self.fiqr("report", "--evidence", str(path))
+            self.assertEqual(report.returncode, 0, report.stderr)
+            self.assertIn("| cp-sat | classical-exact | unavailable |", report.stdout)
+            chosen = self.fiqr("select", "--evidence", str(path), "--suite", "schedule-12", "--max-ms", "1000",
+                               "--min-feasibility", "0.5")
+            self.assertEqual(chosen.returncode, 0, chosen.stderr)
+            self.assertEqual(json.loads(chosen.stdout)["rejected"]["cp-sat"], "not available on this host")
+        # The largest count the README allows, in runs and in refused runs.
+        record = json.loads(EVIDENCE.read_bytes())
+        suites = {entry["suite"]: entry for entry in record["suites"]}
+        suites["assignment-small"]["solvers"]["greedy"]["runs"] = bench.MAX_RUNS
+        suites["assignment-medium"]["solvers"]["qaoa-simulated-p1"]["refusedRuns"] = bench.MAX_RUNS
+        self.assertIs(bench.check_record(record), record)
+
+    def test_a_string_that_is_not_text_is_refused_by_both(self):
+        """Verification of 4b29f85 (EV-02): a lone surrogate passed check_record, and then whichever command
+        printed it failed with a codec error (exit 2, not "malformed") while the other exited 0."""
+        changes = {"command": lambda r: r.update(command="\ud800"),
+                   "params": lambda r: r["suites"][0]["solvers"]["greedy"]["params"].update(note="\ud800"),
+                   "suite name": lambda r: r["suites"][1].update(suite="assignment-medium\ud800"),
+                   "a key": lambda r: r["environment"].update({"\udcff": 1})}
+        for name, change in changes.items():
+            with self.subTest(field=name):
+                record = json.loads(EVIDENCE.read_bytes())
+                change(record)
+                self.refused_by_both(record, says=("lone surrogate",))
+
+    def test_the_record_check_reads_each_suite_once(self):
+        """Verification of 4b29f85 (EV-01): check_record looked each suite up by name, scanning every suite, so a
+        4 MiB record of 58,871 suites took about 3 minutes, and a malformed one of 103,543 suites about 8 minutes."""
+        record = json.loads(EVIDENCE.read_bytes())
+        with mock.patch.object(portfolio, "_suite", wraps=portfolio._suite) as lookup:
+            bench.check_record(record)
+        self.assertEqual(lookup.call_count, 0)
+        record["suites"] += [{"suite": f"s{index}", "size": {}, "solvers": {}, "instances": 0, "optimumKnown": 0}
+                             for index in range(40_000)]
+        started = time.perf_counter()
+        bench.check_record(record)
+        self.assertLess(time.perf_counter() - started, 15.0)
+        del record["suites"][-1]["instances"]
+        record["suites"][-1]["optimumKnown"] = "none"
+        started = time.perf_counter()
+        self.refused_by_check(record, says=("optimumKnown",))
+        self.assertLess(time.perf_counter() - started, 15.0)
+        record = json.loads(EVIDENCE.read_bytes())
+        record["suites"].append(dict(record["suites"][0]))
+        self.refused_by_check(record, says=("suite 'assignment-small': two suites have this name",))
 
     def test_select_refuses_a_number_that_is_not_finite_in_a_field_it_does_not_read(self):
         """`select` ranked from a record holding 1e400 in a confidence interval; `report` refused it."""
