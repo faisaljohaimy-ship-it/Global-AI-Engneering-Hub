@@ -5661,6 +5661,47 @@
         "tools/http2-stream-contract/check.py",
         "tools/http2-stream-contract/worker.py"
       ]
+    },
+    {
+      "id": "platformdirs-xdg-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "platformdirs"
+        ],
+        [
+          "xdg"
+        ],
+        [
+          "path",
+          "paths",
+          "directories",
+          "مسار",
+          "مسارات",
+          "مجلد",
+          "مجلدات"
+        ]
+      ],
+      "local_tool": "tox-dev/platformdirs",
+      "role": "compare fixed XDG directory lookups without reading or creating user files",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "engineering_os/__init__.py",
+        "engineering_os/contracts.py",
+        "engineering_os/governor.py",
+        "scripts/probe_platformdirs_xdg_contract.py",
+        "scripts/security_scan.py",
+        "swarm/phase3/cage.py",
+        "tools/platformdirs-xdg-contract/README.md",
+        "tools/platformdirs-xdg-contract/check.py",
+        "tools/platformdirs-xdg-contract/worker.py"
+      ]
     }
   ]
 }

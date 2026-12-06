@@ -3496,5 +3496,27 @@
       "tools/http2-stream-contract/check.py",
       "tools/http2-stream-contract/worker.py"
     ]
+  },
+  {
+    "id": "tox-dev/platformdirs",
+    "source": "https://github.com/tox-dev/platformdirs",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "9b3e5caac466ede000ca9430a8a076e34c9f22cd",
+    "version": "4.14.9",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "engineering_os/__init__.py",
+      "engineering_os/contracts.py",
+      "engineering_os/governor.py",
+      "scripts/probe_platformdirs_xdg_contract.py",
+      "scripts/security_scan.py",
+      "swarm/phase3/cage.py",
+      "tools/platformdirs-xdg-contract/README.md",
+      "tools/platformdirs-xdg-contract/check.py",
+      "tools/platformdirs-xdg-contract/worker.py"
+    ]
   }
 ]
