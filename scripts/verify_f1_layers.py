@@ -31,6 +31,7 @@ from engineering_os import governor, layers  # noqa: E402
 
 SCENARIO_A = "tests/test_build_engine_e2e.py"
 CROSS_SUITE = "tests/test_f5_fixes_2_cross_suite.py"
+GOVERNOR_NODE = "tests/test_isolation_fixes_governor.py"
 REQUIRED_CASES = {
     SCENARIO_A: (
         "ScenarioATests.test_1_build_passes_every_generated_suite",
@@ -40,6 +41,9 @@ REQUIRED_CASES = {
     ),
     CROSS_SUITE: (
         "CrossSuiteSandboxTests.test_code_the_sandboxed_suite_plants_never_runs_on_the_host",
+    ),
+    GOVERNOR_NODE: (
+        "StrictProgramTests.test_node_installed_outside_system_directories_runs",
     ),
 }
 

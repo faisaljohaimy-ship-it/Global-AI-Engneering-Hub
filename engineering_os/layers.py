@@ -605,7 +605,7 @@ PROCESS_ONLY_TESTS = {
         "sha256": "fa6bc19fb5b8f830087d0088c604e2552b2b2fd7db25c5b6000ebf7089089ba2", "executes": {},
         "reason": "runs heal() through detectors.Sandbox, which " + _NESTED},
     "tests/test_isolation_fixes_governor.py": {
-        "sha256": "25694fea54903b7e591f0c600d87d5863ca5dcdd1b4b855150612f11e8c6e4e5", "executes": {},
+        "sha256": "20bc804585375c86244ed2af5782f8e5d5624b52525b3153e1bb22cc12c4f925", "executes": {},
         "reason": "tests the governor sandbox itself (pr30-isolation F4, F6, F7) and " + _NESTED},
     "tests/test_isolation_fixes_planted_git.py": {
         "sha256": "0393f5db1a9acc5252d68472eb2e0fee4ecd69037aaf75953556cb28a9e5ef57", "executes": {},

@@ -86,10 +86,14 @@ jobs:
           try:
               governor._trusted_source(str(source))
           except governor.GovernorDenied:
+              needs_copy = True
+          else:
+              needs_copy = any(source.is_relative_to(directory) for directory in governor.SYSTEM_DIRS)
+          if needs_copy:
               # Independently reviewed CI provisioning: install only the binary supplied
               # by the pinned setup-node action into a NEW root-owned prefix. Never
               # change ownership or permissions of an existing runtime or its ancestors.
-              prefix = pathlib.Path('/usr/local/lib/f1-layer-runtime') / (
+              prefix = pathlib.Path('/opt/f1-layer-runtime') / (
                   os.environ['GITHUB_RUN_ID'] + '-' + os.environ['GITHUB_RUN_ATTEMPT'])
               if prefix.exists() or prefix.is_symlink():
                   raise SystemExit('Refusing to reuse a Node runtime prefix')
