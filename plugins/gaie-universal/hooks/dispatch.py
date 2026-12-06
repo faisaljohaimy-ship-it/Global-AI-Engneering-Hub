@@ -28,8 +28,12 @@ def _git(root, *args, stdin=None):
     env["GIT_CONFIG_GLOBAL"] = os.devnull
     env["GIT_ALLOW_PROTOCOL"] = ""
     env["GIT_TERMINAL_PROMPT"] = "0"
+    # Offline without the --no-lazy-fetch option, which Git before 2.44 (stock Ubuntu 24.04) rejects with
+    # exit 129, so every call failed and routing printed nothing: Git releases that know GIT_NO_LAZY_FETCH
+    # honour it, and the empty GIT_ALLOW_PROTOCOL above lets no transport start on any release.
+    env["GIT_NO_LAZY_FETCH"] = "1"
     return subprocess.run(
-        ["git", "--no-optional-locks", "--no-replace-objects", "--no-lazy-fetch",
+        ["git", "--no-optional-locks", "--no-replace-objects",
          "-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null", "-C", root, *args],
         env=env,
         input=stdin,
