@@ -356,6 +356,12 @@ request) with no `--settings` argument, then removes the install. A session pass
 F1's start context and shortlist arrived and its first tool call was the Skill tool for a
 shortlisted skill, or a Read or shell print of that skill's `SKILL.md` whose result shows
 the skill's own `name:` line. It does not show that a cloud container runs the installer.
+Limits of the control session: its prompt is the ordinary Arabic question, to which F1 gives no
+prompt note even when loaded, so only the start-context check can tell a loaded F1 from none; it
+looks for F1's two context patterns, not for every hook; like the scenarios it counts a session as
+finished when it exited, whatever the exit code; and a probe that crashes leaves an older record
+file as it was. Tests cover each control check failing on its own and the control running before
+the installer.
 
 `docs/evidence/f1-claude-cloud.json` records one fresh cloud session at `15c4a0f` on a personal
 environment whose setup script is the three lines above: the environment's own log shows the

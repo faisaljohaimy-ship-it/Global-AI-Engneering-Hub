@@ -1,12 +1,16 @@
-"""The SQA field schedule stays between its two ends, and its log-domain branch cannot overflow.
+"""The SQA field schedule stays at or below its larger end; notes on two equivalent mutants.
 
 Mutation follow-up to the FIQR campaign recorded for 881cece. Removing the clamp at the end of
 `solvers._fields` survived every test although inputs exist that tell it apart: with two ends a few
-floats apart, `gamma_start * ratio ** fraction` rounds past the nearer end. The first test pins one.
+floats apart, `gamma_start * ratio ** fraction` rounds past the larger end. The first test pins six
+such inputs; the second keeps them honest. Every one overshoots above, on a rising schedule: a search
+found no input that falls below the smaller end, so the `max(..., low)` half of the clamp is not
+shown to be reachable and a mutant removing only that half still survives. The inputs depend on the
+platform's `pow`; where it rounds differently the second test fails and says so.
 
-Two more survivors replaced the `OverflowError` branch of the log-domain path. The second test
-records why no test can reach that branch: the argument of `exp` is never above the larger end's
-logarithm, for every sweep count a run could finish.
+The third test is documentation, not a regression guard: it never calls `solvers`. It records why the
+two mutants of the `except OverflowError` branch are equivalent for the ends it lists and up to
+2**50 + 1 sweeps. `_positive` puts no upper limit on sweeps, so the branch stays as a guard.
 """
 import math
 import sys
@@ -42,13 +46,18 @@ class FieldScheduleBoundsTests(unittest.TestCase):
             ratio = end / start
             raw = [start * ratio ** (step / (sweeps - 1)) for step in range(1, sweeps - 1)]
             with self.subTest(start=start, end=end, sweeps=sweeps):
-                self.assertTrue(any(not start <= field <= end for field in raw), raw)
+                self.assertTrue(any(field > end for field in raw), raw)  # above the larger end
 
-    def test_the_log_domain_exponent_never_passes_the_larger_end(self):
-        # `exp` overflows only above log(largest float). Every interior exponent is
-        # start + fraction * (end - start) with 0 < fraction < 1, so it stays at or below the
-        # larger logarithm unless rounding lifts it, which needs a fraction within one part in
-        # 2**50 of 1: a run of more than 2**50 sweeps. Checked at the fractions nearest 0 and 1.
+    def test_note_the_log_domain_exponent_stays_at_or_below_the_larger_logarithm(self):
+        # Documents an equivalent mutant; it re-types the expression of `_fields` and cannot fail on
+        # an edit there. `exp` overflows only above log(largest float). An interior exponent is
+        # L + f * (H - L) with 0 < f < 1. Falling schedule (H < L): the added term is at most 0 and
+        # rounding is monotone, so the sum is at most L. Rising schedule: the sum can round above H
+        # only if (1 - f) * (H - L) is below the rounding error, about 1.5 * 2**-43; this branch
+        # runs only when H - L is above about 708, so 1 - f must be below about 2**-52, and
+        # f = (n - 2) / (n - 1) is at most 1 - 2**-50 for n up to 2**50 + 1 sweeps. The exponent is
+        # monotone in f and (n - 2) / (n - 1) grows with n, so the last interior step at
+        # 2**50 + 1 sweeps bounds every smaller count and every other step.
         largest, smallest = sys.float_info.max, math.ulp(0.0)
         ceiling = math.log(largest)
         self.assertTrue(math.isfinite(math.exp(ceiling)))  # the ceiling itself does not overflow

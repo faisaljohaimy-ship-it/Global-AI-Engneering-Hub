@@ -156,6 +156,65 @@ class InstalledProbe(unittest.TestCase):
         for bad in (None, [], "record", {}):
             self.assertFalse(probe.passed(bad))
 
+    def control_row(self, events, exit_code=0):
+        with tempfile.TemporaryDirectory() as folder:
+            path = pathlib.Path(folder) / "control.jsonl"
+            path.write_text("\n".join(json.dumps(event) for event in events), encoding="utf-8")
+            return probe.control(path, {"exit": exit_code, "seconds": 1.0})
+
+    def test_the_control_fails_on_each_of_its_own_facts(self):
+        def hook(name, context):
+            return {"type": "system", "subtype": "hook_response", "hook_name": name,
+                    "output": json.dumps({"hookSpecificOutput": {"additionalContext": context}})}
+        done = {"type": "result", "subtype": "success"}
+        clean = self.control_row([done])
+        self.assertEqual(clean["checks"], {name: True for name in probe.CONTROL_CHECKS})
+        cases = {
+            "no_f1_start_context": ([hook("SessionStart:startup", "F1 automatic mode is on."), done], 0),
+            "no_f1_prompt_note": ([hook("UserPromptSubmit", "F1 shortlist from the local skill index"), done], 0),
+            "session_completed": ([{"type": "result", "subtype": "error_max_turns"}], 0),
+            "finished_in_time": ([done], None),
+        }
+        for name, (events, exit_code) in cases.items():
+            with self.subTest(check=name):
+                row = self.control_row(events, exit_code)
+                self.assertIs(row["checks"][name], False)
+                self.assertEqual([key for key, value in row["checks"].items() if not value], [name])
+                record = valid_record()
+                record["control_before_install"] = row
+                self.assertFalse(probe.passed(record))
+        self.assertIs(self.control_row([])["checks"]["session_completed"], False)  # an empty transcript
+
+    def test_the_control_session_runs_before_the_installer(self):
+        calls = []
+
+        class Stop(Exception):
+            pass
+
+        def fake_run(argv, **kwargs):
+            argv = [str(word) for word in argv]
+            if probe.INSTALLER in argv:
+                calls.append("check" if "--check" in argv else "install")
+                if "--check" not in argv:
+                    raise Stop
+            else:
+                calls.append("git")
+            return probe.subprocess.CompletedProcess(argv, 0, "not-enabled\n", "")
+
+        def fake_timed(argv, repo, path, timeout):
+            calls.append("session:" + ("settings" if "--settings" in argv else "plain"))
+            path.write_text(json.dumps({"type": "result", "subtype": "success"}), encoding="utf-8")
+            return {"exit": 0, "seconds": 0.1}
+
+        real_run, real_timed = probe.subprocess.run, probe._timed
+        probe.subprocess.run, probe._timed = fake_run, fake_timed
+        try:
+            with tempfile.TemporaryDirectory() as folder, self.assertRaises(Stop):
+                probe.run("claude", folder, "r" * 40)
+        finally:
+            probe.subprocess.run, probe._timed = real_run, real_timed
+        self.assertEqual(calls, ["git", "git", "check", "session:plain", "install"])
+
     def test_saved_transcripts_are_judged_again_without_a_model(self):
         with tempfile.TemporaryDirectory() as folder:
             folder = pathlib.Path(folder)
