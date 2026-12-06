@@ -46,6 +46,13 @@ INSTALLER = "scripts/install_f1_claude_auto.py"
 SOURCES = (f"{live.MODE}/settings.json", f"{live.MODE}/hook.py", f"{live.MODE}/fallback.py",
            f"{live.MODE}/tool-map.json", INSTALLER, "scripts/probe_f1_claude_live.py",
            "scripts/probe_f1_claude_installed.py")
+# The exact check names of a record. A verdict needs every one of them, no other, each exactly True.
+CONTROL_CHECKS = ("session_completed", "finished_in_time", "no_f1_start_context", "no_f1_prompt_note")
+SCENARIO_CHECKS = ("session_completed", "f1_start_context", "agents_discovered", "router_skill_discovered",
+                   "f1_shortlist_injected", "main_session_wrote_nothing", "repository_unchanged", "answer_language",
+                   "first_tool_used_shortlisted_skill", "finished_in_time")
+INSTALL_TRUE = ("no_f1_hook_before", "local_settings_equal_committed", "work_tree_clean_after_install",
+                "local_settings_absent_after_remove")
 PRINTERS = {"cat", "head", "sed", "less", "more"}
 GIT = ("git", "-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null")
 
@@ -181,17 +188,94 @@ def control(path, run_info):
     return row
 
 
+def all_true(checks, names):
+    """True only for a dict with exactly these keys, each the value True itself (not 1, "true" or [True])."""
+    return (isinstance(checks, dict) and set(checks) == set(names) and len(checks) == len(names)
+            and all(checks[name] is True for name in names))
+
+
+def _is_int(value, expected):
+    return type(value) is int and value == expected
+
+
 def passed(record):
-    """The verdict, from the recorded facts only; the record test recomputes it."""
-    install = record["install"]
-    return bool(install["no_f1_hook_before"] and install["check_before"] == "not-enabled"
-                and install["install_exit"] == 0 and install["local_settings_equal_committed"]
-                and install["local_settings_sha256"] == record["sources"][f"{live.MODE}/settings.json"]
-                and install["work_tree_clean_after_install"] and install["remove_exit"] == 0
-                and install["local_settings_absent_after_remove"]
-                and all(record["control_before_install"]["checks"].values())
-                and set(record["scenarios"]) == set(SCENARIOS)
-                and all(all(row["checks"].values()) and row["skill_used"] for row in record["scenarios"].values()))
+    """The verdict, from the recorded facts only; the record test recomputes it.
+
+    Nothing is taken on trust: a missing block, a missing or extra check, or a value that is merely
+    truthy fails. An empty `checks` object fails, where `all()` alone would have passed it.
+    """
+    if not isinstance(record, dict):
+        return False
+    install, control_row = record.get("install"), record.get("control_before_install")
+    sources, rows = record.get("sources"), record.get("scenarios")
+    if not (isinstance(install, dict) and isinstance(control_row, dict) and isinstance(sources, dict)
+            and isinstance(rows, dict)):
+        return False
+    digest = sources.get(f"{live.MODE}/settings.json")
+    if not (all(install.get(name) is True for name in INSTALL_TRUE)
+            and install.get("check_before") == "not-enabled"
+            and _is_int(install.get("install_exit"), 0) and _is_int(install.get("remove_exit"), 0)
+            and isinstance(digest, str) and re.fullmatch(r"[0-9a-f]{64}", digest)
+            and install.get("local_settings_sha256") == digest):
+        return False
+    if not (all_true(control_row.get("checks"), CONTROL_CHECKS)
+            and _is_int(control_row.get("f1_start_context_bytes"), 0)
+            and _is_int(control_row.get("f1_prompt_context_bytes"), 0)):
+        return False
+    if set(rows) != set(SCENARIOS):
+        return False
+    for row in rows.values():
+        if not (isinstance(row, dict) and all_true(row.get("checks"), SCENARIO_CHECKS)):
+            return False
+        used, shortlist = row.get("skill_used"), row.get("shortlist")
+        if not (isinstance(used, dict) and isinstance(shortlist, list) and isinstance(used.get("skill"), str)
+                and used["skill"] in shortlist and used.get("route") in ("skill-tool", "read", "shell-print")):
+            return False
+    return True
+
+
+def _saved(path):
+    try:
+        value = json.loads(pathlib.Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return value if isinstance(value, dict) else {}
+
+
+def reevaluate(folder, record):
+    """Judge a run's saved transcripts again with this file's checks; no model, no install.
+
+    The record's `base_revision` and `sources` stay those of the run. What this adds says which
+    verifier judged it again: the digest of this file, and whether the saved transcripts are the
+    recorded ones and give the recorded checks and skill.
+    """
+    folder = pathlib.Path(folder)
+    rows = record.get("scenarios") if isinstance(record.get("scenarios"), dict) else {}
+    again = {"control_before_install": control(folder / "control.jsonl", _saved(folder / "control-run.json"))}
+    for name in SCENARIOS:
+        again[name] = judge(name, folder / f"{name}.jsonl", _saved(folder / f"{name}-end.json"),
+                            _saved(folder / f"{name}-run.json"))
+    recorded = {"control_before_install": record.get("control_before_install"),
+                **{name: rows.get(name) for name in SCENARIOS}}
+    same = {name: {key: isinstance(recorded[name], dict) and recorded[name].get(key) == row.get(key)
+                   for key in ("transcript_sha256", "checks", *(("skill_used",) if name in SCENARIOS else ()))}
+            for name, row in again.items()}
+    result = {
+        "verifier_sha256": hashlib.sha256(pathlib.Path(__file__).read_bytes()).hexdigest(),
+        "run_revision": record.get("base_revision"),
+        "run_probe_sha256": (record.get("sources") or {}).get("scripts/probe_f1_claude_installed.py"),
+        "evaluated_at": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "model_called": False,
+        "same_transcripts": all(row["transcript_sha256"] for row in same.values()),
+        "same_checks": all(row["checks"] for row in same.values()),
+        "same_skill_used": all(same[name]["skill_used"] for name in SCENARIOS),
+        "note": "The run was made by the probe at run_probe_sha256 (commit run_revision). The verdict rules "
+                "at verifier_sha256 are later; they judged the saved transcripts and the recorded facts, and "
+                "ran no session.",
+    }
+    result["passed"] = bool(result["same_transcripts"] and result["same_checks"] and result["same_skill_used"]
+                            and passed(record))
+    return result
 
 
 def _timed(argv, repo, path, timeout):
@@ -288,8 +372,18 @@ def main(argv=None):
     parser.add_argument("--transcripts", help="private folder for transcripts, outside Git")
     parser.add_argument("--out")
     parser.add_argument("--confirm-model-use", action="store_true",
-                        help="required for a run: two live sessions use model quota")
+                        help="required for a run: three live sessions use model quota")
+    parser.add_argument("--evaluate", metavar="FOLDER",
+                        help="judge a run's saved transcripts again and add the result to --out; no model")
     args = parser.parse_args(argv)
+    if args.evaluate:
+        if not args.out:
+            parser.error("--evaluate needs --out, the record of that run")
+        record = json.loads(pathlib.Path(args.out).read_text(encoding="utf-8"))
+        record["reevaluation"] = reevaluate(args.evaluate, record)
+        pathlib.Path(args.out).write_text(json.dumps(record, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        print(json.dumps(record["reevaluation"]))
+        return 0 if record["reevaluation"]["passed"] else 1
     if not (args.claude and args.transcripts and args.out):
         parser.error("--claude, --transcripts and --out are required")
     if not args.confirm_model_use:

@@ -161,5 +161,17 @@
     "Isolation from environment variables or command-line defaults of this host other than the settings files listed under install.f1_hooks_before.",
     "The specialist protocol without --settings; probe_f1_claude_live.py covers it with --settings.",
     "Codex."
-  ]
+  ],
+  "reevaluation": {
+    "verifier_sha256": "3d4ca827f9c77f6a4b88204baa09c8e43601f0672d7bbebd5533bd9b01d42110",
+    "run_revision": "2b8c8cc1c11c2d7dd731d43dc93cf2a6397f4575",
+    "run_probe_sha256": "d762f0d8c3bbf25f69e088acd24a9d373f392cd74911f8b9e6067c602a82d2c9",
+    "evaluated_at": "2026-12-06T16:20:01Z",
+    "model_called": false,
+    "same_transcripts": true,
+    "same_checks": true,
+    "same_skill_used": true,
+    "note": "The run was made by the probe at run_probe_sha256 (commit run_revision). The verdict rules at verifier_sha256 are later; they judged the saved transcripts and the recorded facts, and ran no session.",
+    "passed": true
+  }
 }

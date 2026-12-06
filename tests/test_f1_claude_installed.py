@@ -14,6 +14,24 @@ RECORD = ROOT / "docs/evidence/f1-claude-installed.json"
 SKILL_TEXT = "---\nname: security-review\ndescription: Review.\n---\n"
 
 
+def valid_record():
+    """A record with the whole schema the verdict reads, every fact as a passing run records it."""
+    digest = "d" * 64
+    return {"base_revision": "r" * 40,
+            "sources": {f"{probe.live.MODE}/settings.json": digest, "scripts/probe_f1_claude_installed.py": "p" * 64},
+            "install": {"no_f1_hook_before": True, "check_before": "not-enabled", "install_exit": 0,
+                        "local_settings_equal_committed": True, "local_settings_sha256": digest,
+                        "work_tree_clean_after_install": True, "remove_exit": 0,
+                        "local_settings_absent_after_remove": True},
+            "control_before_install": {"f1_start_context_bytes": 0, "f1_prompt_context_bytes": 0,
+                                       "transcript_sha256": "c" * 64,
+                                       "checks": {name: True for name in probe.CONTROL_CHECKS}},
+            "scenarios": {name: {"checks": {check: True for check in probe.SCENARIO_CHECKS},
+                                 "transcript_sha256": "t" * 64, "shortlist": ["security-review"],
+                                 "skill_used": {"skill": "security-review", "route": "shell-print"}}
+                          for name in probe.SCENARIOS}}
+
+
 def transcript(folder, name, data, result, *, is_error=False, parent=None):
     events = [
         {"type": "assistant", "parent_tool_use_id": parent,
@@ -72,28 +90,84 @@ class InstalledProbe(unittest.TestCase):
         self.assertIsNone(self.use("Bash", {"command": "cat skills/release-engineering/SKILL.md"},
                                    "name: release-engineering\n"))
 
-    def test_the_verdict_follows_every_recorded_fact(self):
-        good = {"sources": {f"{probe.live.MODE}/settings.json": "d"},
-                "install": {"no_f1_hook_before": True, "check_before": "not-enabled", "install_exit": 0,
-                            "local_settings_equal_committed": True, "local_settings_sha256": "d",
-                            "work_tree_clean_after_install": True, "remove_exit": 0,
-                            "local_settings_absent_after_remove": True},
-                "control_before_install": {"checks": {"no_f1_start_context": True}},
-                "scenarios": {name: {"checks": {"a": True}, "skill_used": {"skill": "s"}}
-                              for name in probe.SCENARIOS}}
-        self.assertTrue(probe.passed(good))
-        for change in (("install", "no_f1_hook_before", False), ("install", "check_before", "already-enabled"),
-                       ("install", "local_settings_sha256", "e"), ("install", "remove_exit", 2),
-                       ("control_before_install", "checks", {"no_f1_start_context": False})):
-            bad = json.loads(json.dumps(good))
-            bad[change[0]][change[1]] = change[2]
-            self.assertFalse(probe.passed(bad), change)
-        bad = json.loads(json.dumps(good))
-        bad["scenarios"][probe.SCENARIOS[0]]["skill_used"] = None
-        self.assertFalse(probe.passed(bad))
-        bad = json.loads(json.dumps(good))
-        bad["scenarios"][probe.SCENARIOS[1]]["checks"]["a"] = False
-        self.assertFalse(probe.passed(bad))
+    def test_the_verdict_accepts_the_full_schema(self):
+        self.assertTrue(probe.passed(valid_record()))
+        self.assertEqual(len(probe.CONTROL_CHECKS), 4)
+        self.assertEqual(len(probe.SCENARIO_CHECKS), 10)
+
+    def test_the_verdict_follows_every_install_fact(self):
+        for key, value in (("no_f1_hook_before", False), ("no_f1_hook_before", 1), ("check_before", "already-enabled"),
+                           ("install_exit", 1), ("install_exit", False), ("install_exit", None),
+                           ("local_settings_equal_committed", "true"), ("local_settings_sha256", "e" * 64),
+                           ("work_tree_clean_after_install", [True]), ("remove_exit", 2), ("remove_exit", False),
+                           ("local_settings_absent_after_remove", 1)):
+            record = valid_record()
+            record["install"][key] = value
+            self.assertFalse(probe.passed(record), (key, value))
+            record = valid_record()
+            del record["install"][key]
+            self.assertFalse(probe.passed(record), key)
+
+    def check_positions(self):
+        yield "control", (lambda record: record["control_before_install"]), probe.CONTROL_CHECKS
+        for name in probe.SCENARIOS:
+            yield name, (lambda record, name=name: record["scenarios"][name]), probe.SCENARIO_CHECKS
+
+    def test_the_verdict_needs_every_check_exactly_true_in_every_position(self):
+        for where, row_of, names in self.check_positions():
+            for bad in ({}, None, [], [True] * len(names), "checks", list(names)):
+                record = valid_record()
+                row_of(record)["checks"] = bad
+                self.assertFalse(probe.passed(record), (where, bad))
+            record = valid_record()
+            del row_of(record)["checks"]
+            self.assertFalse(probe.passed(record), (where, "no checks"))
+            for name in names:
+                record = valid_record()
+                del row_of(record)["checks"][name]
+                self.assertFalse(probe.passed(record), (where, name, "missing"))
+                for value in (False, 1, "true", [True], None, 1.0):
+                    record = valid_record()
+                    row_of(record)["checks"][name] = value
+                    self.assertFalse(probe.passed(record), (where, name, value))
+            record = valid_record()
+            row_of(record)["checks"]["extra"] = True
+            self.assertFalse(probe.passed(record), (where, "extra"))
+
+    def test_the_verdict_needs_both_scenarios_a_control_and_a_shortlisted_skill(self):
+        for change in (lambda r: r.pop("scenarios"), lambda r: r.pop("control_before_install"),
+                       lambda r: r.pop("install"), lambda r: r.pop("sources"),
+                       lambda r: r["scenarios"].pop(probe.SCENARIOS[0]),
+                       lambda r: r["scenarios"].update(extra=r["scenarios"][probe.SCENARIOS[0]]),
+                       lambda r: r["scenarios"].update({probe.SCENARIOS[1]: None}),
+                       lambda r: r["scenarios"][probe.SCENARIOS[0]].update(skill_used=None),
+                       lambda r: r["scenarios"][probe.SCENARIOS[0]].update(skill_used=True),
+                       lambda r: r["scenarios"][probe.SCENARIOS[0]].update(
+                           skill_used={"skill": "release-engineering", "route": "skill-tool"}),
+                       lambda r: r["scenarios"][probe.SCENARIOS[0]].update(
+                           skill_used={"skill": "security-review", "route": "note"}),
+                       lambda r: r["scenarios"][probe.SCENARIOS[1]].update(shortlist=[]),
+                       lambda r: r["control_before_install"].update(f1_start_context_bytes=1435),
+                       lambda r: r["control_before_install"].update(f1_prompt_context_bytes=False),
+                       lambda r: r["control_before_install"].pop("f1_start_context_bytes")):
+            record = valid_record()
+            change(record)
+            self.assertFalse(probe.passed(record))
+        for bad in (None, [], "record", {}):
+            self.assertFalse(probe.passed(bad))
+
+    def test_saved_transcripts_are_judged_again_without_a_model(self):
+        with tempfile.TemporaryDirectory() as folder:
+            folder = pathlib.Path(folder)
+            for name in ("control", *probe.SCENARIOS):
+                (folder / f"{name}.jsonl").write_text(json.dumps({"type": "result"}), encoding="utf-8")
+            result = probe.reevaluate(folder, valid_record())
+        self.assertFalse(result["model_called"])
+        self.assertFalse(result["same_transcripts"])  # not the recorded transcripts
+        self.assertFalse(result["passed"])
+        self.assertEqual(result["verifier_sha256"],
+                         hashlib.sha256((ROOT / "scripts/probe_f1_claude_installed.py").read_bytes()).hexdigest())
+        self.assertEqual(result["run_revision"], "r" * 40)
 
     def test_a_subagent_call_is_not_the_main_session_using_the_skill(self):
         self.assertIsNone(self.use("Skill", {"skill": "security-review"}, "Launching skill", parent="p1"))
@@ -121,23 +195,36 @@ class InstalledProbe(unittest.TestCase):
             probe.main(["--claude", "claude", "--transcripts", tempfile.gettempdir(), "--out", "x.json"])
 
     @unittest.skipUnless(RECORD.is_file(), "no installed-mode record in this checkout")
-    def test_the_record_is_bound_to_the_gate_and_installer_sources(self):
+    def test_the_record_is_bound_to_the_run_sources_and_to_this_verifier(self):
         record = json.loads(RECORD.read_text(encoding="utf-8"))
         self.assertEqual(record["schema"], probe.SCHEMA)
         self.assertEqual(sorted(record["sources"]), sorted(probe.SOURCES))
+        own = "scripts/probe_f1_claude_installed.py"
+        current = {path: hashlib.sha256((ROOT / path).read_bytes()).hexdigest() for path in probe.SOURCES}
         for path, digest in record["sources"].items():
-            self.assertEqual(hashlib.sha256((ROOT / path).read_bytes()).hexdigest(), digest, path)
-        self.assertTrue(record["passed"])
+            if path != own:  # what the sessions ran with: the gate, the installer, the transcript reader
+                self.assertEqual(current[path], digest, path)
+        # This probe's own digest in `sources` is the version that made the run. If the verdict rules
+        # changed since, the record must say that this version judged the saved transcripts again.
+        again = record.get("reevaluation")
+        if record["sources"][own] != current[own]:
+            self.assertIsInstance(again, dict, "the probe changed after the run: re-evaluate the saved transcripts")
+            self.assertEqual(again["verifier_sha256"], current[own])
+        if again is not None:
+            self.assertEqual(again["run_probe_sha256"], record["sources"][own])
+            self.assertEqual(again["run_revision"], record["base_revision"])
+            self.assertIs(again["model_called"], False)
+            for key in ("same_transcripts", "same_checks", "same_skill_used", "passed"):
+                self.assertIs(again[key], True, key)
+        self.assertIs(record["passed"], True)
         self.assertTrue(probe.passed(record))  # recomputed from the recorded facts
         self.assertEqual(record["host"]["settings_argument"], "none")
-        self.assertEqual(record["control_before_install"]["f1_start_context_bytes"], 0)
         for name in probe.SCENARIOS:
-            self.assertTrue(record["scenarios"][name]["passed"], name)
-            self.assertIn(record["scenarios"][name]["skill_used"]["skill"], record["scenarios"][name]["shortlist"])
+            self.assertEqual(list(record["scenarios"][name]["checks"]), list(probe.SCENARIO_CHECKS))
+        self.assertEqual(list(record["control_before_install"]["checks"]), list(probe.CONTROL_CHECKS))
         text = RECORD.read_text(encoding="utf-8")
         for private in ("/tmp/", "/home/", "/root/"):
             self.assertNotIn(private, text)
-
 
 if __name__ == "__main__":
     unittest.main()
