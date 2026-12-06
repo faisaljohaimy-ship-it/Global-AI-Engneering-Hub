@@ -370,6 +370,12 @@ script printing `enabled` before Claude Code started, and the session's first to
 so that record does not show the F1 context arriving in the cloud; it is one Arabic session with no
 control, and its verdict is partial.
 
+`docs/evidence/f1-claude-interactive.json` records one interactive terminal session at `68bc406`
+after the local install, observed by hand: the folder-trust prompt names the hooks and defaults to
+"No, exit"; after "Yes", the client's own session log holds F1's start context and shortlist as
+`hook_additional_context` records, and the first tool call was the Skill tool for
+`security-review`. One Arabic session, no control, not a repeatable probe.
+
 `docs/evidence/f1-claude-live.json` records `scripts/probe_f1_claude_live.py`: four fresh
 `claude -p` sessions with a real model (it needs `--confirm-model-use`): an ordinary
 Arabic question, an Arabic and an English engineering request, and the whole protocol
