@@ -180,6 +180,7 @@ absent here and is bound, or moved to `unbound` with a reason, in the next regis
 |---|---|---|
 | `tests/codex/test_*.py` | unbound | Native Codex adapters, policy parity and dual-engine fixtures run in the required full Python CI suite. The native CLI discovery receipt is recorded separately. |
 | `tests/test_fiqr_*.py` | unbound | The FIQR vertical slice (task contract, solver portfolio, benchmark lab) runs in the full Python CI suite; no layer lists it until a registry pass binds its interfaces. |
+| `tests/test_runtime.py` | unbound | The F1 persistent runtime (durable queue, watchdog, supervisor) runs in the full Python CI suite; its process tests kill real workers. No layer lists it until a registry pass binds its interfaces. |
 | `tests/test_mock_bridge.py` | unbound | The full Python CI suite runs the bridge contract tests. The end-to-end mock test requires a privately staged, hash-pinned fixture and Node.js 24 or later with loopback access. |
 | `tests/test_automatic_activation.py` | unbound | The full Python CI suite exercises routing and hook contracts. Native discovery requires an isolated Codex CLI profile on a supported host. |
 | `tests/test_automatic_mcp.py` | unbound | The full Python CI suite exercises authenticated Streamable HTTP. Native MCP client interoperability is verified separately when the optional client is installed. |

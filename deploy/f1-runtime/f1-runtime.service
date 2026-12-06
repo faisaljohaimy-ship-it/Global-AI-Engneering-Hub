@@ -1,0 +1,27 @@
+# systemd unit for the F1 persistent runtime. Install as a system unit on a host the
+# owner has authorized; see README.md in this directory. Nothing installs it for you.
+[Unit]
+Description=F1 persistent runtime (supervisor, watchdog and workers)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=f1
+Group=f1
+WorkingDirectory=/opt/f1/hub
+StateDirectory=f1-runtime
+StateDirectoryMode=0700
+ExecStart=/usr/bin/python3 -I -B -m engineering_os.runtime --state-dir /var/lib/f1-runtime supervise --workers 2
+Restart=always
+RestartSec=2
+KillMode=control-group
+TimeoutStopSec=30
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/f1-runtime
+
+[Install]
+WantedBy=multi-user.target
