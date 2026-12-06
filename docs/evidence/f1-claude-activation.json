@@ -1,7 +1,7 @@
 {
   "schema": "gaie.f1.claude-activation.v1",
   "command": "python3 scripts/probe_f1_claude_host.py --claude \"$(command -v claude)\" --out docs/evidence/f1-claude-activation.json",
-  "recorded_at": "2026-12-05T15:26:49Z",
+  "recorded_at": "2026-12-06T18:40:33Z",
   "host": {
     "claude_code": "2.1.337 (Claude Code)",
     "model": "none: scripted loopback stand-in",
@@ -9,10 +9,10 @@
     "permission_mode": "bypassPermissions",
     "settings": ".claude/f1-automatic/settings.json"
   },
-  "base_revision": "0ca15e00e3e3bc7f75549953d9e5bdb3408e4c44",
+  "base_revision": "18688a2c3531244b0d33e3df02ca79c9606a5d0a",
   "uncommitted_sources": [],
   "sources": {
-    ".claude/f1-automatic/hook.py": "075a6962846571633e65462c0d97da6bfe164263f8f940f9edfbe53ef7c375c9",
+    ".claude/f1-automatic/hook.py": "e5921de536ba8738bff7170ca9c251729a3981ba99f38391c09e2254f7b60396",
     ".claude/f1-automatic/settings.json": "0500e01ebd10307f741d66b242d07c2d4d8f09ddefe77fb4ac4f653d4d624d6b",
     ".claude/f1-automatic/fallback.py": "317992cf2a50fe17d11f351f4476e04d769e54d8411fce8d96d8004d8bef477c",
     ".claude/f1-automatic/tool-map.json": "54a4ff84fc6d898ab9b4bb75f3c6c75666bd432d7f8a01ec01fbacd17e06c7e3",
@@ -36,7 +36,7 @@
   "scenarios": {
     "specialist-without-grant": {
       "exit": 0,
-      "seconds": 1.97,
+      "seconds": 2.1,
       "calls": [
         {
           "tool": "Write",
@@ -74,7 +74,7 @@
     },
     "specialist-with-grant": {
       "exit": 0,
-      "seconds": 1.95,
+      "seconds": 1.97,
       "calls": [
         {
           "tool": "Write",
@@ -125,7 +125,7 @@
     },
     "main-session-write": {
       "exit": 0,
-      "seconds": 0.96,
+      "seconds": 1.16,
       "calls": [
         {
           "tool": "Write",
@@ -140,7 +140,7 @@
     },
     "broken-hook-main-session": {
       "exit": 0,
-      "seconds": 0.75,
+      "seconds": 0.76,
       "calls": [
         {
           "tool": "Write",
@@ -155,7 +155,7 @@
     },
     "broken-hook-specialist": {
       "exit": 0,
-      "seconds": 1.34,
+      "seconds": 1.49,
       "calls": [
         {
           "tool": "Write",
@@ -192,7 +192,7 @@
     },
     "cut-hook-main-session": {
       "exit": 0,
-      "seconds": 0.81,
+      "seconds": 0.83,
       "calls": [
         {
           "tool": "Write",
@@ -207,7 +207,7 @@
     },
     "cut-hook-specialist": {
       "exit": 0,
-      "seconds": 1.64,
+      "seconds": 1.75,
       "calls": [
         {
           "tool": "Write",
@@ -245,7 +245,7 @@
     "ordinary-question": {
       "prompt": "QZX-ORD ما عاصمة فرنسا؟",
       "exit": 0,
-      "seconds": 0.85,
+      "seconds": 0.86,
       "model_requests": {
         "without_mode": 1,
         "with_mode": 1
@@ -271,7 +271,7 @@
     "english-engineering": {
       "prompt": "QZX-EN Add a security review of the dependency supply chain",
       "exit": 0,
-      "seconds": 0.89,
+      "seconds": 1.01,
       "model_requests": {
         "without_mode": 1,
         "with_mode": 1
@@ -285,15 +285,15 @@
   "measurements": {
     "prompt_hook": {
       "ordinary-question": {
-        "ms_median": 94.5,
+        "ms_median": 116.2,
         "context_bytes": 0
       },
       "arabic-engineering": {
-        "ms_median": 103.1,
+        "ms_median": 129.9,
         "context_bytes": 280
       },
       "english-engineering": {
-        "ms_median": 98.3,
+        "ms_median": 118.2,
         "context_bytes": 280
       }
     },
@@ -301,8 +301,8 @@
     "synthetic_2000": {
       "counted_as_ready": false,
       "rows": 2000,
-      "index_build_ms": 74.7,
-      "shortlist_ms_max": 13.2,
+      "index_build_ms": 71.6,
+      "shortlist_ms_max": 14.81,
       "context_bytes_max": 454,
       "model_calls": 0
     }
