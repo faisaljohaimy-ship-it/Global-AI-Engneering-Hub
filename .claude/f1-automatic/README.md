@@ -357,6 +357,13 @@ F1's start context and shortlist arrived and its first tool call was the Skill t
 shortlisted skill, or a Read or shell print of that skill's `SKILL.md` whose result shows
 the skill's own `name:` line. It does not show that a cloud container runs the installer.
 
+`docs/evidence/f1-claude-cloud.json` records one fresh cloud session at `15c4a0f` on a personal
+environment whose setup script is the three lines above: the environment's own log shows the
+script printing `enabled` before Claude Code started, and the session's first tool call read
+`skills/security-review/SKILL.md`. The event list a second session can read holds no hook events,
+so that record does not show the F1 context arriving in the cloud; it is one Arabic session with no
+control, and its verdict is partial.
+
 `docs/evidence/f1-claude-live.json` records `scripts/probe_f1_claude_live.py`: four fresh
 `claude -p` sessions with a real model (it needs `--confirm-model-use`): an ordinary
 Arabic question, an Arabic and an English engineering request, and the whole protocol

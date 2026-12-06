@@ -1,0 +1,41 @@
+{
+  "schema": "gaie.f1.claude-cloud.v1",
+  "recorded_at": "2026-12-06T17:25:00Z",
+  "what": "One fresh Claude Code cloud session on a personal environment whose setup script runs scripts/install_f1_claude_auto.py. Observed through the session's event list, not through a probe script.",
+  "revision": "15c4a0f610d7815792907923e167afcd5315c88b",
+  "branch": "claude/friendly-hawking-tceh50",
+  "claude_code_version": "2.1.337",
+  "environment": {
+    "scope": "personal",
+    "setup_script_sha256": "68f8c38fe2a5f1b46d84cd0138a1ff54b6623103509dcd6a94dec84d78d2a30c",
+    "setup_script_lines": [
+      "if [ -f Global-AI-Engneering-Hub/scripts/install_f1_claude_auto.py ]; then",
+      "  (cd Global-AI-Engneering-Hub && python3 -I scripts/install_f1_claude_auto.py) || true",
+      "fi"
+    ]
+  },
+  "host_observed": {
+    "setup_script_step": "completed",
+    "setup_script_output": "enabled",
+    "source": "env_manager_log events, written by the environment manager before Claude Code started"
+  },
+  "session": {
+    "request": "engineering-arabic (the live probe's Arabic read-only prompt, plus: no commit, branch or pull request)",
+    "first_tool": "Read",
+    "first_tool_target": "skills/security-review/SKILL.md",
+    "first_tool_result_shows_skill_name": true,
+    "files_changed": 0,
+    "turn_result": "success",
+    "cost_usd": 3.1974
+  },
+  "not_shown": [
+    "The event list returns no hook events, so the F1 start context and shortlist are not seen directly; opening the skill first is also what AGENTS.md asks for without the hook.",
+    "A follow-up from the observing session asking the cloud session to quote its hook context was declined by that session as a message from another session.",
+    "One session, Arabic only; no control session before the environment existed; the interactive desktop or terminal client was not used.",
+    "The installer exists only on this branch until it is merged, so a session started from main gets no install."
+  ],
+  "events_sha256": "9e5176cefdcd2012c5cc76ee3704b1b55fb7de14d51c12f87690d144f669dc23",
+  "events_kept": "private, outside Git",
+  "passed": null,
+  "verdict": "partial: the cloud install ran by itself; hook delivery in the cloud is not directly observed"
+}
