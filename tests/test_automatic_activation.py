@@ -78,6 +78,10 @@ class AutomaticActivationTests(unittest.TestCase):
                 "Audit the OPA decision table in this repository",
                 "افحص جدول قرارات ريغو في هذا المستودع",
             )),
+            ("pyproject-static-metadata-review", "pypa/pyproject-metadata", (
+                "Audit PEP 621 project metadata in this repository",
+                "دقّق بيانات PEP 621 لمشروع بايثون في هذا المستودع",
+            )),
         )
         for skill, tool, prompts in cases:
             for prompt in prompts:
@@ -88,6 +92,9 @@ class AutomaticActivationTests(unittest.TestCase):
 
     def test_new_local_audits_require_a_complete_unambiguous_request(self):
         self.assertEqual(self.classify("What is a Rego decision table?")["status"], "ignored")
+        for prompt in ("Audit PEP 508 dependency metadata in this repository",
+                       "Audit issue 621 metadata in this repository"):
+            self.assertNotIn("pypa/pyproject-metadata", self.classify(prompt).get("capabilities", []))
         generic = self.classify("Audit Python in this repository")
         self.assertEqual(generic["skill"], "gaie-audit")
         self.assertNotIn("astral-sh/ruff", generic["capabilities"])

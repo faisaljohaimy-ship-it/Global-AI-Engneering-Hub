@@ -27,7 +27,7 @@ class SkillFabricTests(unittest.TestCase):
         policy, _ = skill_fabric.load()
         canonical = sorted(path.parent.name for path in (ROOT / "skills").glob("*/SKILL.md"))
         self.assertEqual(sorted(row["id"] for row in policy["skills"]), canonical)
-        self.assertEqual(len(canonical), 52)
+        self.assertEqual(len(canonical), 53)
 
     def test_every_intent_has_complete_non_executing_accounting(self):
         for intent in skill_fabric.load()[0]["intents"]:

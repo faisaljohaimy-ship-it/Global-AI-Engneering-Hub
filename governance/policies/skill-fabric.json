@@ -1122,6 +1122,45 @@
         "tools/opa-decision-table/policy.rego",
         "tools/opa-decision-table/policy_test.rego"
       ]
+    },
+    {
+      "id": "pyproject-static-metadata-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "621"
+        ],
+        [
+          "pep",
+          "pyproject",
+          "بايثون"
+        ],
+        [
+          "metadata",
+          "بيانات"
+        ]
+      ],
+      "local_tool": "pypa/pyproject-metadata",
+      "role": "validate explicitly supplied inline Python project metadata",
+      "reason": "An explicit scoped request selects one reviewed local capability.",
+      "evidence_inputs": [
+        "engineering_os/__init__.py",
+        "engineering_os/contracts.py",
+        "engineering_os/governor.py",
+        "scripts/probe_pyproject_static_metadata.py",
+        "scripts/security_scan.py",
+        "swarm/phase3/cage.py",
+        "tools/pyproject-static-metadata/README.md",
+        "tools/pyproject-static-metadata/check.py",
+        "tools/pyproject-static-metadata/requirements.lock",
+        "tools/pyproject-static-metadata/worker.py"
+      ]
     }
   ]
 }
