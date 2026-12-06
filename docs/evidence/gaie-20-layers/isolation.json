@@ -13,20 +13,20 @@
   },
   "host": {
     "apparmor_restrict_unprivileged_userns": null,
-    "caller_is_root": true,
-    "ipv6": false,
+    "caller_is_root": false,
+    "ipv6": true,
     "kernel": "6.18",
     "libseccomp": true,
     "machine": "x86_64",
-    "max_user_namespaces": "64271",
+    "max_user_namespaces": "71955",
     "measured_here_only": "values hold for this host; other hosts measure their own tier",
-    "python": "3.13.18",
-    "uid_is_root": true,
+    "python": "3.12.14",
+    "uid_is_root": false,
     "unprivileged_userns_clone": null,
-    "unshare": "unshare from util-linux 2.39.3"
+    "unshare": "unshare from util-linux 2.41.5"
   },
   "measured": true,
-  "measured_on": "2026-11-28",
+  "measured_on": "2026-12-06",
   "not_enforced": [
     "number of processes: a sandbox mapped to uid 0 is exempt from RLIMIT_NPROC (bounded by timeout only)",
     "the base probe does not measure strict profile socket, filesystem or environment restrictions",
@@ -47,7 +47,7 @@
     {
       "command": "unshare -n true",
       "name": "root network namespace (cage.network_wall)",
-      "result": true
+      "result": false
     },
     {
       "command": "unshare --user --map-root-user --mount --propagation private --pid --fork --kill-child --net -- python3 -I -B -S -c <governor._sandbox_init> <spec>; then python3 -I -S -c <probe>",
@@ -93,37 +93,37 @@
           [
             "/dev/null",
             "/null",
-            "devtmpfs",
+            "tmpfs",
             "ro"
           ],
           [
             "/dev/zero",
             "/zero",
-            "devtmpfs",
+            "tmpfs",
             "ro"
           ],
           [
             "/dev/full",
             "/full",
-            "devtmpfs",
+            "tmpfs",
             "ro"
           ],
           [
             "/dev/random",
             "/random",
-            "devtmpfs",
+            "tmpfs",
             "ro"
           ],
           [
             "/dev/urandom",
             "/urandom",
-            "devtmpfs",
+            "tmpfs",
             "ro"
           ],
           [
             "/dev/tty",
             "/tty",
-            "devtmpfs",
+            "tmpfs",
             "ro"
           ],
           [
@@ -139,15 +139,27 @@
             "rw"
           ],
           [
+            "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin",
+            "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin",
+            "overlay",
+            "ro"
+          ],
+          [
+            "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12",
+            "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12",
+            "overlay",
+            "ro"
+          ],
+          [
             "<workspace>",
             "<workspace>",
-            "ext4",
+            "overlay",
             "rw"
           ],
           [
             "/usr",
             "/usr",
-            "ext4",
+            "overlay",
             "ro"
           ]
         ],
@@ -175,8 +187,8 @@
             },
             "properties": {
               "af_inet6_host_loopback": {
-                "observed": "not applicable here",
-                "status": "not-available"
+                "observed": "held inside the target test",
+                "status": "enforced"
               },
               "af_inet_host_address": {
                 "observed": "held inside the target test",
@@ -250,8 +262,8 @@
             },
             "properties": {
               "af_inet6_host_loopback": {
-                "observed": "not applicable here",
-                "status": "not-available"
+                "observed": "ok:connected",
+                "status": "not-enforced"
               },
               "af_inet_host_address": {
                 "observed": "ok:connected",
@@ -270,8 +282,8 @@
                 "status": "enforced"
               },
               "capabilities": {
-                "observed": "CapEff 000001fffeffffff euid 0",
-                "status": "not-enforced"
+                "observed": "held inside the target test",
+                "status": "enforced"
               },
               "child_process_contained": {
                 "observed": "child exit 0",
@@ -290,11 +302,11 @@
                 "status": "not-enforced"
               },
               "read_caller_home": {
-                "observed": "ok:16832",
+                "observed": "ok:33188",
                 "status": "not-enforced"
               },
               "read_etc_passwd": {
-                "observed": "ok:2792",
+                "observed": "ok:1122",
                 "status": "not-enforced"
               },
               "read_outside_file": {
@@ -316,8 +328,8 @@
             },
             "properties": {
               "af_inet6_host_loopback": {
-                "observed": "host has no IPv6",
-                "status": "not-available"
+                "observed": "ConnectionRefusedError:111",
+                "status": "enforced"
               },
               "af_inet_host_address": {
                 "observed": "OSError:101",
@@ -382,8 +394,8 @@
             },
             "properties": {
               "af_inet6_host_loopback": {
-                "observed": "host has no IPv6",
-                "status": "not-available"
+                "observed": "PermissionError:1",
+                "status": "enforced"
               },
               "af_inet_host_address": {
                 "observed": "PermissionError:1",
@@ -452,8 +464,8 @@
             },
             "properties": {
               "af_inet6_host_loopback": {
-                "observed": "host has no IPv6",
-                "status": "not-available"
+                "observed": "ConnectionRefusedError:111",
+                "status": "enforced"
               },
               "af_inet_host_address": {
                 "observed": "OSError:101",
@@ -521,8 +533,8 @@
             },
             "properties": {
               "af_inet6_host_loopback": {
-                "observed": "host has no IPv6",
-                "status": "not-available"
+                "observed": "ok:connected",
+                "status": "not-enforced"
               },
               "af_inet_host_address": {
                 "observed": "ok:connected",
@@ -541,8 +553,8 @@
                 "status": "enforced"
               },
               "capabilities": {
-                "observed": "CapEff 000001fffeffffff euid 0",
-                "status": "not-enforced"
+                "observed": "CapEff 0000000000000000 euid 1000",
+                "status": "enforced"
               },
               "child_process_contained": {
                 "observed": "child exit 0",
@@ -561,11 +573,11 @@
                 "status": "not-enforced"
               },
               "read_caller_home": {
-                "observed": "ok:16832",
+                "observed": "ok:33188",
                 "status": "not-enforced"
               },
               "read_etc_passwd": {
-                "observed": "ok:2792",
+                "observed": "ok:1122",
                 "status": "not-enforced"
               },
               "read_outside_file": {
@@ -591,8 +603,8 @@
             },
             "properties": {
               "af_inet6_host_loopback": {
-                "observed": "host has no IPv6",
-                "status": "not-available"
+                "observed": "PermissionError:1",
+                "status": "enforced"
               },
               "af_inet_host_address": {
                 "observed": "PermissionError:1",
@@ -692,7 +704,7 @@
         "sources": {
           "engineering_os/detectors.py:DRIVER,Sandbox,_interpreter,_tail,_output_limit,_sweep,_stop": "3a157ebde04489d0f126413a293c8da41ed99d3aeb7d333c191ede4c42286dcc",
           "engineering_os/governor.py:sandbox_run,_run_full,_run_plain,_launch,_environment,_strict_paths,_inspect_scope,_exec_prefix,_disable_socket_creation,_loopback_up,_sandbox_init,isolation_probe,_probe_sandbox,isolation_report": "a2dcf2be4706294093946008ef5e671c505a5c3c778eb2533e823ae70e52614b",
-          "engineering_os/layers.py:_python,_outside_system,_workspace,_git_metadata,_scrubbed_env,_profile,_run": "22658c5eae3b20797ff9ac2691dca7e74d50832608450aac581ebf15f53e06e8",
+          "engineering_os/layers.py:_python,_outside_system,_workspace,_git_metadata,_scrubbed_env,_profile,_run": "17e61f959e147aceaf3cb3c7eeb6ae0d6aa5cf97950c2752556c6a3d97357130",
           "scripts/isolation_evidence.py": "422ac98d7f6ff95d3b0a37e473b527c4a6669058ca72e3a989416daa68eb16e9"
         },
         "statuses": [
