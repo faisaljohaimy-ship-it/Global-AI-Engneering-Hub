@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "sources": [
+    {
+      "id": "otel-http-span-conventions",
+      "publisher": "OpenTelemetry",
+      "repository": "open-telemetry/semantic-conventions",
+      "revision": "fb30ca17193b551473b1f43c315482918ab6987c",
+      "tag": "v1.45.0",
+      "document_path": "docs/http/http-spans.md",
+      "license": "Apache-2.0",
+      "license_path": "LICENSE",
+      "purpose": "published-engineering-documentation",
+      "sha256": "12d04f5d35d7f522aa8dd9932381ab5aa2d4f2d0e34b9969cbe4559ad1d083d4"
+    }
+  ]
+}

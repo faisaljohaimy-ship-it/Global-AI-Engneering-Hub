@@ -422,13 +422,19 @@
   },
   {
     "id": "pytest-dev/pytest",
-    "source": "https://github.com/pytest-dev/pytest",
+    "source": "https://github.com/pytest-dev/pytest/tree/ae1d0ff57b8bd4252da9ade7353523ac0ac73281",
     "category": "quality",
-    "status": "discovered",
-    "revision": null,
-    "license_review": "pending",
-    "security_review": "pending",
-    "commercial_review": "pending"
+    "status": "reviewed",
+    "revision": "ae1d0ff57b8bd4252da9ade7353523ac0ac73281",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "version": "9.2.0",
+    "evidence_inputs": [
+      "scripts/probe_pytest_rounding_contract.py",
+      "tools/pytest-rounding-contract/check.py",
+      "tools/pytest-rounding-contract/rounding_fixture.py"
+    ]
   },
   {
     "id": "semgrep/semgrep",
@@ -938,11 +944,17 @@
     "id": "biomejs/biome",
     "source": "https://github.com/biomejs/biome",
     "category": "quality",
-    "status": "discovered",
-    "revision": null,
-    "license_review": "pending",
-    "security_review": "pending",
-    "commercial_review": "pending"
+    "status": "reviewed",
+    "revision": "2bd04a2562b4930613dfdf6e394454fb67619f7a",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "version": "2.6.10",
+    "evidence_inputs": [
+      "scripts/probe_biome_format_drift.py",
+      "tools/biome-format-drift/README.md",
+      "tools/biome-format-drift/check.py"
+    ]
   },
   {
     "id": "junit-team/junit5",
@@ -1751,6 +1763,169 @@
       "tools/fsfe-reuse-attribution/README.md",
       "tools/fsfe-reuse-attribution/dependencies.txt",
       "scripts/probe_spdx_attribution.py"
+    ]
+  },
+  {
+    "id": "johnkerl/miller",
+    "source": "https://github.com/johnkerl/miller/tree/09f30e23e4fc62aa83def7d3771a21825ce1b2ae",
+    "category": "engineering",
+    "status": "reviewed",
+    "revision": "09f30e23e4fc62aa83def7d3771a21825ce1b2ae",
+    "version": "6.23.1",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_f1_data_budgets.py",
+      "tools/miller-csv-row-budget/README.md",
+      "tools/miller-csv-row-budget/check.py"
+    ]
+  },
+  {
+    "id": "github/git-sizer",
+    "source": "https://github.com/github/git-sizer/tree/420f73b250a640f6eeb10de62b90834c99f9ef66",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "420f73b250a640f6eeb10de62b90834c99f9ef66",
+    "version": "1.6.0",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_f1_data_budgets.py",
+      "tools/git-sizer-object-budget/README.md",
+      "tools/git-sizer-object-budget/check.py"
+    ]
+  },
+  {
+    "id": "coveragepy/coveragepy",
+    "source": "https://github.com/coveragepy/coveragepy/tree/3fd8953312e9be7e2cf91bb24ab01b1fb84ffeb8",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "3fd8953312e9be7e2cf91bb24ab01b1fb84ffeb8",
+    "version": "7.18.0",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_python_branch_coverage.py",
+      "tools/python-branch-coverage/check.py",
+      "tools/python-branch-coverage/retry_fixture.py"
+    ]
+  },
+  {
+    "id": "jqlang/jq",
+    "source": "https://github.com/jqlang/jq/releases/tag/jq-1.8.2",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "34f7186b86743a083a589741b6cea95293524108",
+    "version": "1.8.2",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_jsonl_request_lifecycle.py",
+      "tools/jq-request-lifecycle/README.md",
+      "tools/jq-request-lifecycle/check.py"
+    ]
+  },
+  {
+    "id": "mikefarah/yq",
+    "source": "https://github.com/mikefarah/yq/releases/tag/v4.54.3",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "f2944b823f84906a127dbd29e4c2a3e60c4e550e",
+    "version": "4.54.3",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_yaml_config_parity.py",
+      "tools/yq-config-parity/README.md",
+      "tools/yq-config-parity/check.py"
+    ]
+  },
+  {
+    "id": "inikulin/parse5",
+    "source": "https://github.com/inikulin/parse5",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "8eea616557e806822fea140df955f269fb0c51a1",
+    "version": "8.1.1",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_parse5_html_syntax.mjs",
+      "tools/parse5-html-syntax/README.md",
+      "tools/parse5-html-syntax/check.mjs",
+      "tools/parse5-html-syntax/package-lock.json",
+      "tools/parse5-html-syntax/package.json"
+    ]
+  },
+  {
+    "id": "python-poetry/tomlkit",
+    "source": "https://github.com/python-poetry/tomlkit/tree/d2aa305673a01eafd0edda54ef07ebcb8902f4d4",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "d2aa305673a01eafd0edda54ef07ebcb8902f4d4",
+    "version": "0.15.3",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_toml_config_preservation.py",
+      "tools/toml-config-preservation/check.py",
+      "tools/toml-config-preservation/requirements.lock"
+    ]
+  },
+  {
+    "id": "pypa/packaging",
+    "source": "https://github.com/pypa/packaging/tree/19a13d0652ab358ac6be3f069a7fb2f1b304ac73",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "19a13d0652ab358ac6be3f069a7fb2f1b304ac73",
+    "version": "26.4",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_python_requirement_markers.py",
+      "tools/python-requirement-markers/check.py",
+      "tools/python-requirement-markers/requirements.lock"
+    ]
+  },
+  {
+    "id": "gaie/offline-snapshot-research",
+    "source": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub",
+    "category": "engineering",
+    "status": "reviewed",
+    "revision": "ca5f54f3eec65a7326d95bcffb8bf2a7de7df82187d79ff8b1a5564ecaca637b",
+    "version": "1",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_offline_snapshot_research.py",
+      "tools/offline-snapshot-research/README.md",
+      "tools/offline-snapshot-research/search.py"
+    ]
+  },
+  {
+    "id": "gaie/reviewed-public-document-snapshot",
+    "source": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub",
+    "category": "engineering",
+    "status": "reviewed",
+    "revision": "68901e4ddc476e281317dc656f6988f3fd523a5afbe6f24f527ba3880bd45dfe",
+    "version": "1",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "tools/reviewed-public-document-snapshot/README.md",
+      "tools/reviewed-public-document-snapshot/acceptance.py",
+      "tools/reviewed-public-document-snapshot/capture_public_document.py",
+      "tools/reviewed-public-document-snapshot/otel-reviewed-source.json"
     ]
   }
 ]
