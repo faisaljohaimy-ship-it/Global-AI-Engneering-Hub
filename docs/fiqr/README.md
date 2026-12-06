@@ -117,15 +117,15 @@ QAOA simulator against Qiskit 2\.6\.3 `Statevector` (6 qubits, p=2): largest pro
 
 | Solver | Family | Feasible | Optimal | Mean gap (95% CI) | p50 ms | p95 ms | Failed runs broke |
 |---|---|---|---|---|---|---|---|
-| exhaustive | classical-exact | 10/10 | 10 | 0.000 (0.000 to 0.000) | 0.04 | 2.09 | – |
-| greedy | classical-heuristic | 10/10 | 10 | 0.000 (0.000 to 0.000) | 0.02 | 0.05 | – |
-| greedy\+local-search | classical-heuristic | 10/10 | 10 | 0.000 (0.000 to 0.000) | 0.05 | 0.08 | – |
-| parallel-tempering | quantum-inspired | 10/10 | 10 | 0.000 (0.000 to 0.000) | 3.18 | 3.28 | – |
-| qaoa-simulated-p1 | quantum-simulation | 10/10 | 10 | 0.000 (0.000 to 0.000) | 6.96 | 8.05 | – |
-| qaoa-simulated-p1-cvar | quantum-simulation | 10/10 | 10 | 0.000 (0.000 to 0.000) | 7.33 | 8.45 | – |
-| qaoa-simulated-p2 | quantum-simulation | 10/10 | 10 | 0.000 (0.000 to 0.000) | 32.80 | 33.22 | – |
-| simulated-annealing | quantum-inspired | 10/10 | 10 | 0.000 (0.000 to 0.000) | 2.98 | 4.27 | – |
-| simulated-quantum-annealing | quantum-inspired | 10/10 | 9 | 0.014 (0.000 to 0.042) | 10.37 | 11.74 | – |
+| exhaustive | classical-exact | 10/10 | 10 | 0.000 (0.000 to 0.000) | 0.04 | 0.06 | – |
+| greedy | classical-heuristic | 10/10 | 10 | 0.000 (0.000 to 0.000) | 0.02 | 0.03 | – |
+| greedy\+local-search | classical-heuristic | 10/10 | 10 | 0.000 (0.000 to 0.000) | 0.06 | 0.07 | – |
+| parallel-tempering | quantum-inspired | 10/10 | 10 | 0.000 (0.000 to 0.000) | 3.41 | 4.52 | – |
+| qaoa-simulated-p1 | quantum-simulation | 10/10 | 10 | 0.000 (0.000 to 0.000) | 7.85 | 11.26 | – |
+| qaoa-simulated-p1-cvar | quantum-simulation | 10/10 | 10 | 0.000 (0.000 to 0.000) | 6.70 | 7.26 | – |
+| qaoa-simulated-p2 | quantum-simulation | 10/10 | 10 | 0.000 (0.000 to 0.000) | 27.66 | 32.03 | – |
+| simulated-annealing | quantum-inspired | 10/10 | 10 | 0.000 (0.000 to 0.000) | 2.89 | 3.20 | – |
+| simulated-quantum-annealing | quantum-inspired | 10/10 | 9 | 0.014 (0.000 to 0.042) | 11.18 | 13.29 | – |
 
 | Simulated QAOA | Ground-state probability | Ground state feasible | Feasible shots | Qubits | Bit strings sampled (share of all) | CX gates | Logical depth (estimate) |
 |---|---|---|---|---|---|---|---|
@@ -137,29 +137,29 @@ QAOA simulator against Qiskit 2\.6\.3 `Statevector` (6 qubits, p=2): largest pro
 
 | Solver | Family | Feasible | Optimal | Mean gap (95% CI) | p50 ms | p95 ms | Failed runs broke |
 |---|---|---|---|---|---|---|---|
-| exhaustive | classical-exact | 10/10 | 10 | 0.000 (0.000 to 0.000) | 25.39 | 44.99 | – |
-| greedy | classical-heuristic | 1/10 | 0 | 0.084 (0.084 to 0.084) | 0.04 | 0.07 | no assignment 9 |
-| greedy\+local-search | classical-heuristic | 1/10 | 1 | 0.000 (0.000 to 0.000) | 0.04 | 0.35 | no assignment 9 |
-| parallel-tempering | quantum-inspired | 2/10 | 0 | 0.191 (0.070 to 0.312) | 13.26 | 18.75 | budget 8, not one-hot 8 |
+| exhaustive | classical-exact | 10/10 | 10 | 0.000 (0.000 to 0.000) | 34.37 | 61.96 | – |
+| greedy | classical-heuristic | 1/10 | 0 | 0.084 (0.084 to 0.084) | 0.07 | 0.09 | no assignment 9 |
+| greedy\+local-search | classical-heuristic | 1/10 | 1 | 0.000 (0.000 to 0.000) | 0.05 | 0.46 | no assignment 9 |
+| parallel-tempering | quantum-inspired | 2/10 | 0 | 0.191 (0.070 to 0.312) | 19.06 | 22.34 | budget 8, not one-hot 8 |
 | qaoa-simulated-p1 | quantum-simulation | refused | | | | | |
-| simulated-annealing | quantum-inspired | 6/10 | 1 | 0.085 (0.032 to 0.155) | 15.80 | 17.77 | budget 4 |
-| simulated-quantum-annealing | quantum-inspired | 3/10 | 0 | 0.191 (0.105 to 0.286) | 45.84 | 51.89 | budget 6, not one-hot 1 |
+| simulated-annealing | quantum-inspired | 6/10 | 1 | 0.085 (0.032 to 0.155) | 18.13 | 18.87 | budget 4 |
+| simulated-quantum-annealing | quantum-inspired | 3/10 | 0 | 0.191 (0.105 to 0.286) | 73.81 | 98.89 | budget 6, not one-hot 1 |
 
 **schedule-12** (engines 2, jobs 12, slots 2): 10 instances, optimum proven for 10, proven infeasible 0.
 
 | Solver | Family | Feasible | Optimal | Mean gap (95% CI) | p50 ms | p95 ms | Failed runs broke |
 |---|---|---|---|---|---|---|---|
-| cp-sat | classical-exact | 10/10 | 10 | 0.000 (0.000 to 0.000) | 5.25 | 4483.29 | – |
-| critical-path-sgs | classical-heuristic | 10/10 | 2 | 0.151 (0.069 to 0.235) | 0.15 | 0.22 | – |
-| sgs-annealing | quantum-inspired | 10/10 | 8 | 0.017 (0.000 to 0.041) | 150.37 | 179.15 | – |
+| cp-sat | classical-exact | 10/10 | 10 | 0.000 (0.000 to 0.000) | 4.74 | 147.18 | – |
+| critical-path-sgs | classical-heuristic | 10/10 | 2 | 0.151 (0.069 to 0.235) | 0.19 | 0.24 | – |
+| sgs-annealing | quantum-inspired | 10/10 | 8 | 0.017 (0.000 to 0.041) | 193.00 | 246.95 | – |
 
 **schedule-30** (budget\_ratio 1\.3, engines 3, jobs 30, slots 2): 10 instances, optimum proven for 9, proven infeasible 0.
 
 | Solver | Family | Feasible | Optimal | Mean gap (95% CI) | p50 ms | p95 ms | Failed runs broke |
 |---|---|---|---|---|---|---|---|
-| cp-sat | classical-exact | 10/10 | 9 | 0.000 (0.000 to 0.000) | 15.97 | 7404.30 | – |
+| cp-sat | classical-exact | 10/10 | 9 | 0.000 (0.000 to 0.000) | 20.23 | 7699.77 | – |
 | critical-path-sgs | classical-heuristic | 10/10 | 1 | 0.468 (0.259 to 0.689) | 0.78 | 0.96 | – |
-| sgs-annealing | quantum-inspired | 10/10 | 3 | 0.072 (0.026 to 0.121) | 541.96 | 681.07 | – |
+| sgs-annealing | quantum-inspired | 10/10 | 3 | 0.072 (0.026 to 0.121) | 742.48 | 891.55 | – |
 <!-- fiqr-report:end -->
 
 **What the numbers support.**
@@ -217,6 +217,6 @@ FIQR is not yet bound in `governance/layers.json`. Its tests are listed as `unbo
 
 Accepted limits:
 
-- CI installs neither OR-Tools nor Qiskit. There, the CP-SAT model and the Qiskit cross-check are skipped tests, and CP-SAT counts as not available. They were run on this host in the scratch virtual environment, where all 199 FIQR tests passed (six are skipped without them: five need OR-Tools, including the two CP-SAT seed tests and the validator's edge, and one needs Qiskit). CI checks the bounds that refuse a problem before OR-Tools is imported, but a change to the CP-SAT model itself is caught only where OR-Tools is installed.
+- CI installs neither OR-Tools nor Qiskit. There, the CP-SAT model and the Qiskit cross-check are skipped tests, and CP-SAT counts as not available. They were run on this host in the scratch virtual environment, where all 200 FIQR tests passed (six are skipped without them: five need OR-Tools, including the two CP-SAT seed tests and the validator's edge, and one needs Qiskit). CI checks the bounds that refuse a problem before OR-Tools is imported, but a change to the CP-SAT model itself is caught only where OR-Tools is installed.
 - Fencing tokens are integers below 2^53. A task would need about 9 × 10^15 claims or expiries to reach that, so overflow is not handled.
 - The clock is the caller's (see the contract section).

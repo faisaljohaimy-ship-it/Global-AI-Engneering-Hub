@@ -509,6 +509,18 @@ class ScheduleTests(unittest.TestCase):
                 if HAS_ORTOOLS:
                     self.assertEqual(result["makespan"], 3)
 
+    def test_cp_sat_takes_a_dependency_that_sorts_after_its_job(self):
+        """Codex review of 61e8236: CP-SAT added each precedence while it created the variables in id
+        order, so job a depending on job z raised KeyError('z') where OR-Tools is installed."""
+        jobs = [schedule.Job("a", 2, (("x", 1.0),), ("z",)), schedule.Job("z", 3, (("x", 1.0),)),
+                schedule.Job("m", 1, (("x", 1.0),), ("a", "z"))]
+        problem = schedule.ScheduleProblem(jobs, {"x": 2})
+        result = schedule.solve_cpsat(problem)
+        self.assertEqual(result["status"], "optimal" if HAS_ORTOOLS else "unavailable")
+        if HAS_ORTOOLS:
+            starts = {job: row["start"] for job, row in result["plan"].items()}
+            self.assertEqual((starts["z"], starts["a"], starts["m"], result["makespan"]), (0, 3, 5, 6))
+
     def test_cp_sat_bounds_the_cost_sum_only_with_a_budget(self):
         """Second review of the 4b03bfb fixes: with no budget the costs form no CP-SAT sum, so a cost sum
         past the limit is not a reason to refuse (a probe with OR-Tools 9.15.6755 solved this problem)."""

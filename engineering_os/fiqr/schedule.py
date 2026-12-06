@@ -412,6 +412,9 @@ def solve_cpsat(problem, seed=0, time_limit=10.0, workers=1):
             units = problem.cost_units(job_id, engine)
             spend_terms.append((units, cost_weight_units * units, flag))
         model.add_exactly_one(flags)
+    # Codex review of 61e8236: precedence was added inside the loop above, which goes by job id, so a
+    # job whose dependency sorts after it (a after z) read end[z] before it existed: KeyError.
+    for job_id, job in sorted(problem.jobs.items()):
         for dep in job.deps:
             model.add(start[job_id] >= end[dep])
     for engine, intervals in per_engine.items():
