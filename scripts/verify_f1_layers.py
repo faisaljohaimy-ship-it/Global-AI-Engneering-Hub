@@ -56,9 +56,18 @@ def write_json(path, value):
     path.write_text(json.dumps(value, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
 
-def git(*args):
-    return subprocess.run(["git", "-C", str(ROOT), *args], check=True,
-                          capture_output=True, text=True, timeout=30).stdout.strip()
+def source_revision():
+    result = subprocess.run(["git", "-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null",
+                             "-C", str(ROOT), "rev-parse", "HEAD", "HEAD^{tree}"],
+                            check=True, capture_output=True, text=True, timeout=30)
+    return tuple(result.stdout.splitlines())
+
+
+def source_is_clean():
+    result = subprocess.run(["git", "-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null",
+                             "-C", str(ROOT), "status", "--porcelain", "--untracked-files=normal"],
+                            check=True, capture_output=True, text=True, timeout=30)
+    return not result.stdout
 
 
 def require(ok, reason):
@@ -289,10 +298,11 @@ def main():
     write_json(evidence / "metadata.json", metadata)
     try:
         require(re.fullmatch(r"[0-9a-f]{40}", args.expected_sha) is not None, "An exact forty-character SHA is required")
-        metadata.update(source_sha=git("rev-parse", "HEAD"), source_tree=git("rev-parse", "HEAD^{tree}"))
+        source_sha, source_tree = source_revision()
+        metadata.update(source_sha=source_sha, source_tree=source_tree)
         write_json(evidence / "metadata.json", metadata)
         require(metadata["source_sha"] == args.expected_sha, "Checked out HEAD differs from the requested source SHA")
-        require(not git("status", "--porcelain", "--untracked-files=normal"), "Source checkout must be clean before verification")
+        require(source_is_clean(), "Source checkout must be clean before verification")
         node = preflight(evidence, metadata)
         observer = RunObserver(evidence)
         layers._run = observer
@@ -301,9 +311,7 @@ def main():
         finally:
             layers._run = observer.original
         write_json(evidence / "verification.json", verification)
-        require(git("rev-parse", "HEAD") == args.expected_sha and
-                git("rev-parse", "HEAD^{tree}") == metadata["source_tree"] and
-                not git("status", "--porcelain", "--untracked-files=normal"),
+        require(source_revision() == (args.expected_sha, source_tree) and source_is_clean(),
                 "Source checkout changed during verification")
         report = summarize(evidence, observer, verification)
         exit_code = 0 if report["ok"] else 1

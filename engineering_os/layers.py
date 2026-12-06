@@ -964,14 +964,16 @@ def _run_python_test(root, test, scratch, timeout):
     name = test[len("tests/"):-len(".py")]
     profile, why, exception = _profile(root, test)
     pinned = profile == "process-only" and exception is not None
-    # A fresh cache prefix mirrors the Scenario A copy, which excludes __pycache__.
-    # -B prevents writing any bytecode into the repository or the verification workspace.
-    argv = ([_python(), "-I", "-B", "-X", f"pycache_prefix={work / 'pycache'}", "-c", _PINNED_UNITTEST,
+    # Only Scenario A excludes __pycache__ from its copied and pinned tree.
+    # Other tests may measure the interpreter's standard cache layout.
+    scenario_browser = pinned and test == _SCENARIO_A
+    cache_args = ["-X", f"pycache_prefix={work / 'pycache'}"] if scenario_browser else []
+    argv = ([_python(), "-I", "-B", *cache_args, "-c", _PINNED_UNITTEST,
              str(root), str(out), name, exception["reviewed_sha256"]] if pinned
             else [_python(), "-c", _UNITTEST, str(root), str(out), name])
     code, output, elapsed, timed_out, isolation = _run(argv, root=root, timeout=timeout, workspace=work, profile=profile,
                                                        reason=why,
-                                                       browser_runtime=pinned and test == _SCENARIO_A)
+                                                       browser_runtime=scenario_browser)
     if exception is not None:
         isolation["exception"] = {key: exception[key] for key in ("reviewed_sha256", "sha256", "matched", "changed")}
         after = _exception(root, test) if pinned else None
