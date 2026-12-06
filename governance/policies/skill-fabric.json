@@ -1122,6 +1122,44 @@
         "tools/opa-decision-table/policy.rego",
         "tools/opa-decision-table/policy_test.rego"
       ]
+    },
+    {
+      "id": "cattrs-release-receipt-review",
+      "layers": [
+        "L06",
+        "L09"
+      ],
+      "intents": [
+        "audit"
+      ],
+      "triggers": [
+        [
+          "cattrs"
+        ],
+        [
+          "release",
+          "اصدار"
+        ],
+        [
+          "receipt",
+          "ايصال"
+        ]
+      ],
+      "local_tool": "python-attrs/cattrs",
+      "role": "validate the shape of an explicitly supplied synthetic release receipt",
+      "reason": "Selects one bounded local tool for an explicit cattrs release receipt audit.",
+      "evidence_inputs": [
+        "engineering_os/__init__.py",
+        "engineering_os/contracts.py",
+        "engineering_os/governor.py",
+        "scripts/probe_cattrs_release_receipt.py",
+        "scripts/security_scan.py",
+        "swarm/phase3/cage.py",
+        "tools/cattrs-release-receipt/README.md",
+        "tools/cattrs-release-receipt/check.py",
+        "tools/cattrs-release-receipt/requirements.lock",
+        "tools/cattrs-release-receipt/worker.py"
+      ]
     }
   ]
 }

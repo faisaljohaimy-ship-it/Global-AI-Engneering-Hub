@@ -78,6 +78,10 @@ class AutomaticActivationTests(unittest.TestCase):
                 "Audit the OPA decision table in this repository",
                 "افحص جدول قرارات ريغو في هذا المستودع",
             )),
+            ("cattrs-release-receipt-review", "python-attrs/cattrs", (
+                "Audit a synthetic release receipt with cattrs in this repository",
+                "دقّق إيصال إصدار اصطناعي باستخدام cattrs في هذا المستودع",
+            )),
         )
         for skill, tool, prompts in cases:
             for prompt in prompts:
@@ -88,6 +92,9 @@ class AutomaticActivationTests(unittest.TestCase):
 
     def test_new_local_audits_require_a_complete_unambiguous_request(self):
         self.assertEqual(self.classify("What is a Rego decision table?")["status"], "ignored")
+        self.assertEqual(self.classify("What is cattrs?")["status"], "ignored")
+        self.assertNotIn("python-attrs/cattrs",
+                         self.classify("Audit a release receipt in this repository").get("capabilities", []))
         generic = self.classify("Audit Python in this repository")
         self.assertEqual(generic["skill"], "gaie-audit")
         self.assertNotIn("astral-sh/ruff", generic["capabilities"])

@@ -1752,5 +1752,28 @@
       "tools/fsfe-reuse-attribution/dependencies.txt",
       "scripts/probe_spdx_attribution.py"
     ]
+  },
+  {
+    "id": "python-attrs/cattrs",
+    "source": "https://github.com/python-attrs/cattrs/tree/995d66ad358db7e4c9f9285e61cba65e73b960b8",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "995d66ad358db7e4c9f9285e61cba65e73b960b8",
+    "version": "26.2.1",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "engineering_os/__init__.py",
+      "engineering_os/contracts.py",
+      "engineering_os/governor.py",
+      "scripts/probe_cattrs_release_receipt.py",
+      "scripts/security_scan.py",
+      "swarm/phase3/cage.py",
+      "tools/cattrs-release-receipt/README.md",
+      "tools/cattrs-release-receipt/check.py",
+      "tools/cattrs-release-receipt/requirements.lock",
+      "tools/cattrs-release-receipt/worker.py"
+    ]
   }
 ]

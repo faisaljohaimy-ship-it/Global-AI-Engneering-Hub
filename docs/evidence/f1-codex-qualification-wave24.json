@@ -1,0 +1,208 @@
+{
+  "schema_version": 1,
+  "recorded_at": "2026-12-06T21:12:50.690458+00:00",
+  "base": "c3055ab0234bc19c8510acffc8cf71811538ecfc",
+  "scope": "Explicit synthetic receipt and deterministic local routing",
+  "environment": {
+    "identity_sha256": "41b84da877e14229ff98c04aaee5bf4277b146db27f83e4eb62c5ae135ef2ff0",
+    "kind": "Codex Cloud Linux"
+  },
+  "observations": [
+    {
+      "id": "skill:cattrs-release-receipt-review",
+      "source_sha256": "bfe69bf2c2106e118012aed0780742316907f23baf726a4a9d5fb57d6bdd46b4",
+      "version": null,
+      "status": "passed",
+      "installed": false,
+      "evidence": "cattrs-receipt",
+      "review": {
+        "version": "26.2.1",
+        "license": "MIT",
+        "upstream_revision": "995d66ad358db7e4c9f9285e61cba65e73b960b8",
+        "security_review": "fixed synthetic schema, reviewed wheel closure and verified read-only network-free Governor",
+        "commercial_review": "pending"
+      }
+    },
+    {
+      "id": "python-attrs/cattrs",
+      "source_sha256": "440e1003151b8ddd23a58b6034e2cd776cee3528e00ae9881ce2c830fa721924",
+      "version": "26.2.1",
+      "status": "passed",
+      "installed": false,
+      "evidence": "cattrs-receipt",
+      "review": {
+        "version": "26.2.1",
+        "license": "MIT",
+        "upstream_revision": "995d66ad358db7e4c9f9285e61cba65e73b960b8",
+        "security_review": "fixed synthetic schema, reviewed wheel closure and verified read-only network-free Governor",
+        "commercial_review": "pending"
+      }
+    }
+  ],
+  "proofs": {
+    "cattrs-receipt": {
+      "status": "passed",
+      "cases": [
+        {
+          "case": "integer-string-conversion",
+          "elapsed_ms": 849.39,
+          "exit": 0,
+          "result": {
+            "checks": 2,
+            "input_sha256": "f2358b3b5219904a2b6ddc8d59c50fef78ca96c600932903efc4a1d71e8567df",
+            "isolation": {
+              "filesystem": true,
+              "network": true
+            },
+            "normalized_sha256": "ce80e03e205f62d111c3cbf185c4114a67672a6119fa8eea84d195493b28e9c6",
+            "passes": 1,
+            "status": "valid"
+          }
+        },
+        {
+          "case": "nested-extra-field",
+          "elapsed_ms": 860.19,
+          "exit": 1,
+          "result": {
+            "input_sha256": "1993b5883af0539707d3e8838874d90d93e73227d64bdb34332901758ebacf84",
+            "isolation": {
+              "filesystem": true,
+              "network": true
+            },
+            "status": "invalid"
+          }
+        },
+        {
+          "case": "boolean-rejected-as-integer",
+          "elapsed_ms": 761.94,
+          "exit": 1,
+          "result": {
+            "input_sha256": "a613d96007956fdab2cfd4834643d3decedac80b00780346203a9725723f58da",
+            "isolation": {
+              "filesystem": true,
+              "network": true
+            },
+            "status": "invalid"
+          }
+        },
+        {
+          "case": "fraction-rejected-as-integer",
+          "elapsed_ms": 761.03,
+          "exit": 1,
+          "result": {
+            "input_sha256": "fc06dda87b4e559ceab0e2978c46bdc4cc29b1e40b539342c32c71d0143e5130",
+            "isolation": {
+              "filesystem": true,
+              "network": true
+            },
+            "status": "invalid"
+          }
+        },
+        {
+          "case": "missing-nested-field",
+          "elapsed_ms": 689.88,
+          "exit": 1,
+          "result": {
+            "input_sha256": "65dde4ffd876e1ad58a3c5bd6b7ec00ab93f8a539c5ca66ebb8c42ee0a1d1206",
+            "isolation": {
+              "filesystem": true,
+              "network": true
+            },
+            "status": "invalid"
+          }
+        },
+        {
+          "case": "invalid-status",
+          "elapsed_ms": 712.04,
+          "exit": 1,
+          "result": {
+            "input_sha256": "76a9b873f6b899c994c81ab4b5f8a5673155f1dfad65c3854629b87cb8dab9f2",
+            "isolation": {
+              "filesystem": true,
+              "network": true
+            },
+            "status": "invalid"
+          }
+        },
+        {
+          "case": "duplicate-check-names",
+          "elapsed_ms": 954.42,
+          "exit": 1,
+          "result": {
+            "input_sha256": "cc477c5a8afe01e0b508f5b39972d847c5d281db9ddafd9f795a668916f389e2",
+            "isolation": {
+              "filesystem": true,
+              "network": true
+            },
+            "status": "invalid"
+          }
+        },
+        {
+          "case": "duplicate-json-fields",
+          "elapsed_ms": 739.72,
+          "exit": 1,
+          "result": {
+            "input_sha256": "83c83dc0ddb6bacf8844735e0850abb3b50659c2568d5b64e1c0e06cc323b0e1",
+            "isolation": {
+              "filesystem": true,
+              "network": true
+            },
+            "status": "invalid"
+          }
+        },
+        {
+          "case": "missing-wheels",
+          "exit": 2,
+          "result": {
+            "status": "refused"
+          }
+        }
+      ],
+      "source_sha256": {
+        "catalog/registry.json": "1971f902a64687440cd21f2d6313945eaf3b8e91debb60ba62ebac12f19fc00e",
+        "engineering_os/__init__.py": "3b480d69dd6d595e5929668d3daa3aece10ae92700bc58e65b800660b01c9d66",
+        "engineering_os/contracts.py": "9420fbae0dca830d2719b755983ae61b53265a3413128c34b428c84b8e93ec23",
+        "engineering_os/governor.py": "338420c31a4f31f68c1b8efd22917b1b29dd4652ba0effae3eb7df42d066aa15",
+        "governance/policies/skill-fabric.json": "03186b36f85162f48734bde370ee144d640b8bc287dcaf4b0289478f24e8c871",
+        "scripts/probe_cattrs_release_receipt.py": "9e31c80211ad389439721c827ce31cfc8bd42f290c3c524a1f8a52b47a47c250",
+        "scripts/security_scan.py": "99087ce5a52e4ae74111fd69684bed9cfb5a3c84e1465b6d0b6cb0dfedbcbbbc",
+        "skills/cattrs-release-receipt-review/SKILL.md": "11572765f259a278d008966ce53b4abbdb835493f3328caab2b7375af7f1a51d",
+        "swarm/phase3/cage.py": "ef169e7e84b78a01ba322dbc5ffb2fc9cd08b29ef81f79261bbcded490eeeacd",
+        "tools/cattrs-release-receipt/README.md": "681d5f08ef8ab26cf9413f1ebe86caffeec11fb39bda44098323bb62752a2b3d",
+        "tools/cattrs-release-receipt/check.py": "6417ebfb45785084668c83a1b540ce699becbe63f73b86712df520daf08c738d",
+        "tools/cattrs-release-receipt/requirements.lock": "08423e6acc0c67a4498b620ed235836be3ec835d8c51cc8ac093e7e1d14be7ef",
+        "tools/cattrs-release-receipt/worker.py": "4c04e4e19c9cd6d80b18a5fab87d10f3c46583625b68f8c161b63c0f6b77af05"
+      },
+      "execution_sha256": "5209f7e2ecbf97bb5cd22e7cfdab8179642000385806831ab9905dc60e6c006f",
+      "local_routes": [
+        {
+          "case": "ar",
+          "status": "routed",
+          "path": "host-governed",
+          "skill": "cattrs-release-receipt-review",
+          "capabilities": [
+            "python-attrs/cattrs"
+          ]
+        },
+        {
+          "case": "en",
+          "status": "routed",
+          "path": "host-governed",
+          "skill": "cattrs-release-receipt-review",
+          "capabilities": [
+            "python-attrs/cattrs"
+          ]
+        },
+        {
+          "case": "ordinary",
+          "status": "ignored",
+          "path": "none",
+          "skill": null,
+          "capabilities": null
+        }
+      ],
+      "native_host_activation_verified": false,
+      "installed_globally": false
+    }
+  }
+}
