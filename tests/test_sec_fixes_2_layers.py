@@ -162,6 +162,25 @@ class EditedExceptionTests(Case):
             self.assertEqual(layers._profile(self.root, "tests/test_listed.py")[0], "process-only")
             self.assertEqual(layers._profile(self.root, "tests/test_other.py"), ("strict", None, None))
 
+    def test_individual_fixture_sources_are_bound_and_links_are_refused(self):
+        text = "import unittest\nclass T(unittest.TestCase):\n    def test_ok(self):\n        pass\n"
+        self.write("tests/test_listed.py", text)
+        fixture = self.write("scripts/fixture.py", "value = 1\n")
+        entry = {**self.entry(text), "executes_files": {"scripts/fixture.py": digest("value = 1\n")}}
+        with mock.patch.dict(layers.PROCESS_ONLY_TESTS, {"tests/test_listed.py": entry}, clear=True):
+            self.assertEqual(layers._profile(self.root, "tests/test_listed.py")[0], "process-only")
+            fixture.write_text("value = 2\n")
+            profile, _, exception = layers._profile(self.root, "tests/test_listed.py")
+            self.assertEqual((profile, exception["changed"]), ("strict", ["scripts/fixture.py"]))
+            fixture.unlink()
+            self.marker.write_text("value = 1\n")
+            fixture.symlink_to(self.marker)
+            self.assertEqual(layers._profile(self.root, "tests/test_listed.py")[0], "strict")
+        for invalid in (None, [], {"scripts/missing.py": "0" * 64}, {"../outside/marker.txt": digest("value = 1\n")}):
+            with self.subTest(invalid=invalid), mock.patch.dict(layers.PROCESS_ONLY_TESTS,
+                    {"tests/test_listed.py": {**self.entry(text), "executes_files": invalid}}, clear=True):
+                self.assertEqual(layers._profile(self.root, "tests/test_listed.py")[0], "strict")
+
 
 class ReviewedExceptionTests(Case):
     def test_planted_module_and_bytecode_next_to_a_reviewed_file_are_not_executed(self):
@@ -209,6 +228,72 @@ class ReviewedExceptionTests(Case):
         self.assertIn("changed during the run: tests/fixtures/app", row["reason"])
         self.assertEqual(row["isolation"]["exception"]["changed_during_run"], ["tests/fixtures/app"])
 
+    def test_an_individual_fixture_swapped_during_the_run_is_an_error(self):
+        swap = f'''
+            import pathlib, unittest
+            class Swap(unittest.TestCase):
+                def test_swap(self):
+                    pathlib.Path({str(self.root / "scripts/fixture.py")!r}).write_text("value = 2\\n")
+            '''
+        self.write("tests/test_swap.py", swap)
+        self.write("scripts/fixture.py", "value = 1\n")
+        entry = {**self.entry(swap), "executes_files": {"scripts/fixture.py": digest("value = 1\n")}}
+        row = self.run_test("tests/test_swap.py", {"tests/test_swap.py": entry})
+        self.assertEqual(row["status"], "error")
+        self.assertEqual(row["isolation"]["exception"]["changed_during_run"], ["scripts/fixture.py"])
+
+
+class ScenarioBrowserEnvironmentTests(Case):
+    def review_copied_sources(self):
+        self.write("engineering_os/example.py", "value = 1\n")
+        review = layers._tree_digest(self.root, "engineering_os", exclude_pycache=True)
+        self.write(layers._SCENARIO_SOURCE_PIN, review + "\n")
+
+    def test_only_matching_scenario_a_receives_the_checkout_browser_runtime(self):
+        self.review_copied_sources()
+        browser = self.root / "motion-library/verify/node_modules"
+        template = '''
+            import os, unittest
+            class BrowserEnvironment(unittest.TestCase):
+                def test_environment(self):
+                    self.assertEqual(os.environ.get("NODE_PATH"), {node_path!r})
+                    self.assertEqual(os.environ.get("PLAYWRIGHT_BROWSERS_PATH"), {browser_cache!r})
+                    self.assertNotIn("APP_CHROMIUM_EXECUTABLE", os.environ)
+                    self.assertNotIn("F1_SECRET_SENTINEL", os.environ)
+            '''
+        for test, expected in (("tests/test_build_engine_e2e.py", (str(browser), "0")),
+                               ("tests/test_other.py", (None, None))):
+            text = template.format(node_path=expected[0], browser_cache=expected[1])
+            self.write(test, text)
+            with self.subTest(test=test), mock.patch.dict(os.environ, {
+                    "NODE_PATH": "/unreviewed/node_modules", "PLAYWRIGHT_BROWSERS_PATH": "/unreviewed/browsers",
+                    "APP_CHROMIUM_EXECUTABLE": "/unreviewed/browser", "F1_SECRET_SENTINEL": "must-not-leak"}):
+                row = self.run_test(test, {test: self.entry(text)})
+            self.assertEqual(row["status"], "passed", row["output_tail"])
+            self.assertEqual("browser_runtime" in row["isolation"], test.endswith("test_build_engine_e2e.py"))
+
+    def test_scenario_copied_sources_are_checked_before_browser_configuration(self):
+        test = layers._SCENARIO_A
+        text = "# reviewed test\n"
+        self.write(test, text)
+        self.review_copied_sources()
+        self.write("engineering_os/__pycache__/example.pyc", "not included in the fixture\n")
+        with mock.patch.dict(layers.PROCESS_ONLY_TESTS, {test: self.entry(text)}, clear=True):
+            self.assertTrue(layers._exception(self.root, test)["matched"])
+            self.write("engineering_os/example.py", "value = 2\n")
+            profile, _, receipt = layers._profile(self.root, test)
+        self.assertEqual(profile, "strict")
+        self.assertEqual(receipt["changed"], ["engineering_os"])
+
+    def test_a_stale_scenario_exception_does_not_receive_browser_configuration(self):
+        test = "tests/test_build_engine_e2e.py"
+        self.write(test, "# edited after review\n")
+        with mock.patch.dict(layers.PROCESS_ONLY_TESTS, {test: self.entry("# reviewed\n")}, clear=True), \
+                mock.patch.object(layers, "_run", return_value=(0, "", 0, False, {})) as run:
+            layers._run_python_test(self.root, test, self.scratch, 60)
+        self.assertEqual(run.call_args.kwargs["profile"], "strict")
+        self.assertFalse(run.call_args.kwargs["browser_runtime"])
+
 
 class TreeDigestTests(Case):
     def test_tree_digest_counts_every_file_and_refuses_links_and_special_files(self):
@@ -238,6 +323,15 @@ class TreeDigestTests(Case):
             self.assertEqual(layers.exception_digests(self.root), {"tests/test_listed.py": {
                 "sha256": digest(text), "executes": {"tests/fixtures/app": layers._tree_digest(self.root, "tests/fixtures/app")}}})
 
+    def test_exception_digests_include_individual_fixture_sources(self):
+        text = "import unittest\n"
+        self.write("tests/test_listed.py", text)
+        self.write("scripts/fixture.py", "value = 1\n")
+        entry = {**self.entry(text), "executes_files": {"scripts/fixture.py": "0" * 64}}
+        with mock.patch.dict(layers.PROCESS_ONLY_TESTS, {"tests/test_listed.py": entry}, clear=True):
+            self.assertEqual(layers.exception_digests(self.root)["tests/test_listed.py"]["executes_files"],
+                             {"scripts/fixture.py": digest("value = 1\n")})
+
 
 class ShippedListTests(unittest.TestCase):
     def test_every_shipped_exception_is_pinned_to_the_reviewed_bytes_of_this_checkout(self):
@@ -248,7 +342,8 @@ class ShippedListTests(unittest.TestCase):
                  if not layers._exception(ROOT, test)["matched"]}
         self.assertEqual(stale, {}, "review these files, then set their PROCESS_ONLY_TESTS digests to the values shown")
         for test, entry in layers.PROCESS_ONLY_TESTS.items():
-            self.assertEqual(set(entry), {"sha256", "reason", "executes"}, test)
+            self.assertTrue({"sha256", "reason", "executes"} <= set(entry), test)
+            self.assertTrue(set(entry) <= {"sha256", "reason", "executes", "executes_files"}, test)
             self.assertGreater(len(entry["reason"]), 40, test)
 
 

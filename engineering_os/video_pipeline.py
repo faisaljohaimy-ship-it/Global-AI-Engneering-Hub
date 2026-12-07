@@ -260,19 +260,23 @@ def _configured_path(name, value, *, directory):
     return str(path.resolve())
 
 
-def _browser_cache():
+def _browser_cache(private):
     explicit = os.environ.get("PLAYWRIGHT_BROWSERS_PATH")
     if explicit == "0":  # Playwright's hermetic, package-local install sentinel.
         return explicit
     if explicit:
         return _configured_path("PLAYWRIGHT_BROWSERS_PATH", explicit, directory=True)
     # Keep Playwright's usual browser lookup when the child uses a private home.
-    if sys.platform == "darwin":
-        base = pathlib.Path.home() / "Library" / "Caches"
-    elif sys.platform == "win32":
-        base = pathlib.Path(os.environ.get("LOCALAPPDATA") or pathlib.Path.home() / "AppData" / "Local")
-    else:
-        base = pathlib.Path(os.environ.get("XDG_CACHE_HOME") or pathlib.Path.home() / ".cache")
+    try:
+        if sys.platform == "darwin":
+            base = pathlib.Path.home() / "Library" / "Caches"
+        elif sys.platform == "win32":
+            base = pathlib.Path(os.environ.get("LOCALAPPDATA") or pathlib.Path.home() / "AppData" / "Local")
+        else:
+            base = pathlib.Path(os.environ.get("XDG_CACHE_HOME") or pathlib.Path.home() / ".cache")
+    except RuntimeError:
+        # A sandbox can hide both HOME and the account database.
+        return str(pathlib.Path(private) / "ms-playwright")
     return str((base / "ms-playwright").resolve())
 
 
@@ -283,7 +287,7 @@ def _child_env(private, *, browser=False):
            "TMPDIR": directory, "TMP": directory, "TEMP": directory, "XDG_CACHE_HOME": directory,
            "XDG_CONFIG_HOME": directory, "XDG_DATA_HOME": directory}
     if browser:
-        env["PLAYWRIGHT_BROWSERS_PATH"] = _browser_cache()
+        env["PLAYWRIGHT_BROWSERS_PATH"] = _browser_cache(private)
         for name, is_directory in (("MOTION_PLAYWRIGHT_PACKAGE", True), ("FONTCONFIG_FILE", False)):
             value = os.environ.get(name)
             if value:

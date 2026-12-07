@@ -22,7 +22,7 @@ import tempfile
 import unittest
 from unittest import mock
 
-from engineering_os import governor
+from engineering_os import governor, layers
 from engineering_os.governor import GovernorDenied
 
 FULL = governor.isolation_probe()["tier"] == "full"
@@ -102,15 +102,34 @@ class StrictProgramTests(Workspace):
         self.assertTrue(ran["fs_isolated"])
 
     def test_node_installed_outside_system_directories_runs(self):
-        node = shutil.which("node", path=governor._cage().ENV["PATH"])
+        node = shutil.which("node")
         if node is None:
-            self.skipTest("node is not installed on the sandbox PATH")
-        ran = self.strict(["node", "-e", "console.log(6*7)"])
-        self.assertEqual(ran["stdout"], "42\n", ran["stderr"])
-        prefix = governor._install_prefix(os.path.realpath(node))
-        listing = self.strict(["node", "-e", "const fs = require('fs'), path = require('path');"
-                               "console.log(JSON.stringify(fs.readdirSync(path.dirname(process.argv[1]))))", prefix])
-        self.assertEqual(json.loads(listing["stdout"]), [os.path.basename(prefix)], listing["stderr"])
+            self.skipTest("Node is not installed on the host PATH")
+        real = pathlib.Path(node).resolve()
+        if any(real.is_relative_to(directory) for directory in governor.SYSTEM_DIRS):
+            self.skipTest("this case requires Node outside the system mounts")
+        try:
+            governor._trusted_source(str(real))
+        except GovernorDenied:
+            self.skipTest("this case requires a trusted non-system Node installation")
+        # Use the same bounded virtual-address budget as the F1 Node runner.
+        ran = self.strict([str(real), "-e", "console.log(6*7)"], memory_mb=layers.SANDBOX_MEMORY_MB)
+        self.assertEqual((ran["returncode"], ran["stdout"]), (0, "42\n"), ran["stderr"])
+        self.assertTrue(ran["fs_isolated"])
+        prefix = pathlib.Path(governor._install_prefix(str(real)))
+        siblings = {prefix.name}
+        for python_prefix in map(pathlib.Path, governor.interpreter_prefixes()):
+            if python_prefix.is_relative_to(prefix.parent):
+                parts = python_prefix.relative_to(prefix.parent).parts
+                if parts:
+                    siblings.add(parts[0])
+        listing = self.strict([str(real), "-e", "const fs = require('fs'), path = require('path');"
+                               "const prefix = process.argv[1]; console.log(JSON.stringify({"
+                               "parent: fs.readdirSync(path.dirname(prefix)).sort(),"
+                               "prefix: fs.readdirSync(prefix).sort()}))", str(prefix)],
+                              memory_mb=layers.SANDBOX_MEMORY_MB)
+        self.assertEqual(listing["returncode"], 0, listing["stderr"])
+        self.assertEqual(json.loads(listing["stdout"]), {"parent": sorted(siblings), "prefix": ["bin"]})
 
     def test_missing_program_is_refused_before_launch(self):
         with self.assertRaises(GovernorDenied) as caught:
