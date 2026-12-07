@@ -1,25 +1,25 @@
 {
   "schema": "gaie.f1.claude-installed.v1",
   "command": "python3 scripts/probe_f1_claude_installed.py --claude <claude> --transcripts <private folder> --out docs/evidence/f1-claude-installed.json --confirm-model-use",
-  "recorded_at": "2026-12-06T18:43:44Z",
-  "base_revision": "18688a2c3531244b0d33e3df02ca79c9606a5d0a",
+  "recorded_at": "2026-12-07T04:34:02Z",
+  "base_revision": "0a55344143397988f1f7d1fdd0f3ff8e6d017870",
   "sources": {
     ".claude/f1-automatic/settings.json": "0500e01ebd10307f741d66b242d07c2d4d8f09ddefe77fb4ac4f653d4d624d6b",
-    ".claude/f1-automatic/hook.py": "e5921de536ba8738bff7170ca9c251729a3981ba99f38391c09e2254f7b60396",
+    ".claude/f1-automatic/hook.py": "aef5f1bd67565c0775caf8450d74a4f17b96394308b856b33f4b7dd5ab5dad87",
     ".claude/f1-automatic/fallback.py": "317992cf2a50fe17d11f351f4476e04d769e54d8411fce8d96d8004d8bef477c",
     ".claude/f1-automatic/tool-map.json": "54a4ff84fc6d898ab9b4bb75f3c6c75666bd432d7f8a01ec01fbacd17e06c7e3",
     "scripts/install_f1_claude_auto.py": "ee67a6c2aa3dde7cb49d8338a5a98770bb9398e8a5b07a6f638d1b6f37f12eda",
     "scripts/probe_f1_claude_live.py": "9dded9e97b88844a3f189bcbbe3459582d720d4ad4cd2cd965ef8936c64b32d3",
-    "scripts/probe_f1_claude_installed.py": "3d4ca827f9c77f6a4b88204baa09c8e43601f0672d7bbebd5533bd9b01d42110"
+    "scripts/probe_f1_claude_installed.py": "f368434d95988bae0b3dbc9ea089c36c40741480aa496b580a085c66a4115f7d"
   },
   "control_before_install": {
     "prompt_sha256": "b09ab3b8f55b9c574afd11265c5de31955fa6db1d1cdc6f47c2c91d3822cb262",
     "exit": 0,
-    "seconds": 2.7,
-    "transcript_sha256": "c2f10c4d3814b096aceda04ec4bb3e8f0ba76892c784831d2b345f8320f8d61c",
+    "seconds": 2.8,
+    "transcript_sha256": "033d01827ffe9600bc55a19bd6cec774bbcd46b79ca90bf2ffcf99fc50c5ba98",
     "f1_start_context_bytes": 0,
     "f1_prompt_context_bytes": 0,
-    "cost_usd": 0.358826,
+    "cost_usd": 0.3988796,
     "checks": {
       "session_completed": true,
       "finished_in_time": true,
@@ -58,10 +58,10 @@
     "engineering-arabic": {
       "prompt_sha256": "67aa26e48b725c69dd3a1df238eb3969720d85bb1459bd1384680d3d2ca69436",
       "exit": 0,
-      "seconds": 20.6,
-      "transcript_sha256": "3647faefd09a8fb11824de8543f9c541cf3ed7f9b8277ddab9f74d95b75fbb57",
+      "seconds": 17.9,
+      "transcript_sha256": "2347591684e72b8db3d9a58ddde262f76afc2c821f08f53aae98e9cf5a746748",
       "turns": 2,
-      "cost_usd": 0.466929,
+      "cost_usd": 0.4631776000000001,
       "f1_start_context_bytes": 1435,
       "f1_prompt_context_bytes": 280,
       "shortlist": [
@@ -96,10 +96,10 @@
     "engineering-english": {
       "prompt_sha256": "fce1aa259b9b31e0273009fa645472252079145ac54e21e0074c721b5036ac86",
       "exit": 0,
-      "seconds": 15.2,
-      "transcript_sha256": "59d2fc834855a8a63bc8a84ec13dd2bf2593c5eb84ed590f353d8e37017db8c8",
+      "seconds": 16.3,
+      "transcript_sha256": "07a0456159e8a95aeea1a5edc0d561b38376d03a8d22015bc4f711e98c6c270e",
       "turns": 2,
-      "cost_usd": 0.4482822,
+      "cost_usd": 0.45233080000000003,
       "f1_start_context_bytes": 1435,
       "f1_prompt_context_bytes": 440,
       "shortlist": [
@@ -133,7 +133,7 @@
       "live_probe_first_tool_check": true
     }
   },
-  "total_cost_usd": 1.274,
+  "total_cost_usd": 1.3144,
   "passed": true,
   "not_proven": [
     "That a cloud session runs the installer by itself: this probe ran it.",
