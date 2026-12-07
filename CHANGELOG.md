@@ -5,9 +5,9 @@
 Integrates the F1 capability qualification waves from #85 into `main`: locally
 qualified, bilingual skill and tool pairs for offline engineering checks, each with a
 pinned reviewed tool, a probe under `scripts/` and a source-bound receipt under
-`docs/evidence/`. The matching-host index of the merged head records 172 skills and
-255 tools, with 150 passing local qualifications of each kind. These are fixture
-qualifications on the reviewed host, not live provider tools.
+`docs/evidence/`. The capability index contains 174 skills and 257 tools. These
+inventory totals cover entries at every qualification stage. The fixture receipts
+record what passed on their respective test hosts.
 
 Adds a root `vercel.json` that turns off automatic Git deployments for the `main`
 branch only (`git.deploymentEnabled.main: false`); feature-branch previews keep
