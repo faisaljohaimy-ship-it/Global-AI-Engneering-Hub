@@ -1,5 +1,18 @@
 # Changelog
 
+## Engineering OS0.2.4 — 2026-12-07
+
+Integrates the reviewed F1 on-demand capability expansion from PR #85. The
+catalog and router now expose more scoped offline checks for Python project
+metadata, configuration, local databases, and HTTP tooling. The release also
+preserves the linked fixes for selective routing and source-bound acceptance
+evidence, including the independently reviewed Scenario A source bindings.
+
+The integration retains GitHub's protected merge path and disables automatic
+production deployment from `main`. The new capability checks were exercised
+against isolated local inputs. Native host activation requires separate
+host-specific evidence.
+
 ## Engineering OS0.2.3 — 2026-12-06
 
 Adds the F1 persistent runtime (`engineering_os/runtime.py`): a durable SQLite task
