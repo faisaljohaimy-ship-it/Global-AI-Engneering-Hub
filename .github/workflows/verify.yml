@@ -60,6 +60,49 @@ jobs:
       - run: node tests/test_motion_runtime.mjs
       - run: node tests/test_motion_performance.mjs
       - run: node --test tests/test_render_options.mjs
+      - name: Verify the F1 operations kit against its pinned 0.2.3 runtime
+        env:
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: |
+          set -euo pipefail
+          f1_kit="$GITHUB_WORKSPACE/deploy/f1-runtime/operations-kit"
+          f1_runtime_checkout="$RUNNER_TEMP/f1-runtime-0.2.3"
+          bash "$f1_kit/tools/fetch-source.sh" "$f1_runtime_checkout"
+          bash "$f1_kit/tools/check-local.sh" "$f1_runtime_checkout"
+      - name: Build the commit-bound F1 operations kit artifact
+        env:
+          PYTHONDONTWRITEBYTECODE: "1"
+          F1_PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git diff --exit-code "$GITHUB_SHA" -- deploy/f1-runtime/operations-kit
+          while IFS= read -r f1_packaged_path || [[ -n "$f1_packaged_path" ]]; do
+            [[ -z "$f1_packaged_path" || "$f1_packaged_path" == \#* ]] && continue
+            test "$(git cat-file -t "$GITHUB_SHA:deploy/f1-runtime/operations-kit/$f1_packaged_path")" = blob
+          done < deploy/f1-runtime/operations-kit/PACKAGING_FILES.txt
+          f1_publication=(--publication candidate --pr-head "$F1_PR_HEAD")
+          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main ]]; then
+            f1_publication=(--publication main)
+          elif [[ "$GITHUB_EVENT_NAME" != pull_request ]]; then
+            echo 'Unsupported operations kit publication event.' >&2
+            exit 2
+          fi
+          python3 -B deploy/f1-runtime/operations-kit/tools/build-zip.py \
+            --output-dir "$RUNNER_TEMP/f1-operations-kit-artifact" \
+            --source-sha "$GITHUB_SHA" "${f1_publication[@]}"
+      - name: Upload the F1 kit with its exact tested source identity
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: f1-runtime-operations-kit-${{ github.event_name == 'push' && 'main' || 'candidate' }}-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/f1-operations-kit-artifact/F1_Always_On_0.2.3.zip
+            ${{ runner.temp }}/f1-operations-kit-artifact/F1_Always_On_0.2.3.zip.sha256
+            ${{ runner.temp }}/f1-operations-kit-artifact/MANIFEST.sha256
+            ${{ runner.temp }}/f1-operations-kit-artifact/PUBLICATION.json
+          retention-days: 30
+          compression-level: 0
+          if-no-files-found: error
 
   motion-browser:
     name: motion in Chromium
