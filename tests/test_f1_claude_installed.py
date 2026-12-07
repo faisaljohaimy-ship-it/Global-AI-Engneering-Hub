@@ -1,10 +1,15 @@
 """The installed-mode probe: no `--settings`, and a skill counts only by what the first call did."""
+import contextlib
 import hashlib
+import io
 import json
+import os
 import pathlib
+import stat
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -254,6 +259,24 @@ class InstalledProbe(unittest.TestCase):
     def test_a_run_needs_the_model_confirmation(self):
         with self.assertRaises(SystemExit):
             probe.main(["--claude", "claude", "--transcripts", tempfile.gettempdir(), "--out", "x.json"])
+
+    def test_the_transcripts_folder_is_readable_by_its_owner_only(self):
+        # Codex review of 4f978d5: transcripts hold the full stream, so the folder is 0700
+        # whether this run creates it or finds it empty, whatever the umask.
+        row = {"passed": True, "skill_used": None}
+        record = {"scenarios": {"one": row}, "control_before_install": {"passed": True}, "passed": True}
+        with tempfile.TemporaryDirectory() as base, mock.patch.object(probe, "_git", return_value=""), \
+                mock.patch.object(probe, "run", return_value=record), contextlib.redirect_stdout(io.StringIO()):
+            old = os.umask(0o022)
+            self.addCleanup(os.umask, old)
+            there = pathlib.Path(base) / "there"
+            there.mkdir(mode=0o755)
+            for folder in (there, pathlib.Path(base) / "new"):
+                with self.subTest(folder=folder.name):
+                    out = pathlib.Path(base) / (folder.name + ".json")
+                    self.assertEqual(probe.main(["--claude", "claude", "--transcripts", str(folder), "--out", str(out),
+                                                 "--confirm-model-use"]), 0)
+                    self.assertEqual(stat.S_IMODE(folder.stat().st_mode), 0o700)
 
     @unittest.skipUnless(RECORD.is_file(), "no installed-mode record in this checkout")
     def test_the_record_is_bound_to_the_run_sources_and_to_this_verifier(self):

@@ -1539,6 +1539,27 @@ print(json.dumps(report))
                 hook.revoke(self.root)
                 script.unlink()
 
+    def test_retargeting_a_link_to_a_directory_dirty_before_the_grant_is_out_of_scope(self):
+        # Codex review of 4f978d5: a link to a directory cannot be opened as a regular file, and
+        # the digest then dropped the link's target, so every such link compared equal.
+        for name in ("one", "two"):
+            (self.root / "docs" / name).mkdir(parents=True, exist_ok=True)
+        link = self.root / "shortcut"  # untracked, outside the grant, there before it
+        os.symlink("docs/one", link)
+        record, expect = self.grant()
+        self.assertTrue(record["baseline"]["shortcut"].startswith("not-a-regular-file:"))
+        self.assertEqual(hook.hand_in(self.root, expect)["status"], "in-scope")
+        link.unlink()
+        os.symlink("docs/two", link)
+        result = hook.hand_in(self.root, expect)
+        self.assertEqual(result["status"], "out-of-scope")
+        self.assertEqual(result["outside"], ["shortcut"])
+        link.unlink()
+        os.symlink("docs/one", link)
+        self.assertEqual(hook.hand_in(self.root, expect)["status"], "in-scope")
+        hook.revoke(self.root)
+        link.unlink()
+
     def test_files_past_the_digest_limit_always_count_as_changed(self):
         self.addCleanup(setattr, hook, "MAX_DIGEST_BYTES", hook.MAX_DIGEST_BYTES)
         hook.MAX_DIGEST_BYTES = 4096

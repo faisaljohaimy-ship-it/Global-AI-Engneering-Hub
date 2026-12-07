@@ -391,9 +391,10 @@ def main(argv=None):
     folder = pathlib.Path(args.transcripts).resolve()
     if folder == ROOT or ROOT in folder.parents:
         parser.error("--transcripts must be outside the checkout")
-    folder.mkdir(parents=True, exist_ok=True)
+    folder.mkdir(mode=0o700, parents=True, exist_ok=True)
     if any(folder.iterdir()):
         parser.error("--transcripts must be an empty folder")
+    os.chmod(folder, 0o700)  # transcripts hold the full stream: the owner alone reads them, whatever the umask
     dirty = _git(ROOT, "status", "--porcelain", "--", *SOURCES)
     if dirty:
         parser.error("commit the sources first: " + dirty.replace("\n", "; "))

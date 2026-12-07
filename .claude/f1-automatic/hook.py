@@ -773,12 +773,15 @@ def _digest(root, rel):
 
     A FIFO, device or directory is never read, so hand-in cannot hang on one. A file
     larger than MAX_DIGEST_BYTES is not read whole: it gets TOO_LARGE, which never
-    compares equal, so it always counts as changed.
+    compares equal, so it always counts as changed. A link to something that is not a
+    regular file keeps its target text in the result, so retargeting it is a change.
     """
     path = pathlib.Path(root) / rel
     digest = hashlib.sha256()
+    link = False
     try:
         if os.path.islink(path):
+            link = True
             digest.update(b"link:" + os.fsencode(os.readlink(path)) + b"\0")
         elif not os.path.lexists(path):
             return None
@@ -794,7 +797,7 @@ def _digest(root, rel):
     except FileNotFoundError:
         return digest.hexdigest()  # a link whose target is missing
     except OSError:
-        return "not-a-regular-file"
+        return "not-a-regular-file:" + digest.hexdigest() if link else "not-a-regular-file"
     return digest.hexdigest()
 
 
