@@ -1,5 +1,22 @@
 # Changelog
 
+## Engineering OS0.2.4 — 2026-12-07
+
+Integrates the F1 capability qualification waves from #85 into `main`: locally
+qualified, bilingual skill and tool pairs for offline engineering checks, each with a
+pinned reviewed tool, a probe under `scripts/` and a source-bound receipt under
+`docs/evidence/`. The matching-host index of the merged head records 172 skills and
+255 tools, with 150 passing local qualifications of each kind. These are fixture
+qualifications on the reviewed host, not live provider tools.
+
+Adds a root `vercel.json` that turns off automatic Git deployments for the `main`
+branch only (`git.deploymentEnabled.main: false`); feature-branch previews keep
+deploying. After the merge commit no Vercel deployment record was created for either
+Git-connected project. A manual redeploy or deploy hook is outside this switch.
+
+Re-records the Scenario A source pin for the changed engineering tree. The
+process-only exception list, sandbox policy, fixtures and scenarios are unchanged.
+
 ## Engineering OS0.2.3 — 2026-12-06
 
 Adds the F1 persistent runtime (`engineering_os/runtime.py`): a durable SQLite task
