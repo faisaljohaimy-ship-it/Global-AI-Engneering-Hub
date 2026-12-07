@@ -528,7 +528,7 @@ class ControlPlaneRouteTests(unittest.TestCase):
     def test_all_projects_skips_unregistered_repositories(self):
         plan = self.route("طور جميع مشاريعي")
         self.assertEqual([t["id"] for t in plan["targets"]], [SADEED, "n8n-docs", "wow-bus"])
-        self.assertEqual(sorted(s["id"] for s in plan["skipped"]), ["biltix", PORTFOLIO, "kpi", "security-lab"])
+        self.assertEqual(sorted(s["id"] for s in plan["skipped"]), ["aman", "biltix", PORTFOLIO, "kpi", "security-lab"])
         self.assertIsNone(plan["grant_template"])
         self.assertTrue(all(t["grant_template"] is None for t in plan["targets"]))
         self.assertEqual({t["execution_scope"]["paths"][0] for t in plan["targets"]},
