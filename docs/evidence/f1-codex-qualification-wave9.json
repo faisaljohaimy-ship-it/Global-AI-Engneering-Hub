@@ -1,0 +1,1140 @@
+{
+  "schema_version": 1,
+  "base_revision": "c9b42190038affc9e0139bf4772a88c409ab0a28",
+  "recorded_at_utc": "2026-12-05T00:23:08.971346+00:00",
+  "scope": "Source-bound local fixture execution in the specified isolated environments. No external inference or protected connectors.",
+  "environment": {
+    "kind": "Codex Cloud Linux x86_64",
+    "identity_sha256": "41b84da877e14229ff98c04aaee5bf4277b146db27f83e4eb62c5ae135ef2ff0"
+  },
+  "coordination": {
+    "claude_intake": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/73",
+    "separate_items": [
+      "github/docs-drift",
+      "anthropic/session-report",
+      "opentelemetry/trace-check"
+    ],
+    "existing_tool_ids_qualified": 4,
+    "new_tool_ids": 3,
+    "new_skills": 7
+  },
+  "proofs": {
+    "typescript-module-type-review": {
+      "publisher": "Microsoft TypeScript contributors",
+      "license": "Apache-2.0",
+      "asset": "https://github.com/microsoft/TypeScript/releases/download/v7.0.2/typescript-linux-x64.tgz",
+      "asset_sha256": "7ecad6f67377e831856367ab062ef394f21506a611405bf8ac0ff039348637d3",
+      "binary_sha256": "4f2de678286401759b3fb4475bafe35b8f32b4b3a07d92642bbf37eadc9b34a4",
+      "permissions": "Read one bounded authorized .ts snapshot and checked Linux compiler tarball. Empty-root and networkless strict noEmit process loads the native tool and official ES2022 declarations only. Explicit config ignore, noResolve and empty external type root. No candidate script execution.",
+      "dependency_audit": {
+        "execution_runtime": "Static Go Linux x86-64 tsc (Go1.26.4), no Node runtime and no npm install scripts",
+        "native_source_revision": "2bd066d87f5bafd315be9f40889d0a60b9e58e0b",
+        "native_vcs_metadata": "Official published binary records exact upstream vcs.revision; packaging marks the source build dirty.",
+        "compiled_osv": {
+          "queries": 11,
+          "results": 11,
+          "findings": [
+            {
+              "name": "stdlib",
+              "version": "1.26.4",
+              "ids": [
+                "GO-2026-4970",
+                "GO-2026-5026",
+                "GO-2026-5856",
+                "GO-2026-5942",
+                "GO-2026-5972",
+                "GO-2026-6088",
+                "GO-2026-6089",
+                "GO-2026-6090",
+                "GO-2026-6091",
+                "GO-2026-6218",
+                "GO-2026-6599",
+                "GO-2026-6600",
+                "GO-2026-6603",
+                "GO-2026-6604",
+                "GO-2026-6605",
+                "GO-2026-6607",
+                "GO-2026-6608",
+                "GO-2026-6609",
+                "GO-2026-6610",
+                "GO-2026-6611",
+                "GO-2026-6612",
+                "GO-2026-6613",
+                "GO-2026-6617",
+                "GO-2026-6809",
+                "GO-2026-6859"
+              ]
+            },
+            {
+              "name": "golang.org/x/text",
+              "version": "0.38.0",
+              "ids": [
+                "GO-2026-5970",
+                "GO-2026-6629"
+              ]
+            }
+          ]
+        },
+        "scope": "Current official platform release still contains a Go runtime with known stdlib and x/text advisories. Qualification restricted to fixed noEmit semantic diagnostics for a single owned, bounded and approved module backed by shipped declarations; no services, external dependencies, configuration access or internet. No broad runtime security approval."
+      },
+      "cost": "Local CPU only",
+      "publisher_evidence": "Official GitHub architecture archive digest, identical npm platform package SHA-256 and source commit from native build information. Official TypeScript directives and semantic diagnostic CLI. F1 independently verified fixed local cases.",
+      "skill": "typescript-module-type-review",
+      "tool": "microsoft/typescript",
+      "source": "https://github.com/microsoft/typescript",
+      "revision": "1e4744d68260a7cb91b62b12edc3f6a2187faaf1",
+      "version": "7.0.2",
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "valid-module": {
+            "exit": 0,
+            "status": "passed",
+            "version": "7.0.2",
+            "findings": 0,
+            "diagnostics": []
+          },
+          "type-drift-despite-nocheck-config": {
+            "exit": 1,
+            "status": "type-findings",
+            "version": "7.0.2",
+            "findings": 1,
+            "diagnostics": [
+              {
+                "line": 1,
+                "column": 14,
+                "code": "TS2322",
+                "message": "Type 'string' is not assignable to type 'number'."
+              }
+            ]
+          },
+          "unmounted-ambient-file": {
+            "exit": 1,
+            "status": "type-findings",
+            "version": "7.0.2",
+            "findings": 1,
+            "diagnostics": [
+              {
+                "line": 2,
+                "column": 35,
+                "code": "TS2304",
+                "message": "Cannot find name 'undeclaredOutside'."
+              }
+            ]
+          },
+          "file-wide-opt-out-refused": {
+            "exit": 2,
+            "status": "unavailable",
+            "reason": "module must not contain NUL bytes or a file-wide type-check opt-out"
+          },
+          "leading-trivia-opt-out-refused": {
+            "exit": 2,
+            "status": "unavailable",
+            "reason": "module must not contain NUL bytes or a file-wide type-check opt-out"
+          }
+        },
+        "files_unchanged": true,
+        "emitted_files": false
+      },
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_typescript_module.py": "47e6c1215efe3a51b2d21ec9cde266c8a472eef53253d0e4ce896b417c760971",
+        "skills/typescript-module-type-review/SKILL.md": "593d1056618ff4bcdabf0cffc0a0cec64c4694f450dce6d53ba973be03cf5280",
+        "tools/typescript-module-check/README.md": "daa84628e6ba4afb6db974d7a1616257f58585d3976683fff71373a1934bb28a",
+        "tools/typescript-module-check/check.py": "1d8c9067f8cbe25a084645f55e8a41af08a62340badb7fae8f2ff127cf70f089"
+      }
+    },
+    "casbin-tenant-decision-review": {
+      "publisher": "Casbin",
+      "publisher_evidence": "https://casbin.org/docs/rbac-with-domains/",
+      "scope": "Synthetic role memberships, exact tenant/object/action policy, fixed checked-in matcher, and stated expectations. No arbitrary matchers, project code, model files, external authorization services, network, production or credentials. Principal and role names are separate internal namespaces; coincident raw names never imply membership.",
+      "runtime": "CPython 3.12.14/Linux x86_64, bwrap with read-only source and no network; exact verified wheels only",
+      "license": "Apache-2.0; simpleeval dependency MIT",
+      "dedup": "Catalogued Go casbin/casbin is different and was not invoked. Existing Rego role/action fixture lacks tenant isolation and deny precedence. No #73 owner conflict.",
+      "package_pins": [
+        {
+          "name": "casbin",
+          "version": "1.43.0",
+          "license": "Apache-2.0",
+          "revision": "f5bee266a597f02369de176f29540252aec993a9",
+          "url": "https://files.pythonhosted.org/packages/08/07/facef6abd81378e6153b757dc1848621675d971fbc88ebb5d182ebc1c37f/casbin-1.43.0-py3-none-any.whl",
+          "sha256": "63a3d1228870250e859ccd94133fe478821093f71dd37f05e0baa0c6fea26623"
+        },
+        {
+          "name": "simpleeval",
+          "version": "1.0.8",
+          "license": "MIT",
+          "revision": "e4466b7a69f8e7420dbce003d99f5e8c0562367c",
+          "license_source": "https://github.com/danthedeckie/simpleeval/blob/e4466b7a69f8e7420dbce003d99f5e8c0562367c/LICENCE",
+          "url": "https://files.pythonhosted.org/packages/12/33/d1ecd9f4f5f272b36ad7b268e307ba0a59c109d8ad134a231cda780baac9/simpleeval-1.0.8-py3-none-any.whl",
+          "sha256": "c9c4ff42879ebf0c05f6562cb81031869948916be343bcc950b81fcc081fe9ce"
+        }
+      ],
+      "advisory_scan": {
+        "provider": "OSV exact PyPI versions",
+        "advisories": []
+      },
+      "license_source": "https://github.com/casbin/pycasbin/blob/f5bee266a597f02369de176f29540252aec993a9/LICENSE",
+      "cost_incremental_usd": 0,
+      "permissions": "Read one authorized data-only fixture; disposable synthetic in-memory state; no external egress, remote changes or secrets.",
+      "skill": "casbin-tenant-decision-review",
+      "tool": "casbin/pycasbin",
+      "source": "https://github.com/casbin/pycasbin/tree/f5bee266a597f02369de176f29540252aec993a9",
+      "revision": "f5bee266a597f02369de176f29540252aec993a9",
+      "version": "1.43.0",
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "as_expected": {
+            "exit": 0,
+            "report": {
+              "results": [
+                {
+                  "allowed": true,
+                  "case": 1,
+                  "expected": true
+                },
+                {
+                  "allowed": false,
+                  "case": 2,
+                  "expected": false
+                },
+                {
+                  "allowed": false,
+                  "case": 3,
+                  "expected": false
+                },
+                {
+                  "allowed": false,
+                  "case": 4,
+                  "expected": false
+                },
+                {
+                  "allowed": false,
+                  "case": 5,
+                  "expected": false
+                },
+                {
+                  "allowed": true,
+                  "case": 6,
+                  "expected": true
+                }
+              ],
+              "version": "1.43.0"
+            }
+          },
+          "relaxed_expected": {
+            "exit": 1,
+            "report": {
+              "results": [
+                {
+                  "allowed": false,
+                  "case": 1,
+                  "expected": true
+                }
+              ],
+              "version": "1.43.0"
+            }
+          },
+          "unsupported_model": {
+            "exit": 2,
+            "report": null
+          },
+          "outside": {
+            "exit": 2,
+            "report": null
+          }
+        }
+      },
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_casbin_tenant_decisions.py": "74336b1271fc723a6a6f07311bdb7bbba36e0d11fa89377f63ff5f8e00909c93",
+        "skills/casbin-tenant-decision-review/SKILL.md": "38ed8b8ada070abc15a273f095acc13a57d45fefd4013ada4ec8d0b5975d8526",
+        "tools/casbin-tenant-decisions/check.py": "3572a86bbab3e5ded0976664be821c2ae3adf19bbb5512a08e74e0abb7b197b5"
+      }
+    },
+    "postgres-deferred-constraint-review": {
+      "publisher": "ElectricSQL",
+      "publisher_evidence": "https://pglite.dev/docs/api",
+      "scope": "One bounded data-only fixture, parameterized inserts and fixed DDL in a fresh in-memory PostgreSQL database. No arbitrary SQL, filesystem storage, remote database, network or credentials. Raw canonical positive integer JSON tokens are required and checked before floating-point coercion.",
+      "runtime": "Node v24.22.3/Linux x86_64; embedded PostgreSQL 19.0 in PGlite 0.6.1; bwrap read-only source and no network",
+      "license": "Apache-2.0 package; underlying PostgreSQL engine PostgreSQL License",
+      "dedup": "Same PGlite 0.6.1 environment as earlier postgres-index-review; that proof covers query plan/indexing. This proof covers deferred SQLSTATE and database rows. #73 gives the PGlite tool to Codex; existing registry entry is updated.",
+      "package_pins": [
+        {
+          "name": "@electric-sql/pglite",
+          "version": "0.6.1",
+          "url": "https://registry.npmjs.org/@electric-sql/pglite/-/pglite-0.6.1.tgz",
+          "integrity": "sha512-vdKk6mgzw8uqouCyPa20eNhPafF1OI5LXTvdWBj2plJhDHT2j5ohDdVdZUClJrWwU5MZZB018z68qZec/JmjRw==",
+          "publisher_attestation": "https://registry.npmjs.org/-/npm/v1/attestations/@electric-sql%2fpglite@0.6.1",
+          "installed_package_files": 332,
+          "installed_package_bytes": 26952625,
+          "installed_package_sha256": "63c2b8c6de53abeb88fb82dea2a4a65243560f0aaed900cc1df8a3d780d00b27"
+        }
+      ],
+      "advisory_scan": {
+        "provider": "npm audit exact private lock",
+        "info": 0,
+        "low": 0,
+        "moderate": 0,
+        "high": 0,
+        "critical": 0,
+        "total": 0
+      },
+      "license_source": "https://github.com/electric-sql/pglite/blob/f0b201f0aef7602098449f631d6134f03d55d8d3/LICENSE",
+      "cost_incremental_usd": 0,
+      "permissions": "Read one authorized data-only fixture; disposable synthetic in-memory state; no external egress, remote changes or secrets.",
+      "skill": "postgres-deferred-constraint-review",
+      "tool": "electric-sql/pglite",
+      "source": "https://github.com/electric-sql/pglite/tree/f0b201f0aef7602098449f631d6134f03d55d8d3",
+      "revision": "f0b201f0aef7602098449f631d6134f03d55d8d3",
+      "version": "0.6.1",
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "repaired": {
+            "exit": 0,
+            "report": {
+              "version": "0.6.1",
+              "postgres": "19.0",
+              "expected": "commit",
+              "actual": "commit",
+              "sqlstate": null,
+              "rows": {
+                "parents": 2,
+                "children": 2
+              }
+            }
+          },
+          "rawInteger": {
+            "exit": 0,
+            "report": {
+              "version": "0.6.1",
+              "postgres": "19.0",
+              "expected": "commit",
+              "actual": "commit",
+              "sqlstate": null,
+              "rows": {
+                "parents": 2,
+                "children": 2
+              }
+            }
+          },
+          "roundedDecimal": {
+            "exit": 2,
+            "report": null
+          },
+          "orphan": {
+            "exit": 0,
+            "report": {
+              "version": "0.6.1",
+              "postgres": "19.0",
+              "expected": "rollback",
+              "actual": "rollback",
+              "sqlstate": "23503",
+              "rows": {
+                "parents": 1,
+                "children": 1
+              }
+            }
+          },
+          "badExpectation": {
+            "exit": 1,
+            "report": {
+              "version": "0.6.1",
+              "postgres": "19.0",
+              "expected": "commit",
+              "actual": "rollback",
+              "sqlstate": "23503",
+              "rows": {
+                "parents": 1,
+                "children": 1
+              }
+            }
+          },
+          "unsupported": {
+            "exit": 2,
+            "report": null
+          },
+          "outside": {
+            "exit": 2,
+            "report": null
+          }
+        }
+      },
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_pglite_deferred_constraint.cjs": "90d948706609ac5b5a2ba1d7627a1fe88f1717bd0dba8210aa19e1b481b187b0",
+        "skills/postgres-deferred-constraint-review/SKILL.md": "e8410f7d652826263c69ab981a4ae3c24ae4900c53a4fddbbf4d30263f66fcd0",
+        "tools/pglite-deferred-constraint/check.cjs": "67d1c941a6d5a9d1809be428d77c841b8f2b6f5ba327ca8d6185d234c41a1c1d"
+      }
+    },
+    "spdx-sbom-provenance-review": {
+      "fixture_ecosystems": [
+        "npm",
+        "pypi"
+      ],
+      "native_entry_point": "syft convert",
+      "owner": "Codex",
+      "license": "Apache-2.0",
+      "license_source": "https://github.com/anchore/syft/blob/1a72047fd46c72e0a12ee77e24b23d2316753d08/LICENSE",
+      "attribution": "Anchore and Syft contributors",
+      "publisher_evidence": "https://github.com/anchore/syft/releases/tag/v1.57.2",
+      "publisher_scope": "Signed-package inventory software release checksums and CLI. F1 exercised fixed data-only conversion inside a namespace with an empty root and no network.",
+      "dedup": "CycloneDX npm reads npm manifests to generate a BOM and checks expected inventory. This tool qualifies declared input provenance and exact coordinate preservation for an existing SPDX JSON SBOM with both npm and PyPI examples. It does not generate an inventory from a source tree.",
+      "permissions": "Read one approved SPDX 2.3 JSON file up to 256 KiB, one independently approved namespace/digest, and the pinned static Linux binary. Bind only snapshot and executable into an empty isolated root, no network, host filesystem, registry, scanner, extraction, credentials or production.",
+      "runtime": "Anchore Syft 1.57.2 Linux x86_64 static, Go 1.27.3, verified SHA256, fixed convert command, no-net bwrap and no host root mount.",
+      "security_review": {
+        "scope": "Checked 298 embedded module/version pairs via OSV. No replacement entries. Restrict to the reviewed SPDX JSON convert entry point; no HTTP server, OpenPGP, or ar archive parsing is invoked.",
+        "osv": [
+          {
+            "name": "stdlib",
+            "version": "v1.27.3",
+            "findings": [
+              "GO-2026-6859"
+            ]
+          },
+          {
+            "name": "github.com/blakesmith/ar",
+            "version": "v0.0.0-20190502131153-809d4375e1fb",
+            "findings": [
+              "GHSA-8r27-mm5g-38ww",
+              "GO-2026-6905"
+            ]
+          },
+          {
+            "name": "golang.org/x/crypto",
+            "version": "v0.58.0",
+            "findings": [
+              "GO-2026-5932"
+            ]
+          }
+        ],
+        "osv_raw_sha256": "26960339d9d20f01d63bd231ce6925828f4abfa06949727a524bfd2a44c9a3a4",
+        "argv": "syft convert /input/inventory.spdx.json -o syft-json"
+      },
+      "asset": {
+        "url": "https://github.com/anchore/syft/releases/download/v1.57.2/syft_1.57.2_linux_amd64.tar.gz",
+        "sha256": "ad92bd3ec1b94a3df01d4d0aec199afa9c42b72e86da436ff5f837914d32706b",
+        "publisher_checksums_sha256": "73e421a829285be9a2af92d56ff93d8287c34f0515eaac7c2081f06031cab4bd",
+        "binary_sha256": "17cc40c1e40dbfdeb8c84b6d9928909bceb793f22e8a8023ef408625f1d96ec5",
+        "binary_bytes": 92213408,
+        "build_commit": "1a72047fd46c72e0a12ee77e24b23d2316753d08",
+        "build_modified": false,
+        "signing_evidence": "Matched publisher SHA-256 list and official GitHub artifact digest; published Sigstore bundle not independently verified. No signature claim."
+      },
+      "cost_incremental_usd": 0,
+      "skill": "spdx-sbom-provenance-review",
+      "tool": "anchore/syft",
+      "source": "https://github.com/anchore/syft/tree/1a72047fd46c72e0a12ee77e24b23d2316753d08",
+      "revision": "1a72047fd46c72e0a12ee77e24b23d2316753d08",
+      "version": "1.57.2",
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "valid": {
+            "coordinates_preserved": true,
+            "exit": 0,
+            "input_sha256": "ae4fbb12946883d120c6a88f5c05a7920e30b5d949973b5e531bb38f4c53d5a2",
+            "matched": true,
+            "namespace": "https://example.invalid/f1/spdx/fixture-1",
+            "package_count": 2,
+            "provenance_matched": true,
+            "syft_version": "1.57.2"
+          },
+          "wrong_namespace": 1,
+          "wrong_digest": 1,
+          "duplicate_identity": 2,
+          "outside_workspace": 2
+        }
+      },
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_spdx_sbom_provenance.py": "4f45d373f4d79b751415596e649f522775135cbb2e6d1cd63af04848a4e80c62",
+        "skills/spdx-sbom-provenance-review/SKILL.md": "367b882cbe974ad37ba558d745ebb87739885b462d6895592c7dee0901c8e73b",
+        "tools/syft-spdx-provenance/README.md": "88313fedd8ff39ee0ce039b179179992e3ec3c1a2ca61db03b50f4f4d8c053f7",
+        "tools/syft-spdx-provenance/check.py": "e29c6a24523ad28e82f587b603426fd05bd447cfab5c376da44f0d17f3fe2a20"
+      }
+    },
+    "pcm-wav-metadata-review": {
+      "runtime_features": {
+        "binary_sha256": "18d45f66c22dfd3d2e493c2d755c40775e3ea3b70dc24227335f280047580343",
+        "literal_version": "ffprobe version 9.1 Copyright (c) 2007-2026 the FFmpeg developers",
+        "version": "9.1",
+        "network_compiled": false,
+        "demuxers": [
+          "wav"
+        ],
+        "protocols": [
+          "pipe"
+        ],
+        "decoders": [
+          "pcm_s16le"
+        ],
+        "dynamic_libraries": [
+          "libm.so.6",
+          "libc.so.6"
+        ],
+        "scope": "FFprobe feature queries ran with no network, user profile, or workspace mount."
+      },
+      "publisher": "FFmpeg developers",
+      "license": "LGPL-2.1-or-later for the selected build",
+      "publisher_release": "https://ffmpeg.org/releases/ffmpeg-9.1.tar.xz",
+      "artifact_sha256": "1a4d394ae63d190a526cd052eb4415c156b5c5e2df37efab41a7de0b8fde2433",
+      "binary_sha256": "18d45f66c22dfd3d2e493c2d755c40775e3ea3b70dc24227335f280047580343",
+      "permissions": "One bounded WAV passed on stdin; no playback, filesystem demuxer, credentials, network, or codec expansion.",
+      "advisory_review": {
+        "upstream_references": [
+          "https://ffmpeg.org/security.html",
+          "https://github.com/FFmpeg/FFmpeg/security/advisories"
+        ],
+        "scope": "Reviewed signature, configured and observed feature set, prevalidated canonical RIFF, and exact synthetic cases.",
+        "toolchain": "Debian GCC 14.2.0-19"
+      },
+      "runtime": "ffprobe/runtime/ffprobe",
+      "cost_usd": 0,
+      "release_key_fingerprint": "FCF986EA15E6E293A5644F10B4322F04D67658D8",
+      "skill": "pcm-wav-metadata-review",
+      "tool": "ffmpeg/ffmpeg",
+      "source": "https://github.com/FFmpeg/FFmpeg",
+      "revision": "74e4393595cf2b5857f0da925c4e0dd74ea306e5",
+      "version": "9.1",
+      "execution": {
+        "status": "passed",
+        "fixture": "canonical RIFF signed PCM silence",
+        "cases": {
+          "stereo_48khz": {
+            "exit": 0,
+            "status": "matched",
+            "version": "9.1",
+            "codec": "pcm_s16le",
+            "observed": {
+              "channels": 2,
+              "sample_rate": 48000,
+              "bit_rate": 1536000
+            },
+            "expected": {
+              "channels": 2,
+              "sample_rate": 48000,
+              "bit_rate": 1536000
+            },
+            "mismatched": []
+          },
+          "mono_instead_of_stereo": {
+            "exit": 1,
+            "status": "mismatch",
+            "version": "9.1",
+            "codec": "pcm_s16le",
+            "observed": {
+              "channels": 1,
+              "sample_rate": 48000,
+              "bit_rate": 768000
+            },
+            "expected": {
+              "channels": 2,
+              "sample_rate": 48000,
+              "bit_rate": 1536000
+            },
+            "mismatched": [
+              "channels",
+              "bit_rate"
+            ]
+          },
+          "wrong_sample_frequency": {
+            "exit": 1,
+            "status": "mismatch",
+            "version": "9.1",
+            "codec": "pcm_s16le",
+            "observed": {
+              "channels": 2,
+              "sample_rate": 44100,
+              "bit_rate": 1411200
+            },
+            "expected": {
+              "channels": 2,
+              "sample_rate": 48000,
+              "bit_rate": 1536000
+            },
+            "mismatched": [
+              "sample_rate",
+              "bit_rate"
+            ]
+          },
+          "extended_riff": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "expected a canonical RIFF WAV with only fmt and data chunks"
+          },
+          "truncated_pcm_data": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "RIFF or WAV chunk sizes do not agree with the source"
+          },
+          "modified_runtime": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "binary does not match the reviewed WAV-only ffprobe build"
+          }
+        }
+      },
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_pcm_wav_metadata.py": "29d1dd2c4ec0751744b2b64ffc375868fd92455fec8770e0c70866b68500f8b0",
+        "skills/pcm-wav-metadata-review/SKILL.md": "c310abf8022b8594c09e9f5fe9282eb5649c6ad4bffeb918801037c4ea63bdad",
+        "tools/ffprobe-pcm-wav/README.md": "1c614e6a6745a961684f4071a9a44c1cbe96a01b67799bf70a69a9c3e53903bf",
+        "tools/ffprobe-pcm-wav/check.py": "a8c06a5eb6f417b19a76ea4e02e3bb3c142280669cb2ba487ad010464dc5bf7a"
+      }
+    },
+    "text-diff-budget-review": {
+      "publisher": "GNU Project; Debian distribution build",
+      "license": "GPL-3.0-or-later",
+      "publisher_evidence": "https://www.gnu.org/software/diffutils/",
+      "artifact": "https://deb.debian.org/debian/pool/main/d/diffutils/diffutils_3.10-4_amd64.deb",
+      "provenance": "Exact SHA256 from Debian trixie amd64 Packages.xz authenticated against archive-keyring signed InRelease.",
+      "permissions": "Read two authorized snapshots; child mounts verified runtime and copies only, with no network.",
+      "advisories": {
+        "Debian:13 diffutils 1:3.10-4": [
+          "DEBIAN-CVE-2026-53910"
+        ],
+        "scope": "Advisory applies to diff3; that distinct executable is excluded."
+      },
+      "cost_incremental_usd": 0,
+      "skill": "text-diff-budget-review",
+      "tool": "gnu/diffutils",
+      "source": "https://tracker.debian.org/pkg/diffutils",
+      "revision": "d3412669f7ae53ba895c3a509620ea7494ec1a36faa204c5215442ced381a479",
+      "version": "1:3.10-4",
+      "execution": {
+        "cases": {
+          "binary_input": {
+            "exit": 2,
+            "refused": true
+          },
+          "exceeds_budget": {
+            "added": 2,
+            "exit": 1,
+            "maximum_changed": 2,
+            "removed": 1,
+            "version": "1:3.10-4",
+            "within_budget": false
+          },
+          "final_symlink": {
+            "exit": 2,
+            "refused": true
+          },
+          "identical": {
+            "added": 0,
+            "exit": 0,
+            "maximum_changed": 0,
+            "removed": 0,
+            "version": "1:3.10-4",
+            "within_budget": true
+          },
+          "intermediate_symlink": {
+            "exit": 2,
+            "refused": true
+          },
+          "line_cap": {
+            "exit": 2,
+            "refused": true
+          },
+          "newline_change": {
+            "added": 1,
+            "exit": 0,
+            "maximum_changed": 2,
+            "removed": 1,
+            "version": "1:3.10-4",
+            "within_budget": true
+          },
+          "outside_workspace": {
+            "exit": 2,
+            "refused": true
+          },
+          "within_budget": {
+            "added": 2,
+            "exit": 0,
+            "maximum_changed": 3,
+            "removed": 1,
+            "version": "1:3.10-4",
+            "within_budget": true
+          }
+        },
+        "executable_sha256": "ae8ef59bc4039e56ce184b6cd55e87526aceb72940e2c16a88113b2ae745613b",
+        "input_unchanged": true,
+        "status": "passed"
+      },
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_text_diff_budget.py": "651e2cca4850b5b7b58ae82d040a0cf6ee770562a48b8dc0fa22579df3ed4a66",
+        "skills/text-diff-budget-review/SKILL.md": "82390472d471797dd29107e65e77417ad08cdcb98a8495c8685da9f57e115a94",
+        "tools/gnu-diff-budget/README.md": "272c7d93b2a73c052f7fee98405899366cfdbe916ff372f8a0cc0a6a6490b99c",
+        "tools/gnu-diff-budget/check.py": "203d2318278f4d9d5326d1945497ef0b9542dda17b942a1bd1e00ae26d7073a3"
+      }
+    },
+    "kubernetes-configmap-schema-review": {
+      "input_unchanged": true,
+      "publisher": "Yann Hamon and Kubeconform contributors",
+      "tag": "v0.8.0",
+      "publisher_release": "https://github.com/yannh/kubeconform/releases/tag/v0.8.0",
+      "source_signature": "GitHub verified exact release commit; lightweight tag resolves directly to that commit.",
+      "publisher_evidence": "https://github.com/yannh/kubeconform/blob/02374e583d700721f57300fae78e11acd27ee539/Readme.md#overriding-schemas-location",
+      "license": "Apache-2.0",
+      "license_source": "https://github.com/yannh/kubeconform/blob/02374e583d700721f57300fae78e11acd27ee539/LICENSE",
+      "asset": {
+        "url": "https://github.com/yannh/kubeconform/releases/download/v0.8.0/kubeconform-linux-amd64.tar.gz",
+        "sha256": "9bc2bffbf71f261128533edaf912153948b7ff238f9a531ae6d34466ec287883",
+        "bytes": 7534236,
+        "verification": "Exact GitHub release asset digest, compared before extracting only regular kubeconform and publisher license members."
+      },
+      "binary": {
+        "sha256": "457722b36e98d7bdbc91525e594951ef5d7ea3a29da2d13b9b28a2fb8a5097b7",
+        "bytes": 13944911,
+        "platform": "Linux x86_64 static executable",
+        "go_version": "go1.26.3"
+      },
+      "schema": {
+        "source": "https://github.com/yannh/kubernetes-json-schema/blob/e62c03bd5a52fd34ff6ac28d083e2a300e0ae7c1/v1.35.0-standalone-strict/configmap-v1.json",
+        "publisher": "Kubeconform publisher-maintained Kubernetes JSON Schema registry",
+        "source_revision": "e62c03bd5a52fd34ff6ac28d083e2a300e0ae7c1",
+        "kubernetes_version": "1.35.0",
+        "upstream_kubernetes_release": "https://github.com/kubernetes/kubernetes/tree/66452049f3d692768c39c797b21b793dce80314e",
+        "sha256": "e0eaddebd677c08aa092b2da2264d86ac4fc34eed112b9fac2945b3f00c1e9b1",
+        "bytes": 17083,
+        "license": "Apache-2.0",
+        "license_source": "https://github.com/yannh/kubernetes-json-schema/blob/e62c03bd5a52fd34ff6ac28d083e2a300e0ae7c1/LICENSE",
+        "external_references": 0
+      },
+      "test_scope": "Kubernetes core/v1 ConfigMap JSON Schema only, one object; fixed Kubernetes release, no cluster schema discovery, credentials, endpoint, or admission evaluation.",
+      "sandbox": "Read-only exact native executable descriptor and checked local schema in private no-network Bubblewrap isolation. One 128 KiB UTF-8 file via stdin; 15 second native timeout; no remote schema URL, skip flags, or fallback.",
+      "dedup": "Existing JSON schema and YAML parity tools are generic. No kubeconform/Kubeval or Kubernetes-specific manifest skill exists in the Wave 8 projection.",
+      "incremental_service_cost": 0,
+      "dependency_audit": {
+        "source_findings": [],
+        "build_info_sha256": "3492d8aa032e8d2a78bdca40cab1979f430bd39e8485715da055360fa202ce0f",
+        "inventory_sha256": "7473d6372bc79864605a57ed1c18803db55ecbfd1b1975d2276fb9351eee58eb",
+        "response_sha256": "64430a82e80f63ee476e1031681463d1bfaede69b2bb62bda30bf2e3c39c8df5",
+        "matches": 30,
+        "affected_modules": [
+          {
+            "name": "stdlib",
+            "version": "v1.26.3",
+            "advisory_ids": [
+              "GO-2026-4970",
+              "GO-2026-5026",
+              "GO-2026-5037",
+              "GO-2026-5038",
+              "GO-2026-5039",
+              "GO-2026-5856",
+              "GO-2026-5942",
+              "GO-2026-5972",
+              "GO-2026-6088",
+              "GO-2026-6089",
+              "GO-2026-6090",
+              "GO-2026-6091",
+              "GO-2026-6218",
+              "GO-2026-6599",
+              "GO-2026-6600",
+              "GO-2026-6603",
+              "GO-2026-6604",
+              "GO-2026-6605",
+              "GO-2026-6607",
+              "GO-2026-6608",
+              "GO-2026-6609",
+              "GO-2026-6610",
+              "GO-2026-6611",
+              "GO-2026-6612",
+              "GO-2026-6613",
+              "GO-2026-6617",
+              "GO-2026-6809",
+              "GO-2026-6859"
+            ]
+          },
+          {
+            "name": "golang.org/x/text",
+            "version": "v0.37.0",
+            "advisory_ids": [
+              "GO-2026-5970",
+              "GO-2026-6629"
+            ]
+          }
+        ],
+        "modules_with_no_matches": [
+          {
+            "name": "github.com/yannh/kubeconform",
+            "version": "v0.8.0"
+          },
+          {
+            "name": "github.com/hashicorp/go-cleanhttp",
+            "version": "v0.5.2"
+          },
+          {
+            "name": "github.com/hashicorp/go-retryablehttp",
+            "version": "v0.7.8"
+          },
+          {
+            "name": "github.com/santhosh-tekuri/jsonschema/v6",
+            "version": "v6.0.2"
+          },
+          {
+            "name": "go.yaml.in/yaml/v2",
+            "version": "v2.4.4"
+          },
+          {
+            "name": "k8s.io/kube-openapi",
+            "version": "v0.0.0-20260603220949-865597e52e25"
+          },
+          {
+            "name": "k8s.io/utils",
+            "version": "v0.0.0-20260210185600-b8788abfbbc2"
+          },
+          {
+            "name": "sigs.k8s.io/yaml",
+            "version": "v1.6.0"
+          }
+        ],
+        "assessment": "Code and data are confined to the qualified synthetic manifest path. The inventory carries linked dependency matches. Independent function reachability review remains separate.",
+        "notable_records": {
+          "GO-2026-5970": "x/text Unicode normalization availability issue",
+          "GO-2026-6629": "x/text PRECIS crafted input panic"
+        },
+        "whole_artifact_clearance": false
+      },
+      "yaml_boundary_guard": {
+        "scope": "One YAML or JSON document and one exact core/v1 ConfigMap validation result.",
+        "native_regression": "Native kubeconform returns one valid resource for a synthetic valid ConfigMap followed by additional content after an explicit YAML end marker, or by a late version directive. The adapter refuses both before validation.",
+        "kept": "Initial UTF-8 BOM, ordinary start/end markers, trailing blank/comments, and indented scalar markers."
+      },
+      "skill": "kubernetes-configmap-schema-review",
+      "tool": "yannh/kubeconform",
+      "source": "https://github.com/yannh/kubeconform/tree/02374e583d700721f57300fae78e11acd27ee539",
+      "revision": "02374e583d700721f57300fae78e11acd27ee539",
+      "version": "0.8.0",
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "valid": {
+            "exit": 0,
+            "api_version": "v1",
+            "diagnostic": null,
+            "kind": "ConfigMap",
+            "kubernetes_version": "1.35.0",
+            "resources": 1,
+            "status": "passed",
+            "tool_version": "0.8.0"
+          },
+          "valid-json": {
+            "exit": 0,
+            "api_version": "v1",
+            "diagnostic": null,
+            "kind": "ConfigMap",
+            "kubernetes_version": "1.35.0",
+            "resources": 1,
+            "status": "passed",
+            "tool_version": "0.8.0"
+          },
+          "numeric-data": {
+            "exit": 1,
+            "api_version": "v1",
+            "diagnostic": "configmap-schema",
+            "kind": "ConfigMap",
+            "kubernetes_version": "1.35.0",
+            "resources": 1,
+            "status": "invalid",
+            "tool_version": "0.8.0"
+          },
+          "unknown-property": {
+            "exit": 1,
+            "api_version": "v1",
+            "diagnostic": "configmap-schema",
+            "kind": "ConfigMap",
+            "kubernetes_version": "1.35.0",
+            "resources": 1,
+            "status": "invalid",
+            "tool_version": "0.8.0"
+          },
+          "duplicate-key": {
+            "exit": 1,
+            "api_version": "v1",
+            "diagnostic": "manifest-structure",
+            "kind": "ConfigMap",
+            "kubernetes_version": "1.35.0",
+            "resources": 1,
+            "status": "invalid",
+            "tool_version": "0.8.0"
+          },
+          "wrong-api-version": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "manifest scope or reviewed runtime unavailable"
+          },
+          "wrong-kind": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "manifest scope or reviewed runtime unavailable"
+          },
+          "multiple": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "manifest scope or reviewed runtime unavailable"
+          },
+          "malformed-second": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "manifest scope or reviewed runtime unavailable"
+          },
+          "content-after-end": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "manifest scope or reviewed runtime unavailable"
+          },
+          "late-directive": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "manifest scope or reviewed runtime unavailable"
+          },
+          "leading-bom-marker": {
+            "exit": 0,
+            "api_version": "v1",
+            "diagnostic": null,
+            "kind": "ConfigMap",
+            "kubernetes_version": "1.35.0",
+            "resources": 1,
+            "status": "passed",
+            "tool_version": "0.8.0"
+          },
+          "indented-scalar-markers": {
+            "exit": 0,
+            "api_version": "v1",
+            "diagnostic": null,
+            "kind": "ConfigMap",
+            "kubernetes_version": "1.35.0",
+            "resources": 1,
+            "status": "passed",
+            "tool_version": "0.8.0"
+          },
+          "oversized": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "manifest scope or reviewed runtime unavailable"
+          },
+          "outside": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "manifest scope or reviewed runtime unavailable"
+          },
+          "linked": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "manifest scope or reviewed runtime unavailable"
+          },
+          "wrong-executable": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "manifest scope or reviewed runtime unavailable"
+          },
+          "tampered-schema": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "manifest scope or reviewed runtime unavailable"
+          }
+        }
+      },
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_kubeconform_configmap.py": "47a5983dfa4291795c8464990a519e215093cb6ca61165e1a8194a72cac81de7",
+        "skills/kubernetes-configmap-schema-review/SKILL.md": "09e1cdc44b124ef9feeca12c894b645835881a7ff5f9071b3cb8da981980e3ff",
+        "tools/kubeconform-configmap/LICENSE.kubeconform": "1294f9be73faeda3987cb554c1597f599641eebdcd4d4fa88f97bdb6241be275",
+        "tools/kubeconform-configmap/LICENSE.schemas": "557176ee78f6a6e9c28ebc0f0037ab9acb887b3b5167e9494195109b05affc14",
+        "tools/kubeconform-configmap/README.md": "e7f5b6c0bca09805bd40268ed8442020274ad6799f91ae97acfbabf4d0f6e371",
+        "tools/kubeconform-configmap/check.py": "20652d08cc50f59d1298a7b84f170a3fdeb45662c742e51262abac57a6911519",
+        "tools/kubeconform-configmap/configmap-v1.json": "e0eaddebd677c08aa092b2da2264d86ac4fc34eed112b9fac2945b3f00c1e9b1"
+      }
+    }
+  },
+  "observations": [
+    {
+      "id": "skill:typescript-module-type-review",
+      "source_sha256": "1efabcf962f79c98ecf07a5b402a66add06ba83163f9f5ef6120ee4e254ed8d0",
+      "status": "passed",
+      "evidence": "typescript-module-type-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "microsoft/typescript",
+      "source_sha256": "b26eeaecac24a44a29eda17d7c160f9cb8111bb8fb83b4680098e2bbb452a386",
+      "status": "passed",
+      "evidence": "typescript-module-type-review",
+      "installed": true,
+      "version": "7.0.2"
+    },
+    {
+      "id": "skill:casbin-tenant-decision-review",
+      "source_sha256": "768a4a32b2efa8030fc7f5f3cd7dce15224d26fce5888de99425f61cbac0b447",
+      "status": "passed",
+      "evidence": "casbin-tenant-decision-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "casbin/pycasbin",
+      "source_sha256": "64743307b155fec062e1a6395260b9b03d8d92fe10e0f1825b029e4f075eaff3",
+      "status": "passed",
+      "evidence": "casbin-tenant-decision-review",
+      "installed": true,
+      "version": "1.43.0"
+    },
+    {
+      "id": "skill:postgres-deferred-constraint-review",
+      "source_sha256": "b915e5c5d5e68e5a51f9d32f728679bb5c7234816161b94f6f51df739cbfb251",
+      "status": "passed",
+      "evidence": "postgres-deferred-constraint-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "electric-sql/pglite",
+      "source_sha256": "c43ac50b4cfa74dd545f7855e03cbc961a56e9f08a472d6529746277375a1d72",
+      "status": "passed",
+      "evidence": "postgres-deferred-constraint-review",
+      "installed": true,
+      "version": "0.6.1"
+    },
+    {
+      "id": "skill:spdx-sbom-provenance-review",
+      "source_sha256": "d1708021ccfa72dbf8161480bfb5bd4ee59a41b758104c302899592e84a2323e",
+      "status": "passed",
+      "evidence": "spdx-sbom-provenance-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "anchore/syft",
+      "source_sha256": "fc2dfe599de7a6a234124dc734abf5020ddc266e813eba0e26b082fc019215ca",
+      "status": "passed",
+      "evidence": "spdx-sbom-provenance-review",
+      "installed": true,
+      "version": "1.57.2"
+    },
+    {
+      "id": "skill:pcm-wav-metadata-review",
+      "source_sha256": "416fe0933d127b878a6b1d4027d1cee8b150f62442332ee40b329a6699927e5e",
+      "status": "passed",
+      "evidence": "pcm-wav-metadata-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "ffmpeg/ffmpeg",
+      "source_sha256": "71308739b2edaf320e48d30ad21ac96e39e9f505358d40875f06d3fb6c023b57",
+      "status": "passed",
+      "evidence": "pcm-wav-metadata-review",
+      "installed": true,
+      "version": "9.1"
+    },
+    {
+      "id": "skill:text-diff-budget-review",
+      "source_sha256": "9982308c094b85b19de62e7bb47c453a5a43096a1ba93cb7874814855c2f2f32",
+      "status": "passed",
+      "evidence": "text-diff-budget-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "gnu/diffutils",
+      "source_sha256": "503acf62d6b11eb20431408631edcb7f6c752409662e8c34414e5b4abafc5fe6",
+      "status": "passed",
+      "evidence": "text-diff-budget-review",
+      "installed": true,
+      "version": "1:3.10-4"
+    },
+    {
+      "id": "skill:kubernetes-configmap-schema-review",
+      "source_sha256": "d77d83b409634eeb7b02e9bd740f02bd99f633a2142ff56c5e9f94b516468d2f",
+      "status": "passed",
+      "evidence": "kubernetes-configmap-schema-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "yannh/kubeconform",
+      "source_sha256": "629febadfd50c24501796e0142cc94fb467903e3538e97cdad6b711c427eaeb3",
+      "status": "passed",
+      "evidence": "kubernetes-configmap-schema-review",
+      "installed": true,
+      "version": "0.8.0"
+    }
+  ],
+  "local_routes": [
+    {
+      "prompt": "Audit TypeScript module types in this repository",
+      "skill": "typescript-module-type-review",
+      "tool": "microsoft/typescript"
+    },
+    {
+      "prompt": "افحص أنواع وحدة TypeScript في هذا المستودع",
+      "skill": "typescript-module-type-review",
+      "tool": "microsoft/typescript"
+    },
+    {
+      "prompt": "Audit Casbin tenant authorization in this repository",
+      "skill": "casbin-tenant-decision-review",
+      "tool": "casbin/pycasbin"
+    },
+    {
+      "prompt": "راجع صلاحيات المستاجر باستخدام كاسبين في هذا المستودع",
+      "skill": "casbin-tenant-decision-review",
+      "tool": "casbin/pycasbin"
+    },
+    {
+      "prompt": "Audit PostgreSQL deferred foreign constraint in this repository",
+      "skill": "postgres-deferred-constraint-review",
+      "tool": "electric-sql/pglite"
+    },
+    {
+      "prompt": "راجع قيد بوستغرس المؤجل في هذا المستودع",
+      "skill": "postgres-deferred-constraint-review",
+      "tool": "electric-sql/pglite"
+    },
+    {
+      "prompt": "Audit SPDX SBOM provenance in this repository",
+      "skill": "spdx-sbom-provenance-review",
+      "tool": "anchore/syft"
+    },
+    {
+      "prompt": "افحص مصدر SBOM بصيغة SPDX في هذا المستودع",
+      "skill": "spdx-sbom-provenance-review",
+      "tool": "anchore/syft"
+    },
+    {
+      "prompt": "Audit PCM WAV channel metadata in this repository",
+      "skill": "pcm-wav-metadata-review",
+      "tool": "ffmpeg/ffmpeg"
+    },
+    {
+      "prompt": "افحص تردد وقنوات صوت PCM WAV في هذا المستودع",
+      "skill": "pcm-wav-metadata-review",
+      "tool": "ffmpeg/ffmpeg"
+    },
+    {
+      "prompt": "Audit GNU diff line budget in this repository",
+      "skill": "text-diff-budget-review",
+      "tool": "gnu/diffutils"
+    },
+    {
+      "prompt": "افحص حدود الأسطر عبر GNU diff في هذا المستودع",
+      "skill": "text-diff-budget-review",
+      "tool": "gnu/diffutils"
+    },
+    {
+      "prompt": "Audit the Kubernetes ConfigMap manifest schema in this repository",
+      "skill": "kubernetes-configmap-schema-review",
+      "tool": "yannh/kubeconform"
+    },
+    {
+      "prompt": "افحص مخطط ConfigMap في Kubernetes في هذا المستودع",
+      "skill": "kubernetes-configmap-schema-review",
+      "tool": "yannh/kubeconform"
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "source_repository": "https://github.com/bytecodealliance/wasmtime",
+  "revision": "4a166e807614dfd4fd21a7deff9b53983e1b7651",
+  "release": "https://github.com/bytecodealliance/wasmtime/releases/tag/v48.0.11",
+  "version": "48.0.11",
+  "platform": "Debian 13 Linux x86_64",
+  "runtime_archive": {
+    "file": "wasmtime-v48.0.11-x86_64-linux.tar.xz",
+    "sha256": "662d75719d9619feb70f4b365592c195dc9f62adf9707d4c7f10b0feac938192",
+    "url": "https://github.com/bytecodealliance/wasmtime/releases/download/v48.0.11/wasmtime-v48.0.11-x86_64-linux.tar.xz"
+  },
+  "executable": {
+    "file": "wasmtime",
+    "bytes": 70514328,
+    "sha256": "a32f0f215d7060f0ba128b8cc10c8b147664d412c520c00460863a5610902d40"
+  },
+  "host_libraries": [
+    {
+      "source": "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
+      "guest": "/lib64/ld-linux-x86-64.so.2",
+      "sha256": "c8438e4fde1934e61c88311633f00949ff645d5c04cdb8671fa3d78164d2f307"
+    },
+    {
+      "source": "/usr/lib/x86_64-linux-gnu/libc.so.6",
+      "guest": "/lib/x86_64-linux-gnu/libc.so.6",
+      "sha256": "9792e3cbb541c8f44c7acf5f14f4022ea62998ecc787d326bed4d8b6547dfd92"
+    },
+    {
+      "source": "/usr/lib/x86_64-linux-gnu/libm.so.6",
+      "guest": "/lib/x86_64-linux-gnu/libm.so.6",
+      "sha256": "6d567d53e895273ca14a1f9dc164fc6c8d39aed2f60aa46a733c2784228915f3"
+    },
+    {
+      "source": "/usr/lib/x86_64-linux-gnu/libgcc_s.so.1",
+      "guest": "/lib/x86_64-linux-gnu/libgcc_s.so.1",
+      "sha256": "30c61ab012a4241bed033725a09b61f5fdd3bb7df95ee852d0b096520524c7af"
+    },
+    {
+      "source": "/usr/lib/x86_64-linux-gnu/libdl.so.2",
+      "guest": "/lib/x86_64-linux-gnu/libdl.so.2",
+      "sha256": "295fa521a03cd2faa99974f378c9e23dd622021ec7d32bcad4f8ea61aec8a872"
+    },
+    {
+      "source": "/usr/lib/x86_64-linux-gnu/libpthread.so.0",
+      "guest": "/lib/x86_64-linux-gnu/libpthread.so.0",
+      "sha256": "85e21f7dba0394411d00959176fd18b470e575b0b05f1f4f41e5636802ce0500"
+    }
+  ],
+  "host_package_versions": {
+    "libc6": "2.41-12+deb13u4",
+    "libgcc-s1": "14.2.0-19"
+  }
+}

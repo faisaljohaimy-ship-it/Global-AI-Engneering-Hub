@@ -7,6 +7,28 @@ class HubTests(unittest.TestCase):
   patcher=mock.patch('hub.hublink.reviewed_commit',return_value=True)
   patcher.start();self.addCleanup(patcher.stop)
  def test_registry(self): self.assertGreater(len(hub.registry()),40)
+ def test_registry_limits_release_sources_to_their_project(self):
+  sources = {
+   "golang/go": "https://go.dev/dl/#go1.27.4",
+   "gnu/glibc": "https://www.gnu.org/software/libc/",
+   "pypa/pip": "https://pypi.org/project/pip/26.3/",
+  }
+  rows = [{"id": identifier, "source": source, "status": "reviewed"}
+          for identifier, source in sources.items()]
+  with mock.patch("hub.load_json", return_value=rows):
+   self.assertEqual(hub.registry(), rows)
+  invalid = (
+   ("other/go", sources["golang/go"]),
+   ("golang/go", "https://go.dev.example/dl/#go1.27.4"),
+   ("gnu/glibc", "http://www.gnu.org/software/libc/"),
+   ("pypa/pip", "https://pypi.org/project/other/26.3/"),
+   ("pypa/pip", 26.3),
+  )
+  for identifier, source in invalid:
+   with self.subTest(identifier=identifier, source=source):
+    row = {"id": identifier, "source": source, "status": "reviewed"}
+    with mock.patch("hub.load_json", return_value=[row]), self.assertRaisesRegex(ValueError, "Invalid source"):
+     hub.registry()
  def test_dry_run(self):
   with tempfile.TemporaryDirectory() as t:
    hub.onboard(t,'a'*40);self.assertFalse((pathlib.Path(t)/'.engineering').exists())

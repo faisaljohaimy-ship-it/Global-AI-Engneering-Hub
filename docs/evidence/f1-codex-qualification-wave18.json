@@ -1,0 +1,2718 @@
+{
+  "schema_version": 1,
+  "base_revision": "e563567f251bb55a61595dffd5b73c4c980a6172",
+  "recorded_at_utc": "2026-12-05T01:42:04.619417+00:00",
+  "scope": "Source-bound local fixture execution in the specified isolated environments. No external inference or protected connectors.",
+  "environment": {
+    "kind": "Codex Cloud Linux x86_64",
+    "identity_sha256": "41b84da877e14229ff98c04aaee5bf4277b146db27f83e4eb62c5ae135ef2ff0"
+  },
+  "coordination": {
+    "claude_intake": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/73",
+    "separate_items": [
+      "github/docs-drift",
+      "anthropic/session-report",
+      "opentelemetry/trace-check"
+    ],
+    "existing_tool_ids_qualified": 0,
+    "new_tool_ids": 6,
+    "new_skills": 6
+  },
+  "proofs": {
+    "pathvalidate-portable-name-review": {
+      "version": "3.3.1",
+      "owner": "Codex",
+      "license": "MIT",
+      "license_sha256": "130a35b917df1951aefbf366120491d5124045a87ded123f20ded21521f4e3a2",
+      "publisher": "thombashi/pathvalidate",
+      "publisher_evidence": "https://github.com/thombashi/pathvalidate/releases/tag/v3.3.1",
+      "publisher_scope": "Verified official wheel and source members plus supplied-signature binding. Independent certificate chain/transparency verification outside scope.",
+      "official_source": {
+        "repo": "thombashi/pathvalidate",
+        "version": "3.3.1",
+        "revision": "5a4aeb3bb85513daa68863ddee12c39aae8d5a55",
+        "tag": "v3.3.1",
+        "verified_git_signature": false,
+        "wheel": "pathvalidate-3.3.1-py3-none-any.whl",
+        "wheel_sha256": "5263baab691f8e1af96092fa5137ee17df5bdfbd6cff1fcac4d6ef4bc2e1735f",
+        "sdist_sha256": "b18c07212bfead624345bb8e1d6141cdcf15a39736994ea0b94035ad2b1ba177",
+        "publisher_archive_sha256": "38856ccd6938bab83c2da8bc762a379684d6e6713723d3b4b42c7a1c78b72e51",
+        "source_files_matched": 16,
+        "osv_exact_matches": [],
+        "package_requires_dist": [
+          "sphinx_rtd_theme>=1.2.2; extra == \"docs\"",
+          "Sphinx>=2.4; extra == \"docs\"",
+          "urllib3<2; extra == \"docs\"",
+          "readmemaker>=1.2.0; extra == \"readme\"",
+          "path<18,>=13; extra == \"readme\"",
+          "allpairspy>=2; extra == \"test\"",
+          "click>=6.2; extra == \"test\"",
+          "Faker>=1.0.8; extra == \"test\"",
+          "pytest>=6.0.1; extra == \"test\"",
+          "pytest-md-report>=0.6.2; extra == \"test\""
+        ],
+        "pypi_provenance_available": true,
+        "producer_statement_signature_with_supplied_cert": true,
+        "transparency_and_certificate_chain_checked": false
+      },
+      "proof_sha256": "724d889c16a5caaf8e9c05830043b5e88fba78b44915356cc2b22f3ba05cafed",
+      "shared_evidence_inputs": {
+        "engineering_os/governor.py": "338420c31a4f31f68c1b8efd22917b1b29dd4652ba0effae3eb7df42d066aa15",
+        "engineering_os/contracts.py": "9420fbae0dca830d2719b755983ae61b53265a3413128c34b428c84b8e93ec23",
+        "engineering_os/__init__.py": "3b480d69dd6d595e5929668d3daa3aece10ae92700bc58e65b800660b01c9d66",
+        "swarm/phase3/cage.py": "ef169e7e84b78a01ba322dbc5ffb2fc9cd08b29ef81f79261bbcded490eeeacd",
+        "scripts/security_scan.py": "b42c7fc9bc0377bce5580b9bc0a2d9d55e6efa085cc6012c98bc086fcf9a83d4"
+      },
+      "runtime": {
+        "host": "Linux x86_64",
+        "python": "CPython 3.13.5",
+        "isolation": "F1 Governor full strict read-only namespace with sockets denied",
+        "network": false
+      },
+      "permissions": "Read pinned wheel and fixture request only, compare basenames as UTF-8 strings, report index-only verdicts. No target filesystem access.",
+      "cost_incremental_usd": 0,
+      "skill": "pathvalidate-portable-name-review",
+      "tool": "thombashi/pathvalidate",
+      "source": "https://github.com/thombashi/pathvalidate",
+      "revision": "5a4aeb3bb85513daa68863ddee12c39aae8d5a55",
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "portable_utf8_names": {
+            "exit": 0,
+            "status": "matched",
+            "version": "3.3.1",
+            "per_name_valid": [
+              true,
+              true,
+              true
+            ],
+            "unique_under_nfc_casefold": true
+          },
+          "reserved_or_path_names": {
+            "exit": 0,
+            "status": "matched",
+            "version": "3.3.1",
+            "per_name_valid": [
+              false,
+              false,
+              false,
+              false,
+              false,
+              false
+            ],
+            "unique_under_nfc_casefold": true
+          },
+          "nfc_collision": {
+            "exit": 0,
+            "status": "matched",
+            "version": "3.3.1",
+            "per_name_valid": [
+              true,
+              true
+            ],
+            "unique_under_nfc_casefold": false
+          },
+          "casefold_collision": {
+            "exit": 0,
+            "status": "matched",
+            "version": "3.3.1",
+            "per_name_valid": [
+              true,
+              true
+            ],
+            "unique_under_nfc_casefold": false
+          },
+          "invalid_names_do_not_count_as_collisions": {
+            "exit": 0,
+            "status": "matched",
+            "version": "3.3.1",
+            "per_name_valid": [
+              false,
+              false
+            ],
+            "unique_under_nfc_casefold": true
+          },
+          "configured_byte_bound": {
+            "exit": 0,
+            "status": "matched",
+            "version": "3.3.1",
+            "per_name_valid": [
+              true,
+              false
+            ],
+            "unique_under_nfc_casefold": true
+          },
+          "dot_segments_are_not_artifact_names": {
+            "exit": 0,
+            "status": "matched",
+            "version": "3.3.1",
+            "per_name_valid": [
+              false,
+              false,
+              true
+            ],
+            "unique_under_nfc_casefold": true
+          },
+          "windows_device_aliases": {
+            "exit": 0,
+            "status": "matched",
+            "version": "3.3.1",
+            "per_name_valid": [
+              false,
+              false,
+              false,
+              false,
+              false
+            ],
+            "unique_under_nfc_casefold": true
+          },
+          "wrong_validity_expectation": {
+            "exit": 1,
+            "status": "name-policy-mismatch",
+            "version": "3.3.1",
+            "per_name_valid": [
+              false
+            ],
+            "unique_under_nfc_casefold": true
+          },
+          "missed_portability_collision": {
+            "exit": 1,
+            "status": "name-policy-mismatch",
+            "version": "3.3.1",
+            "per_name_valid": [
+              true,
+              true
+            ],
+            "unique_under_nfc_casefold": false
+          },
+          "caller_platform_refused": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Expected names with validity and uniqueness expectations"
+          },
+          "too_many_names": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Expected 1 to 24 candidate names"
+          },
+          "non_boolean_expectation": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Expected one validity Boolean per candidate name"
+          },
+          "missing_name_mapping": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Expected one validity Boolean per candidate name"
+          },
+          "unpaired_surrogate": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "'utf-8' codec can't encode character '\\ud800' in position 0: surrogates not allowed"
+          },
+          "malformed_json": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Expecting value: line 1 column 10 (char 9)"
+          },
+          "duplicate_keys": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Duplicate name contract member"
+          },
+          "oversized_stdin": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Name contract exceeds byte limit"
+          },
+          "tampered_wheel": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Wheel digest differs"
+          },
+          "linked_wheel": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Reviewed filename runtime unavailable"
+          }
+        }
+      },
+      "reviewed_intake_sha256": "2673740ed357f132342bf95a0d191d58bbd8af763c2ceadfdb34947c4d6b3f96",
+      "integration_routing_scope": {
+        "confirmed_added_alias": "للنقل",
+        "purpose": "Match the approved Arabic portability prompt after routing normalization."
+      },
+      "status": "passed",
+      "tracked_sources": {
+        "engineering_os/__init__.py": "3b480d69dd6d595e5929668d3daa3aece10ae92700bc58e65b800660b01c9d66",
+        "engineering_os/contracts.py": "9420fbae0dca830d2719b755983ae61b53265a3413128c34b428c84b8e93ec23",
+        "engineering_os/governor.py": "338420c31a4f31f68c1b8efd22917b1b29dd4652ba0effae3eb7df42d066aa15",
+        "scripts/probe_portable_filename_contract.py": "9da2efad6be1d68abb9df83dbcd85b1c90a41c946faa18d0ea59e6bdb8327580",
+        "scripts/security_scan.py": "b42c7fc9bc0377bce5580b9bc0a2d9d55e6efa085cc6012c98bc086fcf9a83d4",
+        "skills/pathvalidate-portable-name-review/SKILL.md": "c1b0b4e69888cc4be82affb251a55954672ff33309980b763dd0246c73ad4089",
+        "swarm/phase3/cage.py": "ef169e7e84b78a01ba322dbc5ffb2fc9cd08b29ef81f79261bbcded490eeeacd",
+        "tools/portable-filename-contract/README.md": "9294131d20ed871d4fdc2f35c60c585213d0024ab6159cefc21ef69505a3284b",
+        "tools/portable-filename-contract/check.py": "8cd90171a9f0bb906e4b8149e5e0ca596e5929b29f41b296aab07a9452a68c3b",
+        "tools/portable-filename-contract/worker.py": "35897509241b07e1f77baca4864f1f2a0ca1092e4596dcd035c7f963c808d686"
+      }
+    },
+    "brotli-http-static-contract-review": {
+      "advisory_review": {
+        "database": "https://api.osv.dev/v1/querybatch",
+        "exact_pypi_and_upstream_commit": [
+          {
+            "ids": [],
+            "query": {
+              "package": {
+                "ecosystem": "PyPI",
+                "name": "brotli"
+              },
+              "version": "1.2.1"
+            }
+          },
+          {
+            "ids": [],
+            "query": {
+              "commit": "db24a98aed38a16de78cc05ca15cdd8dc2a0d92d"
+            }
+          }
+        ],
+        "mapped_host_components": [
+          {
+            "ids": [
+              "DEBIAN-CVE-2026-42250"
+            ],
+            "query": {
+              "package": {
+                "ecosystem": "Debian:13",
+                "name": "bzip2"
+              },
+              "version": "1.0.8-6"
+            }
+          },
+          {
+            "ids": [
+              "DEBIAN-CVE-2025-66382",
+              "DEBIAN-CVE-2026-113351",
+              "DEBIAN-CVE-2026-115506",
+              "DEBIAN-CVE-2026-117610",
+              "DEBIAN-CVE-2026-118370",
+              "DEBIAN-CVE-2026-124317",
+              "DEBIAN-CVE-2026-128241",
+              "DEBIAN-CVE-2026-134703",
+              "DEBIAN-CVE-2026-137951",
+              "DEBIAN-CVE-2026-137992",
+              "DEBIAN-CVE-2026-139881",
+              "DEBIAN-CVE-2026-141595",
+              "DEBIAN-CVE-2026-141596"
+            ],
+            "query": {
+              "package": {
+                "ecosystem": "Debian:13",
+                "name": "expat"
+              },
+              "version": "2.9.0-1~deb13u1"
+            }
+          },
+          {
+            "ids": [
+              "DEBIAN-CVE-2010-4756",
+              "DEBIAN-CVE-2018-20796",
+              "DEBIAN-CVE-2019-1010022",
+              "DEBIAN-CVE-2019-1010023",
+              "DEBIAN-CVE-2019-1010024",
+              "DEBIAN-CVE-2019-1010025",
+              "DEBIAN-CVE-2019-9192",
+              "DEBIAN-CVE-2026-100290",
+              "DEBIAN-CVE-2026-115819",
+              "DEBIAN-CVE-2026-121757",
+              "DEBIAN-CVE-2026-121758",
+              "DEBIAN-CVE-2026-124024",
+              "DEBIAN-CVE-2026-126765",
+              "DEBIAN-CVE-2026-18374",
+              "DEBIAN-CVE-2026-19499",
+              "DEBIAN-CVE-2026-19542",
+              "DEBIAN-CVE-2026-5435",
+              "DEBIAN-CVE-2026-6238",
+              "DEBIAN-CVE-2026-6368",
+              "DEBIAN-CVE-2026-6791",
+              "DEBIAN-CVE-2026-77117",
+              "DEBIAN-CVE-2026-80489",
+              "DEBIAN-CVE-2026-84243",
+              "DEBIAN-CVE-2026-8674",
+              "DEBIAN-CVE-2026-86805",
+              "DEBIAN-CVE-2026-89092",
+              "DEBIAN-CVE-2026-95818",
+              "DEBIAN-CVE-2026-97399"
+            ],
+            "query": {
+              "package": {
+                "ecosystem": "Debian:13",
+                "name": "glibc"
+              },
+              "version": "2.41-12+deb13u4"
+            }
+          },
+          {
+            "ids": [
+              "DEBIAN-CVE-2026-124851",
+              "DSA-6657-1"
+            ],
+            "query": {
+              "package": {
+                "ecosystem": "Debian:13",
+                "name": "libzstd"
+              },
+              "version": "1.5.7+dfsg-1"
+            }
+          },
+          {
+            "ids": [
+              "DEBIAN-CVE-2026-107493",
+              "DEBIAN-CVE-2026-107494",
+              "DEBIAN-CVE-2026-107496",
+              "DEBIAN-CVE-2026-120666",
+              "DEBIAN-CVE-2026-121481",
+              "DEBIAN-CVE-2026-121482",
+              "DEBIAN-CVE-2026-124709",
+              "DEBIAN-CVE-2026-35190",
+              "DEBIAN-CVE-2026-84785",
+              "DEBIAN-CVE-2026-84786",
+              "DEBIAN-CVE-2026-88822",
+              "DEBIAN-CVE-2026-88823",
+              "DEBIAN-CVE-2026-95690",
+              "DEBIAN-CVE-2026-95691",
+              "DEBIAN-CVE-2026-95692",
+              "DSA-6682-1"
+            ],
+            "query": {
+              "package": {
+                "ecosystem": "Debian:13",
+                "name": "openssl"
+              },
+              "version": "3.5.7-1~deb13u3"
+            }
+          },
+          {
+            "ids": [
+              "DEBIAN-CVE-2025-12781",
+              "DEBIAN-CVE-2025-15366",
+              "DEBIAN-CVE-2025-15367",
+              "DEBIAN-CVE-2026-103995",
+              "DEBIAN-CVE-2026-114583",
+              "DEBIAN-CVE-2026-115557",
+              "DEBIAN-CVE-2026-115559",
+              "DEBIAN-CVE-2026-115791",
+              "DEBIAN-CVE-2026-116566",
+              "DEBIAN-CVE-2026-12003",
+              "DEBIAN-CVE-2026-12345",
+              "DEBIAN-CVE-2026-124249",
+              "DEBIAN-CVE-2026-15308",
+              "DEBIAN-CVE-2026-15310",
+              "DEBIAN-CVE-2026-15806",
+              "DEBIAN-CVE-2026-16052",
+              "DEBIAN-CVE-2026-17084",
+              "DEBIAN-CVE-2026-18503",
+              "DEBIAN-CVE-2026-19445",
+              "DEBIAN-CVE-2026-19552",
+              "DEBIAN-CVE-2026-19553",
+              "DEBIAN-CVE-2026-19672",
+              "DEBIAN-CVE-2026-3479",
+              "DEBIAN-CVE-2026-7210",
+              "DEBIAN-CVE-2026-82049",
+              "DEBIAN-CVE-2026-87910"
+            ],
+            "query": {
+              "package": {
+                "ecosystem": "Debian:13",
+                "name": "python3.13"
+              },
+              "version": "3.13.5-2+deb13u5"
+            }
+          },
+          {
+            "ids": [],
+            "query": {
+              "package": {
+                "ecosystem": "Debian:13",
+                "name": "xz-utils"
+              },
+              "version": "5.8.1-1+deb13u2"
+            }
+          },
+          {
+            "ids": [],
+            "query": {
+              "package": {
+                "ecosystem": "Debian:13",
+                "name": "zlib"
+              },
+              "version": "1:1.3.dfsg+really1.3.1-1+deb13u1"
+            }
+          }
+        ],
+        "publisher_advisories": "https://github.com/google/brotli/security",
+        "reviewed_on": "2026-12-05",
+        "scope": "The exact wheel version and upstream commit yielded no matches, and the publisher repository reported no advisories. Host Debian advisory debt is listed. Only internally encoded bytes from one fixed CSS asset enter the Brotli decoder during acceptance."
+      },
+      "case_replay_sha256": "ab5b1e281239c136f0414180dbb4cc08adfca9eb57dd95035ddc53abace71f3d",
+      "cost_incremental_usd": 0,
+      "dedup": "The existing Zstandard and XZ tools inspect stored compression streams. Brotli checks browser-facing Accept-Encoding selection, representation metadata, and a static body byte budget within a fixed synthetic HTTP response contract.",
+      "inputs_unchanged": true,
+      "license": "MIT",
+      "license_source": "https://github.com/google/brotli/blob/db24a98aed38a16de78cc05ca15cdd8dc2a0d92d/LICENSE",
+      "license_text_sha256": "3d180008e36922a4e8daec11c34c7af264fed5962d07924aea928c38e8663c94",
+      "package_pins": [
+        {
+          "filename": "brotli-1.2.1-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+          "license": "MIT",
+          "name": "brotli",
+          "publisher_dependencies": [],
+          "sha256": "264fd5b200f6f6170cb551a4b9fcaabf8aa846ddaefe72db4d5f49f9d3743df9",
+          "url": "https://files.pythonhosted.org/packages/65/85/4c57c3cd2eee42878677b4943086e6b36cefc50214a5447028268045ce63/brotli-1.2.1-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+          "version": "1.2.1"
+        }
+      ],
+      "permissions": "One scoped synthetic JSON file up to 1024 bytes, fixed generated CSS, read-only runtime and code, private temporary storage, no network.",
+      "publisher": "Google Brotli maintainers",
+      "publisher_evidence": {
+        "build_commit_signature": "GitHub reports the upstream tag target unsigned.",
+        "checked_source_matches": [
+          "LICENSE",
+          "python/brotli.py"
+        ],
+        "github_release": "https://github.com/google/brotli/releases/tag/v1.2.1",
+        "pypi_provenance": "Release metadata SHA-256 checked against the artifact. PyPI publication provenance returned HTTP 404 for the exact wheel.",
+        "pypi_release": "https://pypi.org/project/Brotli/1.2.1/",
+        "source": "https://github.com/google/brotli/tree/db24a98aed38a16de78cc05ca15cdd8dc2a0d92d",
+        "standards": [
+          "https://www.rfc-editor.org/rfc/rfc9110.html#name-accept-encoding",
+          "https://www.rfc-editor.org/rfc/rfc7932.html"
+        ]
+      },
+      "publisher_scope": "Brotli compression and decompression with the native Python wheel. F1 supplies bounded HTTP negotiation semantics and a fixed CSS artifact.",
+      "repeatable": true,
+      "revision": "db24a98aed38a16de78cc05ca15cdd8dc2a0d92d",
+      "runtime": "Debian 13 x86-64 CPython 3.13.5 with the pinned native Brotli 1.2.1 wheel.",
+      "runtime_manifest_sha256": "39a55c6324cecbfcaad181a843a890e24a6532bebc66cb6646a3ba8448a024fd",
+      "source": "https://github.com/google/brotli/tree/db24a98aed38a16de78cc05ca15cdd8dc2a0d92d",
+      "version": "1.2.1",
+      "skill": "brotli-http-static-contract-review",
+      "tool": "google/brotli",
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "../outside.json": {
+            "exit": 2,
+            "report": null
+          },
+          "absent.json": {
+            "exit": 0,
+            "report": {
+              "body_budget": 2048,
+              "body_sha256": "ad182e3c4784232667270dd6348af692d51970c5261dcfc520eebb7e21a384de",
+              "decoded_sha256": "c71643956a7aa8e6264a9a2d3c4a1817d27fa285c70a03bf4d6ef0a49d62330c",
+              "encoded_bytes": 165,
+              "encoding": "br",
+              "headers": {
+                "content-encoding": "br",
+                "content-length": "165",
+                "content-type": "text/css; charset=utf-8",
+                "vary": "Accept-Encoding"
+              },
+              "http_status": 200,
+              "mismatches": [],
+              "source_sha256": "c71643956a7aa8e6264a9a2d3c4a1817d27fa285c70a03bf4d6ef0a49d62330c",
+              "status": "matched",
+              "version": "1.2.1"
+            },
+            "stdout_sha256": "d071c10c6182b4c16ddb8866cc80b343fde64e707516a752a30d15312846ef39"
+          },
+          "absolute": {
+            "exit": 2,
+            "report": null
+          },
+          "body-budget.json": {
+            "exit": 1,
+            "report": {
+              "body_budget": 1,
+              "body_sha256": "ad182e3c4784232667270dd6348af692d51970c5261dcfc520eebb7e21a384de",
+              "decoded_sha256": "c71643956a7aa8e6264a9a2d3c4a1817d27fa285c70a03bf4d6ef0a49d62330c",
+              "encoded_bytes": 165,
+              "encoding": "br",
+              "headers": {
+                "content-encoding": "br",
+                "content-length": "165",
+                "content-type": "text/css; charset=utf-8",
+                "vary": "Accept-Encoding"
+              },
+              "http_status": 200,
+              "mismatches": [
+                "body_budget"
+              ],
+              "source_sha256": "c71643956a7aa8e6264a9a2d3c4a1817d27fa285c70a03bf4d6ef0a49d62330c",
+              "status": "contract-mismatch",
+              "version": "1.2.1"
+            },
+            "stdout_sha256": "8cd1db76af142953a87a0a9847e9dd75efa25bf9892b8e7e4a9d5874cfdf92fd"
+          },
+          "br-overrides-zero-wildcard.json": {
+            "exit": 0,
+            "report": {
+              "body_budget": 2048,
+              "body_sha256": "ad182e3c4784232667270dd6348af692d51970c5261dcfc520eebb7e21a384de",
+              "decoded_sha256": "c71643956a7aa8e6264a9a2d3c4a1817d27fa285c70a03bf4d6ef0a49d62330c",
+              "encoded_bytes": 165,
+              "encoding": "br",
+              "headers": {
+                "content-encoding": "br",
+                "content-length": "165",
+                "content-type": "text/css; charset=utf-8",
+                "vary": "Accept-Encoding"
+              },
+              "http_status": 200,
+              "mismatches": [],
+              "source_sha256": "c71643956a7aa8e6264a9a2d3c4a1817d27fa285c70a03bf4d6ef0a49d62330c",
+              "status": "matched",
+              "version": "1.2.1"
+            },
+            "stdout_sha256": "d071c10c6182b4c16ddb8866cc80b343fde64e707516a752a30d15312846ef39"
+          },
+          "br-wins-tie.json": {
+            "exit": 0,
+            "report": {
+              "body_budget": 2048,
+              "body_sha256": "ad182e3c4784232667270dd6348af692d51970c5261dcfc520eebb7e21a384de",
+              "decoded_sha256": "c71643956a7aa8e6264a9a2d3c4a1817d27fa285c70a03bf4d6ef0a49d62330c",
+              "encoded_bytes": 165,
+              "encoding": "br",
+              "headers": {
+                "content-encoding": "br",
+                "content-length": "165",
+                "content-type": "text/css; charset=utf-8",
+                "vary": "Accept-Encoding"
+              },
+              "http_status": 200,
+              "mismatches": [],
+              "source_sha256": "c71643956a7aa8e6264a9a2d3c4a1817d27fa285c70a03bf4d6ef0a49d62330c",
+              "status": "matched",
+              "version": "1.2.1"
+            },
+            "stdout_sha256": "d071c10c6182b4c16ddb8866cc80b343fde64e707516a752a30d15312846ef39"
+          },
+          "duplicate-coding.json": {
+            "exit": 2,
+            "report": null
+          },
+          "duplicate-json.json": {
+            "exit": 2,
+            "report": null
+          },
+          "empty.json": {
+            "exit": 0,
+            "report": {
+              "body_budget": 2048,
+              "body_sha256": "c71643956a7aa8e6264a9a2d3c4a1817d27fa285c70a03bf4d6ef0a49d62330c",
+              "decoded_sha256": "c71643956a7aa8e6264a9a2d3c4a1817d27fa285c70a03bf4d6ef0a49d62330c",
+              "encoded_bytes": 1319,
+              "encoding": "identity",
+              "headers": {
+                "content-length": "1319",
+                "content-type": "text/css; charset=utf-8",
+                "vary": "Accept-Encoding"
+              },
+              "http_status": 200,
+              "mismatches": [],
+              "source_sha256": "c71643956a7aa8e6264a9a2d3c4a1817d27fa285c70a03bf4d6ef0a49d62330c",
+              "status": "matched",
+              "version": "1.2.1"
+            },
+            "stdout_sha256": "8d9524f3d9cff8cd889eed83da4cc646b9942ecdc100c1a8d9448a91b3f47a78"
+          },
+          "excessive-quality.json": {
+            "exit": 2,
+            "report": null
+          },
+          "explicit-identity-wins.json": {
+            "exit": 0,
+            "report": {
+              "body_budget": 2048,
+              "body_sha256": "c71643956a7aa8e6264a9a2d3c4a1817d27fa285c70a03bf4d6ef0a49d62330c",
+              "decoded_sha256": "c71643956a7aa8e6264a9a2d3c4a1817d27fa285c70a03bf4d6ef0a49d62330c",
+              "encoded_bytes": 1319,
+              "encoding": "identity",
+              "headers": {
+                "content-length": "1319",
+                "content-type": "text/css; charset=utf-8",
+                "vary": "Accept-Encoding"
+              },
+              "http_status": 200,
+              "mismatches": [],
+              "source_sha256": "c71643956a7aa8e6264a9a2d3c4a1817d27fa285c70a03bf4d6ef0a49d62330c",
+              "status": "matched",
+              "version": "1.2.1"
+            },
+            "stdout_sha256": "8d9524f3d9cff8cd889eed83da4cc646b9942ecdc100c1a8d9448a91b3f47a78"
+          },
+          "extra-input.json": {
+            "exit": 2,
+            "report": null
+          },
+          "extra-parameter.json": {
+            "exit": 2,
+            "report": null
+          },
+          "file-too-large.json": {
+            "exit": 2,
+            "report": null
+          },
+          "hardlink.json": {
+            "exit": 2,
+            "report": null
+          },
+          "header-too-long.json": {
+            "exit": 2,
+            "report": null
+          },
+          "identity-overrides-zero-wildcard.json": {
+            "exit": 0,
+            "report": {
+              "body_budget": 2048,
+              "body_sha256": "c71643956a7aa8e6264a9a2d3c4a1817d27fa285c70a03bf4d6ef0a49d62330c",
+              "decoded_sha256": "c71643956a7aa8e6264a9a2d3c4a1817d27fa285c70a03bf4d6ef0a49d62330c",
+              "encoded_bytes": 1319,
+              "encoding": "identity",
+              "headers": {
+                "content-length": "1319",
+                "content-type": "text/css; charset=utf-8",
+                "vary": "Accept-Encoding"
+              },
+              "http_status": 200,
+              "mismatches": [],
+              "source_sha256": "c71643956a7aa8e6264a9a2d3c4a1817d27fa285c70a03bf4d6ef0a49d62330c",
+              "status": "matched",
+              "version": "1.2.1"
+            },
+            "stdout_sha256": "8d9524f3d9cff8cd889eed83da4cc646b9942ecdc100c1a8d9448a91b3f47a78"
+          },
+          "linked-dir/outside.json": {
+            "exit": 2,
+            "report": null
+          },
+          "linked-file.json": {
+            "exit": 2,
+            "report": null
+          },
+          "nested/explicit.json": {
+            "exit": 0,
+            "report": {
+              "body_budget": 256,
+              "body_sha256": "ad182e3c4784232667270dd6348af692d51970c5261dcfc520eebb7e21a384de",
+              "decoded_sha256": "c71643956a7aa8e6264a9a2d3c4a1817d27fa285c70a03bf4d6ef0a49d62330c",
+              "encoded_bytes": 165,
+              "encoding": "br",
+              "headers": {
+                "content-encoding": "br",
+                "content-length": "165",
+                "content-type": "text/css; charset=utf-8",
+                "vary": "Accept-Encoding"
+              },
+              "http_status": 200,
+              "mismatches": [],
+              "source_sha256": "c71643956a7aa8e6264a9a2d3c4a1817d27fa285c70a03bf4d6ef0a49d62330c",
+              "status": "matched",
+              "version": "1.2.1"
+            },
+            "stdout_sha256": "33f0cc22f190ee37d8457601a19a27734ef7df82171665e100b6f8ce184a626f"
+          },
+          "newline.json": {
+            "exit": 2,
+            "report": null
+          },
+          "non-ascii.json": {
+            "exit": 2,
+            "report": null
+          },
+          "non-string.json": {
+            "exit": 2,
+            "report": null
+          },
+          "nothing-acceptable.json": {
+            "exit": 0,
+            "report": {
+              "body_budget": 2048,
+              "body_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "decoded_sha256": null,
+              "encoded_bytes": 0,
+              "encoding": null,
+              "headers": {
+                "content-length": "0",
+                "vary": "Accept-Encoding"
+              },
+              "http_status": 406,
+              "mismatches": [],
+              "source_sha256": "c71643956a7aa8e6264a9a2d3c4a1817d27fa285c70a03bf4d6ef0a49d62330c",
+              "status": "matched",
+              "version": "1.2.1"
+            },
+            "stdout_sha256": "fc848b6a297f27b3f749dad2c2e40e8e8f00a2bf0f1c664cc173aaefc5529bed"
+          },
+          "overprecision.json": {
+            "exit": 2,
+            "report": null
+          },
+          "pipe.json": {
+            "exit": 2,
+            "report": null
+          },
+          "supplied.br": {
+            "exit": 2,
+            "report": null
+          },
+          "too-large-budget.json": {
+            "exit": 2,
+            "report": null
+          },
+          "too-many-codings.json": {
+            "exit": 2,
+            "report": null
+          },
+          "unknown-coding-falls-back.json": {
+            "exit": 0,
+            "report": {
+              "body_budget": 2048,
+              "body_sha256": "c71643956a7aa8e6264a9a2d3c4a1817d27fa285c70a03bf4d6ef0a49d62330c",
+              "decoded_sha256": "c71643956a7aa8e6264a9a2d3c4a1817d27fa285c70a03bf4d6ef0a49d62330c",
+              "encoded_bytes": 1319,
+              "encoding": "identity",
+              "headers": {
+                "content-length": "1319",
+                "content-type": "text/css; charset=utf-8",
+                "vary": "Accept-Encoding"
+              },
+              "http_status": 200,
+              "mismatches": [],
+              "source_sha256": "c71643956a7aa8e6264a9a2d3c4a1817d27fa285c70a03bf4d6ef0a49d62330c",
+              "status": "matched",
+              "version": "1.2.1"
+            },
+            "stdout_sha256": "8d9524f3d9cff8cd889eed83da4cc646b9942ecdc100c1a8d9448a91b3f47a78"
+          },
+          "whitespace.json": {
+            "exit": 0,
+            "report": {
+              "body_budget": 2048,
+              "body_sha256": "c71643956a7aa8e6264a9a2d3c4a1817d27fa285c70a03bf4d6ef0a49d62330c",
+              "decoded_sha256": "c71643956a7aa8e6264a9a2d3c4a1817d27fa285c70a03bf4d6ef0a49d62330c",
+              "encoded_bytes": 1319,
+              "encoding": "identity",
+              "headers": {
+                "content-length": "1319",
+                "content-type": "text/css; charset=utf-8",
+                "vary": "Accept-Encoding"
+              },
+              "http_status": 200,
+              "mismatches": [],
+              "source_sha256": "c71643956a7aa8e6264a9a2d3c4a1817d27fa285c70a03bf4d6ef0a49d62330c",
+              "status": "matched",
+              "version": "1.2.1"
+            },
+            "stdout_sha256": "8d9524f3d9cff8cd889eed83da4cc646b9942ecdc100c1a8d9448a91b3f47a78"
+          },
+          "wildcard.json": {
+            "exit": 0,
+            "report": {
+              "body_budget": 2048,
+              "body_sha256": "ad182e3c4784232667270dd6348af692d51970c5261dcfc520eebb7e21a384de",
+              "decoded_sha256": "c71643956a7aa8e6264a9a2d3c4a1817d27fa285c70a03bf4d6ef0a49d62330c",
+              "encoded_bytes": 165,
+              "encoding": "br",
+              "headers": {
+                "content-encoding": "br",
+                "content-length": "165",
+                "content-type": "text/css; charset=utf-8",
+                "vary": "Accept-Encoding"
+              },
+              "http_status": 200,
+              "mismatches": [],
+              "source_sha256": "c71643956a7aa8e6264a9a2d3c4a1817d27fa285c70a03bf4d6ef0a49d62330c",
+              "status": "matched",
+              "version": "1.2.1"
+            },
+            "stdout_sha256": "d071c10c6182b4c16ddb8866cc80b343fde64e707516a752a30d15312846ef39"
+          },
+          "wrong-budget.json": {
+            "exit": 2,
+            "report": null
+          },
+          "wrong-representation.json": {
+            "exit": 1,
+            "report": {
+              "body_budget": 2048,
+              "body_sha256": "c71643956a7aa8e6264a9a2d3c4a1817d27fa285c70a03bf4d6ef0a49d62330c",
+              "decoded_sha256": "c71643956a7aa8e6264a9a2d3c4a1817d27fa285c70a03bf4d6ef0a49d62330c",
+              "encoded_bytes": 1319,
+              "encoding": "identity",
+              "headers": {
+                "content-length": "1319",
+                "content-type": "text/css; charset=utf-8",
+                "vary": "Accept-Encoding"
+              },
+              "http_status": 200,
+              "mismatches": [
+                "response"
+              ],
+              "source_sha256": "c71643956a7aa8e6264a9a2d3c4a1817d27fa285c70a03bf4d6ef0a49d62330c",
+              "status": "contract-mismatch",
+              "version": "1.2.1"
+            },
+            "stdout_sha256": "121e55e670f3502d0f0e066abcbea416ffed1fbac951371776d67834acb15485"
+          },
+          "wrong-status.json": {
+            "exit": 1,
+            "report": {
+              "body_budget": 2048,
+              "body_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "decoded_sha256": null,
+              "encoded_bytes": 0,
+              "encoding": null,
+              "headers": {
+                "content-length": "0",
+                "vary": "Accept-Encoding"
+              },
+              "http_status": 406,
+              "mismatches": [
+                "response"
+              ],
+              "source_sha256": "c71643956a7aa8e6264a9a2d3c4a1817d27fa285c70a03bf4d6ef0a49d62330c",
+              "status": "contract-mismatch",
+              "version": "1.2.1"
+            },
+            "stdout_sha256": "4193f545709670b41e45eb29addb904217d42d0b77ac540eb1b9b92db6a91c8b"
+          },
+          "zero-overrides-wildcard.json": {
+            "exit": 0,
+            "report": {
+              "body_budget": 2048,
+              "body_sha256": "c71643956a7aa8e6264a9a2d3c4a1817d27fa285c70a03bf4d6ef0a49d62330c",
+              "decoded_sha256": "c71643956a7aa8e6264a9a2d3c4a1817d27fa285c70a03bf4d6ef0a49d62330c",
+              "encoded_bytes": 1319,
+              "encoding": "identity",
+              "headers": {
+                "content-length": "1319",
+                "content-type": "text/css; charset=utf-8",
+                "vary": "Accept-Encoding"
+              },
+              "http_status": 200,
+              "mismatches": [],
+              "source_sha256": "c71643956a7aa8e6264a9a2d3c4a1817d27fa285c70a03bf4d6ef0a49d62330c",
+              "status": "matched",
+              "version": "1.2.1"
+            },
+            "stdout_sha256": "8d9524f3d9cff8cd889eed83da4cc646b9942ecdc100c1a8d9448a91b3f47a78"
+          },
+          "zero-wildcard.json": {
+            "exit": 0,
+            "report": {
+              "body_budget": 2048,
+              "body_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "decoded_sha256": null,
+              "encoded_bytes": 0,
+              "encoding": null,
+              "headers": {
+                "content-length": "0",
+                "vary": "Accept-Encoding"
+              },
+              "http_status": 406,
+              "mismatches": [],
+              "source_sha256": "c71643956a7aa8e6264a9a2d3c4a1817d27fa285c70a03bf4d6ef0a49d62330c",
+              "status": "matched",
+              "version": "1.2.1"
+            },
+            "stdout_sha256": "fc848b6a297f27b3f749dad2c2e40e8e8f00a2bf0f1c664cc173aaefc5529bed"
+          }
+        }
+      },
+      "reviewed_intake_sha256": "7f3b6a3bc055b539780df854bddb6720934497f346869550015a327c0f734d73",
+      "integration_routing_scope": {
+        "discarded_aliases": [
+          "content-encoding",
+          "accept-encoding"
+        ],
+        "reason": "F1 skill policy accepts alphanumeric trigger terms only."
+      },
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_brotli_http_static_contract.py": "9c86ffc8a940d3dedf9a3542f52bd454e1b69b63621ee52a1f55e93ed11f28a1",
+        "skills/brotli-http-static-contract-review/SKILL.md": "faa4fc7a50a06fc41ba4b1746405f9cae98e19d63e253cfdc979035ee3717fc6",
+        "tools/brotli-http-static-contract/README.md": "b50d2e15e03f996111701c16838c75bff6cd03815b6788069d332c0f1310ad0d",
+        "tools/brotli-http-static-contract/check.py": "c3c0f2db21aee2a83ff09e81b5b018e4211592e075bd2507bcd7a8569c9da56a",
+        "tools/brotli-http-static-contract/requirements.lock": "28a156d724cbcb11dc983cbddd81bedbc223da636cd2b9c19d847b8062815ccf",
+        "tools/brotli-http-static-contract/runtime-lock.json": "39a55c6324cecbfcaad181a843a890e24a6532bebc66cb6646a3ba8448a024fd"
+      }
+    },
+    "difftastic-js-structure-review": {
+      "binary_sha256": "bfdc094b9ec7e858bb7d314f9f1b56b9e828ff3025e4cd801fdd52d3b30bff5a",
+      "revision": "6201bc988aba1f5fc49cd0799461fba2aed5e0cf",
+      "version": "0.72.0",
+      "owner": "codex",
+      "source": "https://github.com/Wilfred/difftastic/tree/6201bc988aba1f5fc49cd0799461fba2aed5e0cf",
+      "license": "MIT",
+      "license_source": "https://github.com/Wilfred/difftastic/blob/6201bc988aba1f5fc49cd0799461fba2aed5e0cf/LICENSE",
+      "license_sha256": "76f1045e65caa521762a76bbddcc24b6e6ec2251a097d0b3975ca35de47f11e2",
+      "attribution": "Difftastic by Wilfred Hughes and contributors. F1 consumes the released binary by digest; its parser scope is the checked-in JavaScript grammar dependency.",
+      "publisher": "Wilfred Hughes and Difftastic contributors",
+      "publisher_evidence": "https://github.com/Wilfred/difftastic/releases/tag/0.72.0",
+      "publisher_scope": "Official GitHub release archive matched its published digest. The static member reports its version and revision prefix. Upstream tag points to the corresponding unsigned commit. The release is mutable, so adapter only executes the exact individually verified binary bytes.",
+      "asset": {
+        "name": "difft-0.72.0-x86_64-unknown-linux-musl.tar.gz",
+        "size": 10151788,
+        "sha256": "27b9c1fe038a95682eed241265a3cacb781227730f106104b617e10067d38ff4",
+        "url": "https://github.com/Wilfred/difftastic/releases/download/0.72.0/difft-0.72.0-x86_64-unknown-linux-musl.tar.gz",
+        "digest_source": "https://api.github.com/repos/Wilfred/difftastic/releases/assets/689922856",
+        "binary_member": "difft",
+        "binary_bytes": 91037040,
+        "binary_sha256": "bfdc094b9ec7e858bb7d314f9f1b56b9e828ff3025e4cd801fdd52d3b30bff5a",
+        "embedded_version": "0.72.0",
+        "embedded_revision_prefix": "6201bc9",
+        "embedded_toolchain": "Rust 1.85.0",
+        "tagged_commit_github_verified": false,
+        "release_immutable": false
+      },
+      "runtime": "Publisher static Linux amd64 Difftastic binary, Python standard library, Bubblewrap and util-linux prlimit. Native process gets only two read-only fixture streams and an empty network namespace. No Git or script runtime exposed.",
+      "permissions": "Read one authorized fixed before.js and after.js pair, each at most 4096 bytes, and verify and copy the exact native artifact. Fixed executable, arguments, language, environment, and no workspace mount or mutable user configuration. Return only status and line locations.",
+      "dedup": "Tree-sitter JavaScript structural pair comparison. Separate from GNU Diffutils line budgets, Git patch operations, Rich display utilities and Pygments syntax highlighting.",
+      "cost_incremental_usd": 0,
+      "parser_dependencies": [
+        {
+          "name": "tree-sitter",
+          "version": "0.26.10",
+          "sha256": "3c343ed63e3f5c64d1acdecb5d2c13d4e169cb5fde0052106ebaa6c6f27f9e55",
+          "license": "MIT",
+          "source": "https://github.com/tree-sitter/tree-sitter"
+        },
+        {
+          "name": "tree-sitter-javascript",
+          "version": "0.25.0",
+          "sha256": "68204f2abc0627a90bdf06e605f5c470aa26fdcb2081ea553a04bdad756693f5",
+          "license": "MIT",
+          "source": "https://github.com/tree-sitter/tree-sitter-javascript"
+        }
+      ],
+      "advisory_scan": {
+        "provider": "OSV crates.io exact-version queries and upstream GitHub advisories",
+        "cargo_coordinates": 174,
+        "cargo_lock_sha256": "d5d179a940a4285ddb33727143b07e59fa202d81095091d5aff60368f8b2d92b",
+        "response_sha256": "dc4022c9e62640119c820c831322e699ac0a547797453f426a36153cc7afc241",
+        "public_github_advisories": 0,
+        "exact_matches": [
+          {
+            "package": "humantime",
+            "version": "2.1.0",
+            "ids": [
+              "RUSTSEC-2026-0542"
+            ],
+            "scope": "Unmaintained crate notice. Fixed arguments and bounded input; no duration configuration accepted."
+          }
+        ],
+        "scope": "Tagged lockfile exact coordinates include non-Linux and development packages. This does not reconstruct all linked objects or audit the compiled Rust standard library."
+      },
+      "proof_sha256": "0c3cf9c65ef16dea6bd4903e902642e9b6dcca144519e1e6fa220db62e1cca18",
+      "interpretation": {
+        "identical": "The original byte streams are equal after the native structural mode accepts the files.",
+        "no-syntax-difference-reported": "The fixed pair differs in bytes and Difftastic reports zero syntax differences.",
+        "structural-change": "Difftastic reports a syntax delta. Only measured chunk count and line positions are returned.",
+        "refused": "An unavailable runtime, refused scope or a reported native fallback to line comparison.",
+        "observed_limits": [
+          "A line break immediately after return can affect behavior and produced zero reported syntax differences in the synthetic fixture.",
+          "The identical missing-brace fixture stayed in native structural mode through parser recovery. Complete syntax validity requires a separate check."
+        ]
+      },
+      "skill": "difftastic-js-structure-review",
+      "tool": "Wilfred/difftastic",
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "bad_syntax_lf_only_refused": {
+            "exit": 2,
+            "reason": "Difftastic fell back to line comparison for the JavaScript fixture",
+            "status": "refused"
+          },
+          "changed_arabic_literal": {
+            "after_lines": [
+              1
+            ],
+            "before_lines": [
+              1
+            ],
+            "changed_chunks": 1,
+            "exit": 1,
+            "language": "JavaScript",
+            "revision": "6201bc988aba1f5fc49cd0799461fba2aed5e0cf",
+            "status": "structural-change",
+            "version": "0.72.0"
+          },
+          "changed_string_literal": {
+            "after_lines": [
+              1
+            ],
+            "before_lines": [
+              1
+            ],
+            "changed_chunks": 1,
+            "exit": 1,
+            "language": "JavaScript",
+            "revision": "6201bc988aba1f5fc49cd0799461fba2aed5e0cf",
+            "status": "structural-change",
+            "version": "0.72.0"
+          },
+          "empty_source_refused": {
+            "exit": 2,
+            "reason": "each JavaScript fixture must contain 1 to 4096 bytes",
+            "status": "refused"
+          },
+          "identical_bad_syntax_refused": {
+            "exit": 2,
+            "reason": "Difftastic fell back to line comparison for the JavaScript fixture",
+            "status": "refused"
+          },
+          "identical_valid": {
+            "after_lines": [],
+            "before_lines": [],
+            "changed_chunks": 0,
+            "exit": 0,
+            "language": "JavaScript",
+            "revision": "6201bc988aba1f5fc49cd0799461fba2aed5e0cf",
+            "status": "identical",
+            "version": "0.72.0"
+          },
+          "invalid_syntax_fallback_refused": {
+            "exit": 2,
+            "reason": "Difftastic fell back to line comparison for the JavaScript fixture",
+            "status": "refused"
+          },
+          "invalid_utf8_refused": {
+            "exit": 2,
+            "reason": "JavaScript fixtures must be UTF-8 without NUL bytes",
+            "status": "refused"
+          },
+          "layout_only": {
+            "after_lines": [],
+            "before_lines": [],
+            "changed_chunks": 0,
+            "exit": 0,
+            "language": "JavaScript",
+            "revision": "6201bc988aba1f5fc49cd0799461fba2aed5e0cf",
+            "status": "no-syntax-difference-reported",
+            "version": "0.72.0"
+          },
+          "missing_side_refused": {
+            "exit": 2,
+            "reason": "scoped JavaScript fixtures or isolated runtime unavailable",
+            "status": "refused"
+          },
+          "nul_refused": {
+            "exit": 2,
+            "reason": "JavaScript fixtures must be UTF-8 without NUL bytes",
+            "status": "refused"
+          },
+          "recovered_missing_brace_preserves_byte_equality": {
+            "after_lines": [],
+            "before_lines": [],
+            "changed_chunks": 0,
+            "exit": 0,
+            "language": "JavaScript",
+            "revision": "6201bc988aba1f5fc49cd0799461fba2aed5e0cf",
+            "status": "identical",
+            "version": "0.72.0"
+          },
+          "return_line_break_has_no_reported_delta": {
+            "after_lines": [],
+            "before_lines": [],
+            "changed_chunks": 0,
+            "exit": 0,
+            "language": "JavaScript",
+            "revision": "6201bc988aba1f5fc49cd0799461fba2aed5e0cf",
+            "status": "no-syntax-difference-reported",
+            "version": "0.72.0"
+          },
+          "same_size_tampering_refused": {
+            "exit": 2,
+            "reason": "Difftastic does not match the reviewed archive member",
+            "status": "refused"
+          },
+          "same_structural_diff_again": {
+            "after_lines": [
+              1
+            ],
+            "before_lines": [
+              1
+            ],
+            "changed_chunks": 1,
+            "exit": 1,
+            "language": "JavaScript",
+            "revision": "6201bc988aba1f5fc49cd0799461fba2aed5e0cf",
+            "status": "structural-change",
+            "version": "0.72.0"
+          },
+          "source_fifo_refused": {
+            "exit": 2,
+            "reason": "select independently stored regular JavaScript fixtures",
+            "status": "refused"
+          },
+          "source_hardlink_refused": {
+            "exit": 2,
+            "reason": "select independently stored regular JavaScript fixtures",
+            "status": "refused"
+          },
+          "source_is_not_evaluated": {
+            "after_lines": [],
+            "before_lines": [],
+            "changed_chunks": 0,
+            "exit": 0,
+            "language": "JavaScript",
+            "revision": "6201bc988aba1f5fc49cd0799461fba2aed5e0cf",
+            "status": "no-syntax-difference-reported",
+            "version": "0.72.0"
+          },
+          "source_limit_refused": {
+            "exit": 2,
+            "reason": "each JavaScript fixture must contain 1 to 4096 bytes",
+            "status": "refused"
+          },
+          "source_symlink_refused": {
+            "exit": 2,
+            "reason": "scoped JavaScript fixtures or isolated runtime unavailable",
+            "status": "refused"
+          },
+          "terminal_lf_only": {
+            "after_lines": [],
+            "before_lines": [],
+            "changed_chunks": 0,
+            "exit": 0,
+            "language": "JavaScript",
+            "revision": "6201bc988aba1f5fc49cd0799461fba2aed5e0cf",
+            "status": "no-syntax-difference-reported",
+            "version": "0.72.0"
+          },
+          "workspace_symlink_refused": {
+            "exit": 2,
+            "reason": "scoped JavaScript fixtures or isolated runtime unavailable",
+            "status": "refused"
+          }
+        }
+      },
+      "reviewed_intake_sha256": "bf5689c9e94dcd960a8453a8c46d2ab5b162f9d826b68407a4de546926aa6910",
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_difftastic_js_structure_check.py": "e7b1affb153da778a4369bbacfd8a5aab1fd8c430739df41fd533e024cc9af96",
+        "skills/difftastic-js-structure-review/SKILL.md": "32757a0a61aaeb43a64e091731963980a4d2e6f709cf2768ac50b8fc0ae46c53",
+        "tools/difftastic-js-structure-check/README.md": "44ae74618cb512eed29c4000d146130bc2307162f0b3dc1c5a43e6e0aa4f1d88",
+        "tools/difftastic-js-structure-check/check.py": "0b7b81f1e941f0b49583a86e35313389d7c61bb9fa5b6987e56b38b7b1741c09"
+      }
+    },
+    "msgpack-message-framing-review": {
+      "advisory_scan": {
+        "date_utc": "2026-12-05",
+        "query_sha256": "fa16b645b0e51c08434ea010b7570e92817bbf17993648732e1f35529e5ff44c",
+        "response_sha256": "a695960dbd857a99b1fa5950f6b69013974aef100c8b9b4c2dbc4fe8c1fc42e9",
+        "scope": "Exact PyPI release and upstream commit returned zero matches. OS baseline is outside this check.",
+        "source": "https://api.osv.dev/v1/querybatch"
+      },
+      "attribution": "The MessagePack Python project owns the upstream codec. Retain its Apache-2.0 notice inside the official wheel; F1 ships the independent synthetic fixture adapter.",
+      "certificate_workflow": "https://github.com/msgpack/msgpack-python/.github/workflows/wheel.yml@refs/tags/v1.2.4",
+      "cost_incremental_usd": 0,
+      "dedup": "The Wave 17 catalog, skills and tools have no MessagePack capability. JSONLines counts text export records separated by LF. Arrow IPC checks dictionary and nullable table column types. MessagePack handles arbitrary chunk boundaries between fixed primitive frames and identifies incomplete last messages.",
+      "isolated_selector_cases": [
+        {
+          "prompt": "Audit MessagePack message framing in this repository",
+          "selected": "msgpack-message-framing-review"
+        },
+        {
+          "prompt": "افحص تأطير رسائل MessagePack في هذا المستودع",
+          "selected": "msgpack-message-framing-review"
+        },
+        {
+          "prompt": "Audit MessagePack message metadata in this repository",
+          "selected": null
+        },
+        {
+          "prompt": "Audit NDJSON message framing in this repository",
+          "selected": null
+        },
+        {
+          "prompt": "Audit Arrow IPC streaming in this repository",
+          "selected": null
+        }
+      ],
+      "license": "Apache-2.0",
+      "license_source": "https://github.com/msgpack/msgpack-python/blob/a284599c6e2ddb71459f3457a846022d3774ac30/COPYING",
+      "network_namespace_log_sha256": [
+        "e484e3963592d84ff62da0a6fdd3a64e92a64f8021f10b4e887a71d99df36b99",
+        "ab109a7e9f18552999aba1b0712c68942d2c5a730806b8b7b970bb65fccc7458"
+      ],
+      "network_namespaces": [
+        {
+          "host_netns": "net:[4026531833]",
+          "outer_netns": "net:[4026537865]"
+        },
+        {
+          "host_netns": "net:[4026531833]",
+          "outer_netns": "net:[4026537952]"
+        }
+      ],
+      "offline_replay_byte_equal": true,
+      "owner": "Codex",
+      "package_pins": [
+        {
+          "filename": "msgpack-1.2.4-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+          "license": "Apache-2.0",
+          "name": "msgpack",
+          "sha256": "7fabd415c41e62006c6641fcdf5b3e866f581c4e11c58328c0d0f69584b9577d",
+          "url": "https://files.pythonhosted.org/packages/c9/94/562e0733593a780c70b0b18994f30c205149f7f9f4efbe3e9b00b88612c5/msgpack-1.2.4-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+          "version": "1.2.4"
+        }
+      ],
+      "permissions": "Read one selected approved synthetic JSON fixture and one exact official wheel; write only a private staging copy of wheel. Processing runs in read-only child with loopback only, primitive generated messages and no custom object or extension hooks.",
+      "proof_sha256": "174617d8755f4d767210776f532a214fe57d983bb72b8867a80512e3f6d3e9e6",
+      "provenance_verification": "Both package archives match official digests; the four executed source modules and their license match the signed upstream tag commit. PyPI exact wheel attestation has the GitHub publisher identity and matching artifact subject; DSSE signature verified against the supplied certificate. Certificate trust and transparency inclusion were outside independent verification.",
+      "publisher": "MessagePack Python project",
+      "publisher_evidence": [
+        "https://github.com/msgpack/msgpack-python/releases/tag/v1.2.4",
+        "https://pypi.org/project/msgpack/1.2.4/",
+        "https://github.com/msgpack/msgpack/blob/master/spec.md"
+      ],
+      "publisher_scope": "Official Python incremental MessagePack unpacker and packer. The accepted scope uses primitive types, bounded frame lengths and per-chunk complete frame offsets.",
+      "revision": "a284599c6e2ddb71459f3457a846022d3774ac30",
+      "runtime": "Debian CPython 3.13.5 on x86-64 Linux, Bubblewrap and util-linux prlimit. ZIP import with MSGPACK_PUREPYTHON selected and verified msgpack.fallback. Compiled extension is unused; no external package closure.",
+      "runtime_sha256": "889c603f0d17cb54060951bcf4c4f9b8c9ebd9e52b392c70209bbb9755d797d9",
+      "source": "https://github.com/msgpack/msgpack-python/tree/a284599c6e2ddb71459f3457a846022d3774ac30",
+      "source_review": {
+        "compared_python_modules": [
+          "msgpack/__init__.py",
+          "msgpack/exceptions.py",
+          "msgpack/ext.py",
+          "msgpack/fallback.py"
+        ],
+        "embedded_native_backend_executed": false,
+        "github_commit_signature": "valid",
+        "latest_repository_push_utc": "2026-11-16T02:36:57Z",
+        "license": "Apache-2.0",
+        "license_sha256": "492dedba85da5872f78e6091bcd1fea474d660d35acb4dee964b8aab3f007427",
+        "osv_exact_response_sha256": "a695960dbd857a99b1fa5950f6b69013974aef100c8b9b4c2dbc4fe8c1fc42e9",
+        "release_artifacts": {
+          "msgpack-1.2.4-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl": "7fabd415c41e62006c6641fcdf5b3e866f581c4e11c58328c0d0f69584b9577d",
+          "msgpack-1.2.4.tar.gz": "475c44e12f2a5de766a8448783f149c9b33f3f49b88953c6cd739a77d93c732c"
+        },
+        "release_upload_utc": "2026-10-26T17:53:31",
+        "required_dependencies": [],
+        "revision": "a284599c6e2ddb71459f3457a846022d3774ac30",
+        "upstream_checkout_sha256": "8f227997be23668a375a276ee02d1c72cd620bf47d709e280956e36487c2b42f",
+        "wheel_provenance_sha256": "6d4fb76021eec3e66e4903a195e2f8e0d95b77f538abd72d1ff56d7211daa030",
+        "wheel_subject_digest_matches": true
+      },
+      "source_review_sha256": "545020a98e718e33961ec8bd3b4b8726012a29c2a3b02b04dfb1d91223e7cd74",
+      "version": "1.2.4",
+      "skill": "msgpack-message-framing-review",
+      "tool": "msgpack/msgpack-python",
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "absolute_scope_denied": {
+            "exit": 2,
+            "report": {
+              "reason": "Select one JSON fixture directly below the approved root",
+              "status": "refused"
+            }
+          },
+          "binary_as_fixture": {
+            "exit": 2,
+            "fixture_sha256": "0408d6cb394cf3a0fbbd56622aa0c5537aa3ec67b6f47108b0ed792714855012",
+            "report": {
+              "reason": "Invalid or out-of-scope synthetic message batch",
+              "status": "refused"
+            }
+          },
+          "boolean_sequence": {
+            "exit": 2,
+            "fixture_sha256": "6a12211a1d36019523a5b88ae4cddae1b864301834662e34cd2763ee8db0766f",
+            "report": {
+              "reason": "Invalid or out-of-scope synthetic message batch",
+              "status": "refused"
+            }
+          },
+          "chunk_too_large": {
+            "exit": 2,
+            "fixture_sha256": "1431e698fc6d4131f63d3c750e1baefbe986a818f129af91a380e2d652717463",
+            "report": {
+              "reason": "Invalid or out-of-scope synthetic message batch",
+              "status": "refused"
+            }
+          },
+          "chunk_too_small": {
+            "exit": 2,
+            "fixture_sha256": "9bdd8789e1f5b4f7e511f724de17e8e3a3e7c6067d8bdc4c53008bb154b8fac4",
+            "report": {
+              "reason": "Invalid or out-of-scope synthetic message batch",
+              "status": "refused"
+            }
+          },
+          "deterministic_repeat": {
+            "exit": 0,
+            "fixture_sha256": "4a66e4103e191e1edc689495b5d73d61d97efbd755c1115312e56cdd5cc38980",
+            "report": {
+              "backend": "msgpack.fallback",
+              "complete_frames_per_chunk": [
+                0,
+                0,
+                1,
+                2
+              ],
+              "consumed_offsets": [
+                15,
+                27
+              ],
+              "messages": [
+                {
+                  "active": true,
+                  "kind": "sample",
+                  "payload_hex": "00ff",
+                  "reading": -1,
+                  "seq": 1
+                },
+                {
+                  "active": false,
+                  "kind": "event",
+                  "payload_hex": "",
+                  "reading": null,
+                  "seq": 2
+                }
+              ],
+              "msgpack": "1.2.4",
+              "network_interfaces": [
+                "lo"
+              ],
+              "status": "matched",
+              "unconsumed_bytes": 0,
+              "wire_bytes": 27,
+              "wire_hex": "9501a673616d706c65ffc3c40200ff9502a56576656e74c0c2c400",
+              "wire_sha256": "0408d6cb394cf3a0fbbd56622aa0c5537aa3ec67b6f47108b0ed792714855012"
+            }
+          },
+          "duplicate_sequence": {
+            "exit": 2,
+            "fixture_sha256": "530b8374c58415fff4fa659707181b08a20b0165fc107bade62f94364c3ec7dc",
+            "report": {
+              "reason": "Invalid or out-of-scope synthetic message batch",
+              "status": "refused"
+            }
+          },
+          "empty_messages": {
+            "exit": 2,
+            "fixture_sha256": "c32fd06ff8b385bd0b0e21e970af65c9d62fc8cd56cccc748ac9fd15a623879b",
+            "report": {
+              "reason": "Invalid or out-of-scope synthetic message batch",
+              "status": "refused"
+            }
+          },
+          "fifo_denied": {
+            "exit": 2,
+            "report": {
+              "reason": "Expected a bounded single-link regular file",
+              "status": "refused"
+            }
+          },
+          "fixture_byte_bound": {
+            "exit": 2,
+            "fixture_sha256": "81b320b09fd7f2d77c0e97ad536cdb42c4378cc238d9f9c8e4005436d938d2e4",
+            "report": {
+              "reason": "Expected a bounded single-link regular file",
+              "status": "refused"
+            }
+          },
+          "float_reading": {
+            "exit": 2,
+            "fixture_sha256": "5ff9534e14d9e4ab670cd81ffb615aa3650b5a0592f83babdb3977d2b779fc19",
+            "report": {
+              "reason": "Invalid or out-of-scope synthetic message batch",
+              "status": "refused"
+            }
+          },
+          "four_frames_signed_width_and_opaque_bytes": {
+            "exit": 0,
+            "fixture_sha256": "3ca7adba6deeb217ae4d2b34b60d209ccf3cc814c0f49159d5fd881e4b1d52b9",
+            "report": {
+              "backend": "msgpack.fallback",
+              "complete_frames_per_chunk": [
+                0,
+                0,
+                0,
+                0,
+                1,
+                1,
+                1,
+                1,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                4
+              ],
+              "consumed_offsets": [
+                15,
+                27,
+                52,
+                73
+              ],
+              "messages": [
+                {
+                  "active": true,
+                  "kind": "sample",
+                  "payload_hex": "00ff",
+                  "reading": -1,
+                  "seq": 1
+                },
+                {
+                  "active": false,
+                  "kind": "event",
+                  "payload_hex": "",
+                  "reading": null,
+                  "seq": 2
+                },
+                {
+                  "active": false,
+                  "kind": "sample",
+                  "payload_hex": "c1c7ff0080c8fe20",
+                  "reading": -65536,
+                  "seq": 3
+                },
+                {
+                  "active": true,
+                  "kind": "event",
+                  "payload_hex": "80",
+                  "reading": 65536,
+                  "seq": 65536
+                }
+              ],
+              "msgpack": "1.2.4",
+              "network_interfaces": [
+                "lo"
+              ],
+              "status": "matched",
+              "unconsumed_bytes": 0,
+              "wire_bytes": 73,
+              "wire_hex": "9501a673616d706c65ffc3c40200ff9502a56576656e74c0c2c4009503a673616d706c65d2ffff0000c2c408c1c7ff0080c8fe2095ce00010000a56576656e74ce00010000c3c40180",
+              "wire_sha256": "421c0ee2e042baa8f238e4cbf0c37dabb42221f8415fa4ba02a92cc7abe38873"
+            }
+          },
+          "hardlink_denied": {
+            "exit": 2,
+            "report": {
+              "reason": "Expected a bounded single-link regular file",
+              "status": "refused"
+            }
+          },
+          "integer_active": {
+            "exit": 2,
+            "fixture_sha256": "98a691ecd7814ecead98cdf265c97889ce56c6b534f125f4897307a464d30059",
+            "report": {
+              "reason": "Invalid or out-of-scope synthetic message batch",
+              "status": "refused"
+            }
+          },
+          "max_chunk_size": {
+            "exit": 0,
+            "fixture_sha256": "2c232e040b4b16b61b388e8775fb07267df664e260ed1d5c6786ee39f3047e5c",
+            "report": {
+              "backend": "msgpack.fallback",
+              "complete_frames_per_chunk": [
+                1,
+                2
+              ],
+              "consumed_offsets": [
+                15,
+                27
+              ],
+              "messages": [
+                {
+                  "active": true,
+                  "kind": "sample",
+                  "payload_hex": "00ff",
+                  "reading": -1,
+                  "seq": 1
+                },
+                {
+                  "active": false,
+                  "kind": "event",
+                  "payload_hex": "",
+                  "reading": null,
+                  "seq": 2
+                }
+              ],
+              "msgpack": "1.2.4",
+              "network_interfaces": [
+                "lo"
+              ],
+              "status": "matched",
+              "unconsumed_bytes": 0,
+              "wire_bytes": 27,
+              "wire_hex": "9501a673616d706c65ffc3c40200ff9502a56576656e74c0c2c400",
+              "wire_sha256": "0408d6cb394cf3a0fbbd56622aa0c5537aa3ec67b6f47108b0ed792714855012"
+            }
+          },
+          "missing_fixture_marker": {
+            "exit": 2,
+            "fixture_sha256": "1f829218e8a37fb4698f215d171c66d134a847e65c4259530bceb0648aa80359",
+            "report": {
+              "reason": "Invalid or out-of-scope synthetic message batch",
+              "status": "refused"
+            }
+          },
+          "nonincreasing_sequence": {
+            "exit": 2,
+            "fixture_sha256": "01a25bfb68edc991fa3ec69a6843b6c2e76d321b661f6f810d78025c1d263e28",
+            "report": {
+              "reason": "Invalid or out-of-scope synthetic message batch",
+              "status": "refused"
+            }
+          },
+          "one_byte_chunks_cannot_emit_early": {
+            "exit": 0,
+            "fixture_sha256": "dc853bb7666ab838a3ca958cd5566725bdb1dbb5a41dea34b773b92d2006a5bc",
+            "report": {
+              "backend": "msgpack.fallback",
+              "complete_frames_per_chunk": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                2
+              ],
+              "consumed_offsets": [
+                15,
+                27
+              ],
+              "messages": [
+                {
+                  "active": true,
+                  "kind": "sample",
+                  "payload_hex": "00ff",
+                  "reading": -1,
+                  "seq": 1
+                },
+                {
+                  "active": false,
+                  "kind": "event",
+                  "payload_hex": "",
+                  "reading": null,
+                  "seq": 2
+                }
+              ],
+              "msgpack": "1.2.4",
+              "network_interfaces": [
+                "lo"
+              ],
+              "status": "matched",
+              "unconsumed_bytes": 0,
+              "wire_bytes": 27,
+              "wire_hex": "9501a673616d706c65ffc3c40200ff9502a56576656e74c0c2c400",
+              "wire_sha256": "0408d6cb394cf3a0fbbd56622aa0c5537aa3ec67b6f47108b0ed792714855012"
+            }
+          },
+          "overlapping_duplicate_json": {
+            "exit": 2,
+            "fixture_sha256": "5fa31a5fc7cd8e1ffd46fa9e60cdb4acbf14ea3f8ed364a175a910903552c672",
+            "report": {
+              "reason": "Invalid or out-of-scope synthetic message batch",
+              "status": "refused"
+            }
+          },
+          "parent_scope_denied": {
+            "exit": 2,
+            "report": {
+              "reason": "Select one JSON fixture directly below the approved root",
+              "status": "refused"
+            }
+          },
+          "payload_byte_range": {
+            "exit": 2,
+            "fixture_sha256": "5a715ba684bcaee9cc769740f8151ebf1e63ea3deb9d468e14907600e756f996",
+            "report": {
+              "reason": "Invalid or out-of-scope synthetic message batch",
+              "status": "refused"
+            }
+          },
+          "payload_length": {
+            "exit": 2,
+            "fixture_sha256": "7cd2926521449199e3c8d8aac41b6a17abdaae2d8eaa368ac0ada45bcf57a70c",
+            "report": {
+              "reason": "Invalid or out-of-scope synthetic message batch",
+              "status": "refused"
+            }
+          },
+          "raw_message_bytes_denied": {
+            "exit": 2,
+            "fixture_sha256": "1101755cec9e59304dd0df7142d8fc8ad4edd8e45da79105532a3213ccdd5ef5",
+            "report": {
+              "reason": "Invalid or out-of-scope synthetic message batch",
+              "status": "refused"
+            }
+          },
+          "reading_range": {
+            "exit": 2,
+            "fixture_sha256": "bb5c13996672d3d988ae899b9692124cf8e1128a44c20c4d30d695a0a5fb93b1",
+            "report": {
+              "reason": "Invalid or out-of-scope synthetic message batch",
+              "status": "refused"
+            }
+          },
+          "same_size_wheel_tamper": {
+            "exit": 2,
+            "report": {
+              "reason": "Expected the exact reviewed MessagePack wheel",
+              "status": "refused"
+            }
+          },
+          "symlink_denied": {
+            "exit": 2,
+            "report": {
+              "reason": "Scoped input or offline sandbox unavailable",
+              "status": "refused"
+            }
+          },
+          "text_payload": {
+            "exit": 2,
+            "fixture_sha256": "118291c709a53c1e7219e6d2847617793c68bb0e673c8673c4b10f429532881f",
+            "report": {
+              "reason": "Invalid or out-of-scope synthetic message batch",
+              "status": "refused"
+            }
+          },
+          "too_many_messages": {
+            "exit": 2,
+            "fixture_sha256": "8c289a735eee6edf03c95fbbe09e451306fc7f2bb4bc94e0cf280c355559ace5",
+            "report": {
+              "reason": "Invalid or out-of-scope synthetic message batch",
+              "status": "refused"
+            }
+          },
+          "truncated_only_frame_does_not_yield_value": {
+            "exit": 1,
+            "fixture_sha256": "c061d3d002c8f4340be636e8fcf8ebec45556cfc7b6c7e8695a079b0e263b7a4",
+            "report": {
+              "backend": "msgpack.fallback",
+              "complete_frames_per_chunk": [
+                0,
+                0
+              ],
+              "consumed_offsets": [],
+              "messages": [],
+              "msgpack": "1.2.4",
+              "network_interfaces": [
+                "lo"
+              ],
+              "status": "incomplete-final-frame",
+              "unconsumed_bytes": 14,
+              "wire_bytes": 14,
+              "wire_hex": "9501a673616d706c65ffc3c40200",
+              "wire_sha256": "76ed171f5e78566b5a07f081384e0332f0c260898e52cee113d8150eacf30232"
+            }
+          },
+          "truncated_second_frame_only_yields_first": {
+            "exit": 1,
+            "fixture_sha256": "4f4e484b758ce837c6bbc717343b52a678b868d17015e8cb6015f0617c0a6a98",
+            "report": {
+              "backend": "msgpack.fallback",
+              "complete_frames_per_chunk": [
+                0,
+                0,
+                1,
+                1
+              ],
+              "consumed_offsets": [
+                15
+              ],
+              "messages": [
+                {
+                  "active": true,
+                  "kind": "sample",
+                  "payload_hex": "00ff",
+                  "reading": -1,
+                  "seq": 1
+                }
+              ],
+              "msgpack": "1.2.4",
+              "network_interfaces": [
+                "lo"
+              ],
+              "status": "incomplete-final-frame",
+              "unconsumed_bytes": 11,
+              "wire_bytes": 26,
+              "wire_hex": "9501a673616d706c65ffc3c40200ff9502a56576656e74c0c2c4",
+              "wire_sha256": "ff8436e075d489eb24ee101e994c9d123146426bcfd43a45dec63090429b1977"
+            }
+          },
+          "two_known_frames_split_across_chunks": {
+            "exit": 0,
+            "fixture_sha256": "4a66e4103e191e1edc689495b5d73d61d97efbd755c1115312e56cdd5cc38980",
+            "report": {
+              "backend": "msgpack.fallback",
+              "complete_frames_per_chunk": [
+                0,
+                0,
+                1,
+                2
+              ],
+              "consumed_offsets": [
+                15,
+                27
+              ],
+              "messages": [
+                {
+                  "active": true,
+                  "kind": "sample",
+                  "payload_hex": "00ff",
+                  "reading": -1,
+                  "seq": 1
+                },
+                {
+                  "active": false,
+                  "kind": "event",
+                  "payload_hex": "",
+                  "reading": null,
+                  "seq": 2
+                }
+              ],
+              "msgpack": "1.2.4",
+              "network_interfaces": [
+                "lo"
+              ],
+              "status": "matched",
+              "unconsumed_bytes": 0,
+              "wire_bytes": 27,
+              "wire_hex": "9501a673616d706c65ffc3c40200ff9502a56576656e74c0c2c400",
+              "wire_sha256": "0408d6cb394cf3a0fbbd56622aa0c5537aa3ec67b6f47108b0ed792714855012"
+            }
+          },
+          "unknown_variant": {
+            "exit": 2,
+            "fixture_sha256": "d001ee15925265d6234a18b6912251dcd55c6c0330bb9d2b153cc92aceacc372",
+            "report": {
+              "reason": "Invalid or out-of-scope synthetic message batch",
+              "status": "refused"
+            }
+          },
+          "unsupported_kind": {
+            "exit": 2,
+            "fixture_sha256": "5995f27ee6bc815d081a9f1844e31688fba24cd76bb5af71484a1605de16b0c5",
+            "report": {
+              "reason": "Invalid or out-of-scope synthetic message batch",
+              "status": "refused"
+            }
+          }
+        }
+      },
+      "reviewed_intake_sha256": "757617056a0457f099858e72f6f8fe618feb70f006d2c8aa24792175851dee8a",
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_msgpack_message_framing.py": "0ad5851dad1ca4585ade83aee245472ae61036860dce227039a87c44f42604ae",
+        "skills/msgpack-message-framing-review/SKILL.md": "b32bac2b4d9488e19cf9e8952e9a904857479f03b5a16e9a4dc2f3bd8b1215e9",
+        "tools/msgpack-message-framing/README.md": "29a9aa8f3f6d5d70cf7d2d3e5831a1fc98e885e79cc5e6918e1361cc67945cbb",
+        "tools/msgpack-message-framing/check.py": "4e3083b7f26ba08bb2c64cd2e096d9734525cc4125e4cc2c8300b8b99c0dd1f5",
+        "tools/msgpack-message-framing/requirements.lock": "e4a6ba53489d38d655e6e23413c3b2ca9e79a9315f9a14463a13af8e192058e2",
+        "tools/msgpack-message-framing/worker.py": "cda16f8fe2532a8b1f4372139720c091e320f3265a836d00af150c0aa5e87bee"
+      }
+    },
+    "structlog-context-isolation-review": {
+      "advisory_scan": {
+        "exact_package_results": {
+          "structlog:26.1.0": []
+        },
+        "github_published_results": [],
+        "provider": "OSV PyPI and official GitHub repository security advisories"
+      },
+      "attribution": "structlog by Hynek Schlawack and contributors. F1 ships only MIT-authored adapter, test and skill files. The official publisher wheel is retrieved separately with its notices.",
+      "base_f1_router": {
+        "intent": "audit",
+        "project": "gaie-hub",
+        "sha": "63df4cff1994f2e4f65ab833a14f1a227742f8ef",
+        "skill": "gaie-audit",
+        "status": "routed"
+      },
+      "cost_incremental_usd": 0,
+      "dedup": "New Python structured logging package and task-context isolation contract. Existing trace telemetry receipts, API lifecycle checks and deterministic time fixture do not test context-local structured logs or token reset.",
+      "distribution_verification": {
+        "exact_source_and_sdist_file_matches": {
+          "structlog-26.1.0.dist-info/licenses/LICENSE-APACHE": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
+          "structlog-26.1.0.dist-info/licenses/LICENSE-MIT": "2bc12bb94eec2ccea211daebb763235bec3169276197a7be1f858963db31c5dd",
+          "structlog/__init__.py": "b3a3b13bc1a1c338a326fe9aeb0b4434f6d5a3e56f29b403a73b4d223efaa092",
+          "structlog/_base.py": "65ab22fb6ba0791a903ed6c30eb6582dac90d57261beed8a3cf9001dd14be644",
+          "structlog/_config.py": "654cfd13cf6ea3f9e8c0e4679f4e0cf6e74591a9b0c3a2ecc7b7ddf4fbcb5ff3",
+          "structlog/_frames.py": "09352656a8d60bf6071d21ef764f4781b160169094a1f97e374d74fc3c735de5",
+          "structlog/_generic.py": "6d4a3e8fa0d110f4949b1eaa0b69bf10176a786134bbdb120f1ee1eb7ede42af",
+          "structlog/_greenlets.py": "baa5d55d70f1050201df8d91b0e140e32f88e3f8c9b6b901b5f5762f028ba082",
+          "structlog/_log_levels.py": "9a5c4894be0607b2793f181dd1861f1f50e58f13c893f7ba6f350b5924dfda97",
+          "structlog/_native.py": "ed78704dd8f3182371742c5d9102c96e6be21f07f79c762b3eb0bc9133a081ec",
+          "structlog/_output.py": "8f9fd5d1ab5d46aaa1224b0ee033ded8a1f6b59c3de1350af36879fef2523f0c",
+          "structlog/_utils.py": "c5a183807d832fd5017d0825026bc72a523a3271ecb96935f4db3fe2f6d85dbb",
+          "structlog/contextvars.py": "790a906e59f68f507f0360d59dc66562948dfa55416d9e1785383ad66e103066",
+          "structlog/dev.py": "41402934c32726ab104b8b4620601242ae09c3f1ed4a825131d0c7ce02203cf1",
+          "structlog/exceptions.py": "6d863e6815c8e2c3c06058f8bd8257283af31d2ff430f005a6cd706848e845cc",
+          "structlog/processors.py": "1c7dc3c3ea5d5930d94fd980659b137eb4c5564515e754697154d7f47db769a4",
+          "structlog/py.typed": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "structlog/stdlib.py": "976c7b1a2cbbab4f92174240ec8cc0eb185e7d9e10d789767ab39ae286e5752c",
+          "structlog/testing.py": "53bdc0e3f912c58c5fdd3365682db5806883230a98d3b32694b2f96dac7a7507",
+          "structlog/threadlocal.py": "46d1fb7f792d06ec14a2f66a7d06d3006a67423799ff83c42fdfe137efede3cb",
+          "structlog/tracebacks.py": "b66afdf39130a225ff3659cbb00312c7a19b94e9a8e7b8efb950b84d16768f32",
+          "structlog/twisted.py": "13c3b8bf8744f66a90f50e9052e5a314c72ad11523a77266847ac25ce9a17772",
+          "structlog/types.py": "bbc243f4a67bd08c311e357671647e3411cab58ad1b7b96e22d40414bde139dd",
+          "structlog/typing.py": "9d54017ef0623dba19be2ced1186925b77653306d60b1aa96cac3c161834c29b"
+        },
+        "github_tag_and_commit_signatures": "valid",
+        "independent_fulcio_rekor_verification": false,
+        "provenance": {
+          "environment": "release-pypi",
+          "kind": "GitHub",
+          "repository": "hynek/structlog",
+          "workflow": "pypi-package.yml"
+        },
+        "pypi": {
+          "bdist_wheel": {
+            "comment_text": null,
+            "core-metadata": {
+              "sha256": "f5b6dd69ad5cf7e947b7cad6448bdbe0e0c94c4cdd2ffcb90df1d247bf6b0666"
+            },
+            "digests": {
+              "blake2b_256": "a918489c97b834dfff9cf2fc2507cede4bcd4b11e67f84bc462acd1992496f86",
+              "md5": "36e360e14ee1e4192f5be2b654ba3f89",
+              "sha256": "e081a26d6c373e6d201eca24eede26d8ffab07f88f477822e679183428d3d91e"
+            },
+            "downloads": -1,
+            "filename": "structlog-26.1.0-py3-none-any.whl",
+            "has_sig": false,
+            "md5_digest": "36e360e14ee1e4192f5be2b654ba3f89",
+            "packagetype": "bdist_wheel",
+            "python_version": "py3",
+            "requires_python": ">=3.10",
+            "size": 73764,
+            "upload_time": "2026-06-06T07:33:38",
+            "upload_time_iso_8601": "2026-06-06T07:33:38.046641Z",
+            "url": "https://files.pythonhosted.org/packages/a9/18/489c97b834dfff9cf2fc2507cede4bcd4b11e67f84bc462acd1992496f86/structlog-26.1.0-py3-none-any.whl",
+            "yanked": false,
+            "yanked_reason": null
+          },
+          "sdist": {
+            "comment_text": null,
+            "core-metadata": false,
+            "digests": {
+              "blake2b_256": "5e89b4a0bcfdf4f71a3dea31379f095929613d7e4528a0996bca6aa964cd0dca",
+              "md5": "55cfff37707a639726a0b270650952b6",
+              "sha256": "f63a716cbd1b1291cf7661de7794b455acfa4c43c5bcf1630e6ad5ddc1adb3b7"
+            },
+            "downloads": -1,
+            "filename": "structlog-26.1.0.tar.gz",
+            "has_sig": false,
+            "md5_digest": "55cfff37707a639726a0b270650952b6",
+            "packagetype": "sdist",
+            "python_version": "source",
+            "requires_python": ">=3.10",
+            "size": 1459881,
+            "upload_time": "2026-06-06T07:33:39",
+            "upload_time_iso_8601": "2026-06-06T07:33:39.348407Z",
+            "url": "https://files.pythonhosted.org/packages/5e/89/b4a0bcfdf4f71a3dea31379f095929613d7e4528a0996bca6aa964cd0dca/structlog-26.1.0.tar.gz",
+            "yanked": false,
+            "yanked_reason": null
+          }
+        },
+        "release_checkout_archive_sha256": "612dde7e64925f5a004d69a44f49ed8a027bf22bbaeeee0fa1fc9668d3b5f67b",
+        "signed_tag_object": "468fb162cc5369d25306cc0014d8baa66e682ec2",
+        "source_tag": "26.1.0",
+        "subject_and_signature_verified_with_supplied_certificate": true
+      },
+      "license": "MIT OR Apache-2.0",
+      "license_source": [
+        "https://github.com/hynek/structlog/blob/8174a86a2f14b5bd295eded733ff5fffc12aa173/LICENSE-MIT",
+        "https://github.com/hynek/structlog/blob/8174a86a2f14b5bd295eded733ff5fffc12aa173/LICENSE-APACHE"
+      ],
+      "local_selector_cases": {
+        "Audit context reset in this repository": {
+          "intent": "audit",
+          "skill": null
+        },
+        "Audit structlog output configuration in this repository": {
+          "intent": "audit",
+          "skill": null
+        },
+        "Audit structlog request context isolation in this repository": {
+          "intent": "audit",
+          "skill": "structlog-context-isolation-review"
+        },
+        "What is a logging context?": {
+          "intent": "query",
+          "skill": null
+        },
+        "افحص عزل سياق الطلبات باستخدام structlog في هذا المستودع": {
+          "intent": "audit",
+          "skill": "structlog-context-isolation-review"
+        }
+      },
+      "package_pins": [
+        {
+          "bytes": 73764,
+          "license": "MIT OR Apache-2.0",
+          "mandatory_dependencies_on_cpython_3_13": [],
+          "name": "structlog",
+          "provenance": "https://pypi.org/integrity/structlog/26.1.0/structlog-26.1.0-py3-none-any.whl/provenance",
+          "requires_dist_marker_excluded": "typing-extensions; python_version < 3.11",
+          "sha256": "e081a26d6c373e6d201eca24eede26d8ffab07f88f477822e679183428d3d91e",
+          "url": "https://files.pythonhosted.org/packages/a9/18/489c97b834dfff9cf2fc2507cede4bcd4b11e67f84bc462acd1992496f86/structlog-26.1.0-py3-none-any.whl",
+          "version": "26.1.0",
+          "wheel": "structlog-26.1.0-py3-none-any.whl"
+        }
+      ],
+      "permissions": "Read one bounded authorized synthetic fixture and exact wheel. Fixed ReturnLogger, merge_contextvars and JSONRenderer run in memory, with two overlapping tasks and no application imports, processor selection, log file destination, credentials, or network service. Temporary wheel staging is removed and no application state persists.",
+      "publisher": "hynek/structlog",
+      "publisher_evidence": {
+        "pypi": "https://pypi.org/project/structlog/26.1.0/",
+        "source_tag": "https://github.com/hynek/structlog/releases/tag/26.1.0"
+      },
+      "publisher_scope": "The official signed annotated tag and commit validate on GitHub. All 22 shipped package members and both license notices match tagged source and PyPI sdist exactly. PyPI wheel subject SHA-256 and DSSE signature verify against its supplied certificate. Independent Fulcio trust chain and Rekor inclusion verification remain outside scope.",
+      "replay": {
+        "byte_identical_under_second_outer_bubblewrap": true,
+        "command": "/usr/bin/python3.13 -I -S -B deliver/scripts/probe_structlog_context_isolation.py --wheels \"$PWD/wheels\"",
+        "equivalent_repeat_output": true,
+        "outer_namespace_log_sha256": "5f9de998312eb3f13725618f56ee2700fb3726dd04d6b3e21c3f786aa1abfbc5",
+        "receipt_sha256": "6bd94a82f89dff724c3cf1e5820bb8410d6b4a40bbeb8258f2bc997420147e92"
+      },
+      "revision": "8174a86a2f14b5bd295eded733ff5fffc12aa173",
+      "runtime": "Reviewed Debian Linux amd64 CPython 3.13.5 with exact executable and linked library SHA-256 pins, host stdlib read-only, one pinned pure Python wheel, and fresh isolated Bubblewrap worker. CPython imports standard SSL support as part of asyncio; the fixture opens no TLS connection or service. The standard asyncio loop uses only its private signaling socketpair.",
+      "skill_structure_validator": "OpenAI skill validator passed",
+      "source": "https://github.com/hynek/structlog/tree/8174a86a2f14b5bd295eded733ff5fffc12aa173",
+      "version": "26.1.0",
+      "skill": "structlog-context-isolation-review",
+      "tool": "hynek/structlog",
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "collapsed_cross_request_expectation": {
+            "exit": 1,
+            "report": {
+              "checks": {
+                "distinct_overlapping_requests": true,
+                "nested_scope_isolated": true,
+                "nested_tokens_restored": true,
+                "no_request_context_before_or_after": true,
+                "parent_context_cleared": true,
+                "parent_context_unchanged": true
+              },
+              "network_interfaces": [
+                "lo"
+              ],
+              "requests": {
+                "alpha": "synthetic-alpha",
+                "beta": "synthetic-beta"
+              },
+              "status": "isolation-mismatch",
+              "version": "26.1.0"
+            }
+          },
+          "duplicate_nested_key": {
+            "exit": 2,
+            "report": {
+              "status": "refused"
+            }
+          },
+          "dynamic_processor_refused": {
+            "exit": 2,
+            "report": {
+              "status": "refused"
+            }
+          },
+          "fifo_refused": {
+            "exit": 2,
+            "report": {
+              "status": "refused"
+            }
+          },
+          "hardlink_refused": {
+            "exit": 2,
+            "report": {
+              "status": "refused"
+            }
+          },
+          "invalid_utf8": {
+            "exit": 2,
+            "report": {
+              "status": "refused"
+            }
+          },
+          "invalid_value_type": {
+            "exit": 2,
+            "report": {
+              "status": "refused"
+            }
+          },
+          "log_path_refused": {
+            "exit": 2,
+            "report": {
+              "status": "refused"
+            }
+          },
+          "missing_second_request": {
+            "exit": 2,
+            "report": {
+              "status": "refused"
+            }
+          },
+          "outside_workspace": {
+            "exit": 2,
+            "report": {
+              "status": "refused"
+            }
+          },
+          "oversized_input": {
+            "exit": 2,
+            "report": {
+              "status": "refused"
+            }
+          },
+          "repeat_isolation": {
+            "exit": 0,
+            "report": {
+              "checks": {
+                "distinct_overlapping_requests": true,
+                "nested_scope_isolated": true,
+                "nested_tokens_restored": true,
+                "no_request_context_before_or_after": true,
+                "parent_context_cleared": true,
+                "parent_context_unchanged": true
+              },
+              "network_interfaces": [
+                "lo"
+              ],
+              "requests": {
+                "alpha": "synthetic-alpha",
+                "beta": "synthetic-beta"
+              },
+              "status": "matched",
+              "version": "26.1.0"
+            }
+          },
+          "same_size_wheel_tampering_refused": {
+            "exit": 2,
+            "report": {
+              "status": "refused"
+            }
+          },
+          "swapped_request_expectations": {
+            "exit": 1,
+            "report": {
+              "checks": {
+                "distinct_overlapping_requests": true,
+                "nested_scope_isolated": true,
+                "nested_tokens_restored": true,
+                "no_request_context_before_or_after": true,
+                "parent_context_cleared": true,
+                "parent_context_unchanged": true
+              },
+              "network_interfaces": [
+                "lo"
+              ],
+              "requests": {
+                "alpha": "synthetic-alpha",
+                "beta": "synthetic-beta"
+              },
+              "status": "isolation-mismatch",
+              "version": "26.1.0"
+            }
+          },
+          "symlink_refused": {
+            "exit": 2,
+            "report": {
+              "status": "refused"
+            }
+          },
+          "two_overlapping_requests": {
+            "exit": 0,
+            "report": {
+              "checks": {
+                "distinct_overlapping_requests": true,
+                "nested_scope_isolated": true,
+                "nested_tokens_restored": true,
+                "no_request_context_before_or_after": true,
+                "parent_context_cleared": true,
+                "parent_context_unchanged": true
+              },
+              "network_interfaces": [
+                "lo"
+              ],
+              "requests": {
+                "alpha": "synthetic-alpha",
+                "beta": "synthetic-beta"
+              },
+              "status": "matched",
+              "version": "26.1.0"
+            }
+          },
+          "unknown_request_label": {
+            "exit": 2,
+            "report": {
+              "status": "refused"
+            }
+          }
+        }
+      },
+      "reviewed_intake_sha256": "fbfa4ac47d087f394cc24db275c27e3f3af2af453d43815a471f96f9db772838",
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_structlog_context_isolation.py": "7ea18932fd17d6e2c4743645bfdde84cc67d82d70e2276917463a61dddc516d6",
+        "skills/structlog-context-isolation-review/SKILL.md": "6a1524f824afbf52886b0d9786ea90ad0d852de4f4e4209331260b5e46eccaa8",
+        "tools/structlog-context-isolation/README.md": "9660213885abc8776dcdfe8e3bdb4fb63ffc5ed20436b2e86e106702aeafdc6f",
+        "tools/structlog-context-isolation/check.py": "58dc8f2d4998cb257385e6ff0cff2ab049fab7906ed573ab8ae11e21139c1862",
+        "tools/structlog-context-isolation/worker.py": "a23ec593a70c4561dc1a71f2f30b75ec5b81366daf25db5015ddf2f45d4f18ed"
+      }
+    },
+    "fsspec-memory-transaction-review": {
+      "inputs_unchanged": true,
+      "repeatable": true,
+      "version": "2026.9.0",
+      "wheel_sha256": "8dd6e646e99ea382bd85f97a45e6b526a442d79423a7dc673f1e2756d05fcb5f",
+      "owner": "Codex build-tools lane",
+      "source": "https://github.com/fsspec/filesystem_spec/tree/0f76baaae4a227b085b18e8469e6cc1792a95ade",
+      "revision": "0f76baaae4a227b085b18e8469e6cc1792a95ade",
+      "publisher": "fsspec project and contributors",
+      "publisher_evidence": "https://filesystem-spec.readthedocs.io/en/latest/features.html#transactions",
+      "publisher_scope": "Upstream documents deferred transaction finalization. F1 verified real visibility, rollback and instance state under a narrowly enforced memory-only contract, including a new file and a replacement.",
+      "license": "BSD-3-Clause",
+      "license_source": "https://github.com/fsspec/filesystem_spec/blob/0f76baaae4a227b085b18e8469e6cc1792a95ade/LICENSE",
+      "attribution": "Copyright (c) fsspec developers; see the pinned upstream BSD-3-Clause notice.",
+      "package_pins": [
+        {
+          "version": "2026.9.0",
+          "filename": "fsspec-2026.9.0-py3-none-any.whl",
+          "size": 221738,
+          "sha256": "8dd6e646e99ea382bd85f97a45e6b526a442d79423a7dc673f1e2756d05fcb5f",
+          "url": "https://files.pythonhosted.org/packages/6c/c0/a98505f18594f1bce828bb159cec0fcf9860562f1a2c85913409fc8f3d9e/fsspec-2026.9.0-py3-none-any.whl",
+          "published_at_utc": "2026-09-18T17:50:41.341146Z",
+          "license": "BSD-3-Clause"
+        },
+        {
+          "version": "2026.9.0",
+          "filename": "fsspec-2026.9.0.tar.gz",
+          "size": 333545,
+          "sha256": "0f08147951c8cb31d844c3547d631053b127863b60be04cf06e121333ee0e2fe",
+          "url": "https://files.pythonhosted.org/packages/77/cd/9be253869fc42e764de7f3dedd6969af7d44ff9c3375214a3442a6f3fc08/fsspec-2026.9.0.tar.gz",
+          "published_at_utc": "2026-09-18T17:50:42.825364Z",
+          "license": "BSD-3-Clause"
+        }
+      ],
+      "mandatory_python_dependencies": [],
+      "source_authentication": {
+        "tag": "2026.9.0 (annotated)",
+        "publisher_repo_last_push_before_review": "2026-12-04T17:54:59Z",
+        "kernel_package_members_equal_to_official_sdist": 58,
+        "pinned_git_source_byte_comparison_sha256": {
+          "fsspec/__init__.py": "c457281c10f5edf73929a98a510008034ade3c68cba8837558101df4d028022f",
+          "fsspec/implementations/memory.py": "f2dbdb7a9f9ba1d8b6320c37de3381542beb8b4db8634e4f42424ad30f0a55d5",
+          "fsspec/transaction.py": "6d2d724103c48079511104818f0fb50eb76a627dbb31d72d900e7913bf27b7db",
+          "fsspec/spec.py": "add54e74430d1167f8f9f5ac5349bebe811234f5055899dda3b4ac1c5b98603b",
+          "fsspec/config.py": "9872b30208d76bf2f0aad3bf5684c9279ebc56ac1891b2b7814a7827a259269e",
+          "fsspec/registry.py": "29e0cd2fd1cec875ff0f80f8a9018023e6370d08622de502d552b623cd4d65a1",
+          "fsspec-2026.9.0.dist-info/licenses/LICENSE": "2dc35496ce53a7307915c008a844aad53e772b49b34cdd00445067691407ec94"
+        },
+        "attestation_scope": "The PyPI wheel provenance lookup returned HTTP 404. GitHub marks the tag unsigned. Official index hashes, exact tagged source and equal active source-code bytes corroborate the artifact."
+      },
+      "advisory_scan": {
+        "date": "2026-12-05",
+        "provider": [
+          "https://api.osv.dev/v1/query",
+          "https://api.github.com/advisories"
+        ],
+        "exact_pypi_matches": [],
+        "git_commit_matches": [],
+        "github_exact_pip_matches": [],
+        "known_prior_affected_range": {
+          "advisory": "GHSA-27vj-qcqg-25rc",
+          "range": ">= 0.9.0, < 2026.6.0",
+          "first_fixed": "2026.6.0",
+          "source": "https://github.com/advisories/GHSA-27vj-qcqg-25rc"
+        },
+        "scope": "Exact package contains no native extension and no mandatory package dependency. The historical report affects ReferenceFileSystem in earlier versions. References, URLs, arbitrary filesystem paths, registry dispatch and external provider plugins are outside the worker data model."
+      },
+      "runtime": "CPython 3.12.14 Linux x86_64, CPython executable SHA-256 fa67443527ed9647f760d807e2a38f26340757123e643c4639cf273ed15d5ea7. Wheel zip-imported with isolated Python and no site packages under bubblewrap 0.12.0 in a distinct kernel network namespace.",
+      "dedup": "Wave17 had no fsspec catalogue row or scoped semantic memory transaction skill. Wave12 fsspec 2026.6.0 was an Inspect AI rubric-scoring dependency. Inbox delivery, path lint and replay file validation have different scopes.",
+      "permissions": "Read one bounded, approved JSON file and the exact wheel. Both inputs are checked before sandbox use. Use only fixed MemoryFileSystem instances with independent stores and constant internal names. Reject filesystem entry points, external paths and drivers. No provider, external network, host write or elevated permission. 4 s CPU, 512 MiB address space and 8 s wall-time limits.",
+      "cost_incremental_usd": 0,
+      "proof_sha256": "dbe42b685063fbe2cf1990681cb801843752cc43285ffc2c5958bde0ce5e8ad8",
+      "skill": "fsspec-memory-transaction-review",
+      "tool": "fsspec/filesystem_spec",
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "../outside.json": {
+            "exit": 2,
+            "report": {
+              "reason": "expected one JSON file directly below the authorized workspace",
+              "status": "refused"
+            },
+            "stdout_sha256": "b9bc762989e7b058dd7cc223ee93049e79bf54c398e7f4b4048bffc7779ce882"
+          },
+          "absolute_outside": {
+            "exit": 2,
+            "report": {
+              "reason": "expected one JSON file directly below the authorized workspace",
+              "status": "refused"
+            },
+            "stdout_sha256": "b9bc762989e7b058dd7cc223ee93049e79bf54c398e7f4b4048bffc7779ce882"
+          },
+          "bad-unicode.json": {
+            "exit": 2,
+            "report": {
+              "reason": "fixture does not fit the bounded memory transaction schema",
+              "status": "refused"
+            },
+            "stdout_sha256": "7b3a3c7d2e99b24b45da0a8abe88b99c0671991dc6dc4ec8e3aa922385105c71"
+          },
+          "boolean.json": {
+            "exit": 2,
+            "report": {
+              "reason": "fixture does not fit the bounded memory transaction schema",
+              "status": "refused"
+            },
+            "stdout_sha256": "7b3a3c7d2e99b24b45da0a8abe88b99c0671991dc6dc4ec8e3aa922385105c71"
+          },
+          "commit": {
+            "exit": 0,
+            "report": {
+              "after": {
+                "created": true,
+                "replaced": true
+              },
+              "before_commit_hidden": true,
+              "cleared": true,
+              "expected": {
+                "created": true,
+                "replaced": true
+              },
+              "independent_store": true,
+              "mode": "commit",
+              "next_write_visible": true,
+              "status": "matched",
+              "version": "2026.9.0"
+            },
+            "stdout_sha256": "b207a8a65b33caed626c9000d70bd940836d4af81239f6320f84634fa136e7fd"
+          },
+          "commit_visibility_mismatch": {
+            "exit": 1,
+            "report": {
+              "after": {
+                "created": true,
+                "replaced": true
+              },
+              "before_commit_hidden": true,
+              "cleared": true,
+              "expected": {
+                "created": false,
+                "replaced": true
+              },
+              "independent_store": true,
+              "mode": "commit",
+              "next_write_visible": true,
+              "status": "transaction-mismatch",
+              "version": "2026.9.0"
+            },
+            "stdout_sha256": "f3b72ec28608e0309b7f897642699bf688711b6df942c0f643df9d580984a260"
+          },
+          "driver.json": {
+            "exit": 2,
+            "report": {
+              "reason": "fixture does not fit the bounded memory transaction schema",
+              "status": "refused"
+            },
+            "stdout_sha256": "7b3a3c7d2e99b24b45da0a8abe88b99c0671991dc6dc4ec8e3aa922385105c71"
+          },
+          "duplicate.json": {
+            "exit": 2,
+            "report": {
+              "reason": "fixture does not fit the bounded memory transaction schema",
+              "status": "refused"
+            },
+            "stdout_sha256": "7b3a3c7d2e99b24b45da0a8abe88b99c0671991dc6dc4ec8e3aa922385105c71"
+          },
+          "empty.json": {
+            "exit": 2,
+            "report": {
+              "reason": "fixture does not fit the bounded memory transaction schema",
+              "status": "refused"
+            },
+            "stdout_sha256": "7b3a3c7d2e99b24b45da0a8abe88b99c0671991dc6dc4ec8e3aa922385105c71"
+          },
+          "fifo.json": {
+            "exit": 2,
+            "report": {
+              "reason": "expected a separately stored bounded regular file",
+              "status": "refused"
+            },
+            "stdout_sha256": "719f50f20fc5aa512b3a3c6d14c01f9aa76399ce4cc93e19e2f61e54ec4e982f"
+          },
+          "float.json": {
+            "exit": 2,
+            "report": {
+              "reason": "fixture does not fit the bounded memory transaction schema",
+              "status": "refused"
+            },
+            "stdout_sha256": "7b3a3c7d2e99b24b45da0a8abe88b99c0671991dc6dc4ec8e3aa922385105c71"
+          },
+          "hardlink.json": {
+            "exit": 2,
+            "report": {
+              "reason": "expected a separately stored bounded regular file",
+              "status": "refused"
+            },
+            "stdout_sha256": "719f50f20fc5aa512b3a3c6d14c01f9aa76399ce4cc93e19e2f61e54ec4e982f"
+          },
+          "largest_fixture_payload": {
+            "exit": 0,
+            "report": {
+              "after": {
+                "created": true,
+                "replaced": true
+              },
+              "before_commit_hidden": true,
+              "cleared": true,
+              "expected": {
+                "created": true,
+                "replaced": true
+              },
+              "independent_store": true,
+              "mode": "commit",
+              "next_write_visible": true,
+              "status": "matched",
+              "version": "2026.9.0"
+            },
+            "stdout_sha256": "b207a8a65b33caed626c9000d70bd940836d4af81239f6320f84634fa136e7fd"
+          },
+          "mode.json": {
+            "exit": 2,
+            "report": {
+              "reason": "fixture does not fit the bounded memory transaction schema",
+              "status": "refused"
+            },
+            "stdout_sha256": "7b3a3c7d2e99b24b45da0a8abe88b99c0671991dc6dc4ec8e3aa922385105c71"
+          },
+          "modified_wheel": {
+            "exit": 2,
+            "report": {
+              "reason": "artifact does not match the reviewed fsspec wheel",
+              "status": "refused"
+            },
+            "stdout_sha256": "3a7c6bead6baeefad2c6019a3bb7243283e0124db20ede4a7a1a0ff3761fc36d"
+          },
+          "nonfinite.json": {
+            "exit": 2,
+            "report": {
+              "reason": "fixture does not fit the bounded memory transaction schema",
+              "status": "refused"
+            },
+            "stdout_sha256": "7b3a3c7d2e99b24b45da0a8abe88b99c0671991dc6dc4ec8e3aa922385105c71"
+          },
+          "out-of-range.json": {
+            "exit": 2,
+            "report": {
+              "reason": "fixture does not fit the bounded memory transaction schema",
+              "status": "refused"
+            },
+            "stdout_sha256": "7b3a3c7d2e99b24b45da0a8abe88b99c0671991dc6dc4ec8e3aa922385105c71"
+          },
+          "oversized.json": {
+            "exit": 2,
+            "report": {
+              "reason": "expected a separately stored bounded regular file",
+              "status": "refused"
+            },
+            "stdout_sha256": "719f50f20fc5aa512b3a3c6d14c01f9aa76399ce4cc93e19e2f61e54ec4e982f"
+          },
+          "rollback": {
+            "exit": 0,
+            "report": {
+              "after": {
+                "created": false,
+                "replaced": false
+              },
+              "before_commit_hidden": true,
+              "cleared": true,
+              "expected": {
+                "created": false,
+                "replaced": false
+              },
+              "independent_store": true,
+              "mode": "rollback",
+              "next_write_visible": true,
+              "status": "matched",
+              "version": "2026.9.0"
+            },
+            "stdout_sha256": "d7eb7fbef1bac79ab3676aba172aaa17226eeb993bbedcb262ded4ea0d21f04e"
+          },
+          "rollback_visibility_mismatch": {
+            "exit": 1,
+            "report": {
+              "after": {
+                "created": false,
+                "replaced": false
+              },
+              "before_commit_hidden": true,
+              "cleared": true,
+              "expected": {
+                "created": false,
+                "replaced": true
+              },
+              "independent_store": true,
+              "mode": "rollback",
+              "next_write_visible": true,
+              "status": "transaction-mismatch",
+              "version": "2026.9.0"
+            },
+            "stdout_sha256": "437d16279b5ea2571e3bc56fa55be39a6e762843eb28029e29d6694581da8959"
+          },
+          "symlink.json": {
+            "exit": 2,
+            "report": {
+              "reason": "scoped input or isolated runtime is unavailable",
+              "status": "refused"
+            },
+            "stdout_sha256": "05813af501e888342875947f12cba5d1d530ca9347e9401bc0cf429a47546432"
+          },
+          "too-many.json": {
+            "exit": 2,
+            "report": {
+              "reason": "fixture does not fit the bounded memory transaction schema",
+              "status": "refused"
+            },
+            "stdout_sha256": "7b3a3c7d2e99b24b45da0a8abe88b99c0671991dc6dc4ec8e3aa922385105c71"
+          },
+          "url-as-mode.json": {
+            "exit": 2,
+            "report": {
+              "reason": "fixture does not fit the bounded memory transaction schema",
+              "status": "refused"
+            },
+            "stdout_sha256": "7b3a3c7d2e99b24b45da0a8abe88b99c0671991dc6dc4ec8e3aa922385105c71"
+          },
+          "wrong-expected-type.json": {
+            "exit": 2,
+            "report": {
+              "reason": "fixture does not fit the bounded memory transaction schema",
+              "status": "refused"
+            },
+            "stdout_sha256": "7b3a3c7d2e99b24b45da0a8abe88b99c0671991dc6dc4ec8e3aa922385105c71"
+          }
+        }
+      },
+      "reviewed_intake_sha256": "1f2e3ab3fb62c97de9985d5f7035cfecf0f12ad18c47a26e4e975c3236f34c8e",
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_fsspec_memory_transaction.py": "720fcb2644a670f631726c3af80ed03e5f412ff9ec4b845617b97f8b6b6cfb26",
+        "skills/fsspec-memory-transaction-review/SKILL.md": "43609103c0e2339aab7d811704bcdf3d7996e56d944bba13c3d97ac7e3479932",
+        "tools/fsspec-memory-transaction/README.md": "a728124adec34566b5ccc35599eb988b66647456bd763f536b1047237abc81e7",
+        "tools/fsspec-memory-transaction/check.py": "02829f2fd8cdfa678f9e3059d191f37087d77817d390fae430384b0bda2fb61c",
+        "tools/fsspec-memory-transaction/requirements.lock": "cb432b3e73961dcfc0b479df5790763ba1d3f1374d5cab41ebbdb97b684f06f0",
+        "tools/fsspec-memory-transaction/worker.py": "1acbde537ebb3e21dbf3632e180bdbb3c7fb9bfb5c4372385c282d22e4e5bd63"
+      }
+    }
+  },
+  "observations": [
+    {
+      "id": "skill:pathvalidate-portable-name-review",
+      "source_sha256": "d5191732167ad076a9b39b515918a9e9f366b9dbcedd9918f15fc7ac94a1b6ce",
+      "status": "passed",
+      "evidence": "pathvalidate-portable-name-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "thombashi/pathvalidate",
+      "source_sha256": "31b055c2a468616c9632076f9db57f4d2ec1d983701461429da0382d14a6f71e",
+      "status": "passed",
+      "evidence": "pathvalidate-portable-name-review",
+      "installed": true,
+      "version": "3.3.1"
+    },
+    {
+      "id": "skill:brotli-http-static-contract-review",
+      "source_sha256": "85e93ef28845a55723ca7df38171038bb8e040e88928aaf2ee10520c87774a5f",
+      "status": "passed",
+      "evidence": "brotli-http-static-contract-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "google/brotli",
+      "source_sha256": "4051f3c9bc0b03a13cdcfbf715b937b47cac59698e6fff1952b1a489d5562091",
+      "status": "passed",
+      "evidence": "brotli-http-static-contract-review",
+      "installed": true,
+      "version": "1.2.1"
+    },
+    {
+      "id": "skill:difftastic-js-structure-review",
+      "source_sha256": "8d0f15d48c31982b21d51ea0dd63b077ed4652fdd8282ecca00ae0378baf9b94",
+      "status": "passed",
+      "evidence": "difftastic-js-structure-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "Wilfred/difftastic",
+      "source_sha256": "de8019df7bd68d325775fd335d71ef3110d224cc0688759ac57c83e9e3b8940b",
+      "status": "passed",
+      "evidence": "difftastic-js-structure-review",
+      "installed": true,
+      "version": "0.72.0"
+    },
+    {
+      "id": "skill:msgpack-message-framing-review",
+      "source_sha256": "b755960b707dc1283f702a2a2e24b6100755f18a668fa17e3c4e6885ff39d50c",
+      "status": "passed",
+      "evidence": "msgpack-message-framing-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "msgpack/msgpack-python",
+      "source_sha256": "33c4f526a488d9bfd420a6a810fb34782e4461ff5d4730bfed47b16a0c4a1580",
+      "status": "passed",
+      "evidence": "msgpack-message-framing-review",
+      "installed": true,
+      "version": "1.2.4"
+    },
+    {
+      "id": "skill:structlog-context-isolation-review",
+      "source_sha256": "583a9c93eb863af6260bb29d9aba77f3c872c05f20ea8e96a69323252f9e78bb",
+      "status": "passed",
+      "evidence": "structlog-context-isolation-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "hynek/structlog",
+      "source_sha256": "e161a792a834fff30fa76b65570074efef98a744247faa6b4fa4c822553bc403",
+      "status": "passed",
+      "evidence": "structlog-context-isolation-review",
+      "installed": true,
+      "version": "26.1.0"
+    },
+    {
+      "id": "skill:fsspec-memory-transaction-review",
+      "source_sha256": "b7805bd76389a25a3f7505bd5d46170e6d6fe80ffcb6b1cbe27534530ada0119",
+      "status": "passed",
+      "evidence": "fsspec-memory-transaction-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "fsspec/filesystem_spec",
+      "source_sha256": "9d44224dd2fcc20b9f6cabcb52b076d55a0f424b0868c50876e3125880124f7b",
+      "status": "passed",
+      "evidence": "fsspec-memory-transaction-review",
+      "installed": true,
+      "version": "2026.9.0"
+    }
+  ],
+  "local_routes": [
+    {
+      "prompt": "Audit portable artifact names using pathvalidate in this repository",
+      "skill": "pathvalidate-portable-name-review",
+      "tool": "thombashi/pathvalidate"
+    },
+    {
+      "prompt": "افحص أسماء الملفات القابلة للنقل باستخدام pathvalidate في هذا المستودع",
+      "skill": "pathvalidate-portable-name-review",
+      "tool": "thombashi/pathvalidate"
+    },
+    {
+      "prompt": "Audit the HTTP Brotli contract for a static asset in this repository",
+      "skill": "brotli-http-static-contract-review",
+      "tool": "google/brotli"
+    },
+    {
+      "prompt": "افحص ترميز Brotli لأصل HTTP ثابت في هذا المستودع",
+      "skill": "brotli-http-static-contract-review",
+      "tool": "google/brotli"
+    },
+    {
+      "prompt": "Audit a Difftastic JavaScript structural diff in this repository",
+      "skill": "difftastic-js-structure-review",
+      "tool": "Wilfred/difftastic"
+    },
+    {
+      "prompt": "افحص الفرق البنيوي لملفات JavaScript بواسطة Difftastic في هذا المستودع",
+      "skill": "difftastic-js-structure-review",
+      "tool": "Wilfred/difftastic"
+    },
+    {
+      "prompt": "Audit MessagePack message framing in this repository",
+      "skill": "msgpack-message-framing-review",
+      "tool": "msgpack/msgpack-python"
+    },
+    {
+      "prompt": "افحص تأطير رسائل MessagePack في هذا المستودع",
+      "skill": "msgpack-message-framing-review",
+      "tool": "msgpack/msgpack-python"
+    },
+    {
+      "prompt": "Audit structlog request context isolation in this repository",
+      "skill": "structlog-context-isolation-review",
+      "tool": "hynek/structlog"
+    },
+    {
+      "prompt": "افحص عزل سياق الطلبات باستخدام structlog في هذا المستودع",
+      "skill": "structlog-context-isolation-review",
+      "tool": "hynek/structlog"
+    },
+    {
+      "prompt": "Audit fsspec memory transaction visibility in this repository",
+      "skill": "fsspec-memory-transaction-review",
+      "tool": "fsspec/filesystem_spec"
+    },
+    {
+      "prompt": "افحص ظهور ملفات fsspec في الذاكرة بعد المعاملة في هذا المستودع",
+      "skill": "fsspec-memory-transaction-review",
+      "tool": "fsspec/filesystem_spec"
+    }
+  ]
+}

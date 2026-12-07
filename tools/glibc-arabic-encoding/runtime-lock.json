@@ -1,0 +1,47 @@
+{
+  "version": "2.41-12+deb13u5",
+  "architecture": "linux-x86_64",
+  "release": {
+    "url": "https://deb.debian.org/debian/dists/trixie/InRelease",
+    "sha256": "bfacad4ca61899ce20d4a0d439f29339f66541561b67506364efb88e27dee870",
+    "packages_sha256": "be3d7d96a040eda0505c1808cccc67f183bbc05dff0842c50f88e6c396557412"
+  },
+  "packages": [
+    {
+      "Package": "libc-bin",
+      "Version": "2.41-12+deb13u5",
+      "Architecture": "amd64",
+      "Filename": "pool/main/g/glibc/libc-bin_2.41-12+deb13u5_amd64.deb",
+      "SHA256": "f30ee7381a9c6a3936165259bcd58e65f4b288e351606d200c8435724c5876dd",
+      "Size": "638876",
+      "url": "https://deb.debian.org/debian/pool/main/g/glibc/libc-bin_2.41-12+deb13u5_amd64.deb"
+    },
+    {
+      "Package": "libc6",
+      "Version": "2.41-12+deb13u5",
+      "Architecture": "amd64",
+      "Filename": "pool/main/g/glibc/libc6_2.41-12+deb13u5_amd64.deb",
+      "SHA256": "b59b0625cd1a791375d40dab23a4d5d3d0641e3d0a773501becdc3725b7f99cf",
+      "Size": "2850108",
+      "url": "https://deb.debian.org/debian/pool/main/g/glibc/libc6_2.41-12+deb13u5_amd64.deb"
+    }
+  ],
+  "files": {
+    "CP1256.so": {
+      "bytes": 18568,
+      "sha256": "724a4a680a1063e401d2658d0134b5ff61df05c5981ab18c4e55cbfc0f8bf2f1"
+    },
+    "iconv": {
+      "bytes": 68032,
+      "sha256": "dd5ae41fb26008d228828132732466b9b35b28d621371bcd7a78f25fbe431e9f"
+    },
+    "ld-linux-x86-64.so.2": {
+      "bytes": 225672,
+      "sha256": "8642358c60bdf4579911381070c69cc7b1a447809b73d483ce799c4421609d21"
+    },
+    "libc.so.6": {
+      "bytes": 1995216,
+      "sha256": "cc7377e8816cefadbb4ee083f5387f67a4a883d90bc273160842a6ac075af662"
+    }
+  }
+}

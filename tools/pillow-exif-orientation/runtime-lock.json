@@ -1,0 +1,107 @@
+{
+  "platform": "Linux x86_64",
+  "interpreter": "CPython 3.13.5",
+  "wheel": {
+    "name": "Pillow",
+    "version": "13.0.0",
+    "filename": "pillow-13.0.0-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+    "sha256": "5f56499c1a74d2b862beb0c33b8016f99d095858455df9d21583bbbc1c15b582",
+    "url": "https://files.pythonhosted.org/packages/ef/fe/f5cdaa2d1c4086e757430f368c271a58ee29cfe7378e7ae7b9d964015c25/pillow-13.0.0-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+    "license": "MIT-CMU"
+  },
+  "runtime_packages": {
+    "python3.13-minimal": "3.13.5-2+deb13u5",
+    "libpython3.13-stdlib": "3.13.5-2+deb13u5",
+    "libc6": "2.41-12+deb13u4",
+    "libexpat1": "2.9.0-1~deb13u1",
+    "zlib1g": "1:1.3.dfsg+really1.3.1-1+deb13u1"
+  },
+  "loaded_native_files": [
+    {
+      "path": "/usr/bin/python3.13",
+      "source": "observed Debian 13 runtime",
+      "sha256": "889c603f0d17cb54060951bcf4c4f9b8c9ebd9e52b392c70209bbb9755d797d9"
+    },
+    {
+      "path": "/usr/lib/python3.13/lib-dynload/_decimal.cpython-313-x86_64-linux-gnu.so",
+      "source": "observed Debian 13 runtime",
+      "sha256": "a79b13abf5d25baa259bc92d3f86a84ee111a766c6354d7cd2bb9b0ce2d99c31"
+    },
+    {
+      "path": "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
+      "source": "observed Debian 13 runtime",
+      "sha256": "c8438e4fde1934e61c88311633f00949ff645d5c04cdb8671fa3d78164d2f307"
+    },
+    {
+      "path": "/usr/lib/x86_64-linux-gnu/libc.so.6",
+      "source": "observed Debian 13 runtime",
+      "sha256": "9792e3cbb541c8f44c7acf5f14f4022ea62998ecc787d326bed4d8b6547dfd92"
+    },
+    {
+      "path": "/usr/lib/x86_64-linux-gnu/libexpat.so.1.13.0",
+      "source": "observed Debian 13 runtime",
+      "sha256": "36e7e50d21edcabed383bfddc594bb261c1c7cce456afdf23c5f53e849cda67c"
+    },
+    {
+      "path": "/usr/lib/x86_64-linux-gnu/libm.so.6",
+      "source": "observed Debian 13 runtime",
+      "sha256": "6d567d53e895273ca14a1f9dc164fc6c8d39aed2f60aa46a733c2784228915f3"
+    },
+    {
+      "path": "/usr/lib/x86_64-linux-gnu/libpthread.so.0",
+      "source": "observed Debian 13 runtime",
+      "sha256": "85e21f7dba0394411d00959176fd18b470e575b0b05f1f4f41e5636802ce0500"
+    },
+    {
+      "path": "/usr/lib/x86_64-linux-gnu/libz.so.1.3.1",
+      "source": "observed Debian 13 runtime",
+      "sha256": "6c13931760210e8b391b63a337dfe4071346c4ad6e3827694edb7b6989bb16dd"
+    },
+    {
+      "path": "PIL/_imaging.cpython-313-x86_64-linux-gnu.so",
+      "source": "verified wheel",
+      "sha256": "aa20bb5fab466c4db237ad073a363318709a4b6f4bde820f64504b0af6ed0f7c"
+    },
+    {
+      "path": "pillow.libs/libXau-154567c4.so.6.0.0",
+      "source": "verified wheel",
+      "sha256": "8b5a93469805d3550471766696d4755f05bc6ca0587f22c03037ca7d12545c8b"
+    },
+    {
+      "path": "pillow.libs/libjpeg-6dc8d115.so.62.4.0",
+      "source": "verified wheel",
+      "sha256": "cc04bc42fd6296e81d24d13955fb95bd829624f6c74105eaf4a7fcf2ce42e048"
+    },
+    {
+      "path": "pillow.libs/liblzma-de26b416.so.5.8.4",
+      "source": "verified wheel",
+      "sha256": "ab4d2f260d6777088cc4bd96ce4997a5199d20b94e146a764b02c37d42477ce9"
+    },
+    {
+      "path": "pillow.libs/libopenjp2-e530e1bf.so.2.5.4",
+      "source": "verified wheel",
+      "sha256": "eea7a2058e0f2084d41ba88c561bddc866bd38e74f76b5ca4fccb965e2fb1c24"
+    },
+    {
+      "path": "pillow.libs/libtiff-20b7e810.so.6.3.0",
+      "source": "verified wheel",
+      "sha256": "729883f61144533eb3215d405e4daad528a68f89e9a1fccf51e9862819f30020"
+    },
+    {
+      "path": "pillow.libs/libxcb-9065bb12.so.1.1.0",
+      "source": "verified wheel",
+      "sha256": "f3707868b0b2e78dbdac0994d2977b0ec4303c9c6250f03576b1bd93c42cad63"
+    },
+    {
+      "path": "pillow.libs/libzstd-40ad5e7e.so.1.5.7",
+      "source": "verified wheel",
+      "sha256": "95a5af7845018639470635243c36b428f90af32b728804af6d951e7fcb08bbea"
+    }
+  ],
+  "libjpeg_turbo_version": "3.2.0",
+  "libjpeg_turbo_revision": "c85e6b905bf237038faa936dab160ebfc5da0344",
+  "wheel_sbom_sha256": {
+    "auditwheel.cdx.json": "8267ecfe860ec140d65b7dad60c7951cc139a425de158b14f90a3adadec4eb32",
+    "pillow-13.0.0.cdx.json": "fe1ca6e3a4f73e7018a3805a75a19377453f342d203712f37387ad6ee853fd44"
+  }
+}
