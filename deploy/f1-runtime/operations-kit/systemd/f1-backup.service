@@ -1,0 +1,23 @@
+[Unit]
+Description=Create a consistent bounded F1 application backup (max seven slots)
+After=f1-runtime.service
+
+[Service]
+Type=oneshot
+User=f1
+Group=f1
+WorkingDirectory=/opt/f1/hub
+StateDirectory=f1-runtime f1-evidence f1-backups
+StateDirectoryMode=0700
+ExecStart=/usr/bin/python3 -s -B /opt/f1/ops/tools/f1ops.py scheduled-backup --source /opt/f1/hub --state-dir /var/lib/f1-runtime --directory /var/lib/f1-backups --keep 7
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+PrivateNetwork=true
+RestrictAddressFamilies=AF_UNIX
+CapabilityBoundingSet=
+UMask=0077
+ReadWritePaths=/var/lib/f1-runtime /var/lib/f1-evidence /var/lib/f1-backups
+TimeoutStartSec=300

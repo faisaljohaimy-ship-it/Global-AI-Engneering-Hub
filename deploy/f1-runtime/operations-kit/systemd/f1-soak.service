@@ -1,0 +1,32 @@
+[Unit]
+Description=F1 48-hour host acceptance sampler (manual opt-in)
+After=f1-runtime.service
+Wants=f1-runtime.service
+StartLimitIntervalSec=300
+StartLimitBurst=10
+
+[Service]
+Type=simple
+User=f1
+Group=f1
+WorkingDirectory=/opt/f1/hub
+StateDirectory=f1-runtime f1-evidence
+StateDirectoryMode=0700
+ExecStart=/usr/bin/python3 -s -B /opt/f1/ops/tools/soak.py run --source /opt/f1/hub --state-dir /var/lib/f1-runtime --evidence-dir /var/lib/f1-evidence/soak --hours 48 --interval 60 --scope host
+Restart=on-failure
+RestartSec=10
+KillMode=control-group
+TimeoutStopSec=45
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+PrivateNetwork=true
+RestrictAddressFamilies=AF_UNIX
+CapabilityBoundingSet=
+UMask=0077
+ReadWritePaths=/var/lib/f1-runtime /var/lib/f1-evidence
+
+[Install]
+WantedBy=multi-user.target
