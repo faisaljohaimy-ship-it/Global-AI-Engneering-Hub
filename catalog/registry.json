@@ -33,11 +33,17 @@
     "id": "microsoft/typescript",
     "source": "https://github.com/microsoft/typescript",
     "category": "engineering",
-    "status": "discovered",
-    "revision": null,
-    "license_review": "pending",
-    "security_review": "pending",
-    "commercial_review": "pending"
+    "status": "reviewed",
+    "revision": "1e4744d68260a7cb91b62b12edc3f6a2187faaf1",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "version": "7.0.2",
+    "evidence_inputs": [
+      "scripts/probe_typescript_module.py",
+      "tools/typescript-module-check/README.md",
+      "tools/typescript-module-check/check.py"
+    ]
   },
   {
     "id": "facebook/react",
@@ -81,33 +87,54 @@
   },
   {
     "id": "golang/go",
-    "source": "https://github.com/golang/go",
+    "source": "https://go.dev/dl/#go1.27.4",
     "category": "engineering",
-    "status": "discovered",
-    "revision": null,
-    "license_review": "pending",
-    "security_review": "pending",
-    "commercial_review": "pending"
+    "status": "reviewed",
+    "revision": "7b2881024c95a11ddb86663a616340aa3a88b67f",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "version": "1.27.4",
+    "evidence_inputs": [
+      "scripts/probe_go_module_toolchain.py",
+      "tools/go-module-toolchain/README.md",
+      "tools/go-module-toolchain/check.py"
+    ]
   },
   {
     "id": "python/cpython",
-    "source": "https://github.com/python/cpython",
+    "source": "https://github.com/python/cpython/tree/6cb20a219a860eaf687b2d968b41c480c7461909",
     "category": "engineering",
-    "status": "discovered",
-    "revision": null,
-    "license_review": "pending",
-    "security_review": "pending",
-    "commercial_review": "pending"
+    "status": "reviewed",
+    "revision": "6cb20a219a860eaf687b2d968b41c480c7461909",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "version": "3.13.5",
+    "evidence_inputs": [
+      "scripts/probe_cpython_syntax_compat.py",
+      "tools/cpython-syntax-compat/README.md",
+      "tools/cpython-syntax-compat/check.py",
+      "tools/cpython-syntax-compat/run.sh",
+      "tools/cpython-syntax-compat/runtime-lock.json"
+    ]
   },
   {
     "id": "nodejs/node",
     "source": "https://github.com/nodejs/node",
     "category": "engineering",
-    "status": "discovered",
-    "revision": null,
-    "license_review": "pending",
-    "security_review": "pending",
-    "commercial_review": "pending"
+    "status": "reviewed",
+    "revision": "77ab945455a12bfcef0b1dc6c4a0b1dc6c76cee5",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "version": "24.23.0",
+    "evidence_inputs": [
+      "scripts/probe_javascript_reducer_contract.py",
+      "tools/node-reducer-contract/README.md",
+      "tools/node-reducer-contract/check.py",
+      "tools/node-reducer-contract/contract.test.mjs"
+    ]
   },
   {
     "id": "frappe/erpnext",
@@ -321,13 +348,19 @@
   },
   {
     "id": "ffmpeg/ffmpeg",
-    "source": "https://github.com/ffmpeg/ffmpeg",
+    "source": "https://github.com/FFmpeg/FFmpeg",
     "category": "cinema",
-    "status": "discovered",
-    "revision": null,
-    "license_review": "pending",
-    "security_review": "pending",
-    "commercial_review": "pending"
+    "status": "reviewed",
+    "revision": "74e4393595cf2b5857f0da925c4e0dd74ea306e5",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "version": "9.1",
+    "evidence_inputs": [
+      "scripts/probe_pcm_wav_metadata.py",
+      "tools/ffprobe-pcm-wav/README.md",
+      "tools/ffprobe-pcm-wav/check.py"
+    ]
   },
   {
     "id": "penpot/penpot",
@@ -422,13 +455,19 @@
   },
   {
     "id": "pytest-dev/pytest",
-    "source": "https://github.com/pytest-dev/pytest",
+    "source": "https://github.com/pytest-dev/pytest/tree/ae1d0ff57b8bd4252da9ade7353523ac0ac73281",
     "category": "quality",
-    "status": "discovered",
-    "revision": null,
-    "license_review": "pending",
-    "security_review": "pending",
-    "commercial_review": "pending"
+    "status": "reviewed",
+    "revision": "ae1d0ff57b8bd4252da9ade7353523ac0ac73281",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "version": "9.2.0",
+    "evidence_inputs": [
+      "scripts/probe_pytest_rounding_contract.py",
+      "tools/pytest-rounding-contract/check.py",
+      "tools/pytest-rounding-contract/rounding_fixture.py"
+    ]
   },
   {
     "id": "semgrep/semgrep",
@@ -472,13 +511,19 @@
   },
   {
     "id": "anchore/syft",
-    "source": "https://github.com/anchore/syft",
+    "source": "https://github.com/anchore/syft/tree/1a72047fd46c72e0a12ee77e24b23d2316753d08",
     "category": "quality",
-    "status": "discovered",
-    "revision": null,
-    "license_review": "pending",
-    "security_review": "pending",
-    "commercial_review": "pending"
+    "status": "reviewed",
+    "revision": "1a72047fd46c72e0a12ee77e24b23d2316753d08",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "version": "1.57.2",
+    "evidence_inputs": [
+      "scripts/probe_spdx_sbom_provenance.py",
+      "tools/syft-spdx-provenance/README.md",
+      "tools/syft-spdx-provenance/check.py"
+    ]
   },
   {
     "id": "anchore/grype",
@@ -492,13 +537,19 @@
   },
   {
     "id": "opentofu/opentofu",
-    "source": "https://github.com/opentofu/opentofu",
+    "source": "https://github.com/opentofu/opentofu/tree/6658f545663281227105d6de888dacedc2010bd2",
     "category": "infrastructure",
-    "status": "discovered",
-    "revision": null,
-    "license_review": "pending",
-    "security_review": "pending",
-    "commercial_review": "pending"
+    "status": "reviewed",
+    "revision": "6658f545663281227105d6de888dacedc2010bd2",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "version": "1.13.11",
+    "evidence_inputs": [
+      "scripts/probe_opentofu_format_check.py",
+      "tools/opentofu-format-check/README.md",
+      "tools/opentofu-format-check/check.py"
+    ]
   },
   {
     "id": "kubernetes/kubernetes",
@@ -532,13 +583,20 @@
   },
   {
     "id": "prometheus/prometheus",
-    "source": "https://github.com/prometheus/prometheus",
+    "source": "https://github.com/prometheus/prometheus/tree/e2e28adeee2c5883d000fc82aca6008cfbf7e96d",
     "category": "infrastructure",
-    "status": "discovered",
-    "revision": null,
-    "license_review": "pending",
-    "security_review": "pending",
-    "commercial_review": "pending"
+    "status": "reviewed",
+    "revision": "e2e28adeee2c5883d000fc82aca6008cfbf7e96d",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "version": "3.16.0",
+    "evidence_inputs": [
+      "scripts/probe_promtool_rule_validation.py",
+      "tools/promtool-rule-validation/LICENSE.prometheus",
+      "tools/promtool-rule-validation/README.md",
+      "tools/promtool-rule-validation/check.py"
+    ]
   },
   {
     "id": "getsentry/sentry",
@@ -772,13 +830,24 @@
   },
   {
     "id": "ggml-org/llama.cpp",
-    "source": "https://github.com/ggml-org/llama.cpp",
+    "source": "https://github.com/ggml-org/llama.cpp/tree/8b8de44c287ae2390adbb7a6d7e251f514602c43",
     "category": "ai",
-    "status": "discovered",
-    "revision": null,
-    "license_review": "pending",
-    "security_review": "pending",
-    "commercial_review": "pending"
+    "status": "reviewed",
+    "revision": "8b8de44c287ae2390adbb7a6d7e251f514602c43",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "version": "b13000",
+    "evidence_inputs": [
+      "scripts/probe_offline_local_ranker.py",
+      "scripts/probe_qwen_gguf_token_budget.py",
+      "tools/offline-snapshot-research/README-local-ranker.md",
+      "tools/offline-snapshot-research/local-model-lock.json",
+      "tools/offline-snapshot-research/rank_local.py",
+      "tools/offline-snapshot-research/search.py",
+      "tools/qwen-gguf-token-budget/README.md",
+      "tools/qwen-gguf-token-budget/count.py"
+    ]
   },
   {
     "id": "ollama/ollama",
@@ -834,11 +903,18 @@
     "id": "onnx/onnx",
     "source": "https://github.com/onnx/onnx",
     "category": "ai",
-    "status": "discovered",
-    "revision": null,
-    "license_review": "pending",
-    "security_review": "pending",
-    "commercial_review": "pending"
+    "status": "reviewed",
+    "revision": "e1ac8e74b620bbdc7ba07f0440806bd93f651a28",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "version": "1.23.2",
+    "evidence_inputs": [
+      "scripts/probe_onnx_matmul_shape.py",
+      "tools/onnx-matmul-shape/README.md",
+      "tools/onnx-matmul-shape/check.py",
+      "tools/onnx-matmul-shape/requirements.lock"
+    ]
   },
   {
     "id": "ray-project/ray",
@@ -882,23 +958,35 @@
   },
   {
     "id": "google/osv-scanner",
-    "source": "https://github.com/google/osv-scanner",
+    "source": "https://github.com/google/osv-scanner/tree/02f96a40691c2d155fdda799af436e111231e365",
     "category": "quality",
-    "status": "discovered",
-    "revision": null,
-    "license_review": "pending",
-    "security_review": "pending",
-    "commercial_review": "pending"
+    "status": "reviewed",
+    "revision": "02f96a40691c2d155fdda799af436e111231e365",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "version": "2.7.1",
+    "evidence_inputs": [
+      "scripts/probe_osv_offline_advisory.py",
+      "tools/osv-offline-advisory-snapshot/README.md",
+      "tools/osv-offline-advisory-snapshot/check.py"
+    ]
   },
   {
     "id": "google/googletest",
-    "source": "https://github.com/google/googletest",
+    "source": "https://github.com/google/googletest/tree/063de7e9578f82b369302001269680b4b1553359",
     "category": "quality",
-    "status": "discovered",
-    "revision": null,
-    "license_review": "pending",
-    "security_review": "pending",
-    "commercial_review": "pending"
+    "status": "reviewed",
+    "revision": "063de7e9578f82b369302001269680b4b1553359",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "version": "1.18.0",
+    "evidence_inputs": [
+      "scripts/probe_googletest_saturation.py",
+      "tools/googletest-saturation/check.py",
+      "tools/googletest-saturation/saturation_fixture.cc"
+    ]
   },
   {
     "id": "hypothesisWorks/hypothesis",
@@ -938,11 +1026,17 @@
     "id": "biomejs/biome",
     "source": "https://github.com/biomejs/biome",
     "category": "quality",
-    "status": "discovered",
-    "revision": null,
-    "license_review": "pending",
-    "security_review": "pending",
-    "commercial_review": "pending"
+    "status": "reviewed",
+    "revision": "2bd04a2562b4930613dfdf6e394454fb67619f7a",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "version": "2.6.10",
+    "evidence_inputs": [
+      "scripts/probe_biome_format_drift.py",
+      "tools/biome-format-drift/README.md",
+      "tools/biome-format-drift/check.py"
+    ]
   },
   {
     "id": "junit-team/junit5",
@@ -996,13 +1090,19 @@
   },
   {
     "id": "pnpm/pnpm",
-    "source": "https://github.com/pnpm/pnpm",
+    "source": "https://github.com/pnpm/pnpm/tree/efe9d4f9042f73c46217a1810ea246d625d670c1",
     "category": "engineering",
-    "status": "discovered",
-    "revision": null,
-    "license_review": "pending",
-    "security_review": "pending",
-    "commercial_review": "pending"
+    "status": "reviewed",
+    "revision": "efe9d4f9042f73c46217a1810ea246d625d670c1",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "version": "12.26.0",
+    "evidence_inputs": [
+      "scripts/probe_pnpm_workspace_lock.py",
+      "tools/pnpm-workspace-lock-contract/README.md",
+      "tools/pnpm-workspace-lock-contract/check.py"
+    ]
   },
   {
     "id": "nrwl/nx",
@@ -1098,11 +1198,16 @@
     "id": "valkey-io/valkey",
     "source": "https://github.com/valkey-io/valkey",
     "category": "infrastructure",
-    "status": "discovered",
-    "revision": null,
-    "license_review": "pending",
-    "security_review": "pending",
-    "commercial_review": "pending"
+    "status": "reviewed",
+    "revision": "41ea4e273d45d54a7d6c20361efdb95bbc57590bc4ef8c1ef13220d589fc2c3a",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "version": "8.1.1+dfsg1-3+deb13u3",
+    "evidence_inputs": [
+      "scripts/probe_valkey_watch_conflict.py",
+      "tools/valkey-watch-conflict/check.py"
+    ]
   },
   {
     "id": "minio/minio",
@@ -1116,13 +1221,20 @@
   },
   {
     "id": "nats-io/nats-server",
-    "source": "https://github.com/nats-io/nats-server",
+    "source": "https://github.com/nats-io/nats-server/tree/2a9066eb57ff4aa50d8e6a979bdfbd6a8b9db251",
     "category": "infrastructure",
-    "status": "discovered",
-    "revision": null,
-    "license_review": "pending",
-    "security_review": "pending",
-    "commercial_review": "pending"
+    "status": "reviewed",
+    "revision": "2a9066eb57ff4aa50d8e6a979bdfbd6a8b9db251",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "version": "2.15.3",
+    "evidence_inputs": [
+      "scripts/probe_nats_subject_delivery.py",
+      "tools/nats-subject-delivery/README.md",
+      "tools/nats-subject-delivery/check.py",
+      "tools/nats-subject-delivery/worker.py"
+    ]
   },
   {
     "id": "apache/pulsar",
@@ -1267,23 +1379,37 @@
   },
   {
     "id": "astral-sh/uv",
-    "source": "https://github.com/astral-sh/uv",
+    "source": "https://github.com/astral-sh/uv/releases/tag/0.13.13",
     "category": "engineering",
-    "status": "discovered",
-    "revision": null,
-    "license_review": "pending",
-    "security_review": "pending",
-    "commercial_review": "pending"
+    "status": "reviewed",
+    "revision": "f213d1e48907decaf429002021f5f8a0c282c074",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "version": "0.13.13",
+    "evidence_inputs": [
+      "scripts/probe_uv_dependency_resolution.py",
+      "tools/uv-offline-resolution/README.md",
+      "tools/uv-offline-resolution/check.py"
+    ]
   },
   {
     "id": "duckdb/duckdb",
-    "source": "https://github.com/duckdb/duckdb",
+    "source": "https://github.com/duckdb/duckdb/releases/tag/v2.0.1",
     "category": "enterprise",
-    "status": "discovered",
-    "revision": null,
-    "license_review": "pending",
-    "security_review": "pending",
-    "commercial_review": "pending"
+    "status": "reviewed",
+    "revision": "8d78114e90a53823803660bf821f6073ac87da8c",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "version": "2.0.1",
+    "evidence_inputs": [
+      "scripts/probe_parquet_schema.py",
+      "tools/duckdb-parquet-schema/README.md",
+      "tools/duckdb-parquet-schema/check.py",
+      "tools/duckdb-parquet-schema/inspect_parquet.py",
+      "tools/duckdb-parquet-schema/requirements.lock"
+    ]
   },
   {
     "id": "open-policy-agent/opa",
@@ -1345,13 +1471,18 @@
   },
   {
     "id": "electric-sql/pglite",
-    "source": "https://github.com/electric-sql/pglite",
+    "source": "https://github.com/electric-sql/pglite/tree/f0b201f0aef7602098449f631d6134f03d55d8d3",
     "category": "enterprise",
-    "status": "discovered",
-    "revision": null,
-    "license_review": "pending",
-    "security_review": "pending",
-    "commercial_review": "pending"
+    "status": "reviewed",
+    "revision": "f0b201f0aef7602098449f631d6134f03d55d8d3",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "version": "0.6.1",
+    "evidence_inputs": [
+      "scripts/probe_pglite_deferred_constraint.cjs",
+      "tools/pglite-deferred-constraint/check.cjs"
+    ]
   },
   {
     "id": "openvinotoolkit/openvino",
@@ -1375,13 +1506,18 @@
   },
   {
     "id": "astral-sh/ty",
-    "source": "https://github.com/astral-sh/ty",
+    "source": "https://github.com/astral-sh/ty/tree/bcbb5d295b74fca7c79f14bbd8acacd374899a45",
     "category": "engineering",
-    "status": "discovered",
-    "revision": null,
-    "license_review": "pending",
-    "security_review": "pending",
-    "commercial_review": "pending"
+    "status": "reviewed",
+    "revision": "bcbb5d295b74fca7c79f14bbd8acacd374899a45",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "version": "1.1.0",
+    "evidence_inputs": [
+      "scripts/probe_python_type_contract.py",
+      "tools/python-type-contract/check.py"
+    ]
   },
   {
     "id": "Comfy-Org/ComfyUI",
@@ -1415,13 +1551,21 @@
   },
   {
     "id": "microsoft/markitdown",
-    "source": "https://github.com/microsoft/markitdown",
+    "source": "https://github.com/microsoft/markitdown/tree/06dd724d5ea980f03a25de87a02f5d25c68addd3",
     "category": "ai",
-    "status": "discovered",
-    "revision": null,
-    "license_review": "pending",
-    "security_review": "pending",
-    "commercial_review": "pending"
+    "status": "reviewed",
+    "revision": "06dd724d5ea980f03a25de87a02f5d25c68addd3",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "version": "0.1.10",
+    "evidence_inputs": [
+      "scripts/probe_markitdown_html_snapshot.py",
+      "tools/markitdown-html-snapshot/README.md",
+      "tools/markitdown-html-snapshot/check.py",
+      "tools/markitdown-html-snapshot/wheel-pins.json",
+      "tools/markitdown-html-snapshot/worker.py"
+    ]
   },
   {
     "id": "zeux/meshoptimizer",
@@ -1729,11 +1873,15 @@
     "revision": "ccd445d76a9362c63add000354fac84ba9022176",
     "version": "3.53.1",
     "license_review": "reviewed",
-    "security_review": "reviewed-local-fixture",
+    "security_review": "reviewed-isolated-scope",
     "commercial_review": "pending",
     "evidence_inputs": [
-      "tools/sqlite-migration-integrity/check.py",
-      "scripts/probe_sqlite_migration_integrity.py"
+      "scripts/probe_offline_snapshot_index.py",
+      "scripts/probe_sqlite_migration_integrity.py",
+      "tools/offline-snapshot-research/README-local-index.md",
+      "tools/offline-snapshot-research/index_local.py",
+      "tools/offline-snapshot-research/search.py",
+      "tools/sqlite-migration-integrity/check.py"
     ]
   },
   {
@@ -1751,6 +1899,1647 @@
       "tools/fsfe-reuse-attribution/README.md",
       "tools/fsfe-reuse-attribution/dependencies.txt",
       "scripts/probe_spdx_attribution.py"
+    ]
+  },
+  {
+    "id": "johnkerl/miller",
+    "source": "https://github.com/johnkerl/miller/tree/09f30e23e4fc62aa83def7d3771a21825ce1b2ae",
+    "category": "engineering",
+    "status": "reviewed",
+    "revision": "09f30e23e4fc62aa83def7d3771a21825ce1b2ae",
+    "version": "6.23.1",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_f1_data_budgets.py",
+      "tools/miller-csv-row-budget/README.md",
+      "tools/miller-csv-row-budget/check.py"
+    ]
+  },
+  {
+    "id": "github/git-sizer",
+    "source": "https://github.com/github/git-sizer/tree/420f73b250a640f6eeb10de62b90834c99f9ef66",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "420f73b250a640f6eeb10de62b90834c99f9ef66",
+    "version": "1.6.0",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_f1_data_budgets.py",
+      "tools/git-sizer-object-budget/README.md",
+      "tools/git-sizer-object-budget/check.py"
+    ]
+  },
+  {
+    "id": "coveragepy/coveragepy",
+    "source": "https://github.com/coveragepy/coveragepy/tree/3fd8953312e9be7e2cf91bb24ab01b1fb84ffeb8",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "3fd8953312e9be7e2cf91bb24ab01b1fb84ffeb8",
+    "version": "7.18.0",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_python_branch_coverage.py",
+      "tools/python-branch-coverage/check.py",
+      "tools/python-branch-coverage/retry_fixture.py"
+    ]
+  },
+  {
+    "id": "jqlang/jq",
+    "source": "https://github.com/jqlang/jq/releases/tag/jq-1.8.2",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "34f7186b86743a083a589741b6cea95293524108",
+    "version": "1.8.2",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_jsonl_request_lifecycle.py",
+      "tools/jq-request-lifecycle/README.md",
+      "tools/jq-request-lifecycle/check.py"
+    ]
+  },
+  {
+    "id": "mikefarah/yq",
+    "source": "https://github.com/mikefarah/yq/releases/tag/v4.54.3",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "f2944b823f84906a127dbd29e4c2a3e60c4e550e",
+    "version": "4.54.3",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_yaml_config_parity.py",
+      "tools/yq-config-parity/README.md",
+      "tools/yq-config-parity/check.py"
+    ]
+  },
+  {
+    "id": "inikulin/parse5",
+    "source": "https://github.com/inikulin/parse5",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "8eea616557e806822fea140df955f269fb0c51a1",
+    "version": "8.1.1",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_parse5_html_syntax.mjs",
+      "tools/parse5-html-syntax/README.md",
+      "tools/parse5-html-syntax/check.mjs",
+      "tools/parse5-html-syntax/package-lock.json",
+      "tools/parse5-html-syntax/package.json"
+    ]
+  },
+  {
+    "id": "python-poetry/tomlkit",
+    "source": "https://github.com/python-poetry/tomlkit/tree/d2aa305673a01eafd0edda54ef07ebcb8902f4d4",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "d2aa305673a01eafd0edda54ef07ebcb8902f4d4",
+    "version": "0.15.3",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_toml_config_preservation.py",
+      "tools/toml-config-preservation/check.py",
+      "tools/toml-config-preservation/requirements.lock"
+    ]
+  },
+  {
+    "id": "pypa/packaging",
+    "source": "https://github.com/pypa/packaging/tree/19a13d0652ab358ac6be3f069a7fb2f1b304ac73",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "19a13d0652ab358ac6be3f069a7fb2f1b304ac73",
+    "version": "26.4",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_python_requirement_markers.py",
+      "tools/python-requirement-markers/check.py",
+      "tools/python-requirement-markers/requirements.lock"
+    ]
+  },
+  {
+    "id": "gaie/offline-snapshot-research",
+    "source": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub",
+    "category": "engineering",
+    "status": "reviewed",
+    "revision": "ca5f54f3eec65a7326d95bcffb8bf2a7de7df82187d79ff8b1a5564ecaca637b",
+    "version": "1",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_offline_snapshot_research.py",
+      "tools/offline-snapshot-research/README.md",
+      "tools/offline-snapshot-research/search.py"
+    ]
+  },
+  {
+    "id": "gaie/reviewed-public-document-snapshot",
+    "source": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub",
+    "category": "engineering",
+    "status": "reviewed",
+    "revision": "68901e4ddc476e281317dc656f6988f3fd523a5afbe6f24f527ba3880bd45dfe",
+    "version": "1",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "tools/reviewed-public-document-snapshot/README.md",
+      "tools/reviewed-public-document-snapshot/acceptance.py",
+      "tools/reviewed-public-document-snapshot/capture_public_document.py",
+      "tools/reviewed-public-document-snapshot/otel-reviewed-source.json"
+    ]
+  },
+  {
+    "id": "py-pdf/pypdf",
+    "source": "https://github.com/py-pdf/pypdf/tree/1aa10eccead290884dde46849bead23ed0fdee2a",
+    "category": "engineering",
+    "status": "reviewed",
+    "revision": "1aa10eccead290884dde46849bead23ed0fdee2a",
+    "version": "7.2.0",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_pdf_page_budget.py",
+      "tools/pdf-page-budget/check.py"
+    ]
+  },
+  {
+    "id": "executablebooks/markdown-it-py",
+    "source": "https://github.com/executablebooks/markdown-it-py/tree/d504583a458edfa399ee800074244fceec288862",
+    "category": "engineering",
+    "status": "reviewed",
+    "revision": "d504583a458edfa399ee800074244fceec288862",
+    "version": "4.3.0",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_markdown_structure.py",
+      "tools/markdown-structure/check.py"
+    ]
+  },
+  {
+    "id": "postcss/autoprefixer",
+    "source": "https://github.com/postcss/autoprefixer",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "00c2c833e433b245f8d338101bfb52d8cda819d9",
+    "version": "10.7.1",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_css_browser_prefix.py",
+      "tools/autoprefixer-target-review/README.md",
+      "tools/autoprefixer-target-review/check.py",
+      "tools/autoprefixer-target-review/package-lock.json",
+      "tools/autoprefixer-target-review/package.json",
+      "tools/autoprefixer-target-review/worker.cjs"
+    ]
+  },
+  {
+    "id": "meta/zstd",
+    "source": "https://github.com/meta/zstd/tree/916e8e70b33317d469a41ee837e47317807815c8",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "916e8e70b33317d469a41ee837e47317807815c8",
+    "version": "1.6.0",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_zstd_artifact_verification.py",
+      "tools/zstd-frame-artifact/README.md",
+      "tools/zstd-frame-artifact/check.py"
+    ]
+  },
+  {
+    "id": "eliben/pyelftools",
+    "source": "https://github.com/eliben/pyelftools/tree/52ce435186022bd6b32012a998931fe86c985ec8",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "52ce435186022bd6b32012a998931fe86c985ec8",
+    "version": "0.33",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_elf_build_linkage.py",
+      "tools/python-elf-linkage/README.md",
+      "tools/python-elf-linkage/check.py",
+      "tools/python-elf-linkage/requirements.lock"
+    ]
+  },
+  {
+    "id": "tobymao/sqlglot",
+    "source": "https://github.com/tobymao/sqlglot/tree/647920df8d0d0529a05e8b0d308c89bca743a9f7",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "647920df8d0d0529a05e8b0d308c89bca743a9f7",
+    "version": "30.38.0",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_sql_join_predicates.py",
+      "tools/sqlglot-join-review/README.md",
+      "tools/sqlglot-join-review/check.py",
+      "tools/sqlglot-join-review/inspect_joins.py"
+    ]
+  },
+  {
+    "id": "tiran/defusedxml",
+    "source": "https://github.com/tiran/defusedxml/tree/ebff1b493751e2f0775314bdd4188d64f07ea184",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "ebff1b493751e2f0775314bdd4188d64f07ea184",
+    "version": "0.7.1",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_junit_report_budget.py",
+      "tools/junit-report-budget/README.md",
+      "tools/junit-report-budget/check.py",
+      "tools/junit-report-budget/requirements.lock"
+    ]
+  },
+  {
+    "id": "jedisct1/minisign",
+    "source": "https://github.com/jedisct1/minisign/tree/b85e15d45ac9eab34e44596fd309f5b07db9545c",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "b85e15d45ac9eab34e44596fd309f5b07db9545c",
+    "version": "0.12",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_minisign_artifact_verification.py",
+      "tools/minisign-artifact-verifier/README.md",
+      "tools/minisign-artifact-verifier/check.py"
+    ]
+  },
+  {
+    "id": "python-babel/babel",
+    "source": "https://github.com/python-babel/babel/tree/351b14508b0bdeeeb7b0feea92d768a753e1487d",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "351b14508b0bdeeeb7b0feea92d768a753e1487d",
+    "version": "2.19.0",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_gettext_placeholders.py",
+      "tools/gettext-placeholder-check/check.py"
+    ]
+  },
+  {
+    "id": "cue-lang/cue",
+    "source": "https://github.com/cue-lang/cue/tree/81b90d2963ed1d60b99306e45507fe6d73f37bb5",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "81b90d2963ed1d60b99306e45507fe6d73f37bb5",
+    "version": "0.18.0",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_cue_capacity.py",
+      "tools/cue-capacity-contract/README.md",
+      "tools/cue-capacity-contract/check.py"
+    ]
+  },
+  {
+    "id": "tombi-toml/tombi",
+    "source": "https://github.com/tombi-toml/tombi/tree/3130f2817b87e66cf2e19c48946209c1623b6549",
+    "category": "engineering",
+    "status": "reviewed",
+    "revision": "3130f2817b87e66cf2e19c48946209c1623b6549",
+    "version": "1.11.4",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_tombi_toml_syntax.py",
+      "tools/tombi-toml-syntax/LICENSE.tombi",
+      "tools/tombi-toml-syntax/README.md",
+      "tools/tombi-toml-syntax/check.py"
+    ]
+  },
+  {
+    "id": "gnu/glibc",
+    "source": "https://www.gnu.org/software/libc/",
+    "category": "engineering",
+    "status": "reviewed",
+    "revision": "f30ee7381a9c6a3936165259bcd58e65f4b288e351606d200c8435724c5876dd",
+    "version": "2.41-12+deb13u5",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_glibc_arabic_encoding.py",
+      "tools/glibc-arabic-encoding/README.md",
+      "tools/glibc-arabic-encoding/check.py",
+      "tools/glibc-arabic-encoding/runtime-lock.json"
+    ]
+  },
+  {
+    "id": "lxml/lxml",
+    "source": "https://github.com/lxml/lxml/tree/a5004e9b37769ef8d57671de3743f87ef8a5d59c",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "a5004e9b37769ef8d57671de3743f87ef8a5d59c",
+    "version": "6.2.1",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_xml_xsd_contract.py",
+      "tools/xml-xsd-contract/check.py"
+    ]
+  },
+  {
+    "id": "apache/avro",
+    "source": "https://github.com/apache/avro/tree/8fa2067f70e3012cb3fd9a8839cd97e8c7cc1772",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "8fa2067f70e3012cb3fd9a8839cd97e8c7cc1772",
+    "version": "1.12.2",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_avro_reader_compatibility.py",
+      "tools/avro-reader-compatibility/check.py"
+    ]
+  },
+  {
+    "id": "pypa/pip",
+    "source": "https://pypi.org/project/pip/26.3/",
+    "category": "engineering",
+    "status": "reviewed",
+    "revision": "191854fba83d1c69534f974564af85632372d995",
+    "version": "26.3",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_python_installation_metadata.py",
+      "tools/pip-installation-inventory/README.md",
+      "tools/pip-installation-inventory/check.py"
+    ]
+  },
+  {
+    "id": "file/file",
+    "source": "https://github.com/file/file/tree/b310a0c2d3e4a1c12d579ad5c0266f1092a91340",
+    "category": "engineering",
+    "status": "reviewed",
+    "revision": "b310a0c2d3e4a1c12d579ad5c0266f1092a91340",
+    "version": "5.46",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_mime_content_contract.py",
+      "tools/debian-mime-contract/README.md",
+      "tools/debian-mime-contract/check.py"
+    ]
+  },
+  {
+    "id": "openssl/openssl",
+    "source": "https://github.com/openssl/openssl/tree/938b2b47eb2a7c2d12fd0f23aa14b560249883ca",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "938b2b47eb2a7c2d12fd0f23aa14b560249883ca",
+    "version": "3.5.10-1~deb13u1",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_certificate_chain_review.py",
+      "tools/openssl-certificate-chain/README.md",
+      "tools/openssl-certificate-chain/check.py"
+    ]
+  },
+  {
+    "id": "fonttools/fonttools",
+    "source": "https://github.com/fonttools/fonttools",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "ff8c937ebb9184b7b6223dcc7ebd006de14927f3",
+    "version": "4.69.1",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_font_unicode_coverage.py",
+      "tools/fonttools-unicode-cmap/README.md",
+      "tools/fonttools-unicode-cmap/check.py",
+      "tools/fonttools-unicode-cmap/worker.py"
+    ]
+  },
+  {
+    "id": "lvandeve/lodepng",
+    "source": "https://github.com/lvandeve/lodepng",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "079d5f920f602d306fef17e3edeb5810d82c9e55",
+    "version": "20261102",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_png_alpha_dimension.py",
+      "tools/lodepng-alpha-contract/README.md",
+      "tools/lodepng-alpha-contract/check.py",
+      "tools/lodepng-alpha-contract/decoder.c"
+    ]
+  },
+  {
+    "id": "rhysd/actionlint",
+    "source": "https://github.com/rhysd/actionlint/tree/914e7df21a07ef503a81201c76d2b11c789d3fca",
+    "category": "engineering",
+    "status": "reviewed",
+    "revision": "914e7df21a07ef503a81201c76d2b11c789d3fca",
+    "version": "1.7.12",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_actionlint_workflow_validation.py",
+      "tools/actionlint-workflow-validation/LICENSE.actionlint",
+      "tools/actionlint-workflow-validation/README.md",
+      "tools/actionlint-workflow-validation/check.py"
+    ]
+  },
+  {
+    "id": "aboutcode-org/license-expression",
+    "source": "https://github.com/aboutcode-org/license-expression/tree/a3c00c09986bcca1240afd5b1844b56de3f581c1",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "a3c00c09986bcca1240afd5b1844b56de3f581c1",
+    "version": "30.4.4",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_spdx_license_policy.py",
+      "tools/spdx-license-policy/check.py"
+    ]
+  },
+  {
+    "id": "tukaani-project/xz",
+    "source": "https://github.com/tukaani-project/xz/tree/a522a226545730551f7e7c2685fab27cf567746c",
+    "category": "engineering",
+    "status": "reviewed",
+    "revision": "a522a226545730551f7e7c2685fab27cf567746c",
+    "version": "5.8.1-1+deb13u2",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_xz_stream_integrity.py",
+      "tools/debian-xz-integrity/README.md",
+      "tools/debian-xz-integrity/check.py"
+    ]
+  },
+  {
+    "id": "guillemj/dpkg",
+    "source": "https://github.com/guillemj/dpkg/tree/58e5927f9f2103e94574d92edbd93e41ab93384a",
+    "category": "engineering",
+    "status": "reviewed",
+    "revision": "58e5927f9f2103e94574d92edbd93e41ab93384a",
+    "version": "1.22.22",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_debian_package_metadata.py",
+      "tools/debian-binary-package-contract/README.md",
+      "tools/debian-binary-package-contract/check.py"
+    ]
+  },
+  {
+    "id": "pkgconf/pkgconf",
+    "source": "https://github.com/pkgconf/pkgconf/releases/tag/pkgconf-3.0.11",
+    "category": "engineering",
+    "status": "reviewed",
+    "revision": "f4e5305910aed8100c5b51ec4c73fd8fd1cb73a9",
+    "version": "3.0.11",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_pkgconf_contract.py",
+      "tools/pkgconf-contract/README.md",
+      "tools/pkgconf-contract/check.py"
+    ]
+  },
+  {
+    "id": "ninja-build/ninja",
+    "source": "https://github.com/ninja-build/ninja/releases/tag/v1.13.2",
+    "category": "engineering",
+    "status": "reviewed",
+    "revision": "3441b633c2fe2c494e958780ba0f4227b1327634",
+    "version": "1.13.2",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_ninja_target_inventory.py",
+      "tools/ninja-target-inventory/README.md",
+      "tools/ninja-target-inventory/check.py"
+    ]
+  },
+  {
+    "id": "casbin/pycasbin",
+    "source": "https://github.com/casbin/pycasbin/tree/f5bee266a597f02369de176f29540252aec993a9",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "f5bee266a597f02369de176f29540252aec993a9",
+    "version": "1.43.0",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_casbin_tenant_decisions.py",
+      "tools/casbin-tenant-decisions/check.py"
+    ]
+  },
+  {
+    "id": "gnu/diffutils",
+    "source": "https://tracker.debian.org/pkg/diffutils",
+    "category": "engineering",
+    "status": "reviewed",
+    "revision": "d3412669f7ae53ba895c3a509620ea7494ec1a36faa204c5215442ced381a479",
+    "version": "1:3.10-4",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_text_diff_budget.py",
+      "tools/gnu-diff-budget/README.md",
+      "tools/gnu-diff-budget/check.py"
+    ]
+  },
+  {
+    "id": "yannh/kubeconform",
+    "source": "https://github.com/yannh/kubeconform/tree/02374e583d700721f57300fae78e11acd27ee539",
+    "category": "infrastructure",
+    "status": "reviewed",
+    "revision": "02374e583d700721f57300fae78e11acd27ee539",
+    "version": "0.8.0",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_kubeconform_configmap.py",
+      "tools/kubeconform-configmap/LICENSE.kubeconform",
+      "tools/kubeconform-configmap/LICENSE.schemas",
+      "tools/kubeconform-configmap/README.md",
+      "tools/kubeconform-configmap/check.py",
+      "tools/kubeconform-configmap/configmap-v1.json"
+    ]
+  },
+  {
+    "id": "editorconfig-checker/editorconfig-checker",
+    "source": "https://github.com/editorconfig-checker/editorconfig-checker",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "0adfdb012938ada0cf563a40f2fceaf9466290ca",
+    "version": "4.0.2",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_editorconfig_text_policy.py",
+      "tools/editorconfig-text-policy/README.md",
+      "tools/editorconfig-text-policy/check.py"
+    ]
+  },
+  {
+    "id": "helm/helm",
+    "source": "https://github.com/helm/helm/tree/8346aaa55e7161f7c547212d0a87f01367976727",
+    "category": "infrastructure",
+    "status": "reviewed",
+    "revision": "8346aaa55e7161f7c547212d0a87f01367976727",
+    "version": "4.3.2",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_helm_fixed_configmap_render.py",
+      "tools/helm-fixed-configmap-render/LICENSE.helm",
+      "tools/helm-fixed-configmap-render/README.md",
+      "tools/helm-fixed-configmap-render/check.py"
+    ]
+  },
+  {
+    "id": "git/git",
+    "source": "https://github.com/git/git",
+    "category": "engineering",
+    "status": "reviewed",
+    "revision": "a52a24e03c8c711f1d5e252fba78f9276908129b",
+    "version": "2.47.3",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_git_bundle_handoff.py",
+      "tools/git-bundle-handoff/README.md",
+      "tools/git-bundle-handoff/check.py"
+    ]
+  },
+  {
+    "id": "encode/httpx",
+    "source": "https://github.com/encode/httpx/tree/c894c553dbbc6ecc25843d9ea8159a1e826f01d3",
+    "category": "engineering",
+    "status": "reviewed",
+    "revision": "c894c553dbbc6ecc25843d9ea8159a1e826f01d3",
+    "version": "0.29.0",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_httpx_redirect_contract.py",
+      "tools/httpx-redirect-contract/README.md",
+      "tools/httpx-redirect-contract/check.py",
+      "tools/httpx-redirect-contract/requirements.lock"
+    ]
+  },
+  {
+    "id": "mdaines/viz-js",
+    "source": "https://github.com/mdaines/viz-js/tree/c8ce050d28eb0dc1ed1629ea32ab7f3dc117db0f",
+    "category": "engineering",
+    "status": "reviewed",
+    "revision": "c8ce050d28eb0dc1ed1629ea32ab7f3dc117db0f",
+    "version": "3.31.0",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_graphviz_generated_layout.py",
+      "tools/graphviz-generated-layout/LICENSE.expat",
+      "tools/graphviz-generated-layout/LICENSE.graphviz",
+      "tools/graphviz-generated-layout/LICENSE.viz",
+      "tools/graphviz-generated-layout/README.md",
+      "tools/graphviz-generated-layout/check.py",
+      "tools/graphviz-generated-layout/worker.cjs"
+    ]
+  },
+  {
+    "id": "pola-rs/polars",
+    "source": "https://github.com/pola-rs/polars/tree/08b2814ce6386c0efe0fea512912353f42a8b7b6",
+    "category": "engineering",
+    "status": "reviewed",
+    "revision": "08b2814ce6386c0efe0fea512912353f42a8b7b6",
+    "version": "2.2.0",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_polars_join_cardinality.py",
+      "tools/polars-join-cardinality/check.py"
+    ]
+  },
+  {
+    "id": "tox-dev/pipdeptree",
+    "source": "https://github.com/tox-dev/pipdeptree/tree/c0a7570ebcef4d0c818533c6382c10c8a4f16510",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "c0a7570ebcef4d0c818533c6382c10c8a4f16510",
+    "version": "3.1.1",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_pipdeptree_dependency_range.py",
+      "tools/pipdeptree-dependency-range/README.md",
+      "tools/pipdeptree-dependency-range/check.py"
+    ]
+  },
+  {
+    "id": "cpburnz/python-pathspec",
+    "source": "https://github.com/cpburnz/python-pathspec",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "ecf71a99ca739479d450b9830f43416ea0c519c7",
+    "version": "1.1.1",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_pathspec_gitignore_contract.py",
+      "tools/pathspec-gitignore-contract/README.md",
+      "tools/pathspec-gitignore-contract/check.py",
+      "tools/pathspec-gitignore-contract/worker.py"
+    ]
+  },
+  {
+    "id": "WebAssembly/wabt",
+    "source": "https://github.com/WebAssembly/wabt",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "ff0ef7e0009402740c805a9744c09b05be063e48",
+    "version": "1.0.42",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_wasm_feature_profile.py",
+      "tools/wasm-feature-profile/README.md",
+      "tools/wasm-feature-profile/check.py"
+    ]
+  },
+  {
+    "id": "mvdan/sh",
+    "source": "https://github.com/mvdan/sh/tree/967d10da4ad3279b595dfe8cb514839b2c443314",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "967d10da4ad3279b595dfe8cb514839b2c443314",
+    "version": "3.15.0",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_shfmt_posix_format.py",
+      "tools/shfmt-posix-format/README.md",
+      "tools/shfmt-posix-format/check.py"
+    ]
+  },
+  {
+    "id": "stefankoegl/python-json-patch",
+    "source": "https://github.com/stefankoegl/python-json-patch/tree/ff82daa266cbf322d257a93e367d3d261f331b60",
+    "category": "engineering",
+    "status": "reviewed",
+    "revision": "ff82daa266cbf322d257a93e367d3d261f331b60",
+    "version": "1.48",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_jsonpatch_atomic_contract.py",
+      "tools/jsonpatch-atomic-contract/README.md",
+      "tools/jsonpatch-atomic-contract/check.py",
+      "tools/jsonpatch-atomic-contract/requirements.lock"
+    ]
+  },
+  {
+    "id": "pygments/pygments",
+    "source": "https://github.com/pygments/pygments",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "a43b45dcf081b6010c6ab4428f149f7f6d2499c4",
+    "version": "2.21.0",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_pygments_json_highlight.py",
+      "tools/pygments-json-highlight/README.md",
+      "tools/pygments-json-highlight/check.py",
+      "tools/pygments-json-highlight/worker.py"
+    ]
+  },
+  {
+    "id": "python-pillow/Pillow",
+    "source": "https://github.com/python-pillow/Pillow/tree/293218ad059d994baf1777d882911bed6a49704a",
+    "category": "cinema",
+    "status": "reviewed",
+    "revision": "293218ad059d994baf1777d882911bed6a49704a",
+    "version": "13.0.0",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_pillow_exif_orientation.py",
+      "tools/pillow-exif-orientation/README.md",
+      "tools/pillow-exif-orientation/check.py",
+      "tools/pillow-exif-orientation/requirements.lock",
+      "tools/pillow-exif-orientation/runtime-lock.json"
+    ]
+  },
+  {
+    "id": "dateutil/dateutil",
+    "source": "https://github.com/dateutil/dateutil/tree/a78cbd81d5d03b5f126eb36edb92bca78972c804",
+    "category": "engineering",
+    "status": "reviewed",
+    "revision": "a78cbd81d5d03b5f126eb36edb92bca78972c804",
+    "version": "4.0.0",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_dateutil_dst_check.py",
+      "tools/dateutil-dst-check/README.md",
+      "tools/dateutil-dst-check/check.py",
+      "tools/dateutil-dst-check/worker.py"
+    ]
+  },
+  {
+    "id": "hadolint/hadolint",
+    "source": "https://github.com/hadolint/hadolint/tree/2eece55955ced00200be9729e9728cb7dacca505",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "2eece55955ced00200be9729e9728cb7dacca505",
+    "version": "2.15.1",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_hadolint_dockerfile_policy.py",
+      "tools/hadolint-dockerfile-policy/README.md",
+      "tools/hadolint-dockerfile-policy/check.py"
+    ]
+  },
+  {
+    "id": "PyCQA/isort",
+    "source": "https://github.com/PyCQA/isort/tree/9f905615631c545f5aea2516508109350d1d2f7d",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "9f905615631c545f5aea2516508109350d1d2f7d",
+    "version": "9.0.2",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_isort_profile_check.py",
+      "tools/isort-profile-check/README.md",
+      "tools/isort-profile-check/check.py",
+      "tools/isort-profile-check/worker.py"
+    ]
+  },
+  {
+    "id": "hukkin/mdformat",
+    "source": "https://github.com/hukkin/mdformat",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "82912cdaea4fb830f751504486a7879c70526547",
+    "version": "1.0.0",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_mdformat_commonmark_contract.py",
+      "tools/mdformat-commonmark-contract/README.md",
+      "tools/mdformat-commonmark-contract/check.py",
+      "tools/mdformat-commonmark-contract/worker.py"
+    ]
+  },
+  {
+    "id": "apache/arrow",
+    "source": "https://github.com/apache/arrow",
+    "category": "engineering",
+    "status": "reviewed",
+    "revision": "9e5d6978e9acf372cc989aaaf94e863fe8582c90",
+    "version": "26.0.1",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_pyarrow_ipc_roundtrip.py",
+      "tools/pyarrow-ipc-roundtrip/README.md",
+      "tools/pyarrow-ipc-roundtrip/check.py",
+      "tools/pyarrow-ipc-roundtrip/requirements.lock"
+    ]
+  },
+  {
+    "id": "bytecodealliance/wasmtime",
+    "source": "https://github.com/bytecodealliance/wasmtime/tree/4a166e807614dfd4fd21a7deff9b53983e1b7651",
+    "category": "engineering",
+    "status": "reviewed",
+    "revision": "4a166e807614dfd4fd21a7deff9b53983e1b7651",
+    "version": "48.0.11",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_wasmtime_i32_add.py",
+      "tools/wasmtime-i32-add/README.md",
+      "tools/wasmtime-i32-add/check.py",
+      "tools/wasmtime-i32-add/runtime-lock.json"
+    ]
+  },
+  {
+    "id": "trailofbits/rfc8785.py",
+    "source": "https://github.com/trailofbits/rfc8785.py/tree/4d9b161f6054301d98d0566e813d020fb019ee10",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "4d9b161f6054301d98d0566e813d020fb019ee10",
+    "version": "0.1.4",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_jcs_json_digest.py",
+      "tools/jcs-json-digest/README.md",
+      "tools/jcs-json-digest/check.py",
+      "tools/jcs-json-digest/worker.py"
+    ]
+  },
+  {
+    "id": "rapidfuzz/RapidFuzz",
+    "source": "https://github.com/rapidfuzz/RapidFuzz/tree/9eda587d993b86f04ba2433d4e07ddcb1a2b851a",
+    "category": "engineering",
+    "status": "reviewed",
+    "revision": "9eda587d993b86f04ba2433d4e07ddcb1a2b851a",
+    "version": "3.14.7",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_rapidfuzz_label_ranking.py",
+      "tools/rapidfuzz-label-ranking/README.md",
+      "tools/rapidfuzz-label-ranking/check.py",
+      "tools/rapidfuzz-label-ranking/requirements.lock",
+      "tools/rapidfuzz-label-ranking/runtime-lock.json"
+    ]
+  },
+  {
+    "id": "bazelbuild/buildtools",
+    "source": "https://github.com/bazel-contrib/buildtools/tree/82285db8e1af42013d863701e44735b1e07bdefe",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "82285db8e1af42013d863701e44735b1e07bdefe",
+    "version": "10.2.0",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_buildifier_format_check.py",
+      "tools/buildifier-format-check/README.md",
+      "tools/buildifier-format-check/check.py"
+    ]
+  },
+  {
+    "id": "spulec/freezegun",
+    "source": "https://github.com/spulec/freezegun/tree/c9bf52c5aa12ea1b5b8647a136a92504ea071f2f",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "c9bf52c5aa12ea1b5b8647a136a92504ea071f2f",
+    "version": "1.5.5",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_freezegun_clock_contract.py",
+      "tools/freezegun-clock-contract/README.md",
+      "tools/freezegun-clock-contract/check.py",
+      "tools/freezegun-clock-contract/worker.py"
+    ]
+  },
+  {
+    "id": "Textualize/rich",
+    "source": "https://github.com/Textualize/rich",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "6ac483cbea39cab124dfd3483bba70ffafb71050",
+    "version": "15.0.0",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_rich_table_width.py",
+      "tools/rich-table-width-contract/README.md",
+      "tools/rich-table-width-contract/check.py",
+      "tools/rich-table-width-contract/worker.py"
+    ]
+  },
+  {
+    "id": "python-jsonschema/jsonschema",
+    "source": "https://github.com/python-jsonschema/jsonschema/tree/a7277432b0f7bcd0551f6e589d30457017125df4",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "a7277432b0f7bcd0551f6e589d30457017125df4",
+    "version": "4.26.0",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_jsonschema_draft2020_contract.py",
+      "tools/jsonschema-draft2020-contract/README.md",
+      "tools/jsonschema-draft2020-contract/check.py",
+      "tools/jsonschema-draft2020-contract/worker.py"
+    ]
+  },
+  {
+    "id": "networkx/networkx",
+    "source": "https://github.com/networkx/networkx/tree/49ca2290b80c1389eb4d8d8e49dcba73f8fec016",
+    "category": "engineering",
+    "status": "reviewed",
+    "revision": "49ca2290b80c1389eb4d8d8e49dcba73f8fec016",
+    "version": "3.7",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_networkx_shortest_path.py",
+      "tools/networkx-shortest-path-check/README.md",
+      "tools/networkx-shortest-path-check/check.py",
+      "tools/networkx-shortest-path-check/worker.py"
+    ]
+  },
+  {
+    "id": "Kozea/tinycss2",
+    "source": "https://github.com/Kozea/tinycss2",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "f295a49711a4d348664bba7fb34113b3b4b78cb2",
+    "version": "1.5.1",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_tinycss2_declaration.py",
+      "tools/css-declaration-contract/README.md",
+      "tools/css-declaration-contract/check.py",
+      "tools/css-declaration-contract/worker.py"
+    ]
+  },
+  {
+    "id": "izimobil/polib",
+    "source": "https://github.com/izimobil/polib/tree/f7854ac57527485f665ff6b58f4374d5516b25dc",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "f7854ac57527485f665ff6b58f4374d5516b25dc",
+    "version": "1.2.0",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_polib_mo_runtime.py",
+      "tools/polib-mo-runtime/README.md",
+      "tools/polib-mo-runtime/check.py",
+      "tools/polib-mo-runtime/worker.py"
+    ]
+  },
+  {
+    "id": "pallets/jinja",
+    "source": "https://github.com/pallets/jinja/tree/15206881c006c79667fe5154fe80c01c65410679",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "15206881c006c79667fe5154fe80c01c65410679",
+    "version": "3.1.6",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_jinja2_template_input_check.py",
+      "tools/jinja2-template-input-check/README.md",
+      "tools/jinja2-template-input-check/check.py",
+      "tools/jinja2-template-input-check/worker.py"
+    ]
+  },
+  {
+    "id": "python-hyper/rfc3986",
+    "source": "https://github.com/python-hyper/rfc3986/tree/7a64092490c1b3c4f354b9b14d060fa758d66848",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "7a64092490c1b3c4f354b9b14d060fa758d66848",
+    "version": "2.0.0",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_rfc3986_synthetic_uri.py",
+      "tools/rfc3986-synthetic-uri/README.md",
+      "tools/rfc3986-synthetic-uri/check.py",
+      "tools/rfc3986-synthetic-uri/requirements.lock",
+      "tools/rfc3986-synthetic-uri/worker.py"
+    ]
+  },
+  {
+    "id": "hgrecco/pint",
+    "source": "https://github.com/hgrecco/pint/tree/af817a6094fbc40005fadd7bcc59b138dbff233e",
+    "category": "engineering",
+    "status": "reviewed",
+    "revision": "af817a6094fbc40005fadd7bcc59b138dbff233e",
+    "version": "0.26.2",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_pint_unit_conversion.py",
+      "tools/pint-unit-conversion/README.md",
+      "tools/pint-unit-conversion/check.py",
+      "tools/pint-unit-conversion/requirements.lock",
+      "tools/pint-unit-conversion/runtime-lock.json"
+    ]
+  },
+  {
+    "id": "Z3Prover/z3",
+    "source": "https://github.com/Z3Prover/z3/tree/a73b5d76aeb833b3e5a7cc4be0d5d4a300994b6c",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "a73b5d76aeb833b3e5a7cc4be0d5d4a300994b6c",
+    "version": "5.5.0.0",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_z3_bounded_allocation.py",
+      "tools/z3-bounded-allocation/README.md",
+      "tools/z3-bounded-allocation/check.py",
+      "tools/z3-bounded-allocation/requirements.lock",
+      "tools/z3-bounded-allocation/worker.py"
+    ]
+  },
+  {
+    "id": "mrabarnett/mrab-regex",
+    "source": "https://github.com/mrabarnett/mrab-regex",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "f9bd8471d2aa0d8f5e44a457b65241447c25b178",
+    "version": "2026.12.2",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_regex_grapheme_contract.py",
+      "tools/regex-grapheme-contract/README.md",
+      "tools/regex-grapheme-contract/check.py",
+      "tools/regex-grapheme-contract/worker.py"
+    ]
+  },
+  {
+    "id": "wbolster/jsonlines",
+    "source": "https://github.com/wbolster/jsonlines/tree/77cb45eb8bebb5a01b590b935e2b3093754b98d3",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "77cb45eb8bebb5a01b590b935e2b3093754b98d3",
+    "version": "4.0.0",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_jsonlines_ndjson_framing.py",
+      "tools/jsonlines-ndjson-framing/README.md",
+      "tools/jsonlines-ndjson-framing/check.py",
+      "tools/jsonlines-ndjson-framing/worker.py"
+    ]
+  },
+  {
+    "id": "sharkdp/hyperfine",
+    "source": "https://github.com/sharkdp/hyperfine/tree/b33755fe1fca8bcc1f182c773ca3ab040bfe517d",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "b33755fe1fca8bcc1f182c773ca3ab040bfe517d",
+    "version": "2.0.0",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_hyperfine_fixed_benchmark.py",
+      "tools/hyperfine-fixed-benchmark/README.md",
+      "tools/hyperfine-fixed-benchmark/check.py"
+    ]
+  },
+  {
+    "id": "jmcnamara/XlsxWriter",
+    "source": "https://github.com/jmcnamara/XlsxWriter/tree/2150df837dd62a619ee24eb6555a457a2f974243",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "2150df837dd62a619ee24eb6555a457a2f974243",
+    "version": "3.3.5",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_xlsxwriter_synthetic_workbook.py",
+      "tools/xlsxwriter-synthetic-workbook/README.md",
+      "tools/xlsxwriter-synthetic-workbook/check.py",
+      "tools/xlsxwriter-synthetic-workbook/requirements.lock",
+      "tools/xlsxwriter-synthetic-workbook/worker.py"
+    ]
+  },
+  {
+    "id": "pdfminer/pdfminer.six",
+    "source": "https://github.com/pdfminer/pdfminer.six/tree/9e1243c4ad000bf9bbe60e81fc8dde2fccc0ed3b",
+    "category": "engineering",
+    "status": "reviewed",
+    "revision": "9e1243c4ad000bf9bbe60e81fc8dde2fccc0ed3b",
+    "version": "20260107",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_pdfminer_table_layout.py",
+      "tools/pdfminer-table-layout/README.md",
+      "tools/pdfminer-table-layout/check.py",
+      "tools/pdfminer-table-layout/requirements.lock",
+      "tools/pdfminer-table-layout/runtime-lock.json"
+    ]
+  },
+  {
+    "id": "python-openxml/python-docx",
+    "source": "https://github.com/python-openxml/python-docx/tree/e45454602b53e8e572b179ccf1c91093ec9f4ed7",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "e45454602b53e8e572b179ccf1c91093ec9f4ed7",
+    "version": "1.2.0",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_docx_structure_contract.py",
+      "tools/docx-structure-contract/README.md",
+      "tools/docx-structure-contract/check.py",
+      "tools/docx-structure-contract/requirements.lock",
+      "tools/docx-structure-contract/worker.py"
+    ]
+  },
+  {
+    "id": "thombashi/pathvalidate",
+    "source": "https://github.com/thombashi/pathvalidate",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "5a4aeb3bb85513daa68863ddee12c39aae8d5a55",
+    "version": "3.3.1",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "engineering_os/__init__.py",
+      "engineering_os/contracts.py",
+      "engineering_os/governor.py",
+      "scripts/probe_portable_filename_contract.py",
+      "scripts/security_scan.py",
+      "swarm/phase3/cage.py",
+      "tools/portable-filename-contract/README.md",
+      "tools/portable-filename-contract/check.py",
+      "tools/portable-filename-contract/worker.py"
+    ]
+  },
+  {
+    "id": "google/brotli",
+    "source": "https://github.com/google/brotli/tree/db24a98aed38a16de78cc05ca15cdd8dc2a0d92d",
+    "category": "engineering",
+    "status": "reviewed",
+    "revision": "db24a98aed38a16de78cc05ca15cdd8dc2a0d92d",
+    "version": "1.2.1",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_brotli_http_static_contract.py",
+      "tools/brotli-http-static-contract/README.md",
+      "tools/brotli-http-static-contract/check.py",
+      "tools/brotli-http-static-contract/requirements.lock",
+      "tools/brotli-http-static-contract/runtime-lock.json"
+    ]
+  },
+  {
+    "id": "Wilfred/difftastic",
+    "source": "https://github.com/Wilfred/difftastic/tree/6201bc988aba1f5fc49cd0799461fba2aed5e0cf",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "6201bc988aba1f5fc49cd0799461fba2aed5e0cf",
+    "version": "0.72.0",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_difftastic_js_structure_check.py",
+      "tools/difftastic-js-structure-check/README.md",
+      "tools/difftastic-js-structure-check/check.py"
+    ]
+  },
+  {
+    "id": "msgpack/msgpack-python",
+    "source": "https://github.com/msgpack/msgpack-python/tree/a284599c6e2ddb71459f3457a846022d3774ac30",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "a284599c6e2ddb71459f3457a846022d3774ac30",
+    "version": "1.2.4",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_msgpack_message_framing.py",
+      "tools/msgpack-message-framing/README.md",
+      "tools/msgpack-message-framing/check.py",
+      "tools/msgpack-message-framing/requirements.lock",
+      "tools/msgpack-message-framing/worker.py"
+    ]
+  },
+  {
+    "id": "hynek/structlog",
+    "source": "https://github.com/hynek/structlog/tree/8174a86a2f14b5bd295eded733ff5fffc12aa173",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "8174a86a2f14b5bd295eded733ff5fffc12aa173",
+    "version": "26.1.0",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_structlog_context_isolation.py",
+      "tools/structlog-context-isolation/README.md",
+      "tools/structlog-context-isolation/check.py",
+      "tools/structlog-context-isolation/worker.py"
+    ]
+  },
+  {
+    "id": "fsspec/filesystem_spec",
+    "source": "https://github.com/fsspec/filesystem_spec/tree/0f76baaae4a227b085b18e8469e6cc1792a95ade",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "0f76baaae4a227b085b18e8469e6cc1792a95ade",
+    "version": "2026.9.0",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_fsspec_memory_transaction.py",
+      "tools/fsspec-memory-transaction/README.md",
+      "tools/fsspec-memory-transaction/check.py",
+      "tools/fsspec-memory-transaction/requirements.lock",
+      "tools/fsspec-memory-transaction/worker.py"
+    ]
+  },
+  {
+    "id": "pytest-dev/pluggy",
+    "source": "https://github.com/pytest-dev/pluggy",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "4c7f6365f2dde09c11e72db67d0f615231d64c19",
+    "version": "1.7.0",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "engineering_os/__init__.py",
+      "engineering_os/contracts.py",
+      "engineering_os/governor.py",
+      "scripts/probe_pluggy_hook_order.py",
+      "scripts/security_scan.py",
+      "swarm/phase3/cage.py",
+      "tools/pluggy-hook-order/README.md",
+      "tools/pluggy-hook-order/check.py",
+      "tools/pluggy-hook-order/worker.py"
+    ]
+  },
+  {
+    "id": "tkem/cachetools",
+    "source": "https://github.com/tkem/cachetools/tree/b8a9bd911937cfaa590fd9d5c768bcff72ccd4ae",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "b8a9bd911937cfaa590fd9d5c768bcff72ccd4ae",
+    "version": "8.0.5",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_cachetools_cache_contract.py",
+      "tools/cachetools-cache-contract/README.md",
+      "tools/cachetools-cache-contract/check.py",
+      "tools/cachetools-cache-contract/worker.py"
+    ]
+  },
+  {
+    "id": "python-websockets/websockets",
+    "source": "https://github.com/python-websockets/websockets/tree/625a59ed613ac60e60d577dd64b8641d59ecb2b1",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "625a59ed613ac60e60d577dd64b8641d59ecb2b1",
+    "version": "17.4",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_websocket_loopback_contract.py",
+      "tools/websocket-loopback-contract/README.md",
+      "tools/websocket-loopback-contract/check.py",
+      "tools/websocket-loopback-contract/requirements.lock",
+      "tools/websocket-loopback-contract/worker.py"
+    ]
+  },
+  {
+    "id": "shapely/shapely",
+    "source": "https://github.com/shapely/shapely/tree/229c71f7128713b37201f3c77336d32b52467454",
+    "category": "engineering",
+    "status": "reviewed",
+    "revision": "229c71f7128713b37201f3c77336d32b52467454",
+    "version": "2.2.0",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_shapely_polygon_topology.py",
+      "tools/shapely-polygon-topology/README.md",
+      "tools/shapely-polygon-topology/check.py",
+      "tools/shapely-polygon-topology/requirements.lock",
+      "tools/shapely-polygon-topology/runtime-lock.json"
+    ]
+  },
+  {
+    "id": "stefankoegl/python-json-pointer",
+    "source": "https://github.com/stefankoegl/python-json-pointer/tree/54039218ed8d18e5125742cd0d87e429910333d3",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "54039218ed8d18e5125742cd0d87e429910333d3",
+    "version": "3.12",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_jsonpointer_reference_check.py",
+      "tools/jsonpointer-reference-check/README.md",
+      "tools/jsonpointer-reference-check/check.py",
+      "tools/jsonpointer-reference-check/worker.py"
+    ]
+  },
+  {
+    "id": "pallets-eco/croniter",
+    "source": "https://github.com/pallets-eco/croniter/tree/2884eac493da5acec6d265e915c7b8cc933a9ef5",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "2884eac493da5acec6d265e915c7b8cc933a9ef5",
+    "version": "7.0.0",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_croniter_utc_recurrence.py",
+      "tools/croniter-utc-recurrence/README.md",
+      "tools/croniter-utc-recurrence/check.py",
+      "tools/croniter-utc-recurrence/requirements.lock",
+      "tools/croniter-utc-recurrence/worker.py"
+    ]
+  },
+  {
+    "id": "MeirKriheli/python-bidi",
+    "source": "https://github.com/MeirKriheli/python-bidi/tree/6f301fc339e883d4cb2d2cd6c7fe0d68ab480e5d",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "6f301fc339e883d4cb2d2cd6c7fe0d68ab480e5d",
+    "version": "0.6.12",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_arabic_bidi_order_contract.py",
+      "tools/arabic-bidi-order-contract/README.md",
+      "tools/arabic-bidi-order-contract/check.py",
+      "tools/arabic-bidi-order-contract/worker.py"
+    ]
+  },
+  {
+    "id": "pallets/click",
+    "source": "https://github.com/pallets/click",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+    "version": "8.5.1",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_click_option_contract.py",
+      "tools/click-option-contract/README.md",
+      "tools/click-option-contract/check.py",
+      "tools/click-option-contract/worker.py"
+    ]
+  },
+  {
+    "id": "lincolnloop/python-qrcode",
+    "source": "https://github.com/lincolnloop/python-qrcode",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "3704f57a1107dbf553a50f5b531da3859abe19cf",
+    "version": "8.2",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "engineering_os/__init__.py",
+      "engineering_os/contracts.py",
+      "engineering_os/governor.py",
+      "scripts/probe_qrcode_matrix_contract.py",
+      "scripts/security_scan.py",
+      "swarm/phase3/cage.py",
+      "tools/qrcode-matrix-contract/README.md",
+      "tools/qrcode-matrix-contract/check.py",
+      "tools/qrcode-matrix-contract/worker.py"
+    ]
+  },
+  {
+    "id": "jd/tenacity",
+    "source": "https://github.com/jd/tenacity",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "4410996dd9a96864a2733ce0778bcaa112b72811",
+    "version": "9.2.1",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_tenacity_retry_contract.py",
+      "tools/tenacity-retry-contract/README.md",
+      "tools/tenacity-retry-contract/check.py",
+      "tools/tenacity-retry-contract/worker.py"
+    ]
+  },
+  {
+    "id": "theskumar/python-dotenv",
+    "source": "https://github.com/theskumar/python-dotenv",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "a565c2cc41599c48eabc6b7b7f5b826d43c5a6d7",
+    "version": "1.2.4",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "scripts/probe_dotenv_stream_contract.py",
+      "tools/dotenv-stream-contract/README.md",
+      "tools/dotenv-stream-contract/check.py",
+      "tools/dotenv-stream-contract/worker.py"
+    ]
+  },
+  {
+    "id": "python-hyper/h2",
+    "source": "https://github.com/python-hyper/h2",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "bc239af1d1b85bc70482804f30a0e0e587d90a08",
+    "version": "4.4.1",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "engineering_os/__init__.py",
+      "engineering_os/contracts.py",
+      "engineering_os/governor.py",
+      "scripts/probe_http2_stream_contract.py",
+      "scripts/security_scan.py",
+      "swarm/phase3/cage.py",
+      "tools/http2-stream-contract/README.md",
+      "tools/http2-stream-contract/check.py",
+      "tools/http2-stream-contract/worker.py"
+    ]
+  },
+  {
+    "id": "tox-dev/platformdirs",
+    "source": "https://github.com/tox-dev/platformdirs",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "9b3e5caac466ede000ca9430a8a076e34c9f22cd",
+    "version": "4.14.9",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "engineering_os/__init__.py",
+      "engineering_os/contracts.py",
+      "engineering_os/governor.py",
+      "scripts/probe_platformdirs_xdg_contract.py",
+      "scripts/security_scan.py",
+      "swarm/phase3/cage.py",
+      "tools/platformdirs-xdg-contract/README.md",
+      "tools/platformdirs-xdg-contract/check.py",
+      "tools/platformdirs-xdg-contract/worker.py"
+    ]
+  },
+  {
+    "id": "pypa/pyproject-metadata",
+    "source": "https://github.com/pypa/pyproject-metadata/tree/737644a1482a750ce8a38927b69bbbe07d4e8b65",
+    "category": "quality",
+    "status": "reviewed",
+    "revision": "737644a1482a750ce8a38927b69bbbe07d4e8b65",
+    "version": "0.12.1",
+    "license_review": "reviewed",
+    "security_review": "reviewed-isolated-scope",
+    "commercial_review": "pending",
+    "evidence_inputs": [
+      "engineering_os/__init__.py",
+      "engineering_os/contracts.py",
+      "engineering_os/governor.py",
+      "scripts/probe_pyproject_static_metadata.py",
+      "scripts/security_scan.py",
+      "swarm/phase3/cage.py",
+      "tools/pyproject-static-metadata/README.md",
+      "tools/pyproject-static-metadata/check.py",
+      "tools/pyproject-static-metadata/requirements.lock",
+      "tools/pyproject-static-metadata/worker.py"
     ]
   }
 ]

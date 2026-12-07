@@ -1,0 +1,1310 @@
+{
+  "schema_version": 1,
+  "base_revision": "4ae849b18ddb21d6f92f803b8f7cf19edfa22a09",
+  "recorded_at_utc": "2026-12-04T23:47:06.512149+00:00",
+  "scope": "Source-bound local fixture execution in the specified isolated environments. No external inference or protected connectors.",
+  "environment": {
+    "kind": "Codex Cloud Linux x86_64",
+    "identity_sha256": "41b84da877e14229ff98c04aaee5bf4277b146db27f83e4eb62c5ae135ef2ff0"
+  },
+  "coordination": {
+    "claude_intake": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/73",
+    "separate_items": [
+      "github/docs-drift",
+      "anthropic/session-report",
+      "opentelemetry/trace-check"
+    ],
+    "existing_tool_ids_qualified": 2,
+    "new_tool_ids": 8,
+    "new_skills": 10
+  },
+  "proofs": {
+    "arabic-cp1256-encoding-audit": {
+      "skill": "arabic-cp1256-encoding-audit",
+      "tool": "gnu/glibc",
+      "version": "2.41-12+deb13u5",
+      "revision": "f30ee7381a9c6a3936165259bcd58e65f4b288e351606d200c8435724c5876dd",
+      "source": "https://www.gnu.org/software/libc/",
+      "license": "LGPL-2.1-or-later",
+      "license_source": "https://metadata.ftp-master.debian.org/changelogs/main/g/glibc/glibc_2.41-12+deb13u5_copyright",
+      "publisher": "GNU C Library and Debian archive",
+      "publisher_evidence": "https://deb.debian.org/debian/dists/trixie/InRelease",
+      "cost": "Local; no API, model, or service",
+      "permissions": "Read-only authorized snapshot, fixed converter and immutable exact runtime mounts in an empty network namespace. No user-selected encodings, output paths, shell arguments or plaintext in the receipt.",
+      "advisories": {
+        "query": {
+          "ecosystem": "Debian:13",
+          "package": "glibc",
+          "version": "2.41-12+deb13u5"
+        },
+        "records": [
+          "DEBIAN-CVE-2010-4756",
+          "DEBIAN-CVE-2018-20796",
+          "DEBIAN-CVE-2019-1010022",
+          "DEBIAN-CVE-2019-1010023",
+          "DEBIAN-CVE-2019-1010024",
+          "DEBIAN-CVE-2019-1010025",
+          "DEBIAN-CVE-2019-9192",
+          "DEBIAN-CVE-2026-100290",
+          "DEBIAN-CVE-2026-115819",
+          "DEBIAN-CVE-2026-121757",
+          "DEBIAN-CVE-2026-121758",
+          "DEBIAN-CVE-2026-124024",
+          "DEBIAN-CVE-2026-126765",
+          "DEBIAN-CVE-2026-84243"
+        ],
+        "review_scope": "Only fixed Windows-1256 to UTF-8 input and a bounded data stream; decoder modules for other encodings, locale inputs, caller-controlled executable or runtime options, and networking are outside this qualification."
+      },
+      "artifact": [
+        {
+          "Package": "libc-bin",
+          "Version": "2.41-12+deb13u5",
+          "Architecture": "amd64",
+          "Filename": "pool/main/g/glibc/libc-bin_2.41-12+deb13u5_amd64.deb",
+          "SHA256": "f30ee7381a9c6a3936165259bcd58e65f4b288e351606d200c8435724c5876dd",
+          "Size": "638876",
+          "url": "https://deb.debian.org/debian/pool/main/g/glibc/libc-bin_2.41-12+deb13u5_amd64.deb"
+        },
+        {
+          "Package": "libc6",
+          "Version": "2.41-12+deb13u5",
+          "Architecture": "amd64",
+          "Filename": "pool/main/g/glibc/libc6_2.41-12+deb13u5_amd64.deb",
+          "SHA256": "b59b0625cd1a791375d40dab23a4d5d3d0641e3d0a773501becdc3725b7f99cf",
+          "Size": "2850108",
+          "url": "https://deb.debian.org/debian/pool/main/g/glibc/libc6_2.41-12+deb13u5_amd64.deb"
+        }
+      ],
+      "execution": {
+        "cases": {
+          "arabic-exact": {
+            "exit": 0,
+            "source_bytes": 42,
+            "status": "passed",
+            "utf8_bytes": 71,
+            "utf8_sha256": "33af4923c17001381d95d3292db8605118c5c994b035892922afa065daaa270e",
+            "version": "2.41-12+deb13u5"
+          },
+          "control-byte": {
+            "exit": 1,
+            "status": "invalid-text",
+            "version": "2.41-12+deb13u5"
+          },
+          "digest-drift": {
+            "exit": 1,
+            "source_bytes": 42,
+            "status": "mismatch",
+            "utf8_bytes": 71,
+            "utf8_sha256": "d51aa7708f22d2e9543aa2b418c65ffe008355074b34048cfc20b39f363e7128",
+            "version": "2.41-12+deb13u5"
+          },
+          "directory-link": {
+            "exit": 2,
+            "reason": "input scope, pinned runtime or isolated conversion",
+            "status": "refused"
+          },
+          "link": {
+            "exit": 2,
+            "reason": "input scope, pinned runtime or isolated conversion",
+            "status": "refused"
+          },
+          "outside-scope": {
+            "exit": 2,
+            "reason": "input scope, pinned runtime or isolated conversion",
+            "status": "refused"
+          },
+          "oversized": {
+            "exit": 2,
+            "reason": "input scope, pinned runtime or isolated conversion",
+            "status": "refused"
+          },
+          "unverified-runtime": {
+            "exit": 2,
+            "reason": "input scope, pinned runtime or isolated conversion",
+            "status": "refused"
+          }
+        },
+        "source_unchanged": true,
+        "status": "passed"
+      },
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_glibc_arabic_encoding.py": "43735c525a643575a8075b5f92d78389520eaef58a349a1957b0bf5f016d1afc",
+        "skills/arabic-cp1256-encoding-audit/SKILL.md": "4c31cd7959dcc3d6f855e14e82a6d9309e485dcc79bd389c195454aec8e1f700",
+        "tools/glibc-arabic-encoding/README.md": "9315cd08347ea0750f1186339eb4144e45b57ce1d8101a22c81fe6db24835f43",
+        "tools/glibc-arabic-encoding/check.py": "68e84862917a823133fd6dd5f624c1697e21015b7521f8f6db8400530669cd98",
+        "tools/glibc-arabic-encoding/runtime-lock.json": "c14822ff2048121c6a7397b58fccf520fa388634ebd7aa330c504809013ac99c"
+      }
+    },
+    "xml-xsd-contract-review": {
+      "native": {
+        "libxml2": [
+          2,
+          14,
+          6
+        ],
+        "libxslt": [
+          1,
+          1,
+          43
+        ]
+      },
+      "license": "BSD-3-Clause (etree; bundled native libraries separately licensed)",
+      "attribution": "Infrae, the lxml contributors, and bundled upstream library authors",
+      "license_source": "https://github.com/lxml/lxml/blob/a5004e9b37769ef8d57671de3743f87ef8a5d59c/LICENSES.txt",
+      "publisher_evidence": "https://lxml.de/validation.html#xmlschema",
+      "dedup": "No current standalone XSD conformance capability in a034a47. Existing defusedxml checks JUnit counts. #73 documentation proposes unrelated OOXML schemas and no imported generic XSD skill.",
+      "cost_incremental_usd": 0,
+      "permissions": "Read only authorized workspace inputs. No network, account or secret. Synthetic temporary fixtures only.",
+      "runtime": "CPython 3.12.14 Linux x86_64 in a bwrap no-network namespace with pinned private wheel",
+      "advisory_scan": {
+        "provider": "OSV exact PyPI version only",
+        "advisories": []
+      },
+      "package_pins": [
+        {
+          "name": "lxml",
+          "version": "6.2.1",
+          "wheel": "lxml-6.2.1-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/63/88/924e0dc08694237ebc66e2ac79b20900a9aa86954bf9ee789ead8d24ed7d/lxml-6.2.1-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+          "sha256": "dbddc40890ba9aa021709f81f74ece3af741cdcc49c2e385822c455695ad37d8"
+        }
+      ],
+      "native_advisories": {
+        "scope": "Exact reported native library versions queried by upstream source-tag commit. This is not a compiled SBOM; findings remain residual risks. Proof is confined to trusted synthetic XML/XSD in an isolated non-networked process, with no transformations or external resources.",
+        "libxml2": {
+          "version": "2.14.6",
+          "source_revision": "d23960a130c5bb82779c9405fbbf85e65fb3c57c",
+          "advisories": [
+            "OSV-2021-777",
+            "OSV-2024-698"
+          ]
+        },
+        "libxslt": {
+          "version": "1.1.43",
+          "source_revision": "71be7a32637760d769b193d95e0c745ecb86b679",
+          "advisories": [
+            "CVE-2025-10911",
+            "CVE-2025-11731",
+            "CVE-2025-7424"
+          ]
+        }
+      },
+      "skill": "xml-xsd-contract-review",
+      "tool": "lxml/lxml",
+      "version": "6.2.1",
+      "revision": "a5004e9b37769ef8d57671de3743f87ef8a5d59c",
+      "source": "https://github.com/lxml/lxml/tree/a5004e9b37769ef8d57671de3743f87ef8a5d59c",
+      "scope": "Trusted UTF-8 .xml and standalone .xsd, 64 KiB each. DTD, XInclude, schema imports, instance schema hints and all resolver callbacks are denied. No XSLT, no payload rendering or untrusted remote document handling.",
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "valid": {
+            "exit": 0,
+            "report": {
+              "issues": [],
+              "valid": true,
+              "version": "6.2.1"
+            }
+          },
+          "wrong_type": {
+            "exit": 1,
+            "report": {
+              "issues": [
+                {
+                  "line": 1,
+                  "rule": "SCHEMAV_CVC_DATATYPE_VALID_1_2_1"
+                }
+              ],
+              "valid": false,
+              "version": "6.2.1"
+            }
+          },
+          "literal_text": {
+            "exit": 0,
+            "report": {
+              "issues": [],
+              "valid": true,
+              "version": "6.2.1"
+            }
+          },
+          "includes": {
+            "exit": 2,
+            "report": null
+          },
+          "doctype": {
+            "exit": 2,
+            "report": null
+          },
+          "instance_hint": {
+            "exit": 2,
+            "report": null
+          },
+          "outside": {
+            "exit": 2,
+            "report": null
+          }
+        }
+      },
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_xml_xsd_contract.py": "50482d8034be22fe84aa9db35b9d3329fcd5cd2ef0ff078986aafb132df843d9",
+        "skills/xml-xsd-contract-review/SKILL.md": "eb5ebe616b6a6258d2a35b9df986e8e3f175af513afac64bfb0d5f688abd7a72",
+        "tools/xml-xsd-contract/check.py": "26c06dea72f8f131434e67ed452793542ef0f671467e9344205bbf1917f29f2c"
+      }
+    },
+    "avro-reader-compatibility-review": {
+      "license": "Apache-2.0",
+      "attribution": "Apache Software Foundation and Apache Avro contributors",
+      "license_source": "https://github.com/apache/avro/blob/8fa2067f70e3012cb3fd9a8839cd97e8c7cc1772/LICENSE.txt",
+      "publisher_evidence": "https://avro.apache.org/docs/1.12.0/specification/#schema-resolution",
+      "dedup": "No current Avro schema evolution capability in a034a47 or #73. DuckDB measures a Parquet file's shape; this checks two directional Avro schema definitions and no data.",
+      "cost_incremental_usd": 0,
+      "permissions": "Read only authorized workspace inputs. No network, account or secret. Synthetic temporary fixtures only.",
+      "runtime": "CPython 3.12.14 Linux x86_64 in a bwrap no-network namespace with pinned private wheel",
+      "advisory_scan": {
+        "provider": "OSV exact PyPI version only",
+        "advisories": []
+      },
+      "package_pins": [
+        {
+          "name": "avro",
+          "version": "1.12.2",
+          "wheel": "avro-1.12.2-py3-none-any.whl",
+          "url": "https://files.pythonhosted.org/packages/51/10/48f47d5da1fda33e2951019d38449e201efd9042117ad660aa4dcbf9268b/avro-1.12.2-py3-none-any.whl",
+          "sha256": "bcbed5da65d298cb4ceb1e61f1a61b5b9fb180049c904f4045022338a95bf686"
+        }
+      ],
+      "skill": "avro-reader-compatibility-review",
+      "tool": "apache/avro",
+      "version": "1.12.2",
+      "revision": "8fa2067f70e3012cb3fd9a8839cd97e8c7cc1772",
+      "source": "https://github.com/apache/avro/tree/8fa2067f70e3012cb3fd9a8839cd97e8c7cc1772",
+      "scope": "Two 64 KiB .avsc record files with one to 32 primitive or null-first nullable fields and validated defaults; schema parsing and compatibility only. No data read or schema registry.",
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "default_permits_read": {
+            "exit": 0,
+            "report": {
+              "compatible": true,
+              "direction": "writer-to-reader",
+              "locations": [
+                "/"
+              ],
+              "rules": [],
+              "version": "1.12.2"
+            }
+          },
+          "required_breaks_read": {
+            "exit": 1,
+            "report": {
+              "compatible": false,
+              "direction": "writer-to-reader",
+              "locations": [
+                "/fields/1"
+              ],
+              "rules": [
+                "reader_field_missing_default_value"
+              ],
+              "version": "1.12.2"
+            }
+          },
+          "reverse_direction": {
+            "exit": 0,
+            "report": {
+              "compatible": true,
+              "direction": "writer-to-reader",
+              "locations": [
+                "/"
+              ],
+              "rules": [],
+              "version": "1.12.2"
+            }
+          },
+          "invalid_default": {
+            "exit": 2,
+            "report": null
+          },
+          "outside": {
+            "exit": 2,
+            "report": null
+          }
+        }
+      },
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_avro_reader_compatibility.py": "d318b79183a53fd3c2f67570820fef41154249547662190ff2c7bcdf4f604060",
+        "skills/avro-reader-compatibility-review/SKILL.md": "1ad4efcdd8a53061b4de0747ca281b5b0534d306c58acb97bc2f615434003f5e",
+        "tools/avro-reader-compatibility/check.py": "c15b1193e1248d1e6f279062dad3847074fd1fb0bd840d8cc0fa6e6fc9cfed77"
+      }
+    },
+    "go-module-toolchain-review": {
+      "skill": "go-module-toolchain-review",
+      "tool": "golang/go",
+      "version": "1.27.4",
+      "revision": "7b2881024c95a11ddb86663a616340aa3a88b67f",
+      "source": "https://go.dev/dl/#go1.27.4",
+      "license": "BSD-3-Clause",
+      "publisher": "The Go Authors",
+      "publisher_evidence": "Official download checksum, stable Go tag and published mod edit JSON parser. F1 separately validates exact pin and local replacement checks.",
+      "cost": "Local CPU only",
+      "permissions": "Reads one bounded go.mod and the digest-pinned executable. Only read-only snapshots enter empty-root/no-network Bwrap. Fixed go mod edit -json, GOENV/GOWORK/GOSUMDB/GOPROXY off and GOTOOLCHAIN local.",
+      "artifact": "https://go.dev/dl/go1.27.4.linux-amd64.tar.gz",
+      "artifact_sha256": "7226736c2339719cda28fbf3a54d71aa63bcefe376e98cef00034268dab24840",
+      "binary_sha256": "de0ae3e082ce7599eae4fb69fa2ef1e43b8f31ffd3fce62cdf81930aa9005050",
+      "advisories": {
+        "go_release_inventory": {
+          "queries": 14,
+          "findings": [
+            {
+              "name": "golang.org/x/mod",
+              "version": "0.36.1-0.20260813213634-8569e2639ca1",
+              "ids": [
+                "GO-2026-6179",
+                "GO-2026-6180"
+              ]
+            },
+            {
+              "name": "golang.org/x/text",
+              "version": "0.37.0",
+              "ids": [
+                "GO-2026-5970",
+                "GO-2026-6629"
+              ]
+            }
+          ]
+        },
+        "vendor_list_sha256": "e524419818d0f56bfa900d9b8a659efcf42f4c0cde4b281b902a85e5fbc8a9a9",
+        "scope": "Standard library, toolchain and exact modules in official cmd/vendor/modules.txt were checked. Findings in sumdb and x/text were reviewed for the fixed local modfile path; no proxy, sumdb, compiled module or downloaded module is used."
+      },
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "exact-pins": {
+            "exit": 0,
+            "status": "passed",
+            "version": "go1.27.4",
+            "expected_go": "1.27.4",
+            "expected_toolchain": "go1.27.4",
+            "go": "1.27.4",
+            "toolchain": "go1.27.4",
+            "local_replacements": 0
+          },
+          "go-version-drift": {
+            "exit": 1,
+            "status": "directive-findings",
+            "version": "go1.27.4",
+            "expected_go": "1.27.4",
+            "expected_toolchain": "go1.27.4",
+            "go": "1.27.3",
+            "toolchain": "go1.27.4",
+            "local_replacements": 0
+          },
+          "local-path-replace": {
+            "exit": 1,
+            "status": "directive-findings",
+            "version": "go1.27.4",
+            "expected_go": "1.27.4",
+            "expected_toolchain": "go1.27.4",
+            "go": "1.27.4",
+            "toolchain": "go1.27.4",
+            "local_replacements": 1
+          }
+        },
+        "input_unchanged": true
+      },
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_go_module_toolchain.py": "b583e96238a59a301d94b671cdce6d54a8c01b4dc011a7ee0bccb858a743e31b",
+        "skills/go-module-toolchain-review/SKILL.md": "8f21b85b749842e8e04ede8cf58c3e140f3f141789730e807c3b40cd30b0412a",
+        "tools/go-module-toolchain/README.md": "908ec579e9b8e70ad9ce6406644bad30afc878d19cfa9c89bbe8d0e81f0f3d07",
+        "tools/go-module-toolchain/check.py": "59308d8c71cdb9fba57b3718ce88785e710084ea5c3ecbe12cc980f5755cad44"
+      }
+    },
+    "python-installation-inventory-review": {
+      "skill": "python-installation-inventory-review",
+      "tool": "pypa/pip",
+      "version": "26.3",
+      "revision": "191854fba83d1c69534f974564af85632372d995",
+      "source": "https://pypi.org/project/pip/26.3/",
+      "license": "MIT",
+      "publisher": "The pip developers",
+      "publisher_evidence": "Official release wheel, immutable MIT source and inspect command report contract. F1 separately installed and inspected two synthetic hash-pinned wheels with storage limited to fixture paths.",
+      "cost": "Local CPU only",
+      "permissions": "Read bounded authorized .dist-info/METADATA files and JSON inventory only. Fixed pip inspect --path against metadata copies. Uses verified pure wheel, trusted base Python and networkless sandbox; candidate installed packages and config are not on Python path.",
+      "artifact": "https://files.pythonhosted.org/packages/07/25/ee8c38ae72d66b844ce8eb9711ba905dba21ca1a8a0c960057c41cd23337/pip-26.3-py3-none-any.whl",
+      "artifact_sha256": "f3b60b20ffaadd4415ed7957212a38ac63fa4c5fa375bd0f4a797777940fad13",
+      "binary_sha256": null,
+      "advisories": {
+        "package": "No required external Python dependencies or compiled members. Official embedded vendor.txt exact package versions reviewed.",
+        "vendor_inventory": {
+          "queries": 19,
+          "matches": 19,
+          "findings": [
+            {
+              "name": "setuptools",
+              "version": "70.3.0",
+              "ids": [
+                "GHSA-5rjg-fvgr-3xxf",
+                "GHSA-h35f-9h28-mq5c",
+                "GHSA-xmj3-9gf7-h52w",
+                "PYSEC-2025-49",
+                "PYSEC-2026-3447"
+              ]
+            }
+          ]
+        },
+        "vendor_list_sha256": "11885a895536bbc3dbf956f493d775fab0ba0bcde182b8d2549f2cbd2ed9fd76",
+        "scope": "Setuptools advisories were found in exact vendor inventory. The fixed inspection path uses installed metadata. The synthetic fixture uses only validated pure wheels offline, no sdist builds, index downloads or legacy setuptools actions."
+      },
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "inventory-match": {
+            "exit": 0,
+            "status": "passed",
+            "version": "26.3",
+            "installed": {
+              "f1-fixture-one": "1.0.0",
+              "f1-fixture-two": "2.0.0"
+            },
+            "missing": [],
+            "unexpected": [],
+            "changed": []
+          },
+          "inventory-replay": {
+            "exit": 0,
+            "status": "passed",
+            "version": "26.3",
+            "installed": {
+              "f1-fixture-one": "1.0.0",
+              "f1-fixture-two": "2.0.0"
+            },
+            "missing": [],
+            "unexpected": [],
+            "changed": []
+          },
+          "inventory-drift": {
+            "exit": 1,
+            "status": "inventory-findings",
+            "version": "26.3",
+            "installed": {
+              "f1-fixture-one": "1.0.0",
+              "f1-fixture-two": "2.0.0"
+            },
+            "missing": [
+              "f1-missing"
+            ],
+            "unexpected": [
+              "f1-fixture-two"
+            ],
+            "changed": [
+              "f1-fixture-one"
+            ]
+          }
+        },
+        "installed_metadata_unchanged": true
+      },
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_python_installation_metadata.py": "c02f93562031362e3b49279362507a0ccf95b44d657d8225d4d52b704f0321ec",
+        "skills/python-installation-inventory-review/SKILL.md": "21fef99a4471f209152fd622952b78044e5f459a74517d9c2651dd3d9a98e572",
+        "tools/pip-installation-inventory/README.md": "1b1992d97c9af5d012e0d62616932a6acae8fbc98620b21357e26a5c1eccdf3d",
+        "tools/pip-installation-inventory/check.py": "82a48f7d82d3b391bda61cca4a68735b724bcaef5dd0fccb132b96078070228c"
+      }
+    },
+    "mime-content-contract-review": {
+      "mismatched_content": {
+        "bytes": 38,
+        "exit": 1,
+        "expected": "image/png",
+        "matched": false,
+        "observed": "text/plain",
+        "version": "1:5.46-5"
+      },
+      "outside_workspace": 2,
+      "symlink_rejected": 2,
+      "valid": {
+        "bytes": 69,
+        "exit": 0,
+        "expected": "image/png",
+        "matched": true,
+        "observed": "image/png",
+        "version": "1:5.46-5"
+      },
+      "owner": "Codex",
+      "license": "BSD-2-Clause-alike, plus Debian package component notices",
+      "license_source": "https://metadata.ftp-master.debian.org/changelogs/main/f/file/file_5.46-5_copyright",
+      "attribution": "Ian F. Darwin, Christos Zoulas/FILE contributors and Debian file maintainers",
+      "publisher_evidence": "https://github.com/file/file/blob/b310a0c2d3e4a1c12d579ad5c0266f1092a91340/doc/file.man",
+      "publisher_scope": "Official file content-type identification manual. F1 proved dated exact Debian runtime bytes with an explicit magic database.",
+      "dedup": "Existing FSFE REUSE uses libmagic internally for attribution discovery, but exposes no pinned MIME decision check. ELF and zstd cover different format properties.",
+      "permissions": "Read a regular scoped file up to 4 MiB and the exact pin-verified binary, libmagic and magic database. Stage bytes privately; no network, archive processing, arbitrary execution or credentials.",
+      "cost_incremental_usd": 0,
+      "runtime": "Debian Linux amd64, no-network bwrap with read-only root, private writable scope and synthetic inputs.",
+      "security_review": {
+        "debian_osv_ids": [],
+        "command": "file -b --mime-type -m magic.mgc -- artifact",
+        "installed_consistency": "Debian signed-package extraction hashes matched all three system members. The probe used private copies."
+      },
+      "debian": {
+        "archive": "debian",
+        "InRelease_sha256": "bfacad4ca61899ce20d4a0d439f29339f66541561b67506364efb88e27dee870",
+        "cleartext_release_sha256": "85db0e6a65df5e63f8fc362ea469eac0f123df5b639a7eefdd08435cac082e83",
+        "Packages.xz_sha256": "be3d7d96a040eda0505c1808cccc67f183bbc05dff0842c50f88e6c396557412",
+        "keyring": "debian-archive-keyring.pgp",
+        "signature_verifier": "sqv",
+        "packages": [
+          {
+            "name": "file",
+            "version": "1:5.46-5",
+            "architecture": "amd64",
+            "digest": "5b980b02a7d91aab9cb50c65ac7e059678a36d36ed626ec52506442f4501a1a7",
+            "size": 43560,
+            "url": "https://deb.debian.org/debian/pool/main/f/file/file_5.46-5_amd64.deb"
+          },
+          {
+            "name": "libmagic-mgc",
+            "version": "1:5.46-5",
+            "architecture": "amd64",
+            "digest": "1368da7c4c7dd10fb2f9ee3ed8a70801650c0c1d249a4076af15e2ddfbb14b46",
+            "size": 337800,
+            "url": "https://deb.debian.org/debian/pool/main/f/file/libmagic-mgc_5.46-5_amd64.deb"
+          },
+          {
+            "name": "libmagic1t64",
+            "version": "1:5.46-5",
+            "architecture": "amd64",
+            "digest": "53f653873216b135570b42c423ea93825c008ac464780b4578e80ee424237a4e",
+            "size": 109312,
+            "url": "https://deb.debian.org/debian/pool/main/f/file/libmagic1t64_5.46-5_amd64.deb"
+          }
+        ],
+        "runtime_files": [
+          {
+            "archive": "debian",
+            "package": "file",
+            "member": "usr/bin/file",
+            "target": "mime/runtime/file",
+            "sha256": "879067e624a6547de9e2a8492378ca2db500e066d71a34764ad9fe0d4eac953d",
+            "bytes": 27200
+          },
+          {
+            "archive": "debian",
+            "package": "libmagic1t64",
+            "member": "usr/lib/x86_64-linux-gnu/libmagic.so.1.0.0",
+            "target": "mime/runtime/libmagic.so.1",
+            "sha256": "325da9f3233b9e19d7695b767b0f8b4489a77b7c7ef941109c833cc2a55e8e57",
+            "bytes": 182504
+          },
+          {
+            "archive": "debian",
+            "package": "libmagic-mgc",
+            "member": "usr/lib/file/magic.mgc",
+            "target": "mime/runtime/magic.mgc",
+            "sha256": "23e4e113bd1e43940d079f9f8a9a105ce7b99321c917623808701eac99cb81af",
+            "bytes": 10353312
+          }
+        ]
+      },
+      "skill": "mime-content-contract-review",
+      "tool": "file/file",
+      "version": "5.46",
+      "revision": "b310a0c2d3e4a1c12d579ad5c0266f1092a91340",
+      "source": "https://github.com/file/file/tree/b310a0c2d3e4a1c12d579ad5c0266f1092a91340",
+      "scope": "Official file content-type identification manual. F1 proved dated exact Debian runtime bytes with an explicit magic database.",
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "valid": {
+            "bytes": 69,
+            "exit": 0,
+            "expected": "image/png",
+            "matched": true,
+            "observed": "image/png",
+            "version": "1:5.46-5"
+          },
+          "mismatched_content": {
+            "bytes": 38,
+            "exit": 1,
+            "expected": "image/png",
+            "matched": false,
+            "observed": "text/plain",
+            "version": "1:5.46-5"
+          },
+          "outside_workspace": 2,
+          "symlink_rejected": 2
+        }
+      },
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_mime_content_contract.py": "f63aad5883f027dd6655b18a0e23034b6accca6b62f190cbeceae9d7e4403c1d",
+        "skills/mime-content-contract-review/SKILL.md": "d6ccad4f5d7dd49e51a391be9d5368a66a5991ee730848a1e32e8f315f618a1c",
+        "tools/debian-mime-contract/README.md": "324ae952a5dad74e14f8446decddd49657acc6b2894d1819103f3991df0b3be5",
+        "tools/debian-mime-contract/check.py": "b76829bf625323edd427feacc39071343ea96e06f4fb28f07fd9b8a36d5ba7c0"
+      }
+    },
+    "certificate-chain-review": {
+      "ambient_trust_file_ignored": true,
+      "missing_intermediate": 1,
+      "outside_workspace": 2,
+      "private_keys_retained": 0,
+      "valid_chain": 0,
+      "wrong_hostname": 1,
+      "wrong_root": 1,
+      "owner": "Codex",
+      "license": "Apache-2.0",
+      "license_source": "https://github.com/openssl/openssl/blob/938b2b47eb2a7c2d12fd0f23aa14b560249883ca/LICENSE.txt",
+      "attribution": "OpenSSL Project Authors, contributors and Debian OpenSSL maintainers",
+      "publisher_evidence": "https://docs.openssl.org/3.5/man1/openssl-verify/",
+      "publisher_scope": "Official verify entry point and explicit trust flags. F1 proved hostname and chain checking with the dated Debian security runtime.",
+      "dedup": "Minisign proves a detached signature over artifact bytes under a supplied Ed25519 key. This command proves X.509 path validation and DNS identity under an explicit trust anchor.",
+      "permissions": "Read exactly one public PEM per named input up to 64 KiB, three pinned runtime files, and a private temporary directory. No private keys during verification, no system trust store, networking, revocation fetch, software install or origin access.",
+      "cost_incremental_usd": 0,
+      "runtime": "Debian Linux amd64, no-network bwrap with read-only root, private writable scope and synthetic inputs.",
+      "security_review": {
+        "debian_osv_ids": [
+          "DEBIAN-CVE-2026-121481",
+          "DEBIAN-CVE-2026-95690"
+        ],
+        "review": "The former concerns EVP_EncodeBlock near INT_MAX. This wrapper only parses input PEM capped at 64 KiB and runs no base64-encoding operation over large data. The latter concerns DTLS reassembly. No TLS or DTLS connection is opened. The installed older 3.5.7 release was not used.",
+        "scope": "Exact source-revision package from Debian security signed metadata; advisory applicability limited to this verify entry point and bounded PEM inputs."
+      },
+      "debian": {
+        "archive": "trixie-security",
+        "InRelease_sha256": "72363c6a6bb429734f3cd48f24b1574cf2375a8ae0467a2141867af1d0e0803f",
+        "cleartext_release_sha256": "326dff45c256c0ac4435e4d5acfab9db1e386b03babb1f5607c9bbe721be11ae",
+        "Packages.xz_sha256": "5f82e7361acf676ba6df160cb4f38d24c8cfd420a5753ffd083fc5ab8bc89d6a",
+        "keyring": "debian-archive-keyring.pgp",
+        "signature_verifier": "sqv",
+        "packages": [
+          {
+            "name": "libssl3t64",
+            "version": "3.5.10-1~deb13u1",
+            "architecture": "amd64",
+            "digest": "0637cf06d62cb22ef7b285b2e9b43a2ad6c27efcd6cc477e4b17115ded573031",
+            "size": 2472404,
+            "url": "https://deb.debian.org/debian-security/pool/updates/main/o/openssl/libssl3t64_3.5.10-1~deb13u1_amd64.deb"
+          },
+          {
+            "name": "openssl",
+            "version": "3.5.10-1~deb13u1",
+            "architecture": "amd64",
+            "digest": "e525d011b6f9911b831260b9204e421c0fc1c3bf007b0070d4928ee7f7f4b890",
+            "size": 1524276,
+            "url": "https://deb.debian.org/debian-security/pool/updates/main/o/openssl/openssl_3.5.10-1~deb13u1_amd64.deb"
+          }
+        ],
+        "runtime_files": [
+          {
+            "archive": "trixie-security",
+            "package": "openssl",
+            "member": "usr/bin/openssl",
+            "target": "pki/runtime/openssl",
+            "sha256": "f2c0a1d66c49d2c4ba6988afaa4e44a3218846152c9f2fdfe9e7680e19854a76",
+            "bytes": 1103272
+          },
+          {
+            "archive": "trixie-security",
+            "package": "libssl3t64",
+            "member": "usr/lib/x86_64-linux-gnu/libssl.so.3",
+            "target": "pki/runtime/libssl.so.3",
+            "sha256": "3a1d053113aa86882196c6d649222261e2e12cb5bc279a434952124cc4fcff20",
+            "bytes": 1109952
+          },
+          {
+            "archive": "trixie-security",
+            "package": "libssl3t64",
+            "member": "usr/lib/x86_64-linux-gnu/libcrypto.so.3",
+            "target": "pki/runtime/libcrypto.so.3",
+            "sha256": "95b6c56e628dbd98abd9b4a3c1b1e9784352d9209a05d29eb31e11aeb20178ab",
+            "bytes": 6529600
+          }
+        ]
+      },
+      "skill": "certificate-chain-review",
+      "tool": "openssl/openssl",
+      "version": "3.5.10-1~deb13u1",
+      "revision": "938b2b47eb2a7c2d12fd0f23aa14b560249883ca",
+      "source": "https://github.com/openssl/openssl/tree/938b2b47eb2a7c2d12fd0f23aa14b560249883ca",
+      "scope": "Official verify entry point and explicit trust flags. F1 proved hostname and chain checking with the dated Debian security runtime.",
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "valid_chain": 0,
+          "missing_intermediate": 1,
+          "wrong_hostname": 1,
+          "wrong_root": 1,
+          "outside_workspace": 2
+        }
+      },
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_certificate_chain_review.py": "7f8714b3bf20f65ae3cf59507971122a3090b16e42c591ee4061fcc5356380f0",
+        "skills/certificate-chain-review/SKILL.md": "9a9791dadd3e150a0c25a2ca62354067d427fbdd2779c1ba98d2048f824c6c90",
+        "tools/openssl-certificate-chain/README.md": "af9bd05a0458eaeccf632df64e2a2ec5153bc67385720feae59e07ebe1d428cf",
+        "tools/openssl-certificate-chain/check.py": "d6aa78fc043bb9dc63d0279942654c9d90dbc242c3764f06ba5468fe75be89e6"
+      }
+    },
+    "prometheus-rule-validation": {
+      "input_unchanged": true,
+      "publisher": "The Prometheus Authors",
+      "license": "Apache-2.0",
+      "license_source": "https://github.com/prometheus/prometheus/blob/e2e28adeee2c5883d000fc82aca6008cfbf7e96d/LICENSE",
+      "notice_source": "https://github.com/prometheus/prometheus/blob/e2e28adeee2c5883d000fc82aca6008cfbf7e96d/NOTICE",
+      "release": "https://github.com/prometheus/prometheus/releases/tag/v3.16.0",
+      "published_at": "2026-11-05T16:06:52Z",
+      "release_tag": "v3.16.0",
+      "release_tag_verification": "GitHub verified, valid",
+      "go_module_version": "v0.316.0",
+      "go_module_origin": "https://proxy.golang.org/github.com/prometheus/prometheus/@v/v0.316.0.info",
+      "publisher_evidence": "https://github.com/prometheus/prometheus/blob/e2e28adeee2c5883d000fc82aca6008cfbf7e96d/cmd/promtool/main.go#L871-L927",
+      "publisher_docs": "https://github.com/prometheus/prometheus/blob/e2e28adeee2c5883d000fc82aca6008cfbf7e96d/docs/configuration/alerting_rules.md",
+      "asset_url": "https://github.com/prometheus/prometheus/releases/download/v3.16.0/prometheus-3.16.0.linux-amd64.tar.gz",
+      "asset_sha256": "68727009472a2c02e1ff7f062fd5b3e637285bffc8fc2d340c76fb449d6e0f34",
+      "asset_size": 113671675,
+      "publisher_checksum_url": "https://github.com/prometheus/prometheus/releases/download/v3.16.0/sha256sums.txt",
+      "publisher_checksum_sha256": "8ad106c1533afc9c650c8d0c10677c4b8820a20d38ab2ab6eeb9a27a3e06f9a3",
+      "binary_sha256": "a3c953f444da51b0f1198a11e136715a522bbe003c288b7c27e5007be3780267",
+      "binary_bytes": 121754908,
+      "advisory_scope": "OSV exact source SHA and Go v0.316.0 no entries. The Go module reports the exact signed release commit. Querying with the application v3 string (outside the module's v0 version scheme) flagged GO-2026-5264, a server remote-read issue fixed for the v0 module in v0.311.3 and for the application in v3.11.3. No full SBOM claim.",
+      "permissions": "Read one bounded regular UTF-8 YAML file and the pinned read-only static executable. One networkless process runs check rules on stdin. No service, credentials, deployment, or production traffic. Output has rule count, category and line only.",
+      "runtime": "Linux x86-64 static Go release, isolated Bubblewrap root, empty HOME, same verified executable descriptor mounted read-only.",
+      "incremental_service_cost": 0,
+      "dedup": "Reuses the existing Prometheus catalog ID. Configuration parity compares YAML structures and OpenTelemetry trace checks validate spans. This checker validates the Prometheus rule schema and PromQL syntax without evaluating expressions against metrics.",
+      "upstream_notice_sha256": "ac9e304462a58a4d71b6488423d4447e614c8b31d517fe24345016522c102a78",
+      "skill": "prometheus-rule-validation",
+      "tool": "prometheus/prometheus",
+      "version": "3.16.0",
+      "revision": "e2e28adeee2c5883d000fc82aca6008cfbf7e96d",
+      "source": "https://github.com/prometheus/prometheus/tree/e2e28adeee2c5883d000fc82aca6008cfbf7e96d",
+      "scope": "Scoped checkout verification only.",
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "healthy": {
+            "exit": 0,
+            "rules": 2,
+            "status": "passed",
+            "version": "3.16.0"
+          },
+          "invalid-promql": {
+            "exit": 1,
+            "diagnostic": "promql-syntax",
+            "rule_line": 5,
+            "status": "invalid",
+            "version": "3.16.0"
+          },
+          "invalid-rule-yaml": {
+            "exit": 1,
+            "diagnostic": "rule-yaml",
+            "rule_line": 6,
+            "status": "invalid",
+            "version": "3.16.0"
+          },
+          "oversize": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "scope or reviewed runtime unavailable"
+          },
+          "outside": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "scope or reviewed runtime unavailable"
+          },
+          "symlink": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "scope or reviewed runtime unavailable"
+          },
+          "wrong-executable": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "scope or reviewed runtime unavailable"
+          }
+        }
+      },
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_promtool_rule_validation.py": "118b9f7a02e76a6b85717c384a7b14bedbd0ea7398ee4e2b9fc85cdb861ace1b",
+        "skills/prometheus-rule-validation/SKILL.md": "a16d37c016dbc94cc63b65ad5c0b4f1081a28346cc7627ab380d9827ad7c18c8",
+        "tools/promtool-rule-validation/LICENSE.prometheus": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+        "tools/promtool-rule-validation/README.md": "58b000ab226d047eb63d90f2d09490003c25e41e467120cbc64ce637cddc501c",
+        "tools/promtool-rule-validation/check.py": "29bb56ca4bd5ba2ccbd53a922570eb82fc9f2cf15d3bfff876bbf0b6584de47b"
+      }
+    },
+    "font-unicode-coverage-review": {
+      "skill": "font-unicode-coverage-review",
+      "tool": "fonttools/fonttools",
+      "version": "4.69.1",
+      "revision": "ff8c937ebb9184b7b6223dcc7ebd006de14927f3",
+      "source": "https://github.com/fonttools/fonttools",
+      "license": "MIT",
+      "publisher": "Just van Rossum and fontTools contributors",
+      "publisher_evidence": "https://github.com/fonttools/fonttools/releases/tag/4.69.1",
+      "cost": 0,
+      "scope": "cmap format 4 and 12 reading only; no OpenType variable or font-building module, codecs, or plugins",
+      "permissions": "One bounded local TrueType on stdin. Staged verified pure Python subset; no network, source writes, or credentials.",
+      "artifact": "https://files.pythonhosted.org/packages/43/ef/3575cacafe63d7d78b639e815bb3637cd0a66c6365efc5aed636a92cdb12/fonttools-4.69.1-py3-none-any.whl",
+      "artifact_sha256": "20e9dfac71694d9eeae48bb53c877bdf43b914794d69a769940728a1929cc835",
+      "advisories": {
+        "pypi_exact_reported_advisories": 0,
+        "known_excluded_module": "fontTools.varLib",
+        "excluded_module_advisory": "https://github.com/fonttools/fonttools/security/advisories/GHSA-768j-98cg-p3fv"
+      },
+      "execution": {
+        "status": "passed",
+        "fixture": "synthetic TrueType SFNT cmap and maxp tables",
+        "cases": {
+          "format_12_mappings": {
+            "exit": 0,
+            "status": "covered",
+            "version": "4.69.1",
+            "cmap_format": 12,
+            "required": 3,
+            "missing": [],
+            "varlib_present": false
+          },
+          "format_4_mappings": {
+            "exit": 0,
+            "status": "covered",
+            "version": "4.69.1",
+            "cmap_format": 4,
+            "required": 3,
+            "missing": [],
+            "varlib_present": false
+          },
+          "missing_arabic_lam": {
+            "exit": 1,
+            "status": "missing-codepoints",
+            "version": "4.69.1",
+            "cmap_format": 12,
+            "required": 3,
+            "missing": [
+              "U+0644"
+            ],
+            "varlib_present": false
+          },
+          "truncated_sfnt": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "expected a standalone TrueType SFNT"
+          },
+          "oversized_cmap_range": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "cmap mapping count exceeds the limit"
+          },
+          "altered_artifact": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "fontTools wheel does not match the reviewed bytes"
+          },
+          "copied_virtual_environment": {
+            "exit": 0,
+            "copied_interpreter": true,
+            "status": "covered",
+            "version": "4.69.1",
+            "cmap_format": 12,
+            "required": 3,
+            "missing": [],
+            "varlib_present": false
+          }
+        }
+      },
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_font_unicode_coverage.py": "25105e2162152f483723ae1136dd92c3610875642f214e031d435ac55660737f",
+        "skills/font-unicode-coverage-review/SKILL.md": "b0570dc3bca9e8361b9535e2a1b691db2c1d8757ad3b5502b1bb080fc3433913",
+        "tools/fonttools-unicode-cmap/README.md": "524b363c5df7a60a907784538852dfbee1881d305b99e4db9f1ac07fbb2b0729",
+        "tools/fonttools-unicode-cmap/check.py": "ab47bcf28803eb409ec7d25c1f8fc0f9eac338f0b8970453a930b46807228e10",
+        "tools/fonttools-unicode-cmap/worker.py": "055c3d583c08084b1d470438dbb64793a2b9720c30652766f9a7e1700d118ee8"
+      }
+    },
+    "png-alpha-dimension-review": {
+      "skill": "png-alpha-dimension-review",
+      "tool": "lvandeve/lodepng",
+      "version": "20261102",
+      "revision": "079d5f920f602d306fef17e3edeb5810d82c9e55",
+      "source": "https://github.com/lvandeve/lodepng",
+      "license": "Zlib",
+      "publisher": "Lode Vandevenne",
+      "publisher_evidence": "https://github.com/lvandeve/lodepng/tree/079d5f920f602d306fef17e3edeb5810d82c9e55",
+      "cost": 0,
+      "scope": "Noninterlaced RGBA PNG only; no encoding, disk, ancillary or C++ options.",
+      "permissions": "One bounded PNG on stdin. Staged verified native decoder, fixed scanline budget, no network or project access.",
+      "artifact": {
+        "lodepng.cpp": "32cdd7a395b5476a3fe4615305a99066dc4d37aaea6988643cca8b4eccc352cc",
+        "lodepng.h": "a49b98b45ea603a05e2a77bd6b0320e7535a9c6e18aef8ce904692a3e02b87ab",
+        "LICENSE": "bdafa318b8e637d600ca1b60545e894881977a16a16b74809c95e805701621e3"
+      },
+      "artifact_sha256": "0c42d758ba63aa41e0e8cecb1d7c0451e0222bf9cd681c4485d5a571781310ec",
+      "advisories": {
+        "github_publisher_advisories": 0,
+        "compiler": "Debian GCC 14.2.0",
+        "dynamic_dependencies": [
+          "libc.so.6"
+        ]
+      },
+      "execution": {
+        "status": "passed",
+        "fixture": "synthetic noninterlaced 8-bit RGBA PNG",
+        "cases": {
+          "correct_icon": {
+            "exit": 0,
+            "revision": "079d5f920f602d306fef17e3edeb5810d82c9e55",
+            "status": "passed",
+            "width": 4,
+            "height": 3,
+            "fully_transparent_pixels": 1,
+            "visible_pixels": 11,
+            "mismatches": []
+          },
+          "wrong_dimensions": {
+            "exit": 1,
+            "revision": "079d5f920f602d306fef17e3edeb5810d82c9e55",
+            "status": "failed",
+            "width": 5,
+            "height": 3,
+            "fully_transparent_pixels": 1,
+            "visible_pixels": 14,
+            "mismatches": [
+              "dimensions"
+            ]
+          },
+          "opaque_icon": {
+            "exit": 1,
+            "revision": "079d5f920f602d306fef17e3edeb5810d82c9e55",
+            "status": "failed",
+            "width": 4,
+            "height": 3,
+            "fully_transparent_pixels": 0,
+            "visible_pixels": 12,
+            "mismatches": [
+              "visible-artwork-and-transparent-background"
+            ]
+          },
+          "invisible_icon": {
+            "exit": 1,
+            "revision": "079d5f920f602d306fef17e3edeb5810d82c9e55",
+            "status": "failed",
+            "width": 4,
+            "height": 3,
+            "fully_transparent_pixels": 12,
+            "visible_pixels": 0,
+            "mismatches": [
+              "visible-artwork-and-transparent-background"
+            ]
+          },
+          "truncated_png": {
+            "exit": 2,
+            "revision": "079d5f920f602d306fef17e3edeb5810d82c9e55",
+            "status": "refused",
+            "reason": "PNG decode failed"
+          },
+          "scanline_budget": {
+            "exit": 2,
+            "revision": "079d5f920f602d306fef17e3edeb5810d82c9e55",
+            "status": "refused",
+            "reason": "PNG decode failed"
+          }
+        }
+      },
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_png_alpha_dimension.py": "06785ea53c8895fa2472b4c6ddd5414d5ff2f916a3dee753958e0215ae0596a5",
+        "skills/png-alpha-dimension-review/SKILL.md": "d0fa3a7735124714b731893fd0070b8351a26e0efe9d60048db39811e07449e1",
+        "tools/lodepng-alpha-contract/README.md": "bde022a979d6e823e683492990699edfe726d8868cc1a32e3152c3aa3c134681",
+        "tools/lodepng-alpha-contract/check.py": "aa9ca0c8b3b6804f7f59d9da2590e9841c1c96010697698ef57f327f26db93ec",
+        "tools/lodepng-alpha-contract/decoder.c": "8cbe4f8f4381f7134fb1b9ccc21098791d546be00bb934affc1890bfa5ddfdc5"
+      }
+    }
+  },
+  "observations": [
+    {
+      "id": "skill:arabic-cp1256-encoding-audit",
+      "source_sha256": "d5561f8dcf716727ebd3cbb7915e010516ba8bac3f5a50cff3cc78cd5c3c2559",
+      "status": "passed",
+      "evidence": "arabic-cp1256-encoding-audit",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "gnu/glibc",
+      "source_sha256": "ca5c68b7b530be5b84f9cfe0cfbd5c68b5cc50a93f562d9fa1e9486d3578a812",
+      "status": "passed",
+      "evidence": "arabic-cp1256-encoding-audit",
+      "installed": true,
+      "version": "2.41-12+deb13u5"
+    },
+    {
+      "id": "skill:xml-xsd-contract-review",
+      "source_sha256": "837513cc8861ee5c6998d641f96aa66660ae6c645f31f567b5e6efc97893fd81",
+      "status": "passed",
+      "evidence": "xml-xsd-contract-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "lxml/lxml",
+      "source_sha256": "81b64c6882087e1a92bab1064e91297800371bb8808c9bb4a689d9002ce58021",
+      "status": "passed",
+      "evidence": "xml-xsd-contract-review",
+      "installed": true,
+      "version": "6.2.1"
+    },
+    {
+      "id": "skill:avro-reader-compatibility-review",
+      "source_sha256": "834b6b15051c16b6be7c7158925c91f1a399a9daf353cdc1d2cc85a5e715d83f",
+      "status": "passed",
+      "evidence": "avro-reader-compatibility-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "apache/avro",
+      "source_sha256": "9be4a0e1f9d2edc75c359cdcfbd064b26728bc0f6a4f1ed3cb3dae04cc244bb1",
+      "status": "passed",
+      "evidence": "avro-reader-compatibility-review",
+      "installed": true,
+      "version": "1.12.2"
+    },
+    {
+      "id": "skill:go-module-toolchain-review",
+      "source_sha256": "dc595890e89fd32425f2ce004785c706402c5d076406dbc0f7ce4206bfac8731",
+      "status": "passed",
+      "evidence": "go-module-toolchain-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "golang/go",
+      "source_sha256": "3efbfba1caa07806b96939c644c135970a32795bf5f0cc05f7261431214cca56",
+      "status": "passed",
+      "evidence": "go-module-toolchain-review",
+      "installed": true,
+      "version": "1.27.4"
+    },
+    {
+      "id": "skill:python-installation-inventory-review",
+      "source_sha256": "b68ae55103e69a56acdd77bdbfeef1177d362d32eab7a2b7abbcc0cc36f0380a",
+      "status": "passed",
+      "evidence": "python-installation-inventory-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "pypa/pip",
+      "source_sha256": "40fe4a27383625c04a75bec4e1cba192b3e2eafabf259126a721831535f94c13",
+      "status": "passed",
+      "evidence": "python-installation-inventory-review",
+      "installed": true,
+      "version": "26.3"
+    },
+    {
+      "id": "skill:mime-content-contract-review",
+      "source_sha256": "2485aa149c412ba9904bb41c2809a8955253da1845e88d1c1ffb478330182464",
+      "status": "passed",
+      "evidence": "mime-content-contract-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "file/file",
+      "source_sha256": "3bd7ae81a24716944b52ca5ac3ad3c5dce1fa90dc0a4648b9634b0d6a6968aa8",
+      "status": "passed",
+      "evidence": "mime-content-contract-review",
+      "installed": true,
+      "version": "5.46"
+    },
+    {
+      "id": "skill:certificate-chain-review",
+      "source_sha256": "775f7326a7bbe23a89f422f2ffe9b8c3842bb2c1f0c8f35db003483dafe47173",
+      "status": "passed",
+      "evidence": "certificate-chain-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "openssl/openssl",
+      "source_sha256": "03d91a4d744fd0f11a1519eac76c08b3cacef5e11f9f4d3e16eccc21c6266af2",
+      "status": "passed",
+      "evidence": "certificate-chain-review",
+      "installed": true,
+      "version": "3.5.10-1~deb13u1"
+    },
+    {
+      "id": "skill:prometheus-rule-validation",
+      "source_sha256": "61a40874c012ec40434de53463fe39a17417685adc09664661c541428a8b2292",
+      "status": "passed",
+      "evidence": "prometheus-rule-validation",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "prometheus/prometheus",
+      "source_sha256": "5d11382755339767d6f75d79cfe5276e778954d9842cb113996f60f4d3dbc9f8",
+      "status": "passed",
+      "evidence": "prometheus-rule-validation",
+      "installed": true,
+      "version": "3.16.0"
+    },
+    {
+      "id": "skill:font-unicode-coverage-review",
+      "source_sha256": "9389f1b28eb0513a3c438616baf601daab91f54856b7bd142051a44bbb9fdffd",
+      "status": "passed",
+      "evidence": "font-unicode-coverage-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "fonttools/fonttools",
+      "source_sha256": "6b3d42ec5e4261cdd58c9bf433a9d40e1250b6d0957b73cfb5901c94619b2e06",
+      "status": "passed",
+      "evidence": "font-unicode-coverage-review",
+      "installed": true,
+      "version": "4.69.1"
+    },
+    {
+      "id": "skill:png-alpha-dimension-review",
+      "source_sha256": "cd5ac9424b8763360bbdcc1d645975fbf8a47e4a81a63d7f4aa2258393d68f8a",
+      "status": "passed",
+      "evidence": "png-alpha-dimension-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "lvandeve/lodepng",
+      "source_sha256": "50d4c31f22a6426f02a742f8b3f4ec4472bf54000e32a50a5ca41c780b0202f8",
+      "status": "passed",
+      "evidence": "png-alpha-dimension-review",
+      "installed": true,
+      "version": "20261102"
+    }
+  ],
+  "local_routes": [
+    {
+      "prompt": "Audit Arabic CP1256 encoding in this repository",
+      "skill": "arabic-cp1256-encoding-audit",
+      "tool": "gnu/glibc"
+    },
+    {
+      "prompt": "افحص ترميز CP1256 العربي في هذا المستودع",
+      "skill": "arabic-cp1256-encoding-audit",
+      "tool": "gnu/glibc"
+    },
+    {
+      "prompt": "Audit XML XSD validation in this repository",
+      "skill": "xml-xsd-contract-review",
+      "tool": "lxml/lxml"
+    },
+    {
+      "prompt": "افحص ملف XML وفق مخطط XSD في هذا المستودع",
+      "skill": "xml-xsd-contract-review",
+      "tool": "lxml/lxml"
+    },
+    {
+      "prompt": "Audit Avro reader schema compatibility in this repository",
+      "skill": "avro-reader-compatibility-review",
+      "tool": "apache/avro"
+    },
+    {
+      "prompt": "افحص توافق مخطط Avro في هذا المستودع",
+      "skill": "avro-reader-compatibility-review",
+      "tool": "apache/avro"
+    },
+    {
+      "prompt": "Audit Go module toolchain directives in this repository",
+      "skill": "go-module-toolchain-review",
+      "tool": "golang/go"
+    },
+    {
+      "prompt": "افحص توجيهات وحدة Go في هذا المستودع",
+      "skill": "go-module-toolchain-review",
+      "tool": "golang/go"
+    },
+    {
+      "prompt": "Audit installed Python package inventory in this repository",
+      "skill": "python-installation-inventory-review",
+      "tool": "pypa/pip"
+    },
+    {
+      "prompt": "افحص جرد حزم بايثون المثبتة في هذا المستودع",
+      "skill": "python-installation-inventory-review",
+      "tool": "pypa/pip"
+    },
+    {
+      "prompt": "Audit the MIME content type of this artifact in this repository",
+      "skill": "mime-content-contract-review",
+      "tool": "file/file"
+    },
+    {
+      "prompt": "افحص نوع محتوى ملف MIME في هذا المستودع",
+      "skill": "mime-content-contract-review",
+      "tool": "file/file"
+    },
+    {
+      "prompt": "Audit the certificate trust chain in this repository",
+      "skill": "certificate-chain-review",
+      "tool": "openssl/openssl"
+    },
+    {
+      "prompt": "افحص سلسلة الثقة لشهادة TLS في هذا المستودع",
+      "skill": "certificate-chain-review",
+      "tool": "openssl/openssl"
+    },
+    {
+      "prompt": "Audit Prometheus alert rule syntax in this repository",
+      "skill": "prometheus-rule-validation",
+      "tool": "prometheus/prometheus"
+    },
+    {
+      "prompt": "افحص قواعد تنبيه Prometheus في هذا المستودع",
+      "skill": "prometheus-rule-validation",
+      "tool": "prometheus/prometheus"
+    },
+    {
+      "prompt": "Audit TrueType font Unicode cmap coverage in this repository",
+      "skill": "font-unicode-coverage-review",
+      "tool": "fonttools/fonttools"
+    },
+    {
+      "prompt": "افحص تغطية يونيكود في خط TTF في هذا المستودع",
+      "skill": "font-unicode-coverage-review",
+      "tool": "fonttools/fonttools"
+    },
+    {
+      "prompt": "Audit PNG alpha dimensions in this repository",
+      "skill": "png-alpha-dimension-review",
+      "tool": "lvandeve/lodepng"
+    },
+    {
+      "prompt": "افحص شفافية وأبعاد PNG في هذا المستودع",
+      "skill": "png-alpha-dimension-review",
+      "tool": "lvandeve/lodepng"
+    }
+  ],
+  "offline_research_replay": {
+    "network": "private Bubblewrap network namespace, no model",
+    "tool_sha256": "ca5f54f3eec65a7326d95bcffb8bf2a7de7df82187d79ff8b1a5564ecaca637b",
+    "scope": "Only the public ARCHITECTURE.md snapshot was mounted as input.",
+    "result": {
+      "schema": "gaie.offline-snapshot-research/1",
+      "mode": "deterministic-lexical",
+      "status": "matched",
+      "files_read": 1,
+      "bytes_read": 11597,
+      "matching_lines": 1,
+      "citations": [
+        {
+          "path": "ARCHITECTURE.md",
+          "line": 94,
+          "source_sha256": "cd2cc48e12fe7b3f45eed373bb4548ba0f3b2c2150e7f37b0554f1b3367727cc",
+          "line_sha256": "4b02c9737f87314acbdf75de2aa33a84ea44ebfef91f43ad2859dcf18d101d03",
+          "quote": "|L20 Independent Engineering Assurance|Source-bound evidence, independent review, release provenance|Source-bound test, scenario and review receipts; a reviewer never reviews its own work or its owned paths; hashes do not authenticate reviewers|"
+        }
+      ]
+    }
+  }
+}

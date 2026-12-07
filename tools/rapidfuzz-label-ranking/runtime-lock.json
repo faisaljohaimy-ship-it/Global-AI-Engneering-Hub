@@ -1,0 +1,136 @@
+{
+  "platform": "Debian 13 Linux x86_64",
+  "interpreter": "CPython 3.13.5",
+  "unicode_database_version": "15.1.0",
+  "wheel": {
+    "name": "RapidFuzz",
+    "version": "3.14.7",
+    "filename": "rapidfuzz-3.14.7-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+    "sha256": "9f23fb5bdaabb26ce2bac59b116a62afce2e1e7c699ebdb77e83d20d49cbd99f",
+    "url": "https://files.pythonhosted.org/packages/b5/0f/b140f44d5dda6bd15944ce0de53902259d7599f651dd43a53b6303984ead/rapidfuzz-3.14.7-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+    "license": "MIT"
+  },
+  "selected_backend": "rapidfuzz.distance.metrics_cpp",
+  "runtime_packages": {
+    "libbz2-1.0": "1.0.8-6",
+    "libc6": "2.41-12+deb13u4",
+    "libexpat1": "2.9.0-1~deb13u1",
+    "libgcc-s1": "14.2.0-19",
+    "liblzma5": "5.8.1-1+deb13u2",
+    "libpython3.13-stdlib": "3.13.5-2+deb13u5",
+    "libstdc++6": "14.2.0-19",
+    "python3.13-minimal": "3.13.5-2+deb13u5",
+    "zlib1g": "1:1.3.dfsg+really1.3.1-1+deb13u1"
+  },
+  "loaded_native_files": [
+    {
+      "path": "/usr/bin/python3.13",
+      "source": "observed Debian 13 runtime",
+      "sha256": "889c603f0d17cb54060951bcf4c4f9b8c9ebd9e52b392c70209bbb9755d797d9"
+    },
+    {
+      "path": "/usr/lib/python3.13/lib-dynload/_bz2.cpython-313-x86_64-linux-gnu.so",
+      "source": "observed Debian 13 runtime",
+      "sha256": "03d72a4d9ef7ade86971407b45790bf4aa66050f18f496b0c039b7af1689c4e2"
+    },
+    {
+      "path": "/usr/lib/python3.13/lib-dynload/_lzma.cpython-313-x86_64-linux-gnu.so",
+      "source": "observed Debian 13 runtime",
+      "sha256": "5256bdb6fb1df2b0d8354aa1ba56114b1e5057c54d50e6f74c05144c74ee117a"
+    },
+    {
+      "path": "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
+      "source": "observed Debian 13 runtime",
+      "sha256": "c8438e4fde1934e61c88311633f00949ff645d5c04cdb8671fa3d78164d2f307"
+    },
+    {
+      "path": "/usr/lib/x86_64-linux-gnu/libbz2.so.1.0.4",
+      "source": "observed Debian 13 runtime",
+      "sha256": "c630f057efedc12f848710d71f40283895591e5b4608539f387895c64e0553da"
+    },
+    {
+      "path": "/usr/lib/x86_64-linux-gnu/libc.so.6",
+      "source": "observed Debian 13 runtime",
+      "sha256": "9792e3cbb541c8f44c7acf5f14f4022ea62998ecc787d326bed4d8b6547dfd92"
+    },
+    {
+      "path": "/usr/lib/x86_64-linux-gnu/libexpat.so.1.13.0",
+      "source": "observed Debian 13 runtime",
+      "sha256": "36e7e50d21edcabed383bfddc594bb261c1c7cce456afdf23c5f53e849cda67c"
+    },
+    {
+      "path": "/usr/lib/x86_64-linux-gnu/libgcc_s.so.1",
+      "source": "observed Debian 13 runtime",
+      "sha256": "30c61ab012a4241bed033725a09b61f5fdd3bb7df95ee852d0b096520524c7af"
+    },
+    {
+      "path": "/usr/lib/x86_64-linux-gnu/liblzma.so.5.8.1",
+      "source": "observed Debian 13 runtime",
+      "sha256": "7ca392e92ebb94b6f8ee094cbd5243185e4452377b94acc657f7ba8c8f9dda2c"
+    },
+    {
+      "path": "/usr/lib/x86_64-linux-gnu/libm.so.6",
+      "source": "observed Debian 13 runtime",
+      "sha256": "6d567d53e895273ca14a1f9dc164fc6c8d39aed2f60aa46a733c2784228915f3"
+    },
+    {
+      "path": "/usr/lib/x86_64-linux-gnu/libpthread.so.0",
+      "source": "observed Debian 13 runtime",
+      "sha256": "85e21f7dba0394411d00959176fd18b470e575b0b05f1f4f41e5636802ce0500"
+    },
+    {
+      "path": "/usr/lib/x86_64-linux-gnu/libstdc++.so.6.0.33",
+      "source": "observed Debian 13 runtime",
+      "sha256": "972bb2a18b71140dab0240f8a1f68ab3fb1d56bcd4c4f824a91b70888faf5a00"
+    },
+    {
+      "path": "/usr/lib/x86_64-linux-gnu/libz.so.1.3.1",
+      "source": "observed Debian 13 runtime",
+      "sha256": "6c13931760210e8b391b63a337dfe4071346c4ad6e3827694edb7b6989bb16dd"
+    },
+    {
+      "path": "rapidfuzz/_feature_detector_cpp.cpython-313-x86_64-linux-gnu.so",
+      "source": "verified wheel",
+      "sha256": "7fe2f09012179454d79829cfd0b8a45d6b6f4781df194ebbe56bee126781b284"
+    },
+    {
+      "path": "rapidfuzz/distance/_initialize_cpp.cpython-313-x86_64-linux-gnu.so",
+      "source": "verified wheel",
+      "sha256": "7bd244a465720dd39eb06844e48a08d868f28094425646d9a5bb403cada79c64"
+    },
+    {
+      "path": "rapidfuzz/distance/metrics_cpp.cpython-313-x86_64-linux-gnu.so",
+      "source": "verified wheel",
+      "sha256": "ae4d182108ae84e2941f2b3e2cf23d5199286aa8234bf33cb1c4a786abaf1870"
+    },
+    {
+      "path": "rapidfuzz/distance/metrics_cpp_avx2.cpython-313-x86_64-linux-gnu.so",
+      "source": "verified wheel",
+      "sha256": "3cf1d691f6d65aa01eec0ca6107ec7c1f5f587805c5eca15ca6542c2dd50d368"
+    },
+    {
+      "path": "rapidfuzz/fuzz_cpp_avx2.cpython-313-x86_64-linux-gnu.so",
+      "source": "verified wheel",
+      "sha256": "0108d56e6378cbaf13c2492e4a08f3ec79329fc02c666a3abc1932a86e6bcdc7"
+    },
+    {
+      "path": "rapidfuzz/process_cpp_impl.cpython-313-x86_64-linux-gnu.so",
+      "source": "verified wheel",
+      "sha256": "dbd69d74821a0bbf46672fa388f512a1152fcc370a2384c0474185fd7d8e4550"
+    },
+    {
+      "path": "rapidfuzz/utils_cpp.cpython-313-x86_64-linux-gnu.so",
+      "source": "verified wheel",
+      "sha256": "47397407daa261c8af9ab4353d8250f495cdb24c071364c84b83f32935a4bd20"
+    }
+  ],
+  "publisher_build_revision": "9eda587d993b86f04ba2433d4e07ddcb1a2b851a",
+  "wheel_build_links": {
+    "extern/rapidfuzz-cpp": "194bcb34134a96e831e7eda2d6400e50c4390e46",
+    "extern/taskflow": "130f7952469c01eef8d7b635710bf9a8043f3172"
+  },
+  "native_source_license_sha256": {
+    "rapidfuzz-cpp": "529ac8f069bd6aa633a2da2bea8de4299f43dec428aa407585f2b460dd98944f",
+    "taskflow": "faf83f38fcf7db09c7817a3a4b05dc40bbc1c0560c7ec6e6873aad5536e45776"
+  }
+}

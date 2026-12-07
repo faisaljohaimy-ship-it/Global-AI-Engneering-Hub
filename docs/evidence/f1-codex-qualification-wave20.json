@@ -1,0 +1,990 @@
+{
+  "schema_version": 1,
+  "base_revision": "6fcc4a5f602fec174932733b9f9d20c484e1a382",
+  "recorded_at_utc": "2026-12-06T09:28:39.249494+00:00",
+  "scope": "Source-bound local fixture execution in the specified isolated environments. No external inference or protected connectors.",
+  "environment": {
+    "kind": "Codex Cloud Linux x86_64",
+    "identity_sha256": "41b84da877e14229ff98c04aaee5bf4277b146db27f83e4eb62c5ae135ef2ff0"
+  },
+  "coordination": {
+    "claude_intake": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/73",
+    "separate_items": [
+      "github/docs-drift",
+      "anthropic/session-report",
+      "opentelemetry/trace-check"
+    ],
+    "existing_tool_ids_qualified": 0,
+    "new_tool_ids": 3,
+    "new_skills": 3
+  },
+  "proofs": {
+    "click-option-contract-review": {
+      "version": "8.5.1",
+      "owner": "Codex",
+      "license": "BSD-3-Clause",
+      "publisher": "pallets/click",
+      "publisher_source": {
+        "tag": "8.5.1",
+        "revision": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+        "git_verified": false,
+        "wheel_sha256": "8bb5376d2006950386f8c6427613334a2acadc5f559cb80e638d00b4df957e37",
+        "sdist_sha256": "9bbfada76703fd1d784b83eea012e3e8c6a001a876543ef104fa56aaaeb072b4",
+        "git_archive_sha256": "1714dcb43cca7ae46708cf11f16d38a87d618a7491671cbbaa91a487f34c7d27",
+        "matched_wheel_members": {
+          "click/__init__.py": "5abfc54d37d47cc788b7e7a05e9514787f8c5a0b7db429d0f24d748ac89964ca",
+          "click/_compat.py": "8db1da2965cf3e5dc66c6c53833cbc613ea1cd2440b9d0eb6aa8360eb46d4913",
+          "click/_termui_impl.py": "51b485ef15b4858817817296ea16a85a8fead9ab097fe4fda7778897b8cc82f9",
+          "click/_textwrap.py": "ed9d0ded59a7fbae933524d4c29e8e5c96dc5174666044fd87d736b9c0fca104",
+          "click/_utils.py": "c7a62c70514253d091cbca49917fe16281556db1aa83bb389532180c47dc1233",
+          "click/_winconsole.py": "a6f0d49ef0be806a9730bd64a2e5b373a95d49de91fd7728595ff31d773f2db7",
+          "click/core.py": "fac4d7719a062666ae082f3bd2522e680c74e72deae4c4e6915644d924e2b8d8",
+          "click/decorators.py": "b8d08ddd7930a3df66003864bb2826e6dd11f14fe46411618d5e566f81d6efc1",
+          "click/exceptions.py": "1ef498df81b86ae8ff6d8451f3e4fc094f09c2aff5f8e72c454e1ecdfa337849",
+          "click/formatting.py": "f125b628692f8dfcfd43535b7a88cc1ee64137471f9d0243b389aa0cfea85e6b",
+          "click/globals.py": "80cf8d87a0383341c1fd2824685e4ce2770618c0c773f7e51d7bbdfe88781845",
+          "click/parser.py": "a09f9f53fde6bf1ba022e36d1da0804d9e7a9601261d18208c9892a84818ae30",
+          "click/py.typed": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "click/shell_completion.py": "c5fcba42d9c50bf90367b21a7a80c32fb43f6dda55d0847c7e357b4c95f4e71a",
+          "click/termui.py": "16f6546b36d647d191788fc912e32d93e8b64289517f004e6d9604f4896ad1ca",
+          "click/testing.py": "2ee6face37e5b0b7356382233d630a4645b53c62e54d36b54c6d1a49e7b5b5b3",
+          "click/types.py": "30a39185da37bbd98ef47153f7bfd310b04eac44bd9b9b2fe15998406337757e",
+          "click/utils.py": "4720e22c292047ff1a747546b1ba80e96d1d8e8158e2e21ff01cdddb6498db17",
+          "click-8.5.1.dist-info/licenses/LICENSE.txt": "9a8ad106a394e853bfe21f42f4e72d592819a22805d991b5f3275029292b658d"
+        },
+        "pypi_dsse_supplied_key_verified": true,
+        "pypi_workflow": {
+          "environment": "publish",
+          "kind": "GitHub",
+          "repository": "pallets/click",
+          "workflow": "publish.yaml"
+        },
+        "osv_exact_matches": [],
+        "github_repository_advisories": []
+      },
+      "publisher_evidence": "https://github.com/pallets/click/tree/cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+      "publisher_scope": "Official PyPI wheel DSSE statement verified against its supplied publisher certificate key, exact wheel digest and repository. Independent Fulcio and Rekor trust validation is outside this source receipt. 19 shipped source/license members byte-match the official sdist and tagged GitHub source.",
+      "wheel_sha256": "8bb5376d2006950386f8c6427613334a2acadc5f559cb80e638d00b4df957e37",
+      "sdist_sha256": "9bbfada76703fd1d784b83eea012e3e8c6a001a876543ef104fa56aaaeb072b4",
+      "proof_sha256": "0afe7acc19f5788586b4417807c6e97cb26edf5939e9c27c5d8f4b43475ee5bc",
+      "routing": {
+        "base_revision": "6ff53bc85e7a8ba061e3ad8039cd62e950558efa",
+        "scope": "Actual F1 classifier in private policy overlay",
+        "routes": [
+          {
+            "prompt": "Audit Click typed option parsing in this repository",
+            "status": "routed",
+            "skill": "click-option-contract-review",
+            "tools": [
+              "pallets/click"
+            ]
+          },
+          {
+            "prompt": "افحص تحليل الخيارات باستخدام Click في هذا المستودع",
+            "status": "routed",
+            "skill": "click-option-contract-review",
+            "tools": [
+              "pallets/click"
+            ]
+          },
+          {
+            "prompt": "Audit Click release notes in this repository",
+            "status": "routed",
+            "skill": "gaie-audit",
+            "tools": [
+              "gaie.router",
+              "gaie.audit",
+              "gaie.inventory",
+              "gaie.verifier"
+            ]
+          },
+          {
+            "prompt": "Inspect host shell options for the current project",
+            "status": "routed",
+            "skill": "gaie-audit",
+            "tools": [
+              "gaie.router",
+              "gaie.audit",
+              "gaie.inventory",
+              "gaie.verifier"
+            ]
+          },
+          {
+            "prompt": "كم يساوي ٢ زائد ٢؟",
+            "status": "ignored",
+            "skill": null,
+            "tools": []
+          }
+        ]
+      },
+      "runtime": {
+        "platform": "Linux x86_64",
+        "python": "CPython 3.13",
+        "python_sha256": "889c603f0d17cb54060951bcf4c4f9b8c9ebd9e52b392c70209bbb9755d797d9",
+        "network": false,
+        "isolation": "Bubblewrap private network differs from parent and has only loopback, empty inherited environment, read-only wheel and worker, 8-second wall limit"
+      },
+      "permissions": "One explicitly selected exact wheel and a small JSON contract. Fixed in-memory command with reviewed argument tuples; no arbitrary argv, app discovery, shell, user config or external sockets.",
+      "cost_incremental_usd": 0,
+      "skill": "click-option-contract-review",
+      "tool": "pallets/click",
+      "source": "https://github.com/pallets/click",
+      "revision": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "defaults": {
+            "exit": 0,
+            "status": "matched",
+            "version": "8.5.1",
+            "fixture": "defaults",
+            "observed": {
+              "click_exit": 0,
+              "count": 2,
+              "mode": "compact",
+              "verbose": false,
+              "tags": []
+            },
+            "network_interfaces": [
+              "lo"
+            ],
+            "network_namespace_isolated": true
+          },
+          "typed": {
+            "exit": 0,
+            "status": "matched",
+            "version": "8.5.1",
+            "fixture": "typed",
+            "observed": {
+              "click_exit": 0,
+              "count": 4,
+              "mode": "wide",
+              "verbose": true,
+              "tags": [
+                "alpha",
+                "beta"
+              ]
+            },
+            "network_interfaces": [
+              "lo"
+            ],
+            "network_namespace_isolated": true
+          },
+          "explicit-off": {
+            "exit": 0,
+            "status": "matched",
+            "version": "8.5.1",
+            "fixture": "explicit-off",
+            "observed": {
+              "click_exit": 0,
+              "count": 2,
+              "mode": "compact",
+              "verbose": false,
+              "tags": [
+                "عينة"
+              ]
+            },
+            "network_interfaces": [
+              "lo"
+            ],
+            "network_namespace_isolated": true
+          },
+          "lower-bound": {
+            "exit": 0,
+            "status": "matched",
+            "version": "8.5.1",
+            "fixture": "lower-bound",
+            "observed": {
+              "click_exit": 0,
+              "count": 1,
+              "mode": "compact",
+              "verbose": false,
+              "tags": []
+            },
+            "network_interfaces": [
+              "lo"
+            ],
+            "network_namespace_isolated": true
+          },
+          "upper-bound": {
+            "exit": 0,
+            "status": "matched",
+            "version": "8.5.1",
+            "fixture": "upper-bound",
+            "observed": {
+              "click_exit": 0,
+              "count": 8,
+              "mode": "compact",
+              "verbose": false,
+              "tags": []
+            },
+            "network_interfaces": [
+              "lo"
+            ],
+            "network_namespace_isolated": true
+          },
+          "range-error": {
+            "exit": 0,
+            "status": "matched",
+            "version": "8.5.1",
+            "fixture": "range-error",
+            "observed": {
+              "click_exit": 2,
+              "diagnostic": "range-error"
+            },
+            "network_interfaces": [
+              "lo"
+            ],
+            "network_namespace_isolated": true
+          },
+          "integer-error": {
+            "exit": 0,
+            "status": "matched",
+            "version": "8.5.1",
+            "fixture": "integer-error",
+            "observed": {
+              "click_exit": 2,
+              "diagnostic": "integer-error"
+            },
+            "network_interfaces": [
+              "lo"
+            ],
+            "network_namespace_isolated": true
+          },
+          "choice-error": {
+            "exit": 0,
+            "status": "matched",
+            "version": "8.5.1",
+            "fixture": "choice-error",
+            "observed": {
+              "click_exit": 2,
+              "diagnostic": "choice-error"
+            },
+            "network_interfaces": [
+              "lo"
+            ],
+            "network_namespace_isolated": true
+          },
+          "missing-value": {
+            "exit": 0,
+            "status": "matched",
+            "version": "8.5.1",
+            "fixture": "missing-value",
+            "observed": {
+              "click_exit": 2,
+              "diagnostic": "missing-value"
+            },
+            "network_interfaces": [
+              "lo"
+            ],
+            "network_namespace_isolated": true
+          },
+          "mismatched-types-and-priority": {
+            "exit": 1,
+            "status": "option-contract-mismatch",
+            "version": "8.5.1",
+            "fixture": "typed",
+            "observed": {
+              "click_exit": 0,
+              "count": 4,
+              "mode": "wide",
+              "verbose": true,
+              "tags": [
+                "alpha",
+                "beta"
+              ]
+            },
+            "network_interfaces": [
+              "lo"
+            ],
+            "network_namespace_isolated": true
+          },
+          "mismatched-diagnostic": {
+            "exit": 1,
+            "status": "option-contract-mismatch",
+            "version": "8.5.1",
+            "fixture": "range-error",
+            "observed": {
+              "click_exit": 2,
+              "diagnostic": "range-error"
+            },
+            "network_interfaces": [
+              "lo"
+            ],
+            "network_namespace_isolated": true
+          },
+          "unknown-fixture": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Unknown approved fixture"
+          },
+          "caller-argv": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Expected only fixture and expected fields"
+          },
+          "caller-environment": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Expected only fixture and expected fields"
+          },
+          "invalid-expected-count": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Invalid expected parsed options"
+          },
+          "invalid-expected-mode": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Invalid expected parsed options"
+          },
+          "too-many-expected-tags": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Invalid expected parsed options"
+          },
+          "missing-expected-option": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Invalid expected parsed options"
+          },
+          "unknown-expected-usage": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Unknown expected usage error"
+          },
+          "duplicate-json": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Duplicate fixture field"
+          },
+          "invalid-json": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Expecting value: line 1 column 12 (char 11)"
+          },
+          "oversized-json": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Fixture byte limit exceeded"
+          },
+          "altered-wheel": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Wheel differs from the reviewed artifact"
+          },
+          "linked-wheel": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Reviewed local runtime unavailable"
+          }
+        }
+      },
+      "reviewed_intake_sha256": "96d270e476cb324b891f2a6dde3f8bf33bf5f65eb8e4967c7777f77e651b9f25",
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_click_option_contract.py": "ab70e78ca4675511ee172102b9316b24152c7788c6afc68c7c3a6af982cbdd06",
+        "skills/click-option-contract-review/SKILL.md": "941e91d0607580c04d7f67fb35a9e734fe419e63e7485673278b6976a5c91f1c",
+        "tools/click-option-contract/README.md": "35934f497854c022f12bb8ae4c2f1ac1cee60aa46a9e934f297d6ca9ff743f68",
+        "tools/click-option-contract/check.py": "0f98e4afaa398ff9e37fdadf7159ea0eb52ae0b5f165fe7f18eb71408dde2240",
+        "tools/click-option-contract/worker.py": "c1c4102ddd1e6a0f1d9c3cd643dd7ea64a7bf2e920f38a5c838b6ce39755a36e"
+      }
+    },
+    "qrcode-matrix-contract-review": {
+      "version": "8.2",
+      "license": "BSD-3-Clause AND MIT",
+      "publisher": "lincolnloop/python-qrcode",
+      "owner": "Codex",
+      "publisher_evidence": "https://github.com/lincolnloop/python-qrcode/tree/3704f57a1107dbf553a50f5b531da3859abe19cf",
+      "publisher_detail": {
+        "commit_signature_github_verified": true,
+        "osv_exact_version_advisories": [],
+        "pypi_provenance_status": "404",
+        "release_tag": "v8.2",
+        "repository": "lincolnloop/python-qrcode",
+        "revision": "3704f57a1107dbf553a50f5b531da3859abe19cf",
+        "sdist_sha256": "35c3f2a4172b33136ab9f6b3ef1c00260dd2f66f858f24d88418a015f446506c",
+        "status": "passed",
+        "tag_signature_github_verified": true,
+        "tagged_source_archive_sha256": "d3582b83c04c947ddf9aba0e6e61ff59392e3025ab6c9c120eb6d7de5d3d49ef",
+        "wheel_sdist_and_tag_members_sha256": {
+          "qrcode-8.2.dist-info/LICENSE": "40dfb903c94ee3f789500131311186548ecba5cefd3557623d7700e2522ab994",
+          "qrcode/LUT.py": "3635ca3df1d24c56282e51a45e11637f6394abf1060fa9ab772607206ddd35c9",
+          "qrcode/__init__.py": "d02f23c778031d2278cb27651cdd35cadca2a4d876a4c3b75584bd0e4fa6e285",
+          "qrcode/base.py": "f49ff52f29c5e5d5c92b5e00cecf17c87258eba15f4e5b9827ae85f198de4ad6",
+          "qrcode/compat/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "qrcode/compat/etree.py": "ac4c96440f5032c545bdaffdace76d877440911a453a6905e7d736110338e201",
+          "qrcode/compat/png.py": "3827b95acba24c8fd44ea9b256a2db70996849b66f80260974c0b39cabcc0823",
+          "qrcode/console_scripts.py": "9fe6d0e6fa4ab5c8c6df49758e443fab6d874d5e17f8910cc242d17499e8f2f7",
+          "qrcode/constants.py": "d02b1af1861d790f0d685ad19ade3799a560d763bcf5dfa82a088a01520edace",
+          "qrcode/exceptions.py": "2f67d9b9838ab1cbdd9fbdab6bec05f06c2caf6641f5e4595aba757f4203c781",
+          "qrcode/image/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "qrcode/image/base.py": "8c2adbb78503d597ce0bc8cc1632b77a565f81427b33f16c1ca44c56f8def811",
+          "qrcode/image/pil.py": "cb96b7b7a541e209efb132b8792474e181153ff424f36893d4d5cbea314fd634",
+          "qrcode/image/pure.py": "07c3c900dbc01cfc9dd43681b400bcdc2b1bdb129b67e7cfe12496bb0d4d36f5",
+          "qrcode/image/styledpil.py": "442ec9a034be5337b3da737e236c7078fb065f7a980de1e0f187a94f615b3bf3",
+          "qrcode/image/styles/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "qrcode/image/styles/colormasks.py": "87c6ac22f40a31346eaba6c5cef6a2660172a1afb6b6abc86ff841e47e57c0cd",
+          "qrcode/image/styles/moduledrawers/__init__.py": "324970e528d88866ecd80ca6dfc8f0c2b2add299491b3c0856067efa388e5417",
+          "qrcode/image/styles/moduledrawers/base.py": "80b16adb4a74eed0449ac15f8ab10cd7d5d9b2162c68d3f65abd54340909abdd",
+          "qrcode/image/styles/moduledrawers/pil.py": "9644fc23cabc3d407f4dd601acfe4397328df14b505be5d0118aa85c15a40fb6",
+          "qrcode/image/styles/moduledrawers/svg.py": "f969e012f645f0bc2d4e95a649db74b4367a74ab58ccb72d603358f8c8bb72b7",
+          "qrcode/image/svg.py": "1b6766bb26d53f77f0920cab145e517d04f776958309897cd0e29ed976a5f205",
+          "qrcode/main.py": "385eee1c3033d938a1a5ee857ed79fe9f8951f6b69a152797a42c2206e25c890",
+          "qrcode/release.py": "c098d51249569c04d487c094f3c1c42b285481953d873a65fff499632c8d519a",
+          "qrcode/tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "qrcode/tests/consts.py": "4e7d806c8f734c48bf2a2022b21e9fef801b056ad983c03e26cf234eb37fbc5d",
+          "qrcode/tests/test_example.py": "cf9a794e7ba69e3d045ac2a8e98278bee51033b2a38acbe02f06c9b7cc13006d",
+          "qrcode/tests/test_qrcode.py": "14f8df7662c05dad25adbb294176ed0f5c0f28c82008e3cdfcee2d4fe8cb26e8",
+          "qrcode/tests/test_qrcode_pil.py": "9b5d927c89a77e0ab3bca99d47898c4024956fd1b2367349e04771c239bbb6eb",
+          "qrcode/tests/test_qrcode_pypng.py": "7e04ebefcbd7d53fdc1f4de64bf8a41c982821328b535d5b24c5c4774526e720",
+          "qrcode/tests/test_qrcode_svg.py": "db57a79598d73549b433f6682bf00ca74504e2610ba02788584e94bde42c2709",
+          "qrcode/tests/test_release.py": "495097531e0178dcff777a2c6c135d5b6377aecb5b12b1af63937657f907ae17",
+          "qrcode/tests/test_script.py": "d60721a647bf0ca64b121b4de5c6490594d3dbc7e16e3bd77c03edb6fbcce6d0",
+          "qrcode/tests/test_util.py": "3e09e9d434457b8e18447f5d791f7ff4d6fdcc7fac91aeb5088624556c2ecbd0",
+          "qrcode/util.py": "54e1b846b27a4243ecd1f2da6647de330c70c5d2292ac4479ba757be3a3d625e"
+        },
+        "wheel_sha256": "16e64e0716c14960108e85d853062c9e8bba5ca8252c0b4d0231b9df4060ff4f"
+      },
+      "publisher_scope": "Signed Git tag and commit, exact official wheel and source members. Provenance endpoint returned 404.",
+      "proof_sha256": "4c5446f5702ae1f36dbfd63b0d6a4c89dc0dd1f35ddce87a1ec00ff29418ef8d",
+      "permissions": "Read pinned wheel and select a fixed in-memory QR sample. No caller text, device, browser, rendered image or external network.",
+      "runtime": {
+        "platform": "Linux x86_64",
+        "python": "CPython 3.13.5",
+        "network": false,
+        "isolation": "F1 Governor strict read-only namespace, sockets denied"
+      },
+      "cost_incremental_usd": 0,
+      "shared_evidence_inputs": {
+        "engineering_os/governor.py": "338420c31a4f31f68c1b8efd22917b1b29dd4652ba0effae3eb7df42d066aa15",
+        "engineering_os/contracts.py": "9420fbae0dca830d2719b755983ae61b53265a3413128c34b428c84b8e93ec23",
+        "engineering_os/__init__.py": "3b480d69dd6d595e5929668d3daa3aece10ae92700bc58e65b800660b01c9d66",
+        "scripts/security_scan.py": "b42c7fc9bc0377bce5580b9bc0a2d9d55e6efa085cc6012c98bc086fcf9a83d4",
+        "swarm/phase3/cage.py": "ef169e7e84b78a01ba322dbc5ffb2fc9cd08b29ef81f79261bbcded490eeeacd"
+      },
+      "skill": "qrcode-matrix-contract-review",
+      "tool": "lincolnloop/python-qrcode",
+      "source": "https://github.com/lincolnloop/python-qrcode",
+      "revision": "3704f57a1107dbf553a50f5b531da3859abe19cf",
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "known_alpha_matrix": {
+            "exit": 0,
+            "status": "matched",
+            "fixture": "alpha",
+            "version": "8.2",
+            "qr_version": 1,
+            "error_correction": "M",
+            "mask_pattern": 2,
+            "matrix_size": 29,
+            "quiet_zone_width": 4,
+            "matrix_sha256": "fb2b23181de90557911007c2781636a26707523521cbd9f45123cf77739dbd96",
+            "invariants": {
+              "dimensions": true,
+              "boolean_modules": true,
+              "quiet_zone": true,
+              "finder_patterns": true,
+              "timing_patterns": true,
+              "format_words": true,
+              "fixed_dark_module": true
+            },
+            "render_backend_imported": false
+          },
+          "known_beta_matrix": {
+            "exit": 0,
+            "status": "matched",
+            "fixture": "beta",
+            "version": "8.2",
+            "qr_version": 1,
+            "error_correction": "M",
+            "mask_pattern": 2,
+            "matrix_size": 29,
+            "quiet_zone_width": 4,
+            "matrix_sha256": "2eab4072d9d72a827b1d44a6946141405a1a81231cb96e38ac958533cc978ac1",
+            "invariants": {
+              "dimensions": true,
+              "boolean_modules": true,
+              "quiet_zone": true,
+              "finder_patterns": true,
+              "timing_patterns": true,
+              "format_words": true,
+              "fixed_dark_module": true
+            },
+            "render_backend_imported": false
+          },
+          "unexpected_matrix_digest": {
+            "exit": 1,
+            "status": "matrix-mismatch",
+            "fixture": "alpha",
+            "version": "8.2",
+            "qr_version": 1,
+            "error_correction": "M",
+            "mask_pattern": 2,
+            "matrix_size": 29,
+            "quiet_zone_width": 4,
+            "matrix_sha256": "fb2b23181de90557911007c2781636a26707523521cbd9f45123cf77739dbd96",
+            "invariants": {
+              "dimensions": true,
+              "boolean_modules": true,
+              "quiet_zone": true,
+              "finder_patterns": true,
+              "timing_patterns": true,
+              "format_words": true,
+              "fixed_dark_module": true
+            },
+            "render_backend_imported": false
+          },
+          "wrong_fixture_digest": {
+            "exit": 1,
+            "status": "matrix-mismatch",
+            "fixture": "beta",
+            "version": "8.2",
+            "qr_version": 1,
+            "error_correction": "M",
+            "mask_pattern": 2,
+            "matrix_size": 29,
+            "quiet_zone_width": 4,
+            "matrix_sha256": "2eab4072d9d72a827b1d44a6946141405a1a81231cb96e38ac958533cc978ac1",
+            "invariants": {
+              "dimensions": true,
+              "boolean_modules": true,
+              "quiet_zone": true,
+              "finder_patterns": true,
+              "timing_patterns": true,
+              "format_words": true,
+              "fixed_dark_module": true
+            },
+            "render_backend_imported": false
+          },
+          "raw_data": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Expected a fixture identifier and a matrix digest"
+          },
+          "output_path": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Expected a fixture identifier and a matrix digest"
+          },
+          "override_qr_version": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Expected a fixture identifier and a matrix digest"
+          },
+          "override_mask": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Expected a fixture identifier and a matrix digest"
+          },
+          "unknown_fixture": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Expected alpha or beta synthetic fixture"
+          },
+          "wrong_fixture_type": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Expected alpha or beta synthetic fixture"
+          },
+          "invalid_digest": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Expected a lowercase SHA-256 digest"
+          },
+          "uppercase_digest": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Expected a lowercase SHA-256 digest"
+          },
+          "malformed_json": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Expecting value: line 1 column 12 (char 11)"
+          },
+          "duplicate_key": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Duplicate QR contract member"
+          },
+          "oversized_request": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "QR matrix contract exceeds the byte limit"
+          },
+          "altered_wheel": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "QR wheel differs from the reviewed artifact"
+          },
+          "linked_wheel": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Reviewed local execution unavailable"
+          },
+          "hardlinked_wheel": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Expected the reviewed regular wheel artifact"
+          }
+        }
+      },
+      "reviewed_intake_sha256": "cc4a428f5a4b13e3e8d9ab80c71ca3e4ed4c9599bf36a9908fceb5ad865691e9",
+      "status": "passed",
+      "tracked_sources": {
+        "engineering_os/__init__.py": "3b480d69dd6d595e5929668d3daa3aece10ae92700bc58e65b800660b01c9d66",
+        "engineering_os/contracts.py": "9420fbae0dca830d2719b755983ae61b53265a3413128c34b428c84b8e93ec23",
+        "engineering_os/governor.py": "338420c31a4f31f68c1b8efd22917b1b29dd4652ba0effae3eb7df42d066aa15",
+        "scripts/probe_qrcode_matrix_contract.py": "3093c56c6ab9fc35db64ef43f90c2353ed90e8697f9f99d2ad0a3e0892f875ab",
+        "scripts/security_scan.py": "b42c7fc9bc0377bce5580b9bc0a2d9d55e6efa085cc6012c98bc086fcf9a83d4",
+        "skills/qrcode-matrix-contract-review/SKILL.md": "6dd211be8fad7dfedf00f9ee05b037a3dd96bcdf134480e701605405bbe8543d",
+        "swarm/phase3/cage.py": "ef169e7e84b78a01ba322dbc5ffb2fc9cd08b29ef81f79261bbcded490eeeacd",
+        "tools/qrcode-matrix-contract/README.md": "69618daeba8b63071ad68de56d4e5e18a5f90651155dd4e2d3da23dfff0f5a65",
+        "tools/qrcode-matrix-contract/check.py": "e6a102f577e575e1dd6b0cb957e3899ff04e9ade2826ab71cf145b5f03cd1999",
+        "tools/qrcode-matrix-contract/worker.py": "4405f2016f4781b61a11e8966ce7acf9235aab1ada81eed41d71300219bf9de8"
+      }
+    },
+    "tenacity-retry-contract-review": {
+      "version": "9.2.1",
+      "license": "Apache-2.0",
+      "publisher": "jd/tenacity",
+      "owner": "Codex",
+      "publisher_evidence": "https://github.com/jd/tenacity/tree/4410996dd9a96864a2733ce0778bcaa112b72811",
+      "publisher_detail": {
+        "attestation": {
+          "certificate_workflow": "URI:https://github.com/jd/tenacity/.github/workflows/release.yml@refs/tags/9.2.1",
+          "signature_verified_with_supplied_certificate": true,
+          "subject_sha256_matches": true,
+          "transparency_or_chain_independently_verified": false
+        },
+        "generated_version_file": "77736d849eed3214e16a785532634d1f854367fcdd73c6f7d2803fb940312d1e",
+        "license": "Apache-2.0",
+        "members": {
+          "tenacity-9.2.1.dist-info/licenses/LICENSE": "58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd",
+          "tenacity/__init__.py": "9c050f8f59801a5bfb5a1738dd75d4ee544f368481e068268571c266e2b96577",
+          "tenacity/_utils.py": "6ecccb8012d314f5000d75a5a01a1e3257ab1a3d727a21b457e2c922fbe3e79e",
+          "tenacity/after.py": "7ba2aec841d36f880c998f6f2030695db2f4d9bd0ec858273a7b3443a3b429fa",
+          "tenacity/asyncio/__init__.py": "40cfb868e1a035bb3c0d890502585b9f0265cf1c3d07dc62b9cd7007c2fc93cf",
+          "tenacity/asyncio/retry.py": "af1d7dc2e951639ad9981ca724b9e484a800d7546d0777edfc2787be6e27310a",
+          "tenacity/before.py": "7db2c269be3697181f9ed6267a5b58052d58f615fd18a61e02972cbb3dbcc32e",
+          "tenacity/before_sleep.py": "4679592140a66a2692b2e070ac0e9076c6cc6093effe073bada55497ac1e2f5f",
+          "tenacity/nap.py": "3cf785c410dd6d4cbf5de5be03e8e9b2a61ef4bb7709c230afe4eff95629be6c",
+          "tenacity/py.typed": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tenacity/retry.py": "04b41b9a78df02c9143a0199ac5437656f680f42a644edde1b7bfad471925e77",
+          "tenacity/stop.py": "bd4b852e18e886fc271da51760c39fe49ff4174f916f07f3565c280f4f2d2c71",
+          "tenacity/tornadoweb.py": "84e90c180d40ed1e96b29c7607bef40b9f9e840f823c3e883a4d32c8efdfa91d",
+          "tenacity/wait.py": "fab8c53ae00dda64008a70c03654f22e059f3d697c3c8a6029513910fa7179fc"
+        },
+        "tag_commit": "4410996dd9a96864a2733ce0778bcaa112b72811",
+        "upstream_tree_sha256": "1b2eff73df970645185f0363681265c76117c4edb5234ecfa03135bca72daad1",
+        "wheel_sha256": "9e56f17539296baab7beabb08b92f6ee3d7be92d8be72d763360677c2ad6580e"
+      },
+      "publisher_scope": "Exact official wheel and tagged source match, with PyPI subject and signature checked against its supplied certificate.",
+      "proof_sha256": "4a51aa599f2c0f2abaadb2525bd25aa34b778af28e6c0bf34266563fbc77ca2a",
+      "permissions": "Run fixed in-memory retry scenarios, record no-op sleep delays, no caller callable or external network.",
+      "runtime": {
+        "platform": "Linux x86_64",
+        "python": "CPython 3.13.5",
+        "network": false,
+        "isolation": "Standalone read-only Bubblewrap worker, separate loopback-only kernel namespace"
+      },
+      "cost_incremental_usd": 0,
+      "skill": "tenacity-retry-contract-review",
+      "tool": "jd/tenacity",
+      "source": "https://github.com/jd/tenacity",
+      "revision": "4410996dd9a96864a2733ce0778bcaa112b72811",
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "caller_function_rejected": {
+            "exit": 2,
+            "report": {
+              "status": "refused"
+            }
+          },
+          "changed_wheel_rejected": {
+            "exit": 2,
+            "report": {
+              "status": "refused"
+            }
+          },
+          "exhaust": {
+            "exit": 0,
+            "report": {
+              "attempts": [
+                1,
+                2,
+                3,
+                4
+              ],
+              "network_interfaces": [
+                "lo"
+              ],
+              "outcome": "retry-budget-exhausted",
+              "scenario": "exhaust",
+              "scheduled_delays_ms": [
+                250,
+                500,
+                750
+              ],
+              "status": "matched",
+              "version": "9.2.1"
+            }
+          },
+          "exhaust_wrong_attempts": {
+            "exit": 1,
+            "report": {
+              "attempts": [
+                1,
+                2,
+                3,
+                4
+              ],
+              "network_interfaces": [
+                "lo"
+              ],
+              "outcome": "retry-budget-exhausted",
+              "scenario": "exhaust",
+              "scheduled_delays_ms": [
+                250,
+                500,
+                750
+              ],
+              "status": "retry-contract-mismatch",
+              "version": "9.2.1"
+            }
+          },
+          "external_scenario_rejected": {
+            "exit": 2,
+            "report": {
+              "status": "refused"
+            }
+          },
+          "fifo_wheel_rejected": {
+            "exit": 2,
+            "report": {
+              "status": "refused"
+            }
+          },
+          "hardlink_wheel_rejected": {
+            "exit": 2,
+            "report": {
+              "status": "refused"
+            }
+          },
+          "option_abbreviation_rejected": {
+            "exit": 2,
+            "report": {
+              "status": "refused"
+            }
+          },
+          "permanent": {
+            "exit": 0,
+            "report": {
+              "attempts": [
+                1
+              ],
+              "network_interfaces": [
+                "lo"
+              ],
+              "outcome": "permanent-error-propagated",
+              "scenario": "permanent",
+              "scheduled_delays_ms": [],
+              "status": "matched",
+              "version": "9.2.1"
+            }
+          },
+          "permanent_wrong_attempts": {
+            "exit": 1,
+            "report": {
+              "attempts": [
+                1
+              ],
+              "network_interfaces": [
+                "lo"
+              ],
+              "outcome": "permanent-error-propagated",
+              "scenario": "permanent",
+              "scheduled_delays_ms": [],
+              "status": "retry-contract-mismatch",
+              "version": "9.2.1"
+            }
+          },
+          "real_wait_override_rejected": {
+            "exit": 2,
+            "report": {
+              "status": "refused"
+            }
+          },
+          "recover": {
+            "exit": 0,
+            "report": {
+              "attempts": [
+                1,
+                2,
+                3
+              ],
+              "network_interfaces": [
+                "lo"
+              ],
+              "outcome": "ready",
+              "scenario": "recover",
+              "scheduled_delays_ms": [
+                250,
+                500
+              ],
+              "status": "matched",
+              "version": "9.2.1"
+            }
+          },
+          "recover_wrong_attempts": {
+            "exit": 1,
+            "report": {
+              "attempts": [
+                1,
+                2,
+                3
+              ],
+              "network_interfaces": [
+                "lo"
+              ],
+              "outcome": "ready",
+              "scenario": "recover",
+              "scheduled_delays_ms": [
+                250,
+                500
+              ],
+              "status": "retry-contract-mismatch",
+              "version": "9.2.1"
+            }
+          },
+          "stdin_ignored": {
+            "exit": 0,
+            "report": {
+              "attempts": [
+                1,
+                2,
+                3
+              ],
+              "network_interfaces": [
+                "lo"
+              ],
+              "outcome": "ready",
+              "scenario": "recover",
+              "scheduled_delays_ms": [
+                250,
+                500
+              ],
+              "status": "matched",
+              "version": "9.2.1"
+            }
+          },
+          "symlink_wheel_rejected": {
+            "exit": 2,
+            "report": {
+              "status": "refused"
+            }
+          },
+          "unbounded_attempts_rejected": {
+            "exit": 2,
+            "report": {
+              "status": "refused"
+            }
+          }
+        }
+      },
+      "reviewed_intake_sha256": "9764634cd69b2b6983c1507b167205eb0c76f759d4820ab1ba92c1ee62dbbf57",
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_tenacity_retry_contract.py": "f03d48d20cc484cd93fe9a87445fb25b03115a418b82cb0ca6670ca50b1196d1",
+        "skills/tenacity-retry-contract-review/SKILL.md": "a5c6097945f09533697fc40c216f51ab16c03cce3168375468687229cef0d190",
+        "tools/tenacity-retry-contract/README.md": "6701d43b7e056002f175ddb18867c9d7a5119b37a1ba5993a6c5c10f23c24481",
+        "tools/tenacity-retry-contract/check.py": "d68809a553d3f0426fc6633ba523689b83cfc58744a96785557bc4a26058ce0c",
+        "tools/tenacity-retry-contract/worker.py": "915473a0b5e7cc6265ad34dc5d1f4821683172ef146e9be23335908efb080470"
+      }
+    }
+  },
+  "observations": [
+    {
+      "id": "skill:click-option-contract-review",
+      "source_sha256": "205958c4a1dcc86995e5c4d0481f999c200b64e1cf0e54ea2e49b06d9a3485c1",
+      "status": "passed",
+      "evidence": "click-option-contract-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "pallets/click",
+      "source_sha256": "a84188a84b68c989ec9d7ed36f3e49c3a66c02eec9b8f0b6f64fbd87bece0fd3",
+      "status": "passed",
+      "evidence": "click-option-contract-review",
+      "installed": true,
+      "version": "8.5.1"
+    },
+    {
+      "id": "skill:qrcode-matrix-contract-review",
+      "source_sha256": "4e27bd72bafe236fdc5fbc3e1a177f0fd3f155e1d0c2fc6d3c7e92842cb94fcd",
+      "status": "passed",
+      "evidence": "qrcode-matrix-contract-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "lincolnloop/python-qrcode",
+      "source_sha256": "ab885b4d865aa185f54eaceb6046e816130834ae9559d50d51a3a1c7ecd88d9f",
+      "status": "passed",
+      "evidence": "qrcode-matrix-contract-review",
+      "installed": true,
+      "version": "8.2"
+    },
+    {
+      "id": "skill:tenacity-retry-contract-review",
+      "source_sha256": "04a5f920acf8e50ac72cf81351065ee745f25086e789374d6e599d757535d9ae",
+      "status": "passed",
+      "evidence": "tenacity-retry-contract-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "jd/tenacity",
+      "source_sha256": "d1d66e84632246e11e3a91b219989a4ac67603cf02cd516b98be9808efbb3d0f",
+      "status": "passed",
+      "evidence": "tenacity-retry-contract-review",
+      "installed": true,
+      "version": "9.2.1"
+    }
+  ],
+  "local_routes": [
+    {
+      "prompt": "Audit Click typed option parsing in this repository",
+      "skill": "click-option-contract-review",
+      "tool": "pallets/click"
+    },
+    {
+      "prompt": "افحص تحليل الخيارات باستخدام Click في هذا المستودع",
+      "skill": "click-option-contract-review",
+      "tool": "pallets/click"
+    },
+    {
+      "prompt": "Audit qrcode QR matrix in this repository",
+      "skill": "qrcode-matrix-contract-review",
+      "tool": "lincolnloop/python-qrcode"
+    },
+    {
+      "prompt": "افحص مصفوفة رمز QR باستخدام qrcode في هذا المستودع",
+      "skill": "qrcode-matrix-contract-review",
+      "tool": "lincolnloop/python-qrcode"
+    },
+    {
+      "prompt": "Audit Tenacity retry attempts in this repository",
+      "skill": "tenacity-retry-contract-review",
+      "tool": "jd/tenacity"
+    },
+    {
+      "prompt": "افحص إعادة المحاولات باستخدام Tenacity في هذا المستودع",
+      "skill": "tenacity-retry-contract-review",
+      "tool": "jd/tenacity"
+    }
+  ]
+}

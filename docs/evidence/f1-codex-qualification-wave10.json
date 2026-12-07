@@ -1,0 +1,527 @@
+{
+  "schema_version": 1,
+  "base_revision": "dfff57fbe6197711299e725a59a93fdc4d85999e",
+  "recorded_at_utc": "2026-12-05T00:35:05.845072+00:00",
+  "scope": "Source-bound local fixture execution in the specified isolated environments. No external inference or protected connectors.",
+  "environment": {
+    "kind": "Codex Cloud Linux x86_64",
+    "identity_sha256": "41b84da877e14229ff98c04aaee5bf4277b146db27f83e4eb62c5ae135ef2ff0"
+  },
+  "coordination": {
+    "claude_intake": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/73",
+    "separate_items": [
+      "github/docs-drift",
+      "anthropic/session-report",
+      "opentelemetry/trace-check"
+    ],
+    "existing_tool_ids_qualified": 2,
+    "new_tool_ids": 1,
+    "new_skills": 3
+  },
+  "proofs": {
+    "editorconfig-text-policy-review": {
+      "publisher": "Max Strübing and EditorConfig Checker contributors",
+      "license": "MIT",
+      "asset": "https://github.com/editorconfig-checker/editorconfig-checker/releases/download/v4.0.2/editorconfig-checker-linux-amd64.tar.gz",
+      "asset_sha256": "44efaef3ed14c6ab52eb87481d78e5e5c204796dccf26e2f4598a61ba17f8003",
+      "binary_sha256": "8f9e46a6a341e2ea7b01ee25ed7fb6d1efdcc2078e7502c769a609408a37dfb7",
+      "permissions": "Read one bounded authorized .editorconfig and one bounded UTF-8 text file, with relative lookup preserved. Exact-file selection is verified before check-only execution. No-project/no-network sandbox sees only official binary, fixed config and read-only data snapshots; no inline suppression or formatting.",
+      "dependency_audit": {
+        "runtime": "Static Linux x86-64 Go1.27.1",
+        "published_spdx_sbom_sha256": "0198e67e8cce5bca0653a0e79c4f5b78b77c1890fa64a1580ed87c519fc7e93b",
+        "build_info_osv": {
+          "queries": 8,
+          "results": 8,
+          "findings": [
+            {
+              "name": "stdlib",
+              "version": "1.27.1",
+              "ids": [
+                "GO-2026-6599",
+                "GO-2026-6600",
+                "GO-2026-6603",
+                "GO-2026-6604",
+                "GO-2026-6605",
+                "GO-2026-6607",
+                "GO-2026-6608",
+                "GO-2026-6609",
+                "GO-2026-6610",
+                "GO-2026-6611",
+                "GO-2026-6612",
+                "GO-2026-6613",
+                "GO-2026-6617",
+                "GO-2026-6809",
+                "GO-2026-6859"
+              ]
+            }
+          ]
+        },
+        "publisher_advisories": "https://github.com/editorconfig-checker/editorconfig-checker/security/advisories",
+        "scope": "All 15 exact-version findings were in standard library functions for HTTP, TLS/X.509, multipart MIME headers, HTML templates or Windows junctions. These paths are outside the isolated Linux local text check. No broader approval."
+      },
+      "cost": "Local CPU only",
+      "publisher_evidence": "Official Linux x86-64 archive, MIT license, exact native vcs.revision, published release SPDX SBOM and CLI check/fix scopes. F1 independently verified the isolated physical text diagnostics.",
+      "skill": "editorconfig-text-policy-review",
+      "tool": "editorconfig-checker/editorconfig-checker",
+      "version": "4.0.2",
+      "source": "https://github.com/editorconfig-checker/editorconfig-checker",
+      "revision": "0adfdb012938ada0cf563a40f2fceaf9466290ca",
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "matching-typescript": {
+            "exit": 0,
+            "version": "4.0.2",
+            "status": "passed",
+            "findings": 0,
+            "diagnostics": []
+          },
+          "matching-python": {
+            "exit": 0,
+            "version": "4.0.2",
+            "status": "passed",
+            "findings": 0,
+            "diagnostics": []
+          },
+          "physical-drift-despite-neighbor-config": {
+            "exit": 1,
+            "version": "4.0.2",
+            "status": "text-findings",
+            "findings": 2,
+            "diagnostics": [
+              {
+                "line": 0,
+                "column": 0,
+                "message": "wrong line endings or no final newline"
+              },
+              {
+                "line": 2,
+                "column": 0,
+                "message": "trailing whitespace"
+              }
+            ]
+          },
+          "inline-suppression-refused": {
+            "exit": 2,
+            "status": "unavailable",
+            "reason": "inline checker-disable directives are outside this audit's scope"
+          },
+          "nested-self-policy-refused": {
+            "exit": 2,
+            "status": "unavailable",
+            "reason": "a candidate named .editorconfig can override the selected policy"
+          }
+        },
+        "files_unchanged": true
+      },
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_editorconfig_text_policy.py": "efb673f51decc01b5933329748dc96128f0ec3f3ff906d0bec0ac5be4bca3b72",
+        "skills/editorconfig-text-policy-review/SKILL.md": "3e7c926f5305e3506839522ea145e7c4c5687f6f1e722c4e6679a51e2fab2eb5",
+        "tools/editorconfig-text-policy/README.md": "44ca9b54e4544be8e87ab324e04654da5c46eb8d68bf627e2c0f49dd7729ff11",
+        "tools/editorconfig-text-policy/check.py": "a2d50dfc0d6506a3f4d32282ca8d3e18cfb20ead2f8c4c4f19d0ceb1bde106a0"
+      }
+    },
+    "cpp-saturating-arithmetic-review": {
+      "license": "BSD-3-Clause",
+      "license_source": "https://github.com/google/googletest/blob/063de7e9578f82b369302001269680b4b1553359/LICENSE",
+      "attribution": "Google Inc. and GoogleTest contributors",
+      "publisher_evidence": "https://github.com/google/googletest/blob/063de7e9578f82b369302001269680b4b1553359/docs/primer.md",
+      "publisher_scope": "C++ test fixtures and native assertions. The F1 saturation behavior and its results use an original fixed source fixture.",
+      "dedup": "Updates pre-existing GoogleTest entry; no native C++ GoogleTest fixture in current F1 or #73. Python pytest/Hypothesis and JUnit report inspection cover separate runtime/inputs.",
+      "permissions": "Read authorized local data only. Extract verified GoogleTest source subset and compile fixed reviewed C++ in disposable storage. No user source, custom compiler arguments, outbound network, production or accounts.",
+      "cost_incremental_usd": 0,
+      "runtime": "Debian 13 Linux x86_64, g++ Debian 14.2.0-19 C++17, no-network bwrap and read-only source",
+      "asset_url": "https://github.com/google/googletest/releases/download/v1.18.0/googletest-1.18.0.tar.gz",
+      "asset_sha256": "6e3191c1455468b3fc35a417fb565c1c5071aee1b7e7f85e30cf48a98d37d8b5",
+      "advisory_scan": {
+        "provider": "OSV exact GoogleTest source commit and Debian 13 compiler/linker/runtime source package versions",
+        "googletest_advisories": [],
+        "debian_caveat": "Debian native-stack findings remain residual risks. Only the verified fixture/framework source and bounded numeric input were exercised offline. Not a vulnerability-free host or unrestricted compiler claim.",
+        "debian_packages": [
+          {
+            "source": "gcc-14",
+            "version": "14.2.0-19",
+            "advisories": [
+              "DEBIAN-CVE-2026-102010",
+              "DEBIAN-CVE-2026-114690",
+              "DEBIAN-CVE-2026-114691",
+              "DEBIAN-CVE-2026-115455",
+              "DEBIAN-CVE-2026-115456",
+              "DEBIAN-CVE-2026-125709",
+              "DEBIAN-CVE-2026-95619"
+            ]
+          },
+          {
+            "source": "binutils",
+            "version": "2.44-3",
+            "advisories": [
+              "DEBIAN-CVE-2017-13716",
+              "DEBIAN-CVE-2018-20673",
+              "DEBIAN-CVE-2018-20712",
+              "DEBIAN-CVE-2018-9996",
+              "DEBIAN-CVE-2021-32256",
+              "DEBIAN-CVE-2025-11081",
+              "DEBIAN-CVE-2025-11082",
+              "DEBIAN-CVE-2025-11083",
+              "DEBIAN-CVE-2025-11412",
+              "DEBIAN-CVE-2025-11413",
+              "DEBIAN-CVE-2025-11414",
+              "DEBIAN-CVE-2025-1147",
+              "DEBIAN-CVE-2025-1148",
+              "DEBIAN-CVE-2025-1149",
+              "DEBIAN-CVE-2025-11494",
+              "DEBIAN-CVE-2025-11495",
+              "DEBIAN-CVE-2025-1150",
+              "DEBIAN-CVE-2025-1151",
+              "DEBIAN-CVE-2025-1152",
+              "DEBIAN-CVE-2025-1153",
+              "DEBIAN-CVE-2025-1176",
+              "DEBIAN-CVE-2025-1178",
+              "DEBIAN-CVE-2025-1180",
+              "DEBIAN-CVE-2025-1181",
+              "DEBIAN-CVE-2025-1182",
+              "DEBIAN-CVE-2025-11839",
+              "DEBIAN-CVE-2025-11840",
+              "DEBIAN-CVE-2025-3198",
+              "DEBIAN-CVE-2025-5244",
+              "DEBIAN-CVE-2025-5245",
+              "DEBIAN-CVE-2025-66861",
+              "DEBIAN-CVE-2025-66862",
+              "DEBIAN-CVE-2025-66863",
+              "DEBIAN-CVE-2025-66864",
+              "DEBIAN-CVE-2025-66865",
+              "DEBIAN-CVE-2025-66866",
+              "DEBIAN-CVE-2025-69644",
+              "DEBIAN-CVE-2025-69645",
+              "DEBIAN-CVE-2025-69646",
+              "DEBIAN-CVE-2025-69647",
+              "DEBIAN-CVE-2025-69648",
+              "DEBIAN-CVE-2025-69649",
+              "DEBIAN-CVE-2025-69650",
+              "DEBIAN-CVE-2025-69651",
+              "DEBIAN-CVE-2025-69652",
+              "DEBIAN-CVE-2025-7545",
+              "DEBIAN-CVE-2025-7546",
+              "DEBIAN-CVE-2025-8225",
+              "DEBIAN-CVE-2026-140038",
+              "DEBIAN-CVE-2026-15003",
+              "DEBIAN-CVE-2026-18220",
+              "DEBIAN-CVE-2026-19548",
+              "DEBIAN-CVE-2026-3441",
+              "DEBIAN-CVE-2026-3442",
+              "DEBIAN-CVE-2026-4647",
+              "DEBIAN-CVE-2026-6844",
+              "DEBIAN-CVE-2026-6845",
+              "DEBIAN-CVE-2026-6846",
+              "DEBIAN-CVE-2026-90801",
+              "DEBIAN-CVE-2026-90802",
+              "DEBIAN-CVE-2026-90803",
+              "DEBIAN-CVE-2026-90804",
+              "DEBIAN-CVE-2026-90828",
+              "DEBIAN-CVE-2026-90829",
+              "DEBIAN-CVE-2026-90830",
+              "DEBIAN-CVE-2026-90831",
+              "DEBIAN-CVE-2026-91779",
+              "DEBIAN-CVE-2026-91780",
+              "DEBIAN-CVE-2026-91781",
+              "DEBIAN-CVE-2026-91782"
+            ]
+          },
+          {
+            "source": "glibc",
+            "version": "2.41-12+deb13u4",
+            "advisories": [
+              "DEBIAN-CVE-2010-4756",
+              "DEBIAN-CVE-2018-20796",
+              "DEBIAN-CVE-2019-1010022",
+              "DEBIAN-CVE-2019-1010023",
+              "DEBIAN-CVE-2019-1010024",
+              "DEBIAN-CVE-2019-1010025",
+              "DEBIAN-CVE-2019-9192",
+              "DEBIAN-CVE-2026-100290",
+              "DEBIAN-CVE-2026-115819",
+              "DEBIAN-CVE-2026-121757",
+              "DEBIAN-CVE-2026-121758",
+              "DEBIAN-CVE-2026-124024",
+              "DEBIAN-CVE-2026-126765",
+              "DEBIAN-CVE-2026-18374",
+              "DEBIAN-CVE-2026-19499",
+              "DEBIAN-CVE-2026-19542",
+              "DEBIAN-CVE-2026-5435",
+              "DEBIAN-CVE-2026-6238",
+              "DEBIAN-CVE-2026-6368",
+              "DEBIAN-CVE-2026-6791",
+              "DEBIAN-CVE-2026-77117",
+              "DEBIAN-CVE-2026-80489",
+              "DEBIAN-CVE-2026-84243",
+              "DEBIAN-CVE-2026-8674",
+              "DEBIAN-CVE-2026-86805",
+              "DEBIAN-CVE-2026-89092",
+              "DEBIAN-CVE-2026-95818",
+              "DEBIAN-CVE-2026-97399"
+            ]
+          }
+        ]
+      },
+      "skill": "cpp-saturating-arithmetic-review",
+      "tool": "google/googletest",
+      "version": "1.18.0",
+      "source": "https://github.com/google/googletest/tree/063de7e9578f82b369302001269680b4b1553359",
+      "revision": "063de7e9578f82b369302001269680b4b1553359",
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "passing": {
+            "exit": 0,
+            "report": {
+              "cases": 3,
+              "compiler": "14.2.0",
+              "failed_assertions": 0,
+              "version": "1.18.0"
+            }
+          },
+          "failed_assertion": {
+            "exit": 1,
+            "report": {
+              "cases": 3,
+              "compiler": "14.2.0",
+              "failed_assertions": 1,
+              "version": "1.18.0"
+            }
+          },
+          "invalid_shape": {
+            "exit": 2,
+            "report": null
+          },
+          "unverified_archive": {
+            "exit": 2,
+            "report": null
+          },
+          "outside": {
+            "exit": 2,
+            "report": null
+          }
+        }
+      },
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_googletest_saturation.py": "eb5936743fea41d555aca70f6fc271c568489dbb504e6172801339d02b36759b",
+        "skills/cpp-saturating-arithmetic-review/SKILL.md": "b98bca20a323dd719956827e5744a34dd1d2d714dd42a5d89ee180baf3253458",
+        "tools/googletest-saturation/check.py": "4a204daf233846b579ac6ec3a6a18752c7070c57ed13aaf08e62018d19079460",
+        "tools/googletest-saturation/saturation_fixture.cc": "133c3799583d6d06aaebc1dcfcdf87ea27b12ebfe427f07b7516069d24d8d89a"
+      }
+    },
+    "pnpm-workspace-lock-review": {
+      "host_config_used": false,
+      "node_modules_created": false,
+      "owner": "Codex",
+      "license": "MIT for pnpm, bundled third-party notices maintained by upstream",
+      "license_source": "https://github.com/pnpm/pnpm/blob/efe9d4f9042f73c46217a1810ea246d625d670c1/LICENSE",
+      "attribution": "Zoltan Kochan, Rico Sta. Cruz and pnpm contributors",
+      "publisher_evidence": "https://pnpm.io/cli/list",
+      "publisher_scope": "Official lockfile-only listing and output controls. F1 independently tested valid and redirected direct workspace links using a pinned compiled CLI in an empty offline namespace.",
+      "dedup": "CycloneDX npm generates an inventory from npm lock/manifest input; this verifies native pnpm local workspace lockfile links and detects a valid but wrong local target. Static YAML checks do not interpret pnpm importer link semantics.",
+      "permissions": "Read a bounded synthetic pnpm YAML lockfile and explicit JSON contract. Generate private package manifests; fixed lockfile-only read, no user config, deps, lifecycle code, host files, registries, credentials or network.",
+      "runtime": "Static Linux x86-64 musl pnpm v12.26.0 in bwrap with no host root mounted; only exact binary and generated read-only workspace are visible.",
+      "security_review": {
+        "direct_pnpm_npm_osv": [],
+        "external_source_locked_crate_versions_or_commits": 827,
+        "cargo_osv_findings": [
+          {
+            "name": "bincode",
+            "version": "1.3.3",
+            "source": "registry+https://github.com/rust-lang/crates.io-index",
+            "ids": [
+              "RUSTSEC-2025-0141"
+            ]
+          },
+          {
+            "name": "chrono",
+            "version": "0.4.45",
+            "source": "registry+https://github.com/rust-lang/crates.io-index",
+            "ids": [
+              "RUSTSEC-2026-0543"
+            ]
+          },
+          {
+            "name": "crypto-bigint",
+            "version": "0.5.5",
+            "source": "registry+https://github.com/rust-lang/crates.io-index",
+            "ids": [
+              "RUSTSEC-2026-0387"
+            ]
+          },
+          {
+            "name": "curve25519-dalek",
+            "version": "4.1.3",
+            "source": "registry+https://github.com/rust-lang/crates.io-index",
+            "ids": [
+              "RUSTSEC-2026-0620"
+            ]
+          },
+          {
+            "name": "h2",
+            "version": "0.3.27",
+            "source": "registry+https://github.com/rust-lang/crates.io-index",
+            "ids": [
+              "RUSTSEC-2026-0258"
+            ]
+          },
+          {
+            "name": "humantime",
+            "version": "2.4.0",
+            "source": "registry+https://github.com/rust-lang/crates.io-index",
+            "ids": [
+              "RUSTSEC-2026-0542"
+            ]
+          },
+          {
+            "name": "rsa",
+            "version": "0.9.10",
+            "source": "registry+https://github.com/rust-lang/crates.io-index",
+            "ids": [
+              "GHSA-c38w-74pg-36hr",
+              "RUSTSEC-2023-0071"
+            ]
+          }
+        ],
+        "scope": "Complete source Cargo.lock superset checked; not a binary SBOM. Findings are maintenance notices, cryptographic/timing conditions, and HTTP/2. No crypto-key operation or network service is run by lockfile-only local graph. No external Node/module bundle used.",
+        "cargo_osv_file_sha256": "5bb5cb66fd7fb7f1e661e529a41120b39775d06099a1dd791329bb3dd7b0fe0c",
+        "argv": "pnpm --recursive list --lockfile-only --json --depth 0"
+      },
+      "asset": {
+        "release": "https://github.com/pnpm/pnpm/releases/tag/v12.26.0",
+        "url": "https://github.com/pnpm/pnpm/releases/download/v12.26.0/pnpm-linux-x64-musl.tar.gz",
+        "archive_sha256": "69a290bc5f10574bac61086b969c902f73d979c6a1d81070600ba95408cabbe8",
+        "binary_sha256": "9eeacf1b4b73262b0cc5cc4ebbb0683529ff8aeb886bf10caf0ed11b60713342",
+        "binary_bytes": 61360464,
+        "source_lock_sha256": "cc0b23e8083a917a8ffe4c85e86a027263239e2c7322574f40bae9fd66121ecd",
+        "signed_source_tag": "valid GitHub annotated tag",
+        "platform": "Linux x86-64 musl static PIE",
+        "fresh_runtime_needed_libraries": 0
+      },
+      "cost_incremental_usd": 0,
+      "skill": "pnpm-workspace-lock-review",
+      "tool": "pnpm/pnpm",
+      "version": "12.26.0",
+      "source": "https://github.com/pnpm/pnpm/tree/efe9d4f9042f73c46217a1810ea246d625d670c1",
+      "revision": "efe9d4f9042f73c46217a1810ea246d625d670c1",
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "valid": {
+            "exit": 0,
+            "expected_links": 1,
+            "lock_sha256": "ce62db22ec18f0e6e8b7c09882598a3f69b3135d93d893d0a6f4383b11530dea",
+            "matched": true,
+            "mismatched_importers": [],
+            "package_count": 3,
+            "version": "12.26.0"
+          },
+          "redirected_link": {
+            "exit": 1,
+            "expected_links": 1,
+            "lock_sha256": "d4fe520467a96f433985c9ba67da105de3aedf74701ee792995b5c074b90c5ff",
+            "matched": false,
+            "mismatched_importers": [
+              "fixture-app"
+            ],
+            "package_count": 3,
+            "version": "12.26.0"
+          },
+          "outside_workspace": 2
+        }
+      },
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_pnpm_workspace_lock.py": "a9c0881fe20ced13b83bbdce48eafa3a2df6edf10b9d303369ab31bdb01d0a03",
+        "skills/pnpm-workspace-lock-review/SKILL.md": "d1ef88259e77bf9e81e891934c0cce06716b63808fffc45337a210f58dbb99bc",
+        "tools/pnpm-workspace-lock-contract/README.md": "a68bbf2cfa20a283cae42249e5be63050f3d183d832e0c4fdde3e493962295e4",
+        "tools/pnpm-workspace-lock-contract/check.py": "a81dbd6401d93be4698ff42053fea47dbd0a9d2ccfb3d742d51cfecb5d0fbdef"
+      }
+    }
+  },
+  "observations": [
+    {
+      "id": "skill:editorconfig-text-policy-review",
+      "source_sha256": "940ce53471b334b64e964d810171cb046726173e431ab4c0f0f18df9badafcfd",
+      "status": "passed",
+      "evidence": "editorconfig-text-policy-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "editorconfig-checker/editorconfig-checker",
+      "source_sha256": "c3e9c73ecdf61fcc27a5bedf3379463505095e8b10a0ffea38ec42a6d6997bee",
+      "status": "passed",
+      "evidence": "editorconfig-text-policy-review",
+      "installed": true,
+      "version": "4.0.2"
+    },
+    {
+      "id": "skill:cpp-saturating-arithmetic-review",
+      "source_sha256": "b6e06266d41962cfbf405a0a242136ea6915cd2d8fb6227d99cb1c7c98738c42",
+      "status": "passed",
+      "evidence": "cpp-saturating-arithmetic-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "google/googletest",
+      "source_sha256": "5f0913ba5db4f5e33815867ee29949edc7e0bb1301c2e22dffe22684f7858afd",
+      "status": "passed",
+      "evidence": "cpp-saturating-arithmetic-review",
+      "installed": true,
+      "version": "1.18.0"
+    },
+    {
+      "id": "skill:pnpm-workspace-lock-review",
+      "source_sha256": "eae67145bfc2002576f2560ecdeaed7727821b166b406e37b607440b62d7feb5",
+      "status": "passed",
+      "evidence": "pnpm-workspace-lock-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "pnpm/pnpm",
+      "source_sha256": "9a14da519c5e356656832b9bbd917d106ff595bf61771b46ce2aca0d5a619935",
+      "status": "passed",
+      "evidence": "pnpm-workspace-lock-review",
+      "installed": true,
+      "version": "12.26.0"
+    }
+  ],
+  "local_routes": [
+    {
+      "prompt": "Audit EditorConfig text policy in this repository",
+      "skill": "editorconfig-text-policy-review",
+      "tool": "editorconfig-checker/editorconfig-checker"
+    },
+    {
+      "prompt": "افحص سياسة تنسيق EditorConfig في هذا المستودع",
+      "skill": "editorconfig-text-policy-review",
+      "tool": "editorconfig-checker/editorconfig-checker"
+    },
+    {
+      "prompt": "Audit GoogleTest saturating arithmetic in this repository",
+      "skill": "cpp-saturating-arithmetic-review",
+      "tool": "google/googletest"
+    },
+    {
+      "prompt": "راجع اختبار GoogleTest للجمع المشبع في هذا المستودع",
+      "skill": "cpp-saturating-arithmetic-review",
+      "tool": "google/googletest"
+    },
+    {
+      "prompt": "Audit pnpm workspace lockfile links in this repository",
+      "skill": "pnpm-workspace-lock-review",
+      "tool": "pnpm/pnpm"
+    },
+    {
+      "prompt": "افحص روابط مساحة العمل في ملف قفل pnpm في هذا المستودع",
+      "skill": "pnpm-workspace-lock-review",
+      "tool": "pnpm/pnpm"
+    }
+  ]
+}

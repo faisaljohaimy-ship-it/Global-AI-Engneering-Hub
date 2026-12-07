@@ -1,0 +1,1280 @@
+{
+  "schema_version": 1,
+  "base_revision": "bcca95217a3d3170697f9f91452dbe8fd2616c21",
+  "recorded_at_utc": "2026-12-05T00:41:32.935134+00:00",
+  "scope": "Source-bound local fixture execution in the specified isolated environments. No external inference or protected connectors.",
+  "environment": {
+    "kind": "Codex Cloud Linux x86_64",
+    "identity_sha256": "41b84da877e14229ff98c04aaee5bf4277b146db27f83e4eb62c5ae135ef2ff0"
+  },
+  "coordination": {
+    "claude_intake": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/73",
+    "separate_items": [
+      "github/docs-drift",
+      "anthropic/session-report",
+      "opentelemetry/trace-check"
+    ],
+    "existing_tool_ids_qualified": 3,
+    "new_tool_ids": 2,
+    "new_skills": 5
+  },
+  "proofs": {
+    "helm-configmap-render-proof": {
+      "helm_version": "4.3.2",
+      "inputs_unchanged": true,
+      "kubernetes_capabilities": "1.35.0",
+      "publisher": "The Helm Authors",
+      "publisher_release": "https://github.com/helm/helm/releases/tag/v4.3.2",
+      "published_at": "2026-11-13T04:53:35Z",
+      "license": "Apache-2.0",
+      "license_source": "https://github.com/helm/helm/blob/8346aaa55e7161f7c547212d0a87f01367976727/LICENSE",
+      "publisher_evidence": "https://github.com/helm/helm/blob/8346aaa55e7161f7c547212d0a87f01367976727/pkg/cmd/template.go#L211-L227",
+      "publisher_local_chart_source": "https://github.com/helm/helm/blob/8346aaa55e7161f7c547212d0a87f01367976727/pkg/action/install.go#L900-L923",
+      "release": {
+        "source_tag": "v4.3.2",
+        "tag_object": "da7ebd4c9c3428f94858e89260b59799e84db1bf",
+        "git_tag_verification": "GitHub verified valid",
+        "archive_url": "https://get.helm.sh/helm-v4.3.2-linux-amd64.tar.gz",
+        "archive_sha256": "d1c0278d46beab79582d7e50f5b3dc206944ba8e577cde618513fd07daa53983",
+        "checksum_url": "https://get.helm.sh/helm-v4.3.2-linux-amd64.tar.gz.sha256sum",
+        "checksum_sha256": "6edf7eacb6cbae5d6d2444c97a6f33b44fec4b01c19940471b4879e214741a52",
+        "checksum_signature_url": "https://github.com/helm/helm/releases/download/v4.3.2/helm-v4.3.2-linux-amd64.tar.gz.sha256sum.asc",
+        "signature_sha256": "434114229ec617e8600959877a83a45b793c893622a4d3fcd6535744013df5c3",
+        "signer_fingerprint": "208DD36ED5BB3745A16743A4C7C6FBB5B91C1155",
+        "keys_source": "https://github.com/helm/helm/blob/8346aaa55e7161f7c547212d0a87f01367976727/KEYS",
+        "keys_sha256": "5de12e8dca75f8a72d1ad4e9a05a6f9de0356ee520bf0bd703bd2d37a536e85b",
+        "signature_verification": "Offline sqv validated the detached checksum signature against the Helm project's pinned public keys and returned the exact fingerprint listed in the release. The signed checksum matched the artifact."
+      },
+      "binary": {
+        "sha256": "876242ea89b1fc07692e179d9abdc47028979fb64b20d85448e85193c8b04931",
+        "bytes": 66314400,
+        "platform": "Linux x86-64 static executable",
+        "go_version": "go1.27.4"
+      },
+      "scope": "The tool embeds one fixed chart and two synthetic values. Only approved Helm bytes, reviewed chart and values are mounted. Client dry run, hooks and dependency updates disabled, DNS and package verification disabled; empty network namespace and no cluster configuration.",
+      "schema_validation": {
+        "adapter_sha256": "20652d08cc50f59d1298a7b84f170a3fdeb45662c742e51262abac57a6911519",
+        "tool": "yannh/kubeconform",
+        "tool_version": "0.8.0",
+        "schema_sha256": "e0eaddebd677c08aa092b2da2264d86ac4fc34eed112b9fac2945b3f00c1e9b1",
+        "schema_version": "Kubernetes v1.35.0 strict ConfigMap v1"
+      },
+      "dedup": "Kubeconform validates an already-produced ConfigMap; the fixed Helm exercise independently checks render determinism and the exact effect of a synthetic value change. No existing Helm render capability in the observed Wave10 projection.",
+      "incremental_provider_cost": 0,
+      "dependency_audit": {
+        "source_commit_matches": [],
+        "linked_components_reviewed": 122,
+        "inventory_sha256": "817b23eb12533372af3771cf7ce1dabe723262a43883d47e6fd4f5ad2f7759bd",
+        "response_sha256": "376370494617b159a01ad5f1de3dc4c203a38cd3dfc71968d83b85aa045ebe7e",
+        "affected_modules": [
+          {
+            "name": "golang.org/x/crypto",
+            "version": "v0.58.0",
+            "advisory_ids": [
+              "GO-2026-5932"
+            ]
+          }
+        ],
+        "assessment": "The supported client fixture uses an existing fixed local chart directory and explicitly disables package verification. The publisher vulnerability record affects the OpenPGP package used for package/provenance verification. The publisher release checksum was verified outside Helm via Sequoia.",
+        "record": "https://pkg.go.dev/vuln/GO-2026-5932",
+        "whole_artifact_clearance": false
+      },
+      "skill": "helm-configmap-render-proof",
+      "tool": "helm/helm",
+      "source": "https://github.com/helm/helm/tree/8346aaa55e7161f7c547212d0a87f01367976727",
+      "revision": "8346aaa55e7161f7c547212d0a87f01367976727",
+      "version": "4.3.2",
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "renders": {
+            "alpha": "f931c1107ff6acb634a16af1edd6cc4f6aef4e87a4d4bec607a6b0d041bc21c9",
+            "beta": "5440b139e173144ab6dfad9b7499b34940b055d9c8ad0106d11726d0b1facf4b"
+          },
+          "same_values_byte_stable": true,
+          "schema_checks": {
+            "alpha": {
+              "api_version": "v1",
+              "diagnostic": null,
+              "kind": "ConfigMap",
+              "kubernetes_version": "1.35.0",
+              "resources": 1,
+              "status": "passed",
+              "tool_version": "0.8.0"
+            },
+            "beta": {
+              "api_version": "v1",
+              "diagnostic": null,
+              "kind": "ConfigMap",
+              "kubernetes_version": "1.35.0",
+              "resources": 1,
+              "status": "passed",
+              "tool_version": "0.8.0"
+            }
+          },
+          "changed_field": "data.message",
+          "wrong_binary_exit": 2
+        }
+      },
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_helm_fixed_configmap_render.py": "c037bae9f7437477501321949d94cf55384471e94be9051e52ea0e9c0c8c3f82",
+        "skills/helm-configmap-render-proof/SKILL.md": "33288efe188081d3ad9f8d51aa30cd83c0e142d1f958d91ff2b4ac71a60d06f8",
+        "tools/helm-fixed-configmap-render/LICENSE.helm": "881467e52efeb1807406134b0ec04b1c6f52dc9dc49382713ef9ac4e0cae42f8",
+        "tools/helm-fixed-configmap-render/README.md": "dc8b9656c177fa34a9973f86c010bc4b3c8065b2a44bc986538a83cce4c28d93",
+        "tools/helm-fixed-configmap-render/check.py": "26073377857997e7a903065c2eea9d0370f5c99a388b99ba7fd098900e482130"
+      }
+    },
+    "osv-offline-advisory-review": {
+      "dependency_code_runs": 0,
+      "owner": "Codex",
+      "license": "Apache-2.0",
+      "license_source": "https://github.com/google/osv-scanner/blob/02f96a40691c2d155fdda799af436e111231e365/LICENSE",
+      "attribution": "Google OSV and OSV-Scanner contributors; public GHSA advisory authors for fixture metadata. No advisory records are redistributed in this patch.",
+      "publisher_evidence": "https://google.github.io/osv-scanner/usage/offline-mode/",
+      "publisher_scope": "Official support for local ZIP caches and offline matching. F1 qualified the binary and two exact-byte public records using synthetic coordinates and refused npm SemVer components with leading zeroes.",
+      "dedup": "Existing exact npm audit checks tracked npm locks via its configured trusted workflow. This verifies a fixed two-record offline snapshot across npm and PyPI without installing or executing dependencies. Syft provenance checks coordinate preservation, not advisory matching.",
+      "permissions": "Read two bounded package coordinate rows, two pinned public advisory metadata JSON files, and one exact binary. An empty bwrap root exposes only an inert generated SBOM, metadata database and tool. No network, telemetry exporter, host config, registry or code execution from packages.",
+      "runtime": "Static Linux amd64 release, Go 1.27.3; bounded empty filesystem. Native scanner proof: 0 scanned directories and 1 synthetic SBOM inode with two ecosystems.",
+      "selected_public_records": [
+        {
+          "ecosystem": "PyPI",
+          "package": "idna",
+          "record": "GHSA-jjg7-2v4v-x38h",
+          "filename": "PyPI-idna.json",
+          "url": "https://api.osv.dev/v1/vulns/GHSA-jjg7-2v4v-x38h",
+          "sha256": "845ad418d6dc21cb6042374f4c0f83f1be81108b168bea1a4343f20107daf4e0",
+          "modified": "2026-09-10T03:50:12.774088619Z"
+        },
+        {
+          "ecosystem": "npm",
+          "package": "semver",
+          "record": "GHSA-c2qf-rxjj-qqgw",
+          "filename": "npm-semver.json",
+          "url": "https://api.osv.dev/v1/vulns/GHSA-c2qf-rxjj-qqgw",
+          "sha256": "8948e133ed06a623af688fca3d0495e99e0bb4a271a532df0ec634fa88b98188",
+          "modified": "2026-09-10T03:50:02.224637541Z"
+        }
+      ],
+      "security_review": {
+        "compiled_go_module_versions": 191,
+        "findings": [
+          {
+            "name": "stdlib",
+            "version": "v1.27.3",
+            "ids": [
+              "GO-2026-6859"
+            ]
+          },
+          {
+            "name": "go.opentelemetry.io/otel",
+            "version": "v1.45.0",
+            "ids": [
+              "GO-2026-6975"
+            ]
+          },
+          {
+            "name": "go.opentelemetry.io/otel/trace",
+            "version": "v1.45.0",
+            "ids": [
+              "GHSA-q7gw-24fr-5p69",
+              "GO-2026-6974"
+            ]
+          },
+          {
+            "name": "golang.org/x/crypto",
+            "version": "v0.58.0",
+            "ids": [
+              "GO-2026-5932"
+            ]
+          }
+        ],
+        "review": "Findings are HTTP server, OTel baggage or attribute-limit behavior, and OpenPGP. Offline SBOM-only one-file scan, no HTTP server, no outbound network, no OpenPGP operations and OTEL_SDK_DISABLED=true in an empty runtime.",
+        "raw_osv_closure_sha256": "5fe9bc5bbafbc8853d3d56a2e471e0232ac89e1a6b2917e47e2dc92a2fde333a",
+        "argv": "osv-scanner scan source --offline --no-resolve --all-packages --format json --x-plugins sbom /input/inventory.cdx.json"
+      },
+      "asset": {
+        "url": "https://github.com/google/osv-scanner/releases/download/v2.7.1/osv-scanner_linux_amd64",
+        "sha256": "fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8",
+        "publisher_checksum_sha256": "f7d6b86d974ad856e2e944e3556d58033d76b7bb7126c76731129f1f1a12fd89",
+        "bytes": 58187936,
+        "build_commit": "02f96a40691c2d155fdda799af436e111231e365",
+        "build_modified": false,
+        "integrity": "Matched published SHA256SUMS and independent GitHub release asset digest. Published SLSA verification bundle was not independently signature-verified."
+      },
+      "cost_incremental_usd": 0,
+      "skill": "osv-offline-advisory-review",
+      "tool": "google/osv-scanner",
+      "source": "https://github.com/google/osv-scanner/tree/02f96a40691c2d155fdda799af436e111231e365",
+      "revision": "02f96a40691c2d155fdda799af436e111231e365",
+      "version": "2.7.1",
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "no_match": {
+            "checked_coordinates": 2,
+            "exit": 0,
+            "matched_advisories": [],
+            "snapshot_records": 2,
+            "version": "2.7.1"
+          },
+          "pypi_advisory": {
+            "checked_coordinates": 2,
+            "exit": 1,
+            "matched_advisories": [
+              {
+                "advisories": [
+                  "GHSA-jjg7-2v4v-x38h"
+                ],
+                "ecosystem": "PyPI",
+                "name": "idna",
+                "version": "3.6"
+              }
+            ],
+            "snapshot_records": 2,
+            "version": "2.7.1"
+          },
+          "npm_advisory": {
+            "checked_coordinates": 2,
+            "exit": 1,
+            "matched_advisories": [
+              {
+                "advisories": [
+                  "GHSA-c2qf-rxjj-qqgw"
+                ],
+                "ecosystem": "npm",
+                "name": "semver",
+                "version": "7.5.1"
+              }
+            ],
+            "snapshot_records": 2,
+            "version": "2.7.1"
+          },
+          "outside_workspace": 2,
+          "invalid_npm_versions": {
+            "07.5.1": 2,
+            "7.05.1": 2,
+            "7.5.01": 2
+          }
+        }
+      },
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_osv_offline_advisory.py": "57955ee45b408fbf45667ba9f58d0a9ff57a1cdb64b8cc6a85467fab3bc8aa6c",
+        "skills/osv-offline-advisory-review/SKILL.md": "92ef0a2ecdd44026d156d92c9219c07f48062d2a3b575a36ed10ea8f2bfbcec2",
+        "tools/osv-offline-advisory-snapshot/README.md": "1e5369e2fb919e210e92b1af802a899df56e286e8c3345781dfceab16d9eb9e2",
+        "tools/osv-offline-advisory-snapshot/check.py": "a0519b99761ee1424267aad9711513abcfcbb6a8139713fecdff988d72050cac"
+      }
+    },
+    "valkey-watch-conflict-review": {
+      "license": "Valkey BSD-3-Clause; liblzf Debian package primary BSD-2-Clause and mixed per-file notices.",
+      "license_source": "https://github.com/valkey-io/valkey/blob/8.1.1/COPYING",
+      "liblzf_license_source": "https://sources.debian.org/src/liblzf/3.6-4/debian/copyright/",
+      "attribution": "Valkey and Redis project contributors; Marc Alexander Lehmann and liblzf contributors.",
+      "publisher": "Valkey project (runtime packaged and signed by Debian)",
+      "publisher_evidence": "https://valkey.io/commands/watch/",
+      "publisher_scope": "Official WATCH optimistic transaction behavior. F1 runs only two fixed synthetic clients and verifies actual commit/abort and key effects.",
+      "dedup": "Updates existing discovered Valkey row; no verified Valkey scope in current dfff57f or #73. SQLite/PGlite fixtures cover local SQL transactions and constraints, not optimistic WATCH conflicts.",
+      "permissions": "Disposable Valkey 0700 UNIX socket only; two synthetic clients; exact fixed ACL and commands; no TCP listener, persistence, cluster, client eviction, debugger, module loading, external data or network.",
+      "cost_incremental_usd": 0,
+      "runtime": "Debian 13 Linux x86_64 and CPython 3.12.14. Extracted verified server and liblzf only; existing exact Debian linked runtime; bwrap read-only source with isolated network.",
+      "signed_debian_release": {
+        "url": "https://deb.debian.org/debian/dists/trixie/InRelease",
+        "sha256": "bfacad4ca61899ce20d4a0d439f29339f66541561b67506364efb88e27dee870",
+        "validated_signer_fingerprints": [
+          "4CB50190207B4758A3F73A796ED0E7B82643E131",
+          "B8E5F13176D2A7A75220028078DBA3BC47EF2265",
+          "41587F7DB8C774BCCF131416762F67A0B2C39DE4"
+        ],
+        "packages_index_url": "https://deb.debian.org/debian/dists/trixie/main/binary-amd64/Packages.xz",
+        "packages_index_sha256": "be3d7d96a040eda0505c1808cccc67f183bbc05dff0842c50f88e6c396557412"
+      },
+      "package_pins": [
+        {
+          "name": "valkey-server",
+          "url": "https://deb.debian.org/debian/pool/main/v/valkey/valkey-server_8.1.1+dfsg1-3+deb13u3_amd64.deb",
+          "sha256": "41ea4e273d45d54a7d6c20361efdb95bbc57590bc4ef8c1ef13220d589fc2c3a"
+        },
+        {
+          "name": "valkey-tools",
+          "url": "https://deb.debian.org/debian/pool/main/v/valkey/valkey-tools_8.1.1+dfsg1-3+deb13u3_amd64.deb",
+          "sha256": "0c800fe97e57ec7e8e71a147a0d1119955ffd6d083e73618ce946a44d3b827dd"
+        },
+        {
+          "name": "liblzf1",
+          "url": "https://deb.debian.org/debian/pool/main/libl/liblzf/liblzf1_3.6-4+b3_amd64.deb",
+          "sha256": "1f7677f1098f9f643806d64a2ed54d14bcd5954e71b63c2aa1e9bb7bcd84d783"
+        }
+      ],
+      "linked_distro_packages": [
+        {
+          "binary": "libatomic1",
+          "version": "14.2.0-19",
+          "source": "gcc-14",
+          "source_version": "14.2.0-19"
+        },
+        {
+          "binary": "libc6",
+          "version": "2.41-12+deb13u4",
+          "source": "glibc",
+          "source_version": "2.41-12+deb13u4"
+        },
+        {
+          "binary": "libcap2",
+          "version": "1:2.75-10+deb13u1+b3",
+          "source": "libcap2",
+          "source_version": "1:2.75-10+deb13u1"
+        },
+        {
+          "binary": "libgcc-s1",
+          "version": "14.2.0-19",
+          "source": "gcc-14",
+          "source_version": "14.2.0-19"
+        },
+        {
+          "binary": "libjemalloc2",
+          "version": "5.3.0-3",
+          "source": "jemalloc",
+          "source_version": "5.3.0-3"
+        },
+        {
+          "binary": "libssl3t64",
+          "version": "3.5.7-1~deb13u3",
+          "source": "openssl",
+          "source_version": "3.5.7-1~deb13u3"
+        },
+        {
+          "binary": "libstdc++6",
+          "version": "14.2.0-19",
+          "source": "gcc-14",
+          "source_version": "14.2.0-19"
+        },
+        {
+          "binary": "libsystemd0",
+          "version": "257.13-1~deb13u1",
+          "source": "systemd",
+          "source_version": "257.13-1~deb13u1"
+        },
+        {
+          "binary": "libzstd1",
+          "version": "1.5.7+dfsg-1",
+          "source": "libzstd",
+          "source_version": "1.5.7+dfsg-1"
+        },
+        {
+          "binary": "zlib1g",
+          "version": "1:1.3.dfsg+really1.3.1-1+deb13u1",
+          "source": "zlib",
+          "source_version": "1:1.3.dfsg+really1.3.1-1+deb13u1"
+        },
+        {
+          "binary": "liblzf1",
+          "version": "3.6-4+b3",
+          "source": "liblzf",
+          "source_version": "3.6-4"
+        }
+      ],
+      "executable_sha256": "f61cde9745537a2a55f38c2ff6d062af9e5b6b1a6331934d0c21c3afcbd0b364",
+      "liblzf_sha256": "d8289e285ff229271f7b402d71b4cf8021711775d98112abfdce25ae1e3a57a2",
+      "advisory_scan": {
+        "provider": "OSV exact Debian 13 source versions",
+        "scope": "Residual notices are retained for Valkey and existing native libraries. The Valkey notices concern client eviction, the Lua debugger, cluster traffic and RDMA. The qualification excludes those surfaces and is not general server or production approval.",
+        "source_packages": [
+          {
+            "source": "gcc-14",
+            "version": "14.2.0-19",
+            "advisories": [
+              "DEBIAN-CVE-2026-102010",
+              "DEBIAN-CVE-2026-114690",
+              "DEBIAN-CVE-2026-114691",
+              "DEBIAN-CVE-2026-115455",
+              "DEBIAN-CVE-2026-115456",
+              "DEBIAN-CVE-2026-125709",
+              "DEBIAN-CVE-2026-95619"
+            ]
+          },
+          {
+            "source": "glibc",
+            "version": "2.41-12+deb13u4",
+            "advisories": [
+              "DEBIAN-CVE-2010-4756",
+              "DEBIAN-CVE-2018-20796",
+              "DEBIAN-CVE-2019-1010022",
+              "DEBIAN-CVE-2019-1010023",
+              "DEBIAN-CVE-2019-1010024",
+              "DEBIAN-CVE-2019-1010025",
+              "DEBIAN-CVE-2019-9192",
+              "DEBIAN-CVE-2026-100290",
+              "DEBIAN-CVE-2026-115819",
+              "DEBIAN-CVE-2026-121757",
+              "DEBIAN-CVE-2026-121758",
+              "DEBIAN-CVE-2026-124024",
+              "DEBIAN-CVE-2026-126765",
+              "DEBIAN-CVE-2026-18374",
+              "DEBIAN-CVE-2026-19499",
+              "DEBIAN-CVE-2026-19542",
+              "DEBIAN-CVE-2026-5435",
+              "DEBIAN-CVE-2026-6238",
+              "DEBIAN-CVE-2026-6368",
+              "DEBIAN-CVE-2026-6791",
+              "DEBIAN-CVE-2026-77117",
+              "DEBIAN-CVE-2026-80489",
+              "DEBIAN-CVE-2026-84243",
+              "DEBIAN-CVE-2026-8674",
+              "DEBIAN-CVE-2026-86805",
+              "DEBIAN-CVE-2026-89092",
+              "DEBIAN-CVE-2026-95818",
+              "DEBIAN-CVE-2026-97399"
+            ]
+          },
+          {
+            "source": "jemalloc",
+            "version": "5.3.0-3",
+            "advisories": []
+          },
+          {
+            "source": "libcap2",
+            "version": "1:2.75-10+deb13u1",
+            "advisories": []
+          },
+          {
+            "source": "liblzf",
+            "version": "3.6-4",
+            "advisories": []
+          },
+          {
+            "source": "libzstd",
+            "version": "1.5.7+dfsg-1",
+            "advisories": [
+              "DEBIAN-CVE-2026-124851",
+              "DSA-6657-1"
+            ]
+          },
+          {
+            "source": "openssl",
+            "version": "3.5.7-1~deb13u3",
+            "advisories": [
+              "DEBIAN-CVE-2026-107493",
+              "DEBIAN-CVE-2026-107494",
+              "DEBIAN-CVE-2026-107496",
+              "DEBIAN-CVE-2026-120666",
+              "DEBIAN-CVE-2026-121481",
+              "DEBIAN-CVE-2026-121482",
+              "DEBIAN-CVE-2026-124709",
+              "DEBIAN-CVE-2026-35190",
+              "DEBIAN-CVE-2026-84785",
+              "DEBIAN-CVE-2026-84786",
+              "DEBIAN-CVE-2026-88822",
+              "DEBIAN-CVE-2026-88823",
+              "DEBIAN-CVE-2026-95690",
+              "DEBIAN-CVE-2026-95691",
+              "DEBIAN-CVE-2026-95692",
+              "DSA-6682-1"
+            ]
+          },
+          {
+            "source": "systemd",
+            "version": "257.13-1~deb13u1",
+            "advisories": [
+              "DEBIAN-CVE-2013-4392",
+              "DEBIAN-CVE-2023-31437",
+              "DEBIAN-CVE-2023-31438",
+              "DEBIAN-CVE-2023-31439",
+              "DEBIAN-CVE-2026-15059",
+              "DEBIAN-CVE-2026-16742"
+            ]
+          },
+          {
+            "source": "valkey",
+            "version": "8.1.1+dfsg1-3+deb13u3",
+            "advisories": [
+              "DEBIAN-CVE-2026-130822",
+              "DEBIAN-CVE-2026-136155",
+              "DEBIAN-CVE-2026-136156",
+              "DEBIAN-CVE-2026-136157"
+            ]
+          },
+          {
+            "source": "zlib",
+            "version": "1:1.3.dfsg+really1.3.1-1+deb13u1",
+            "advisories": []
+          }
+        ]
+      },
+      "official_distribution_source": "https://sources.debian.org/src/valkey/8.1.1+dfsg1-3+deb13u3/",
+      "distribution_revision": "8.1.1+dfsg1-3+deb13u3",
+      "skill": "valkey-watch-conflict-review",
+      "tool": "valkey-io/valkey",
+      "source": "https://github.com/valkey-io/valkey",
+      "revision": "41ea4e273d45d54a7d6c20361efdb95bbc57590bc4ef8c1ef13220d589fc2c3a",
+      "version": "8.1.1+dfsg1-3+deb13u3",
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "isolated_commit": {
+            "exit": 0,
+            "report": {
+              "actual": "commit",
+              "concurrent_update_preserved": true,
+              "expect": "commit",
+              "persistence": false,
+              "result_written": true,
+              "scenario": "isolated",
+              "tcp_listeners": 0,
+              "transport": "private-unix-socket",
+              "version": "8.1.1"
+            }
+          },
+          "watched_conflict": {
+            "exit": 0,
+            "report": {
+              "actual": "abort",
+              "concurrent_update_preserved": true,
+              "expect": "abort",
+              "persistence": false,
+              "result_written": false,
+              "scenario": "conflict",
+              "tcp_listeners": 0,
+              "transport": "private-unix-socket",
+              "version": "8.1.1"
+            }
+          },
+          "mismatched_expectation": {
+            "exit": 1,
+            "report": {
+              "actual": "abort",
+              "concurrent_update_preserved": true,
+              "expect": "commit",
+              "persistence": false,
+              "result_written": false,
+              "scenario": "conflict",
+              "tcp_listeners": 0,
+              "transport": "private-unix-socket",
+              "version": "8.1.1"
+            }
+          },
+          "invalid_scenario": {
+            "exit": 2,
+            "report": null
+          },
+          "unverified_server": {
+            "exit": 2,
+            "report": null
+          }
+        }
+      },
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_valkey_watch_conflict.py": "81263b868cf22697fc6d4ac1e392f5f7cbbbe9eea418f4c45fc5a44c583c94c9",
+        "skills/valkey-watch-conflict-review/SKILL.md": "cb1e23fcb5d1e4602e2ce38e21f12aaad498fb3e2d54ff8fc27755d4bf042c1f",
+        "tools/valkey-watch-conflict/check.py": "ae4f6ebc23a6ef03983cad7d933f663c29f8bd962b94bff623d64b37e00b2618"
+      }
+    },
+    "python-syntax-compatibility-review": {
+      "actor": "Codex",
+      "owner": "Codex",
+      "publisher": "Python Software Foundation and CPython contributors",
+      "publisher_release": "https://github.com/python/cpython/releases/tag/v3.13.5",
+      "publisher_evidence": "https://github.com/python/cpython/blob/6cb20a219a860eaf687b2d968b41c480c7461909/Grammar/python.gram",
+      "license": "Python Software Foundation License Version 2 with incorporated-component notices. The local wrapper is MIT.",
+      "license_source": "https://github.com/python/cpython/blob/6cb20a219a860eaf687b2d968b41c480c7461909/LICENSE",
+      "artifact": {
+        "installed_publisher": "Debian Project",
+        "version": "3.13.5-2+deb13u5",
+        "platform": "Debian 13 Linux amd64",
+        "executable": "/usr/bin/python3.13",
+        "executable_sha256": "889c603f0d17cb54060951bcf4c4f9b8c9ebd9e52b392c70209bbb9755d797d9",
+        "packages": [
+          [
+            "libpython3.13-minimal:amd64",
+            "3.13.5-2+deb13u5",
+            "python3.13",
+            "3.13.5-2+deb13u5"
+          ],
+          [
+            "libpython3.13-stdlib:amd64",
+            "3.13.5-2+deb13u5",
+            "python3.13",
+            "3.13.5-2+deb13u5"
+          ],
+          [
+            "python3.13-minimal",
+            "3.13.5-2+deb13u5",
+            "python3.13",
+            "3.13.5-2+deb13u5"
+          ]
+        ],
+        "runtime_files": {
+          "/usr/bin/python3.13": "889c603f0d17cb54060951bcf4c4f9b8c9ebd9e52b392c70209bbb9755d797d9",
+          "/usr/lib/python3.13/ast.py": "7514eb7df98b1b76eab160ca2a83e6e9a9f3219a4659808cd9fd278b524ede1b",
+          "/usr/lib/python3.13/lib-dynload/resource.cpython-313-x86_64-linux-gnu.so": "b66dd7ff3800a4b9cd8af06bacde81201e33ce4e074082bd02b3d483fbf7ead3",
+          "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2": "c8438e4fde1934e61c88311633f00949ff645d5c04cdb8671fa3d78164d2f307",
+          "/usr/lib/x86_64-linux-gnu/libc.so.6": "9792e3cbb541c8f44c7acf5f14f4022ea62998ecc787d326bed4d8b6547dfd92",
+          "/usr/lib/x86_64-linux-gnu/libm.so.6": "6d567d53e895273ca14a1f9dc164fc6c8d39aed2f60aa46a733c2784228915f3",
+          "/usr/lib/x86_64-linux-gnu/libz.so.1": "6c13931760210e8b391b63a337dfe4071346c4ad6e3827694edb7b6989bb16dd",
+          "/usr/lib/x86_64-linux-gnu/libexpat.so.1": "36e7e50d21edcabed383bfddc594bb261c1c7cce456afdf23c5f53e849cda67c"
+        },
+        "lock": "tools/cpython-syntax-compat/runtime-lock.json"
+      },
+      "permissions": "Read one caller-approved UTF-8 source stream up to 65536 bytes. Use a read-only distro standard library and ABI, verified runtime pins, a fresh network namespace, cleared environment, and a fixed parser entry point with CPU, address-space, and wall-clock limits.",
+      "dedup": "Checks grammar compatibility for an explicit Python version. Ruff reports lint diagnostics and ty checks type information.",
+      "runtime": "The measured Debian build corresponds to the canonical upstream release and carries Debian changes. The parser implements best-effort target grammars in CPython 3.13.5.",
+      "evidence_boundary": "The fixture proves AST grammar acceptance, versioned syntax rejection, and guarded local invocation. Execution semantics and behavior of actual older interpreters require separate tests.",
+      "outer_network_namespace_isolated": true,
+      "input_side_effect_seen": false,
+      "measured_cases": [
+        {
+          "case": "source-code-remains-inert",
+          "exit": 0,
+          "wall_ms": 162.088,
+          "result": {
+            "schema": "gaie.cpython-syntax-compat/1",
+            "target": "3.10",
+            "debian_runtime": "3.13.5-2+deb13u5",
+            "status": "compatible-syntax"
+          }
+        },
+        {
+          "case": "match-requires-3.10",
+          "exit": 1,
+          "wall_ms": 165.409,
+          "result": {
+            "schema": "gaie.cpython-syntax-compat/1",
+            "target": "3.9",
+            "debian_runtime": "3.13.5-2+deb13u5",
+            "status": "incompatible-syntax",
+            "line": 3,
+            "column": 13
+          }
+        },
+        {
+          "case": "match-accepted",
+          "exit": 0,
+          "wall_ms": 156.406,
+          "result": {
+            "schema": "gaie.cpython-syntax-compat/1",
+            "target": "3.10",
+            "debian_runtime": "3.13.5-2+deb13u5",
+            "status": "compatible-syntax"
+          }
+        },
+        {
+          "case": "match-accepted",
+          "exit": 0,
+          "wall_ms": 273.304,
+          "result": {
+            "schema": "gaie.cpython-syntax-compat/1",
+            "target": "3.11",
+            "debian_runtime": "3.13.5-2+deb13u5",
+            "status": "compatible-syntax"
+          }
+        },
+        {
+          "case": "match-accepted",
+          "exit": 0,
+          "wall_ms": 205.293,
+          "result": {
+            "schema": "gaie.cpython-syntax-compat/1",
+            "target": "3.12",
+            "debian_runtime": "3.13.5-2+deb13u5",
+            "status": "compatible-syntax"
+          }
+        },
+        {
+          "case": "match-accepted",
+          "exit": 0,
+          "wall_ms": 214.958,
+          "result": {
+            "schema": "gaie.cpython-syntax-compat/1",
+            "target": "3.13",
+            "debian_runtime": "3.13.5-2+deb13u5",
+            "status": "compatible-syntax"
+          }
+        },
+        {
+          "case": "3.9-simple-statement",
+          "exit": 0,
+          "wall_ms": 202.493,
+          "result": {
+            "schema": "gaie.cpython-syntax-compat/1",
+            "target": "3.9",
+            "debian_runtime": "3.13.5-2+deb13u5",
+            "status": "compatible-syntax"
+          }
+        },
+        {
+          "case": "type-alias-requires-3.12",
+          "exit": 1,
+          "wall_ms": 154.553,
+          "result": {
+            "schema": "gaie.cpython-syntax-compat/1",
+            "target": "3.11",
+            "debian_runtime": "3.13.5-2+deb13u5",
+            "status": "incompatible-syntax",
+            "line": 1,
+            "column": 27
+          }
+        },
+        {
+          "case": "type-alias-accepted",
+          "exit": 0,
+          "wall_ms": 152.056,
+          "result": {
+            "schema": "gaie.cpython-syntax-compat/1",
+            "target": "3.12",
+            "debian_runtime": "3.13.5-2+deb13u5",
+            "status": "compatible-syntax"
+          }
+        },
+        {
+          "case": "grammar-only-return",
+          "exit": 0,
+          "wall_ms": 150.137,
+          "result": {
+            "schema": "gaie.cpython-syntax-compat/1",
+            "target": "3.13",
+            "debian_runtime": "3.13.5-2+deb13u5",
+            "status": "compatible-syntax"
+          }
+        },
+        {
+          "case": "oversize-refusal",
+          "exit": 2,
+          "wall_ms": 164.027,
+          "result": {
+            "schema": "gaie.cpython-syntax-compat/1",
+            "target": "3.13",
+            "debian_runtime": "3.13.5-2+deb13u5",
+            "status": "refused",
+            "reason": "source-byte-limit"
+          }
+        },
+        {
+          "case": "invalid-utf8-refusal",
+          "exit": 2,
+          "wall_ms": 148.968,
+          "result": {
+            "schema": "gaie.cpython-syntax-compat/1",
+            "target": "3.13",
+            "debian_runtime": "3.13.5-2+deb13u5",
+            "status": "refused",
+            "reason": "source-is-not-utf8"
+          }
+        },
+        {
+          "case": "nul-refusal",
+          "exit": 2,
+          "wall_ms": 152.791,
+          "result": {
+            "schema": "gaie.cpython-syntax-compat/1",
+            "target": "3.13",
+            "debian_runtime": "3.13.5-2+deb13u5",
+            "status": "refused",
+            "reason": "source-contains-null"
+          }
+        },
+        {
+          "case": "runtime-pin-refusal",
+          "exit": 2,
+          "wall_ms": 147.392,
+          "result": {
+            "schema": "gaie.cpython-syntax-compat/1",
+            "target": "3.10",
+            "debian_runtime": null,
+            "status": "refused",
+            "reason": "runtime-pin-mismatch"
+          }
+        }
+      ],
+      "measured_case_count": 14,
+      "wall_ms_p50": 159.247,
+      "receipt_sha256": "8b7947526f85aff1e17412b50197c0bcc3eec90e4c2bc855fdd6d693cb32f80e",
+      "registered_repository": {
+        "project": "gaie-hub",
+        "repository": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub"
+      },
+      "private_router_validation": {
+        "receipt_sha256": "60bd0bc132abf016b47f97c5a61592a983a827f309b616c8c23b8013a0675e12",
+        "scope": "Current staged shared policy projected into an isolated private Git checkout; actual router classification, no tool execution.",
+        "fixture_git_head": "b5a78f93bca1440adeda2a0e83d691d2828bd749",
+        "cases": [
+          {
+            "prompt": "Audit Python grammar compatibility with Python 3.10 in this repository",
+            "status": "routed",
+            "path": "host-governed",
+            "skill": "python-syntax-compatibility-review",
+            "evidence": null,
+            "capabilities": [
+              "python/cpython"
+            ]
+          },
+          {
+            "prompt": "افحص توافق قواعد بايثون مع الإصدار 3.10 في هذا المستودع",
+            "status": "routed",
+            "path": "host-governed",
+            "skill": "python-syntax-compatibility-review",
+            "evidence": null,
+            "capabilities": [
+              "python/cpython"
+            ]
+          },
+          {
+            "prompt": "Audit Python lint for unused imports in this repository",
+            "status": "routed",
+            "path": "host-governed",
+            "skill": "python-name-lint-review",
+            "evidence": null,
+            "capabilities": [
+              "astral-sh/ruff"
+            ]
+          },
+          {
+            "prompt": "افحص لينت أسماء بايثون في هذا المستودع",
+            "status": "routed",
+            "path": "host-governed",
+            "skill": "python-name-lint-review",
+            "evidence": null,
+            "capabilities": [
+              "astral-sh/ruff"
+            ]
+          },
+          {
+            "prompt": "What is the capital of Oman?",
+            "status": "ignored",
+            "path": "none",
+            "skill": null,
+            "evidence": null,
+            "capabilities": []
+          }
+        ]
+      },
+      "skill": "python-syntax-compatibility-review",
+      "tool": "python/cpython",
+      "source": "https://github.com/python/cpython/tree/6cb20a219a860eaf687b2d968b41c480c7461909",
+      "revision": "6cb20a219a860eaf687b2d968b41c480c7461909",
+      "version": "3.13.5",
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "source-code-remains-inert": {
+            "case": "source-code-remains-inert",
+            "exit": 0,
+            "wall_ms": 162.088,
+            "result": {
+              "schema": "gaie.cpython-syntax-compat/1",
+              "target": "3.10",
+              "debian_runtime": "3.13.5-2+deb13u5",
+              "status": "compatible-syntax"
+            }
+          },
+          "match-requires-3.10": {
+            "case": "match-requires-3.10",
+            "exit": 1,
+            "wall_ms": 165.409,
+            "result": {
+              "schema": "gaie.cpython-syntax-compat/1",
+              "target": "3.9",
+              "debian_runtime": "3.13.5-2+deb13u5",
+              "status": "incompatible-syntax",
+              "line": 3,
+              "column": 13
+            }
+          },
+          "match-accepted": {
+            "case": "match-accepted",
+            "exit": 0,
+            "wall_ms": 214.958,
+            "result": {
+              "schema": "gaie.cpython-syntax-compat/1",
+              "target": "3.13",
+              "debian_runtime": "3.13.5-2+deb13u5",
+              "status": "compatible-syntax"
+            }
+          },
+          "3.9-simple-statement": {
+            "case": "3.9-simple-statement",
+            "exit": 0,
+            "wall_ms": 202.493,
+            "result": {
+              "schema": "gaie.cpython-syntax-compat/1",
+              "target": "3.9",
+              "debian_runtime": "3.13.5-2+deb13u5",
+              "status": "compatible-syntax"
+            }
+          },
+          "type-alias-requires-3.12": {
+            "case": "type-alias-requires-3.12",
+            "exit": 1,
+            "wall_ms": 154.553,
+            "result": {
+              "schema": "gaie.cpython-syntax-compat/1",
+              "target": "3.11",
+              "debian_runtime": "3.13.5-2+deb13u5",
+              "status": "incompatible-syntax",
+              "line": 1,
+              "column": 27
+            }
+          },
+          "type-alias-accepted": {
+            "case": "type-alias-accepted",
+            "exit": 0,
+            "wall_ms": 152.056,
+            "result": {
+              "schema": "gaie.cpython-syntax-compat/1",
+              "target": "3.12",
+              "debian_runtime": "3.13.5-2+deb13u5",
+              "status": "compatible-syntax"
+            }
+          },
+          "grammar-only-return": {
+            "case": "grammar-only-return",
+            "exit": 0,
+            "wall_ms": 150.137,
+            "result": {
+              "schema": "gaie.cpython-syntax-compat/1",
+              "target": "3.13",
+              "debian_runtime": "3.13.5-2+deb13u5",
+              "status": "compatible-syntax"
+            }
+          },
+          "oversize-refusal": {
+            "case": "oversize-refusal",
+            "exit": 2,
+            "wall_ms": 164.027,
+            "result": {
+              "schema": "gaie.cpython-syntax-compat/1",
+              "target": "3.13",
+              "debian_runtime": "3.13.5-2+deb13u5",
+              "status": "refused",
+              "reason": "source-byte-limit"
+            }
+          },
+          "invalid-utf8-refusal": {
+            "case": "invalid-utf8-refusal",
+            "exit": 2,
+            "wall_ms": 148.968,
+            "result": {
+              "schema": "gaie.cpython-syntax-compat/1",
+              "target": "3.13",
+              "debian_runtime": "3.13.5-2+deb13u5",
+              "status": "refused",
+              "reason": "source-is-not-utf8"
+            }
+          },
+          "nul-refusal": {
+            "case": "nul-refusal",
+            "exit": 2,
+            "wall_ms": 152.791,
+            "result": {
+              "schema": "gaie.cpython-syntax-compat/1",
+              "target": "3.13",
+              "debian_runtime": "3.13.5-2+deb13u5",
+              "status": "refused",
+              "reason": "source-contains-null"
+            }
+          },
+          "runtime-pin-refusal": {
+            "case": "runtime-pin-refusal",
+            "exit": 2,
+            "wall_ms": 147.392,
+            "result": {
+              "schema": "gaie.cpython-syntax-compat/1",
+              "target": "3.10",
+              "debian_runtime": null,
+              "status": "refused",
+              "reason": "runtime-pin-mismatch"
+            }
+          }
+        }
+      },
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_cpython_syntax_compat.py": "7bac2db6a773850281493bfa62b77a08e4df621f6bbd34ef96f1d69153098db2",
+        "skills/python-syntax-compatibility-review/SKILL.md": "55584aab224ebf0cbbd98074ba2a99ee193395ce6b8bb68097ab765e6146c64c",
+        "tools/cpython-syntax-compat/README.md": "d8c48dff0b033e25cc4123a2316c09a7aabf155d1414d4f16e4b1b7b56f36f50",
+        "tools/cpython-syntax-compat/check.py": "52ef0261405af4a892bd12f0eef299f47d2fc7c42c3504a21732176c2d83c345",
+        "tools/cpython-syntax-compat/run.sh": "fa3514a792faefa65fd02d66c77fe46d4c61f3d2a5ec5aff8abc8210d72f1ef4",
+        "tools/cpython-syntax-compat/runtime-lock.json": "12523955d5897b10ebd102eb91b255854c30813ca47e5dcadd15f83b4a2a83f9"
+      }
+    },
+    "git-bundle-handoff-review": {
+      "native_verify_passed_disconnected_fixture": true,
+      "bundle_and_receiver_unchanged": true,
+      "publisher": "Git contributors; Debian trixie maintains the selected binary package",
+      "license": "GPL-2.0-only",
+      "asset": "https://deb.debian.org/debian/pool/main/g/git/git_2.47.3-0+deb13u1_amd64.deb",
+      "asset_sha256": "3e35662fd5c46add561703e54031a1d8ad9df45811927689f0a51122b13be722",
+      "binary_sha256": "356db14e102d68a1a37d8a1ac577dfd678d45d46e92f468bef8b7154e7bfdc60",
+      "permissions": "One bounded authorized bundle and a small complete SHA-1 receiver snapshot. Fixed git bundle verify and bounded local refs/HEAD reachability in a no-network sandbox. No source Git config, shell, remotes, hooks or input changes.",
+      "dependency_audit": {
+        "package_version": "1:2.47.3-0+deb13u1",
+        "signed_index": {
+          "source": "https://deb.debian.org/debian/dists/trixie/",
+          "release_date": "Sat, 21 Nov 2026 09:15:44 UTC",
+          "packages_path": "main/binary-amd64/Packages.xz",
+          "packages_sha256": "be3d7d96a040eda0505c1808cccc67f183bbc05dff0842c50f88e6c396557412",
+          "signature_fingerprints": [
+            "04B54C3CDCA79751B16BC6B5225629DF75B188BD",
+            "41587F7DB8C774BCCF131416762F67A0B2C39DE4",
+            "B8B80B5B623EAB6AD8775C45B7C5D7D6350947F8"
+          ],
+          "verification": "sqv with /usr/share/keyrings/debian-archive-keyring.pgp, then sha256 against signed Release and exact package stanzas"
+        },
+        "publisher_sources": {
+          "documentation": "https://git-scm.com/docs/git-bundle/2.47.3",
+          "implementation": "https://github.com/git/git/blob/a52a24e03c8c711f1d5e252fba78f9276908129b/bundle.c",
+          "license": "https://github.com/git/git/blob/a52a24e03c8c711f1d5e252fba78f9276908129b/COPYING",
+          "distribution_source": "https://sources.debian.org/src/git/1%3A2.47.3-0%2Bdeb13u1/"
+        },
+        "runtime_libraries": {
+          "libc.so.6": {
+            "Package": "libc6",
+            "Source": "glibc",
+            "Version": "2.41-12+deb13u5",
+            "Depends": "libgcc-s1",
+            "Filename": "pool/main/g/glibc/libc6_2.41-12+deb13u5_amd64.deb",
+            "SHA256": "b59b0625cd1a791375d40dab23a4d5d3d0641e3d0a773501becdc3725b7f99cf",
+            "bytes": 1995216,
+            "file_sha256": "cc7377e8816cefadbb4ee083f5387f67a4a883d90bc273160842a6ac075af662"
+          },
+          "ld-linux-x86-64.so.2": {
+            "Package": "libc6",
+            "Source": "glibc",
+            "Version": "2.41-12+deb13u5",
+            "Depends": "libgcc-s1",
+            "Filename": "pool/main/g/glibc/libc6_2.41-12+deb13u5_amd64.deb",
+            "SHA256": "b59b0625cd1a791375d40dab23a4d5d3d0641e3d0a773501becdc3725b7f99cf",
+            "bytes": 225672,
+            "file_sha256": "8642358c60bdf4579911381070c69cc7b1a447809b73d483ce799c4421609d21"
+          },
+          "libpcre2-8.so.0": {
+            "Package": "libpcre2-8-0",
+            "Source": "pcre2",
+            "Version": "10.46-1~deb13u3",
+            "Depends": "libc6 (>= 2.34)",
+            "Filename": "pool/main/p/pcre2/libpcre2-8-0_10.46-1~deb13u3_amd64.deb",
+            "SHA256": "e226f661d918f04daf38cdbc4806b7ed7d6ef95c7eb0ade692fc350e31970040",
+            "bytes": 711216,
+            "file_sha256": "92e9b4167f9bbc237ca8f5526d82ee99ec9f8dbd0270ef1dd0ab24e2217f48e3"
+          },
+          "libz.so.1": {
+            "Package": "zlib1g",
+            "Source": "zlib",
+            "Version": "1:1.3.dfsg+really1.3.1-1+deb13u1",
+            "Depends": "libc6 (>= 2.14)",
+            "Filename": "pool/main/z/zlib/zlib1g_1.3.dfsg+really1.3.1-1+deb13u1_amd64.deb",
+            "SHA256": "8c27c342230503b73dfde629642c3b352e87b554e06d60cf58772f236a305ceb",
+            "bytes": 125376,
+            "file_sha256": "6c13931760210e8b391b63a337dfe4071346c4ad6e3827694edb7b6989bb16dd"
+          }
+        },
+        "elf_needed": {
+          "git": [
+            "libpcre2-8.so.0",
+            "libz.so.1",
+            "libc.so.6"
+          ],
+          "libpcre2-8.so.0": [
+            "libc.so.6"
+          ],
+          "libz.so.1": [
+            "libc.so.6"
+          ],
+          "libc.so.6": [
+            "ld-linux-x86-64.so.2"
+          ],
+          "ld-linux-x86-64.so.2": []
+        },
+        "advisory_sources": [
+          "https://security-tracker.debian.org/tracker/source-package/git",
+          "https://github.com/git/git/security/advisories/GHSA-vp2w-7xxj-jvxr",
+          "https://github.com/git/git/security/advisories/GHSA-m98c-vgpc-9655",
+          "https://github.com/git/git/security/advisories/GHSA-vwqx-4fm8-6qc9"
+        ],
+        "scope": "Only the isolated standalone bundle verifier profile. Broader Git advisory risk, pack integrity and authenticity are outside this acceptance."
+      },
+      "cost": "Local CPU only",
+      "publisher_evidence": "Official Git 2.47.3 manual, exact upstream bundle verifier and license, Debian signed trixie archive and separately matched libraries. F1 independently verified the isolated prereq verdict.",
+      "skill": "git-bundle-handoff-review",
+      "tool": "git/git",
+      "source": "https://github.com/git/git",
+      "revision": "a52a24e03c8c711f1d5e252fba78f9276908129b",
+      "version": "2.47.3",
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "receiver-with-prerequisite": {
+            "exit": 0,
+            "status": "passed",
+            "version": "2.47.3",
+            "prerequisites": 1
+          },
+          "detached-head-descendant": {
+            "exit": 0,
+            "status": "passed",
+            "version": "2.47.3",
+            "prerequisites": 1
+          },
+          "receiver-missing-prerequisite": {
+            "exit": 1,
+            "status": "missing-prerequisites",
+            "version": "2.47.3",
+            "prerequisites": 1
+          },
+          "receiver-disconnected-prerequisite": {
+            "exit": 1,
+            "status": "unreachable-prerequisites",
+            "version": "2.47.3",
+            "prerequisites": 1
+          },
+          "alternate-store-refused": {
+            "exit": 2,
+            "status": "unavailable",
+            "reason": "external object alternates are outside this check"
+          }
+        }
+      },
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_git_bundle_handoff.py": "579debd5dfd50cd71c6395a2f68766f835c93e1db90d6841aad0406a1e10e39b",
+        "skills/git-bundle-handoff-review/SKILL.md": "757c6b078d3fe222e2d2b180e065515cce9443deac8cfb5293b75e699b471b9d",
+        "tools/git-bundle-handoff/README.md": "b57665387a6df933e2bdf68e485ce5fa307267caddffc574dedc9dc31dcab8bf",
+        "tools/git-bundle-handoff/check.py": "06facee2f9d223ec5bb9abfe8e0cb9ce4c97f78de900c346f3b792e73e8e608b"
+      }
+    }
+  },
+  "observations": [
+    {
+      "id": "skill:helm-configmap-render-proof",
+      "source_sha256": "d158f1038988219b1a7e19e7cb94a711e3864743f8b517a1c24e906699465448",
+      "status": "passed",
+      "evidence": "helm-configmap-render-proof",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "helm/helm",
+      "source_sha256": "469bcd19e96d3484ef8bd0d53e5a02e1addcaca3229de556a97449a9990280ed",
+      "status": "passed",
+      "evidence": "helm-configmap-render-proof",
+      "installed": true,
+      "version": "4.3.2"
+    },
+    {
+      "id": "skill:osv-offline-advisory-review",
+      "source_sha256": "03d86b1318bb69ee5d171d5722b294b672a6445adb235d2703656c3ba0e029c8",
+      "status": "passed",
+      "evidence": "osv-offline-advisory-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "google/osv-scanner",
+      "source_sha256": "cb714cf213d139111ad2d32146b865f4bd1a1ea6bcf06ea93e121763c55beb16",
+      "status": "passed",
+      "evidence": "osv-offline-advisory-review",
+      "installed": true,
+      "version": "2.7.1"
+    },
+    {
+      "id": "skill:valkey-watch-conflict-review",
+      "source_sha256": "938fbce0a746e3e7f54d582d0499c687836bf0140522a953687ca7d5265b1f8d",
+      "status": "passed",
+      "evidence": "valkey-watch-conflict-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "valkey-io/valkey",
+      "source_sha256": "4c1a0a370e2f12afa85da7eec0c373e9853b59bade7d18270e1845253854da5b",
+      "status": "passed",
+      "evidence": "valkey-watch-conflict-review",
+      "installed": true,
+      "version": "8.1.1+dfsg1-3+deb13u3"
+    },
+    {
+      "id": "skill:python-syntax-compatibility-review",
+      "source_sha256": "7b868293b1216898cc9339f620285981983a150abd2f392c952a122c520fb5cd",
+      "status": "passed",
+      "evidence": "python-syntax-compatibility-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "python/cpython",
+      "source_sha256": "47bf648623d1e9ffdb66fea48f3b69e635219cb1fa99ed3a1dc034afd2ff1d8c",
+      "status": "passed",
+      "evidence": "python-syntax-compatibility-review",
+      "installed": true,
+      "version": "3.13.5"
+    },
+    {
+      "id": "skill:git-bundle-handoff-review",
+      "source_sha256": "fc242a4c695640548040450702a66bbe9884d97638040339eac1c15c9aa44d43",
+      "status": "passed",
+      "evidence": "git-bundle-handoff-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "git/git",
+      "source_sha256": "0341db7f6cc66985f635f060409466a5b0a9022e686c67f1aabab72066c649ec",
+      "status": "passed",
+      "evidence": "git-bundle-handoff-review",
+      "installed": true,
+      "version": "2.47.3"
+    }
+  ],
+  "local_routes": [
+    {
+      "prompt": "Audit the synthetic Helm ConfigMap render fixture in this repository",
+      "skill": "helm-configmap-render-proof",
+      "tool": "helm/helm"
+    },
+    {
+      "prompt": "افحص تصيير قالب Helm ConfigMap الاصطناعي في هذا المستودع",
+      "skill": "helm-configmap-render-proof",
+      "tool": "helm/helm"
+    },
+    {
+      "prompt": "Audit offline OSV advisory matches in this repository",
+      "skill": "osv-offline-advisory-review",
+      "tool": "google/osv-scanner"
+    },
+    {
+      "prompt": "افحص تنبيهات OSV محلي في هذا المستودع",
+      "skill": "osv-offline-advisory-review",
+      "tool": "google/osv-scanner"
+    },
+    {
+      "prompt": "Audit Valkey WATCH transaction conflict in this repository",
+      "skill": "valkey-watch-conflict-review",
+      "tool": "valkey-io/valkey"
+    },
+    {
+      "prompt": "راجع تعارض معاملة Valkey في هذا المستودع",
+      "skill": "valkey-watch-conflict-review",
+      "tool": "valkey-io/valkey"
+    },
+    {
+      "prompt": "Audit Python grammar compatibility with Python 3.10 in this repository",
+      "skill": "python-syntax-compatibility-review",
+      "tool": "python/cpython"
+    },
+    {
+      "prompt": "افحص توافق قواعد بايثون مع الإصدار 3.10 في هذا المستودع",
+      "skill": "python-syntax-compatibility-review",
+      "tool": "python/cpython"
+    },
+    {
+      "prompt": "Audit Git bundle handoff prerequisites in this repository",
+      "skill": "git-bundle-handoff-review",
+      "tool": "git/git"
+    },
+    {
+      "prompt": "افحص متطلبات تسليم حزمة Git في هذا المستودع",
+      "skill": "git-bundle-handoff-review",
+      "tool": "git/git"
+    }
+  ]
+}

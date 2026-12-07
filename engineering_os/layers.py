@@ -565,7 +565,7 @@ PROCESS_ONLY_TESTS = {
         "executes": {"templates/app-stdlib": "cf71f7cc507b7b12e5b208b6bab3971000d519a678beec117cc480474aa5a0a4"},
         "executes_files": {
             "hublink.py": "6f08508e3a7fc4f4f8f25ef326b6404d483a634a46bfa64bf1fef2b934164d41",
-            "scripts/security_scan.py": "99087ce5a52e4ae74111fd69684bed9cfb5a3c84e1465b6d0b6cb0dfedbcbbbc",
+            "scripts/security_scan.py": "b42c7fc9bc0377bce5580b9bc0a2d9d55e6efa085cc6012c98bc086fcf9a83d4",
             "swarm/phase3/cage.py": "ef169e7e84b78a01ba322dbc5ffb2fc9cd08b29ef81f79261bbcded490eeeacd",
             "catalog/capabilities/playwright.json": "7584aee51fe10e526a72578520081e8328b6f3ad0b4cb4632c877cdf899a8892",
             "motion-library/verify/package-lock.json": "48c111a32cbaa68ca30ad73a9c724cf9660f232568123416ef8d85c4bc441a99",

@@ -57,12 +57,99 @@ class AutomaticActivationTests(unittest.TestCase):
         self.assertEqual(result.get("capabilities", []), [])
 
     def test_qualified_routes_select_only_the_recorded_skill_and_tool(self):
-        evidence = json.loads((ROOT / "docs/evidence/f1-codex-qualification.json").read_text())
-        for route in evidence["local_routes"]:
-            with self.subTest(prompt=route["prompt"]):
-                result = self.classify(route["prompt"])
-                self.assertEqual(result["skill"], route["skill"])
-                self.assertEqual(result["capabilities"], [route["tool"]])
+        evidence_directory = ROOT / "docs/evidence"
+        paths = [evidence_directory / "f1-codex-qualification.json"]
+        paths.extend(path for path in sorted(evidence_directory.glob("f1-codex-qualification-wave*.json"))
+                     if path.name != "f1-codex-qualification-wave2.json")  # Wave 2 has no route contract.
+        for path in paths:
+            evidence = json.loads(path.read_text())
+            for route in evidence["local_routes"]:
+                with self.subTest(prompt=route["prompt"]):
+                    result = self.classify(route["prompt"])
+                    self.assertEqual(result.get("skill"), route["skill"])
+                    self.assertEqual(result.get("capabilities"), [route["tool"]])
+
+    def test_scoped_audit_tools_stay_idle_for_neighboring_requests(self):
+        cases = (
+            ("Audit JavaScript module types in this repository", "microsoft/typescript"),
+            ("Audit Casbin roles in this repository", "casbin/pycasbin"),
+            ("Audit PostgreSQL column names in this repository", "electric-sql/pglite"),
+            ("Audit SPDX expression allowlist in this repository", "anchore/syft"),
+            ("Audit PCM MP3 metadata in this repository", "ffmpeg/ffmpeg"),
+            ("Audit Git diff line budget in this repository", "gnu/diffutils"),
+            ("Audit Kubernetes Deployment schema in this repository", "yannh/kubeconform"),
+            ("Audit the text policy in this repository", "editorconfig-checker/editorconfig-checker"),
+            ("Audit GoogleTest test names in this repository", "google/googletest"),
+            ("Audit npm workspace lockfile links in this repository", "pnpm/pnpm"),
+            ("Audit a Helm Deployment render fixture in this repository", "helm/helm"),
+            ("Audit npm lockfile advisories in this repository", "google/osv-scanner"),
+            ("Audit Valkey memory configuration in this repository", "valkey-io/valkey"),
+            ("Audit Python lint for unused imports in this repository", "python/cpython"),
+            ("Audit Git repository size in this repository", "git/git"),
+            ("Audit HTTPX dependency versions in this repository", "encode/httpx"),
+            ("Audit Graphviz node label spelling in this repository", "mdaines/viz-js"),
+            ("Audit Polars column names in this repository", "pola-rs/polars"),
+            ("Audit the dependency version range in this repository", "tox-dev/pipdeptree"),
+            ("Audit GitIgnore comments in this repository", "cpburnz/python-pathspec"),
+            ("Audit WebAssembly memory usage in this repository", "WebAssembly/wabt"),
+            ("Audit Pydantic AI release information in this repository", "pydantic/pydantic-ai"),
+            ("Audit Inspect AI release notes in this repository", "UKGovernmentBEIS/inspect_ai"),
+            ("Audit shell dependencies in this repository", "mvdan/sh"),
+            ("Audit a Git patch without applying changes in this repository", "stefankoegl/python-json-patch"),
+            ("Audit OpenTofu provider configuration in this repository", "opentofu/opentofu"),
+            ("Audit JSON object syntax in this repository", "pygments/pygments"),
+            ("Audit image names in this repository", "python-pillow/Pillow"),
+            ("Audit dateutil version information in this repository", "dateutil/dateutil"),
+            ("Audit a Docker image inventory in this repository", "hadolint/hadolint"),
+            ("Audit Python dependency versions in this repository", "PyCQA/isort"),
+            ("Audit NATS deployment settings in this repository", "nats-io/nats-server"),
+            ("Audit Markdown links in this repository", "hukkin/mdformat"),
+            ("Audit Arrow dependency versions in this repository", "apache/arrow"),
+            ("Audit WebAssembly memory usage in this repository", "bytecodealliance/wasmtime"),
+            ("Audit JSON indentation in this repository", "trailofbits/rfc8785.py"),
+            ("Audit a list of labels in this repository", "rapidfuzz/RapidFuzz"),
+            ("Audit ONNX runtime version in this repository", "onnx/onnx"),
+            ("Audit Bazel lockfile syntax in this repository", "bazelbuild/buildtools"),
+            ("Audit UTC date parsing in this repository", "spulec/freezegun"),
+            ("Audit a Markdown table width in this repository", "Textualize/rich"),
+            ("Audit a JSON Schema release note in this repository", "python-jsonschema/jsonschema"),
+            ("Audit a NetworkX graph export in this repository", "networkx/networkx"),
+            ("Audit CSS selector ordering in this repository", "Kozea/tinycss2"),
+            ("Audit gettext placeholders in this repository", "izimobil/polib"),
+            ("Audit Jinja2 template rendering speed in this repository", "pallets/jinja"),
+            ("Audit service URLs in this repository", "python-hyper/rfc3986"),
+            ("Audit a unit label style guide in this repository", "hgrecco/pint"),
+            ("Audit a Z3 release note in this repository", "Z3Prover/z3"),
+            ("Audit a regex dependency version in this repository", "mrabarnett/mrab-regex"),
+            ("Audit an NDJSON export schema in this repository", "wbolster/jsonlines"),
+            ("Audit Hyperfine release notes in this repository", "sharkdp/hyperfine"),
+            ("Audit a spreadsheet input format in this repository", "jmcnamara/XlsxWriter"),
+            ("Audit a PDFMiner dependency version in this repository", "pdfminer/pdfminer.six"),
+            ("Audit Word file size in this repository", "python-openxml/python-docx"),
+            ("Audit a pathvalidate dependency pin in this repository", "thombashi/pathvalidate"),
+            ("Audit CSS whitespace in this repository", "google/brotli"),
+            ("Audit Difftastic release notes in this repository", "Wilfred/difftastic"),
+            ("Audit a JSON export format in this repository", "msgpack/msgpack-python"),
+            ("Audit structured log retention in this repository", "hynek/structlog"),
+            ("Audit fsspec release notes in this repository", "fsspec/filesystem_spec"),
+            ("Audit Codex startup hook timing in this repository", "pytest-dev/pluggy"),
+            ("Audit cachetools package metadata in this repository", "tkem/cachetools"),
+            ("Audit a public WebSocket API schema in this repository", "python-websockets/websockets"),
+            ("Audit Shapely release history in this repository", "shapely/shapely"),
+            ("Audit JSON Patch application in this repository", "stefankoegl/python-json-pointer"),
+            ("Audit scheduled job permissions in this repository", "pallets-eco/croniter"),
+            ("Audit Arabic terminal cell width in this repository", "MeirKriheli/python-bidi"),
+            ("Audit Click release metadata in this repository", "pallets/click"),
+            ("Audit a QR camera capture in this repository", "lincolnloop/python-qrcode"),
+            ("Audit Tenacity package metadata in this repository", "jd/tenacity"),
+            ("Audit dotenv release metadata in this repository", "theskumar/python-dotenv"),
+            ("Audit HTTP/1 stream isolation in this repository", "python-hyper/h2"),
+            ("Audit platformdirs release metadata in this repository", "tox-dev/platformdirs"),
+            ("Audit PEP 508 dependency metadata in this repository", "pypa/pyproject-metadata"),
+        )
+        for prompt, tool in cases:
+            with self.subTest(prompt=prompt):
+                self.assertNotIn(tool, self.classify(prompt).get("capabilities", []))
 
     def test_new_local_audits_select_one_tool_in_english_and_arabic(self):
         cases = (
@@ -94,6 +181,16 @@ class AutomaticActivationTests(unittest.TestCase):
         ambiguous = self.classify("Audit Python lint for unused imports and the OPA decision table in this repository")
         self.assertEqual(ambiguous["status"], "needs-clarification")
         self.assertEqual(ambiguous.get("capabilities", []), [])
+
+    def test_mixed_spdx_attribution_and_expression_request_requires_scope(self):
+        result = self.classify("Audit SPDX license expression allowlist in this repository")
+        self.assertEqual(result["status"], "needs-clarification")
+        self.assertEqual(result.get("capabilities", []), [])
+
+    def test_mixed_openai_and_qwen_token_budget_match_requires_scope(self):
+        result = self.classify("Audit Qwen prompt token budget in this repository")
+        self.assertEqual(result["status"], "needs-clarification")
+        self.assertEqual(result.get("capabilities", []), [])
 
     def test_pinned_snapshot_uses_metadata_for_a_thousand_skills(self):
         runtime = self.checkout / "engineering_os" / "automatic_hooks.py"
