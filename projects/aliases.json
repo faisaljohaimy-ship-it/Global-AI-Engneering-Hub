@@ -55,6 +55,13 @@
       "aliases": ["مختبر الأمن"],
       "repository_status": "unverified",
       "note": "Repository not confirmed; register it privately before any write."
+    },
+    {
+      "id": "aman",
+      "names": {"en": "AMAN", "ar": "مساعد أمان"},
+      "aliases": ["aman-site", "aman-assistant"],
+      "repository_status": "unverified",
+      "note": "Private repository; its location is kept in the private registry, not here."
     }
   ]
 }

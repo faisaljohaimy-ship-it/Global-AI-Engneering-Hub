@@ -571,7 +571,7 @@ PROCESS_ONLY_TESTS = {
             "motion-library/verify/package-lock.json": "48c111a32cbaa68ca30ad73a9c724cf9660f232568123416ef8d85c4bc441a99",
             "governance/policies/gaie-routes.json": "be6efb618b524923336ebc18f8b27d036fc30f8a63fc4260f2e3495ba24a72ea",
             "projects/registry.json": "48164120535956b8f90956be62256f4b53cceb6d57a0e7ea4264644cab5eb901",
-            "projects/aliases.json": "18cfae39b9c6b0be4615e59fe6029edf77f9ad52f67e30c9ca4cdb2aa503c3a1"},
+            "projects/aliases.json": "0c51e72a5a9df31183cedd2191cb495fc4bde249ec1f72407ae723e3baf1d643"},
         "reason": ("Scenario A " + _NESTED + "; its browser suite explicitly opts into process-only and uses "
                    "only the checkout's locked Playwright install with its hermetic browser cache")},
     "tests/test_f5_fixes_2_cross_suite.py": {
