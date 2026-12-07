@@ -1,0 +1,54 @@
+{
+  "schema": "gaie.f1.claude-interactive.v1",
+  "recorded_at": "2026-12-06T17:52:00Z",
+  "what": "One interactive Claude Code session (no -p, no --settings) in a terminal multiplexer, in a fresh shallow clone after the local install. Observed by hand, not by a probe script.",
+  "revision": "68bc406b6abaaa6d54157cc8b95c2088dc576022",
+  "claude_code_version": "2.1.337",
+  "install": {
+    "command": "python3 -I scripts/install_f1_claude_auto.py",
+    "printed": "enabled"
+  },
+  "trust_prompt": {
+    "shown": true,
+    "names_hooks_in": [
+      ".claude/settings.json",
+      ".claude/settings.local.json",
+      ".claude/agents"
+    ],
+    "default_choice": "No, exit",
+    "chosen": "Yes, I trust this folder",
+    "note": "With the default choice the client exits and no hook runs; the mode needs this one answer per folder."
+  },
+  "host_observed": {
+    "source": "the client's own session log (attachment records it writes, not model text)",
+    "session_start_context": {
+      "record": "hook_additional_context",
+      "hook": "SessionStart",
+      "bytes": 1439,
+      "starts_with": "F1 automatic mode (Claude Code)."
+    },
+    "prompt_note": {
+      "record": "hook_additional_context",
+      "hook": "UserPromptSubmit",
+      "bytes": 285,
+      "starts_with": "F1 shortlist from the local skill index (no model call)."
+    }
+  },
+  "session": {
+    "request": "engineering-arabic (the live probe's Arabic read-only prompt)",
+    "permission_mode": "manual",
+    "first_tool": "Skill",
+    "first_tool_skill": "security-review",
+    "answer": "a five-point plan in Arabic"
+  },
+  "not_shown": [
+    "One session, Arabic only, no control session, no repetition.",
+    "The desktop app and IDE extensions were not used; this is the terminal client.",
+    "Whether any file changed was not snapshotted as the probes do; the clone was discarded.",
+    "Cost was not captured."
+  ],
+  "session_log_sha256": "b622f6caf18fad400e758cad9c31b6fb5eded60c70d60b10677b4b2150488dc1",
+  "session_log_kept": "private, outside Git",
+  "passed": null,
+  "verdict": "observed once by hand; not a repeatable probe"
+}

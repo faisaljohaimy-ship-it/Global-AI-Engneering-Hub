@@ -1,5 +1,15 @@
 # Changelog
 
+## Engineering OS0.2.5 — 2026-12-07
+
+Adds per-checkout F1 installation and automatic routing for Claude Code through
+#86. The installer validates the reviewed hook files before enabling the mode.
+The installed-session probe checks its receipt against the expected schema.
+The release includes source-bound local CLI evidence for Arabic and English routing
+and a pre-install control session. The [Cloud receipt](docs/evidence/f1-claude-cloud.json)
+records one bootstrap and an Arabic skill read. Direct Cloud hook delivery and
+English and control-session Cloud coverage remain unverified.
+
 ## Engineering OS0.2.4 — 2026-12-07
 
 Integrates the F1 capability qualification waves from #85 into `main`: locally

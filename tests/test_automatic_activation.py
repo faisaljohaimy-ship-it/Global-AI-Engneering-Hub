@@ -472,6 +472,31 @@ class AutomaticActivationTests(unittest.TestCase):
                 else:
                     self.assertFalse(run.stdout.strip())
 
+    def test_pinned_plugin_runtime_routes_with_a_git_that_lacks_no_lazy_fetch(self):
+        """L6-QA-01: Git before 2.44 rejects --no-lazy-fetch (exit 129), which silenced routing."""
+        real_git = shutil.which("git")
+        shim = self.root / "old-git"
+        shim.mkdir()
+        (shim / "git").write_text(
+            "#!/bin/sh\n"
+            'for a in "$@"; do [ "$a" = --no-lazy-fetch ] && { echo "unknown option: $a" >&2; exit 129; }; done\n'
+            f'[ "$GIT_NO_LAZY_FETCH" = 1 ] && [ -z "$GIT_ALLOW_PROTOCOL" ] || exit 3\nexec "{real_git}" "$@"\n')
+        (shim / "git").chmod(0o755)
+        revision = subprocess.check_output(["git", "-C", str(ROOT), "rev-parse", "HEAD"], text=True,
+                                           timeout=10).strip()
+        env = self.hook_environment(GAIE_AUTOMATIC_HUB_ROOT=str(ROOT), GAIE_AUTOMATIC_HUB_REVISION=revision,
+                                    PATH=f"{shim}{os.pathsep}{os.defpath}")
+        dispatcher = ROOT / "plugins/gaie-universal/hooks/dispatch.py"
+        for prompt in AUDIT_PROMPTS:
+            with self.subTest(prompt=prompt):
+                run = subprocess.run(
+                    [sys.executable, "-I", "-S", "-B", str(dispatcher)], env=env, cwd=self.checkout,
+                    input=json.dumps({"hook_event_name": "UserPromptSubmit", "cwd": str(self.checkout),
+                                      "prompt": prompt}),
+                    capture_output=True, text=True, timeout=10)
+                self.assertEqual(run.returncode, 0, run.stderr)
+                self.assertIn("gaie-audit", json.loads(run.stdout)["hookSpecificOutput"]["additionalContext"])
+
     def test_session_start_provides_bounded_guidance_only_in_registered_checkout(self):
         event = {"hook_event_name": "SessionStart", "cwd": str(self.checkout), "source": "startup"}
         run = self.run_hook(json.dumps(event), GAIE_AUTOMATIC_RECORD="1")
