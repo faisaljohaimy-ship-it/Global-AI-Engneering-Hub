@@ -1,5 +1,17 @@
 # Changelog
 
+## Engineering OS 0.2.6 — 2026-12-11
+
+Adds a deterministic, offline F1 cost profile for engineering work in Claude
+Code and Codex. It recommends context handling from small, non-sensitive
+metadata; it does not call a provider, authorize tool execution, or change
+account routing. Protected work keeps the original context and blocks external
+dispatch, provider caching, and telemetry recommendations.
+
+Binds the cost-profile regression tests to layer L19 and renews the
+source-bound Scenario I evidence. Native automatic activation and real billing
+savings remain separate verification steps.
+
 ## Engineering OS0.2.5 — 2026-12-07
 
 Adds per-checkout F1 installation and automatic routing for Claude Code through
