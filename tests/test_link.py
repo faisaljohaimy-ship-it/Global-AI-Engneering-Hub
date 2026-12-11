@@ -1,5 +1,6 @@
 import json
 import pathlib
+import subprocess
 import tempfile
 import unittest
 from unittest import mock
@@ -233,7 +234,7 @@ class LinkTests(unittest.TestCase):
         report = hublink.verify(target)
         self.assertTrue(report["ok"], report)
         self.assertEqual(report["level"], "verified")
-        self.assertEqual(report["verified_files"], 7)
+        self.assertEqual(report["verified_files"], 8)
         self.assertEqual(report["project"], {"id": "sample", "repository": "https://github.com/example/sample"})
         self.assertEqual(self.register(target)["files"][hublink.MANIFEST], "unchanged")
 
@@ -327,7 +328,11 @@ class LinkTests(unittest.TestCase):
         self.assertEqual(result["files"][".engineering/vendor/hub-motion/hub-motion.mjs"], "create")
         self.assertEqual(result["files"][".engineering/vendor/hub-motion/core.mjs"], "create")
         self.assertTrue((target / ".engineering/vendor/hub-motion/hub-motion-base.css").is_file())
-        self.assertEqual(hublink.verify(target)["verified_files"], 3)
+        motion = ".engineering/vendor/hub-motion/state-motion.mjs"
+        self.assertEqual(result["files"][motion], "create")
+        pinned = subprocess.check_output(["git", "show", f"{self.revision}:motion-library/runtime/state-motion.mjs"])
+        self.assertEqual((target / motion).read_bytes(), pinned)
+        self.assertEqual(hublink.verify(target)["verified_files"], 4)
 
     def test_unsafe_requests_are_refused(self):
         target = self.project()
