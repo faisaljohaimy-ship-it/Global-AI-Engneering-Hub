@@ -29,6 +29,8 @@ class ClaudeScopedSkillTests(unittest.TestCase):
                 self.assertIn(f"name: {name}\n", skill)
                 self.assertIn("Apply only when the F1 router chooses this phase.", skill)
                 self.assertIn("Skip if F1 already covers the work.", skill)
+                self.assertIn("Never invoke another skill from this skill.", skill)
+                self.assertNotRegex(skill.lower(), r"superpowers:|dispatch a |delete code|revert the fix")
                 tracked = subprocess.run(
                     ["git", "ls-files", "--", path.relative_to(ROOT).as_posix()],
                     cwd=ROOT, check=True, capture_output=True, text=True,
