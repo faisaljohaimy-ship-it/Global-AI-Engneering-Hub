@@ -949,10 +949,12 @@ class VerifyFixesAgainSolverTests(unittest.TestCase):
                                             ("c", "x"): 0.75, ("c", "y"): 1.25},
                                       capacity={"x": 1, "y": 2}, separate=(("a", "b"),), load_weight=0.5)
         # Costs in quarters; penalties in fifths (10.2 = 51/5), in tenths (7.3) and in quarters (6.25).
-        for penalty in (10.2, 7.3, 6.25, None):
+        for penalty, expected_denominator in ((10.2, 20), (7.3, 20), (6.25, 4), (None, None)):
             form = Formulation(problem, penalty)
             units, denominator = form.exact_energies()
             with self.subTest(penalty=penalty, bits=form.qubo.n):
+                if expected_denominator is not None:
+                    self.assertEqual(denominator, expected_denominator)
                 self.assertEqual([Fraction(u, denominator) for u in units],
                                  [energy_by_definition(form, number) for number in range(1 << form.qubo.n)])
 
@@ -1413,7 +1415,9 @@ class VerifyFixesAgainSolverTests(unittest.TestCase):
         # A temperature so high that the coupling leaves the float range at one step is refused with the
         # step's field: at the first step, or at the last for the 5e-324 field. 10**308 is an int within the
         # float range whose product with 16 slices is not.
-        for size, field in (({"temperature": 1e306}, 3.0), ({"temperature": 10 ** 308}, 3.0),
+        # A plain integer field is normalized before it is displayed in the refusal.
+        for size, field in (({"temperature": 1e306}, 3.0), ({"temperature": 1e306, "gamma_start": 3}, 3.0),
+                            ({"temperature": 10 ** 308}, 3.0),
                             ({"temperature": int(largest)}, 3.0),
                             ({"temperature": 3e305, "gamma_end": 5e-324}, 5e-324)):
             with self.subTest(size=size):
