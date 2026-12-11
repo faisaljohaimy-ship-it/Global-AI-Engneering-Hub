@@ -1,5 +1,18 @@
 # Changelog
 
+## Engineering OS 0.2.7 - 2026-12-12
+
+Ships four pinned, project-scoped Superpowers skills for trusted F1 checkouts in
+Claude Code. F1 selects at most one relevant skill after routing; it does not
+install account-wide plugins, launch duplicate agents, or change permissions.
+A native Claude Code Desktop test invoked the verification skill on the same
+skill bytes; a clean checkout verified that the files ship with the project.
+iPhone-started sessions and Codex runtime are not part of the runtime evidence.
+
+Adds ten F1 motion states with reduced-motion and hidden-tab safeguards.
+Extended tool catalog entries are discovery records, not installed tools.
+No Supabase integration or paid service is enabled.
+
 ## Engineering OS 0.2.6 — 2026-12-11
 
 Adds a deterministic, offline F1 cost profile for engineering work in Claude
