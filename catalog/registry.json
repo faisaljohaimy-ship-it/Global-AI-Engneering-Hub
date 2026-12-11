@@ -3541,5 +3541,115 @@
       "tools/pyproject-static-metadata/requirements.lock",
       "tools/pyproject-static-metadata/worker.py"
     ]
+  },
+  {
+    "id": "aidenybai/react-grab",
+    "source": "https://github.com/aidenybai/react-grab",
+    "category": "engineering",
+    "status": "discovered",
+    "revision": "c695bdbaea103d3dae1a28c1bd03ea5c64561cbc",
+    "license_review": "pending",
+    "security_review": "pending",
+    "commercial_review": "pending"
+  },
+  {
+    "id": "millionco/react-doctor",
+    "source": "https://github.com/millionco/react-doctor",
+    "category": "quality",
+    "status": "discovered",
+    "revision": "04648c5fbb38e45c3b8f252374ecaae65c241dac",
+    "license_review": "pending",
+    "security_review": "pending",
+    "commercial_review": "pending"
+  },
+  {
+    "id": "dubzzz/fast-check",
+    "source": "https://github.com/dubzzz/fast-check",
+    "category": "quality",
+    "status": "discovered",
+    "revision": "fa78041e56d7602141b578e43632f95f75564978",
+    "license_review": "pending",
+    "security_review": "pending",
+    "commercial_review": "pending"
+  },
+  {
+    "id": "webpro-nl/knip",
+    "source": "https://github.com/webpro-nl/knip",
+    "category": "quality",
+    "status": "discovered",
+    "revision": "9c002bc70b7d906922cd647cae4e950b2ce32d34",
+    "license_review": "pending",
+    "security_review": "pending",
+    "commercial_review": "pending"
+  },
+  {
+    "id": "sbdchd/squawk",
+    "source": "https://github.com/sbdchd/squawk",
+    "category": "quality",
+    "status": "discovered",
+    "revision": "a87bfdd9cdaab98d6eff8873e24634afe5b430f9",
+    "license_review": "pending",
+    "security_review": "pending",
+    "commercial_review": "pending"
+  },
+  {
+    "id": "theory/pgtap",
+    "source": "https://github.com/theory/pgtap",
+    "category": "quality",
+    "status": "discovered",
+    "revision": "21ceed193bf370892d530c5115680839ee322851",
+    "license_review": "pending",
+    "security_review": "pending",
+    "commercial_review": "pending"
+  },
+  {
+    "id": "tarpas/pytest-testmon",
+    "source": "https://github.com/tarpas/pytest-testmon",
+    "category": "quality",
+    "status": "discovered",
+    "revision": "ec1c43c7101234141da176e15a0885c5f6218bdf",
+    "license_review": "pending",
+    "security_review": "pending",
+    "commercial_review": "pending"
+  },
+  {
+    "id": "rive-app/rive-wasm",
+    "source": "https://github.com/rive-app/rive-wasm",
+    "category": "cinema",
+    "status": "discovered",
+    "revision": "d9630db957f2fa8117cc5a62f50ca63a0de08eae",
+    "license_review": "pending",
+    "security_review": "pending",
+    "commercial_review": "pending"
+  },
+  {
+    "id": "greensock/GSAP",
+    "source": "https://github.com/greensock/GSAP",
+    "category": "cinema",
+    "status": "discovered",
+    "revision": "5e6c35ff8eedea12d4f229129def635277d8b0f2",
+    "license_review": "pending",
+    "security_review": "pending",
+    "commercial_review": "pending"
+  },
+  {
+    "id": "pixijs/pixijs",
+    "source": "https://github.com/pixijs/pixijs",
+    "category": "cinema",
+    "status": "discovered",
+    "revision": "279e1bbe570ed75f24371425715f4ec175f4f69f",
+    "license_review": "pending",
+    "security_review": "pending",
+    "commercial_review": "pending"
+  },
+  {
+    "id": "motion-canvas/motion-canvas",
+    "source": "https://github.com/motion-canvas/motion-canvas",
+    "category": "cinema",
+    "status": "discovered",
+    "revision": "7b91435c301d530351dcf5ebb91dd139c002e405",
+    "license_review": "pending",
+    "security_review": "pending",
+    "commercial_review": "pending"
   }
 ]
