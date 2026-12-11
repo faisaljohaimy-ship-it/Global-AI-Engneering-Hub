@@ -9,9 +9,12 @@ This is a version to review, not an approval or installation receipt. Confirm
 the exact installed source/version and license through the official host before
 allowing the skills. Do not silently update or fetch an unpinned script.
 
-- Claude Code: inspect existing plugin status. Only if absent and approved,
-  use the official marketplace command documented upstream:
-  /plugin install superpowers@claude-plugins-official.
+- Claude Code: this checkout ships four pinned, MIT-licensed project skills in
+  .claude/skills: systematic-debugging, test-driven-development,
+  requesting-code-review, and verification-before-completion. Open a new
+  Claude Code session in a trusted F1 project checkout to discover them. Do not
+  also install the account-wide plugin for F1; its startup hook may duplicate
+  F1 routing. This release does not change user settings or grant permissions.
 - Codex: inspect the Plugins UI (CLI /plugins); only if absent and approved,
   select the official Superpowers plugin. Verify separately in both hosts.
 - Disable optional telemetry through the official
