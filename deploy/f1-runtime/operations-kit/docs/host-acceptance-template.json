@@ -1,0 +1,31 @@
+{
+  "template_only": true,
+  "expected_version": "0.2.3",
+  "expected_commit": "c3055ab0234bc19c8510acffc8cf71811538ecfc",
+  "host_acceptance": "NOT_EVALUATED",
+  "host_id": null,
+  "provider_region": null,
+  "observer": null,
+  "started_at_utc": null,
+  "ended_at_utc": null,
+  "actual_elapsed_seconds": null,
+  "clock_review": "NOT_RUN",
+  "checks": {
+    "source_and_host_identity": "NOT_RUN",
+    "systemd_boot_enablement": "NOT_RUN",
+    "two_workers_on_actual_host": "NOT_RUN",
+    "kernel_network_isolation": "NOT_RUN",
+    "worker_crash_recovery": "NOT_RUN",
+    "supervisor_crash_recovery": "NOT_RUN",
+    "host_reboot_and_sampler_resume": "NOT_RUN",
+    "controlled_network_loss_offline_continuity": "NOT_RUN",
+    "consistent_backup_and_restore": "NOT_RUN",
+    "all_probes_done_no_missing_dead_pending": "NOT_RUN",
+    "48_real_hours_with_gap_review": "NOT_RUN",
+    "resource_capacity_and_retention": "NOT_RUN"
+  },
+  "evidence_paths_and_sha256": [],
+  "remaining_failures": [],
+  "independent_review": null,
+  "note": "Fill from observed host evidence only. The sampler never grants host acceptance."
+}
