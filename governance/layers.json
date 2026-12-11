@@ -1376,7 +1376,8 @@
       "tests/test_economics_measured.py",
       "tests/test_context_optimization.py",
       "tests/test_headroom_context.py",
-      "tests/test_headroom_pack.py"
+      "tests/test_headroom_pack.py",
+      "tests/test_f1_cost_profile.py"
     ],
     "scenarios": [],
     "evidence": {

@@ -8,11 +8,11 @@
  "network": "no step reaches a host; the CLI runs with HTTP(S)_PROXY at a refused local port",
  "produced_by": "python3 tests/test_gaie_install_scenario_i.py record",
  "checked_by": "python3 -m unittest tests.test_gaie_install_scenario_i",
- "recorded_on": "2026-12-06",
- "hub_revision": "375b5f80d932b1546bbd2aef8fe1275773629cc7",
+ "recorded_on": "2026-12-11",
+ "hub_revision": "8d75d325147d28567c509f6d9035822382fdc861",
  "hub_worktree_clean": false,
  "sources": {
-  "digest": "3c5fd23d19a6a2985c7fc4d10b270daf9c70ddf9b97600d1bdecaf948757a71e",
+  "digest": "bb3fc46f63529c9bc9c03163e73374fd9d037eee96d3ad0282fa132e549162ee",
   "files": {
    ".claude-plugin/marketplace.json": "81f55caa3712bacbd824a557f1d357cbb23ce3bb853c358705194d6e8d3a6c73",
    ".claude-plugin/plugin.json": "542273ea9a0d0695c6fe685d5c47ea9919ec930e7aa30953af118ae1adf41afa",
@@ -64,15 +64,15 @@
    "skills/saas-platform/SKILL.md": "099e9cfbe14e6b9a6c5a4d32ba9c4db42e5d1bab59bad260292d1f59c94c5b2d",
    "skills/security-review/SKILL.md": "b98f89f077913929125e160563a75023e1250757891e05d862eed9c290b03a22",
    "skills/system-builder/SKILL.md": "6612bf9164ed86d8192b5c16c58c68f602fd78b0d9b0dc28271b2e5357820db7",
-   "skills/ultra-context-optimization/SKILL.md": "330b1e0a2871709e9eb9386e0e7b2c244658b869cb6851510805dadc52958b2a",
+   "skills/ultra-context-optimization/SKILL.md": "300e5026b8c3044dc65fd69f6fa4c0bc0e07d2d946a1cbe1d0c595abe923387d",
    "skills/universal-motion/SKILL.md": "4916516bab159ac7aa94cf89431129bb8bf0bd1e0abdf179a814fd02a88421cf",
    "tests/test_gaie_install_scenario_i.py": "7ac76b84ed95c3658b74dc171a068ecaaa945169bf63c574fabcd66879e4f584"
   }
  },
  "host": {
-  "python": "3.13.5",
+  "python": "3.14.4",
   "system": "linux",
-  "git": "git version 2.47.3",
+  "git": "git version 2.53.0",
   "claude_cli": null
  },
  "isolation": {
