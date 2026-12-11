@@ -408,7 +408,7 @@ Responsibilities:
 - **Tools:** `python3`, `node`
 - **Skills:** `skills/universal-motion/SKILL.md`, `skills/digital-motion/SKILL.md`, `skills/chromium-engineering/SKILL.md`
 - **Agents:** `motion-sdk-animation-engineer`, `gpu-3d-digital-twin-engineer`, `cinematic-production-engineer`
-- **Tests:** `tests/test_os_control.py`, `tests/test_hub.py`, `tests/test_motion_catalog.py`, `tests/test_motion.py`, `tests/test_motion_runtime.mjs`, `tests/test_universal_motion_sdk.mjs`, `tests/test_motion_expansion.mjs`, `tests/test_chromium_stack_options.mjs`, `tests/test_motion_lab.py`, `tests/test_motion_sdk_pack.py`, `tests/test_chromium_stack.py`, `tests/test_native_motions_digital.mjs`, `tests/test_ported_motions.py`, `tests/test_motion_policy.py`
+- **Tests:** `tests/test_os_control.py`, `tests/test_hub.py`, `tests/test_motion_catalog.py`, `tests/test_motion.py`, `tests/test_motion_runtime.mjs`, `tests/test_universal_motion_sdk.mjs`, `tests/test_motion_expansion.mjs`, `tests/test_chromium_stack_options.mjs`, `tests/test_motion_lab.py`, `tests/test_motion_sdk_pack.py`, `tests/test_chromium_stack.py`, `tests/test_native_motions_digital.mjs`, `tests/test_ported_motions.py`, `tests/test_motion_policy.py`, `tests/test_state_motion.mjs`
 - **Scenarios:** none bound
 - **Evidence boundary:** Preserve verified CSS/WAAPI/WebGL; new engines need their own runtime proof
 - **Evidence status:** VERIFIED — 14/14 test files, 146 test cases passed; 50 sources bound (`source_sha256` 7a06db8098f4fa2b…).
@@ -636,7 +636,7 @@ Responsibilities:
 - **Tools:** `python3`
 - **Skills:** `skills/ultra-context-optimization/SKILL.md`, `skills/headroom-context-engineering/SKILL.md`
 - **Agents:** `context-token-economics-engineer`
-- **Tests:** `tests/test_economics.py`, `tests/test_p3_context_budget.py`, `tests/test_economics_measured.py`, `tests/test_context_optimization.py`, `tests/test_headroom_context.py`, `tests/test_headroom_pack.py`, `tests/test_f1_cost_profile.py`
+- **Tests:** `tests/test_economics.py`, `tests/test_p3_context_budget.py`, `tests/test_economics_measured.py`, `tests/test_context_optimization.py`, `tests/test_headroom_context.py`, `tests/test_headroom_pack.py`, `tests/test_f1_cost_profile.py`, `tests/test_f1_optional_integrations.py`, `tests/test_f1_claude_scoped_skills.py`
 - **Scenarios:** none bound
 - **Evidence boundary:** Offline accounting over supplied ledgers; tokens, cost and subscription quota stay separate
 - **Evidence status:** VERIFIED — 6/6 test files, 120 test cases passed, 4 skipped; 25 sources bound (`source_sha256` dcd327a81cac975f…).

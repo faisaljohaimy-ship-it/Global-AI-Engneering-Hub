@@ -69,3 +69,10 @@ hits, elapsed time, actual billed cost, successful task completion and mandatory
 quality/security outcomes. Reject regressions or higher billed cost; preserve
 originals and the working path. Set any spending ceiling only with the owner's
 explicit approval. Do not purchase, top up, deploy or claim guaranteed savings.
+
+## Optional Superpowers quality skills
+
+Both native hosts use the policy in references/optional-integrations.md.
+Superpowers supplements a selected task with at most one verified,
+nonduplicative skill; F1 remains the sole orchestration authority.
+Local records remain authoritative. Native activation requires separate proof.

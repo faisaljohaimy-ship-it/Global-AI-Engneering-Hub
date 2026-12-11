@@ -149,6 +149,35 @@
       "acceptance": "Use existing hub checkpoint and orchestration tools, verify a clean-session restore from a pinned revision and checksums; store private bundles in approved private storage.",
       "status": "proposed",
       "auto_install": false
+    },
+    {
+      "id": "precision-engineering",
+      "name": "Precision Engineering",
+      "candidates": [
+        "aidenybai/react-grab",
+        "millionco/react-doctor",
+        "dubzzz/fast-check",
+        "webpro-nl/knip",
+        "sbdchd/squawk",
+        "theory/pgtap",
+        "tarpas/pytest-testmon"
+      ],
+      "acceptance": "Review pinned dependency and license provenance; run isolated static diagnostics, generated properties, dead-code checks, SQL migration tests or impacted-test comparisons as applicable. Compare false positives, missed failures, wall time and full-suite coverage before selecting a tool. No production database or private source upload.",
+      "status": "proposed",
+      "auto_install": false
+    },
+    {
+      "id": "interactive-motion-runtime",
+      "name": "Interactive Motion Runtime",
+      "candidates": [
+        "rive-app/rive-wasm",
+        "greensock/GSAP",
+        "pixijs/pixijs",
+        "motion-canvas/motion-canvas"
+      ],
+      "acceptance": "Review exact revision, redistribution and commercial terms; render one representative local scene; verify reduced motion, RTL, deterministic frames, browser compatibility and mobile performance. Reuse existing motion runtime; select only the justified renderer, without duplicate render loops or paid services.",
+      "status": "proposed",
+      "auto_install": false
     }
   ],
   "policy": {

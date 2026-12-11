@@ -206,7 +206,9 @@
     ],
     "evidence": {
       "rule": "tests-pass",
-      "files": ["docs/evidence/gaie-20-layers/scenario-h.json"]
+      "files": [
+        "docs/evidence/gaie-20-layers/scenario-h.json"
+      ]
     }
   },
   {
@@ -516,7 +518,8 @@
       "tests/test_chromium_stack.py",
       "tests/test_native_motions_digital.mjs",
       "tests/test_ported_motions.py",
-      "tests/test_motion_policy.py"
+      "tests/test_motion_policy.py",
+      "tests/test_state_motion.mjs"
     ],
     "scenarios": [],
     "evidence": {
@@ -1174,7 +1177,9 @@
     ],
     "evidence": {
       "rule": "tests-pass",
-      "files": ["docs/evidence/gaie-20-layers/scenario-i.json"]
+      "files": [
+        "docs/evidence/gaie-20-layers/scenario-i.json"
+      ]
     }
   },
   {
@@ -1318,7 +1323,9 @@
     ],
     "evidence": {
       "rule": "tests-pass",
-      "files": ["docs/evidence/gaie-20-layers/video-sample.json"]
+      "files": [
+        "docs/evidence/gaie-20-layers/video-sample.json"
+      ]
     }
   },
   {
@@ -1377,7 +1384,9 @@
       "tests/test_context_optimization.py",
       "tests/test_headroom_context.py",
       "tests/test_headroom_pack.py",
-      "tests/test_f1_cost_profile.py"
+      "tests/test_f1_cost_profile.py",
+      "tests/test_f1_optional_integrations.py",
+      "tests/test_f1_claude_scoped_skills.py"
     ],
     "scenarios": [],
     "evidence": {
