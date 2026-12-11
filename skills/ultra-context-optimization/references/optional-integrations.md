@@ -1,9 +1,4 @@
-# F1 optional integrations: Superpowers and Supabase
-
-This extends the cost-profile candidate without changing the twenty layers,
-native account authentication, F1 Master Router, existing grants, local
-MemoryStore or task journal. No duplicate orchestration, automatic provider
-call, cloud resource purchase or installation is part of this change.
+# F1 optional integration: Superpowers
 
 ## Superpowers
 
@@ -38,77 +33,10 @@ allowing the skills. Do not silently update or fetch an unpinned script.
   no duplicate stages, unchanged grants, ordinary-prompt abstention, and rollback.
   Installation alone is not successful invocation. No extra metered test calls.
 
-## Supabase: optional shared verification receipts
-
-The existing local MemoryStore, journal and originals stay authoritative.
-Only share explicit approved work receipts between the two engines: opaque
-workspace UUID, Git revision SHA, engine enum, outcome enum, evidence SHA-256
-and deterministic receipt ID. No source, prompts, personal data, filenames,
-logs, keys, embeddings or full memory dumps are permitted. A digest is not a
-signed attestation; resolve and verify evidence locally. No automatic decision,
-lease acquisition, release approval or write authority is derived from a mirror.
-
-Choose an explicitly authorized dedicated F1 test project, within existing
-free capacity. Do not reuse an application, visitor-auth, client-data or
-unrelated project. Confirm the plan and quota first; no paid branch, new
-subscription, auto top-up or upgrade. The project reference must be recorded
-only in approved private host configuration, not public Git. Never copy
-service_role, secret key, database password or refresh token to agent context.
-If there is no isolated free target, keep the adapter disabled.
-
-Review integrations/f1-optional/supabase-receipts.sql as a draft schema, NOT an
-applied migration. On the dedicated disposable development database, use the
-official Supabase CLI migration workflow; inspect existing schema and API
-exposure first. The table has owner-based RLS, nonanonymous authenticated
-access, no public/anon access, and no UPDATE/DELETE grants for the client.
-Use two real separate user identities to verify owner isolation. For shared
-receipts both hosts must use the same approved F1 identity through their own
-supported auth sessions. Same-owner workspace filtering is a client scope
-check, not separate database authorization: do not share an identity across
-untrusted workspaces. Use separate accounts/projects or a reviewed
-membership-based policy if multi-tenant access is needed.
-
-Configure the approved project ref, publishable key and short-lived user JWT
-in a private host environment as F1_SUPABASE_APPROVED_REF,
-F1_SUPABASE_PUBLISHABLE_KEY and F1_SUPABASE_USER_JWT. Never print them.
-The local JWT claim check is only a guard; the server must authenticate and
-enforce RLS. The Python standard-library adapter uses a fixed HTTPS project
-origin, no ambient HTTP proxy or redirect, a bounded timeout, no retries,
-no background polling, and explicit allow_remote=True. It does not store
-credentials or local data.
-
-After local F1 verification, the authorized coordinator can explicitly call
-mirror(record, project_ref, allow_remote=True); it writes one immutable
-receipt with duplicate suppression and verifies exact readback.
-lookup(workspace_id, revision, project_ref, limit=10, allow_remote=True)
-returns at most 20 same-scope envelopes, validates their content hashes, and
-rejects unexpected data. Use an approved local record to populate the exact
-five input fields; never invent evidence. Preserve local work on any denial,
-timeout or readback failure. A remote POST may have succeeded before readback
-failed; repeat only the same explicit immutable operation after review.
-
-Official documentation: https://supabase.com/docs/guides/ai-tools/mcp ,
-https://supabase.com/docs/guides/database/postgres/row-level-security .
-Do not install an all-project, write-enabled MCP. If MCP is independently
-needed, use the official project-scoped read-only configuration in the
-dedicated development project, with least necessary features; authorize and
-verify each host through its official OAuth flow.
-
-Before activation, prove the live schema and grants, two-account negative
-read/write tests, same-owner cross-engine receipt readback, duplicate handling,
-no unauthorized mutation, offline fallback and restoration; run security
-advisors and quota checks. No production migration or remote activation has
-been performed by this patch. Full semantic memory/vector search, Realtime
-and queues are excluded pending separate measured need and privacy review.
-
 ## Offline verification
 
-From the repository root:
+Run from the repository root:
 python3 -m unittest discover -s tests -p test_f1_optional_integrations.py
 
-The focused Python suite covers local selection, strict envelope validation,
-wrong-project/disabled/privileged access rejection, idempotent readback,
-bounded exact-scope lookup and failure without retry. Its transport is mocked;
-this is not a live database/RLS or native plugin test. Maintain the existing
-release gate, genuinely regenerate source-bound receipts where needed, and
-require independent review, signed current-head CI and exact-host acceptance.
+Tests verify local selection, duplicate avoidance, and absence of an external
+receipt adapter. They are not evidence of native Superpowers invocation.

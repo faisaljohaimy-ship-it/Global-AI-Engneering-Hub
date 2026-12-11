@@ -70,12 +70,9 @@ quality/security outcomes. Reject regressions or higher billed cost; preserve
 originals and the working path. Set any spending ceiling only with the owner's
 explicit approval. Do not purchase, top up, deploy or claim guaranteed savings.
 
-## Optional shared quality and receipt-mirror integrations
+## Optional Superpowers quality skills
 
-Both native hosts use the same F1 policy in `references/optional-integrations.md`.
-Superpowers supplements a selected task with at most one verified, nonduplicative
-skill; F1 remains the sole orchestration authority. Supabase is an opt-in,
-metadata-only receipt mirror, not a replacement for the local MemoryStore,
-lease journal or original artifacts. No remote activation is assumed. Apply the
-independent host, account, isolation, security and budget acceptance gates in
-that guide before relying on either optional integration.
+Both native hosts use the policy in references/optional-integrations.md.
+Superpowers supplements a selected task with at most one verified,
+nonduplicative skill; F1 remains the sole orchestration authority.
+Local records remain authoritative. Native activation requires separate proof.
