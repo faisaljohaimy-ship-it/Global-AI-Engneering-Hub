@@ -119,6 +119,15 @@ memory, customer data or the `~/.gaie-store` contents.
 - Versions are pinned and hash-checked. No floating version, no unreviewed install script.
 - This does not raise a subscription or model limit and is not a way around one.
 
+## Shared F1 cost profile
+
+Before selecting context tools for engineering work, consult `references/cost-profile.md`.
+Use `scripts/cost_profile.py` with the actual host and verified capability names;
+choose at most one context path and preserve the original on an unavailable path.
+The profile is offline advice, never execution or approval. Native Claude Code
+and Codex keep their own accounts and caches; API-only routes require the existing
+independent cost/permission gate. Measure accepted workloads, not promised savings.
+
 ## What is proven, and for which host
 
 `references/tools.md` lists each tool with its version, licence and exactly how far it
