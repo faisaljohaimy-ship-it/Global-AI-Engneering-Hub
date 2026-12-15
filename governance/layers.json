@@ -592,6 +592,7 @@
       "tests/test_p3_team.py",
       "tests/test_swarm_phase2.py",
       "tests/test_governor.py",
+      "tests/test_governor_wsl_submounts.py",
       "tests/test_security_enterprise.py",
       "tests/test_workspace_policy.py",
       "tests/test_master_audit_permissions.py",

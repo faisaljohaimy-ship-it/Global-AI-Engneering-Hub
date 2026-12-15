@@ -584,6 +584,9 @@ PROCESS_ONLY_TESTS = {
     "tests/test_governor.py": {
         "sha256": "3876ffdbb0a21fcf4232770475402409ee3de1b4f7ed5d05905285152324af3e", "executes": {},
         "reason": "tests the governor sandbox itself and " + _NESTED},
+    "tests/test_governor_wsl_submounts.py": {
+        "sha256": "881d986a4881f517e1ca51eec52f14ed642c4d1cc8db3f4ba6517a100f5571f1", "executes": {},
+        "reason": "tests the governor sandbox on system trees with locked submounts (WSL2) and " + _NESTED},
     "tests/test_workspace_policy.py": {
         "sha256": "dc13ac40601b45cfa85ad78444915738ea5b06c64ba87291cfcc95946cabfdf8", "executes": {},
         "reason": "tests the strict workspace supervisor, which " + _NESTED},
