@@ -33,8 +33,14 @@ def context_from_event(event, *, environ=None, hub_root=HUB_ROOT):
     if event_name == "SessionStart":
         if not (workspace.is_relative_to(hub_root) or automatic.is_registered_checkout(workspace, environ=environ)):
             return None
-        # Preserve the event without replaying the startup guidance or reading a transcript.
-        context = RESUME_CONTEXT if event.get("source") == "resume" else automatic.START_CONTEXT
+        # A SessionStart alone does not identify the lifecycle source.
+        source = event.get("source")
+        if source == "startup":
+            context = automatic.STARTUP_CONTEXT
+        elif source == "resume":
+            context = RESUME_CONTEXT
+        else:
+            context = automatic.START_CONTEXT
     else:
         prompt = event.get("prompt")
         if not isinstance(prompt, str):
