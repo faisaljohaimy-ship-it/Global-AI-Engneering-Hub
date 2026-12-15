@@ -1,0 +1,23 @@
+[Unit]
+Description=Export a timestamped F1 status snapshot (no HTTP listener)
+After=f1-runtime.service
+
+[Service]
+Type=oneshot
+User=f1
+Group=f1
+WorkingDirectory=/opt/f1/hub
+StateDirectory=f1-runtime f1-evidence
+StateDirectoryMode=0700
+ExecStart=/usr/bin/python3 -s -B /opt/f1/ops/tools/f1ops.py snapshot --source /opt/f1/hub --state-dir /var/lib/f1-runtime --output /var/lib/f1-evidence/status.json
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+PrivateNetwork=true
+RestrictAddressFamilies=AF_UNIX
+CapabilityBoundingSet=
+UMask=0077
+ReadWritePaths=/var/lib/f1-runtime /var/lib/f1-evidence
+TimeoutStartSec=45

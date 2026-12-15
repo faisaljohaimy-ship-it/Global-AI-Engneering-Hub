@@ -1,0 +1,11 @@
+[Unit]
+Description=Export F1 status once per minute
+
+[Timer]
+OnBootSec=30
+OnUnitActiveSec=60
+AccuracySec=5
+Unit=f1-snapshot.service
+
+[Install]
+WantedBy=timers.target
