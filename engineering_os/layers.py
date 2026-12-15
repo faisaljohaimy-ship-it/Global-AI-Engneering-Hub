@@ -582,7 +582,7 @@ PROCESS_ONLY_TESTS = {
         "reason": ("the swarm cage chowns its workspace to uid 65534; the layer sandbox's user namespace maps only the "
                    "caller, so chown gives EINVAL (frozen file)")},
     "tests/test_governor.py": {
-        "sha256": "3876ffdbb0a21fcf4232770475402409ee3de1b4f7ed5d05905285152324af3e", "executes": {},
+        "sha256": "22af8d2a5a4c5100fe3fb852934949a723199f5351e0550f9655d189cc276814", "executes": {},
         "reason": "tests the governor sandbox itself and " + _NESTED},
     "tests/test_governor_wsl_submounts.py": {
         "sha256": "881d986a4881f517e1ca51eec52f14ed642c4d1cc8db3f4ba6517a100f5571f1", "executes": {},
