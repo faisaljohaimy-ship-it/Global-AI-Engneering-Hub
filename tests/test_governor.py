@@ -912,13 +912,29 @@ print(json.dumps({"host_pid": seen, "me": os.getpid()}))
         if node:
             node = os.path.realpath(node)
         if node and not any(node.startswith(d + "/") for d in governor.SYSTEM_DIRS):
+            # A legacy call mounts cmd[0]'s install prefix only when the governor trusts it: never
+            # under a home directory, in a directory a non-root user can change, or a too-broad
+            # prefix (isolation_report: "the program exits 127"). Expect a run only from a trusted one.
+            try:
+                governor._install_prefix(node)
+                refused = None
+            except GovernorDenied as exc:
+                refused = exc
             # The sandbox has a fixed default PATH. Use the resolved install
             # and disable JIT reservation for this arithmetic-only smoke test.
             js = governor.sandbox_run([node, "--jitless", "-e", "console.log(6*7)"],
                                       cwd=self.workspace, timeout=20,
                                       allowed_paths=[self.workspace])
-            self.assertEqual(js["stdout"], "42\n", js["stderr"])
             self.assertTrue(js["fs_isolated"] and js["network_isolated"])
+            if refused is None:
+                self.assertEqual(js["stdout"], "42\n", js["stderr"])
+            else:
+                self.assertEqual(refused.reason, "program-not-visible", str(refused))
+                self.assertEqual((js["returncode"], js["stdout"]), (127, ""), js["stderr"])
+                self.assertIn("governor-sandbox: cannot execute", js["stderr"])
+                covering = [row[0] for row in js["mounts"]["mounts"]
+                            if row[0] != "/" and governor._is_inside(node, row[0])]
+                self.assertEqual(covering, [], f"{refused}: the refused program was mounted")
 
     def test_known_limitation_process_count_is_not_capped(self):
         """Honest record: a uid-0-mapped sandbox is exempt from RLIMIT_NPROC, so the number of
