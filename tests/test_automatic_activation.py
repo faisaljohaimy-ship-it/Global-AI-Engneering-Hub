@@ -4,6 +4,7 @@ import json
 import importlib.util
 import os
 import pathlib
+import re
 import selectors
 import shutil
 import subprocess
@@ -497,17 +498,29 @@ class AutomaticActivationTests(unittest.TestCase):
                 self.assertEqual(run.returncode, 0, run.stderr)
                 self.assertIn("gaie-audit", json.loads(run.stdout)["hookSpecificOutput"]["additionalContext"])
 
+    def test_codex_plugin_matches_startup_and_resume_once(self):
+        manifest = json.loads((ROOT / "plugins/gaie-universal/hooks/hooks.json").read_text())
+        groups = manifest["hooks"]["SessionStart"]
+        for source in ("startup", "resume", "compact", "clear", "restartup", "resume-other", ""):
+            with self.subTest(source=source):
+                handlers = [hook for group in groups if re.search(group["matcher"], source)
+                            for hook in group["hooks"]]
+                self.assertEqual(len(handlers), 1 if source in ("startup", "resume") else 0)
+
     def test_session_start_provides_bounded_guidance_only_in_registered_checkout(self):
-        event = {"hook_event_name": "SessionStart", "cwd": str(self.checkout), "source": "startup"}
-        run = self.run_hook(json.dumps(event), GAIE_AUTOMATIC_RECORD="1")
-        self.assertEqual(run.returncode, 0, run.stderr)
-        output = json.loads(run.stdout)["hookSpecificOutput"]
-        self.assertEqual(output["hookEventName"], "SessionStart")
-        self.assertEqual(output["additionalContext"], automatic.START_CONTEXT)
-        self.assertNotIn(str(self.checkout), run.stdout)
-        unregistered = self.run_hook(json.dumps({**event, "cwd": str(self.root)}), GAIE_AUTOMATIC_RECORD="1")
-        self.assertEqual(unregistered.returncode, 0, unregistered.stderr)
-        self.assertFalse(unregistered.stdout.strip())
+        for source in ("startup", "resume"):
+            with self.subTest(source=source):
+                event = {"hook_event_name": "SessionStart", "cwd": str(self.checkout), "source": source}
+                run = self.run_hook(json.dumps(event), GAIE_AUTOMATIC_RECORD="1")
+                self.assertEqual(run.returncode, 0, run.stderr)
+                output = json.loads(run.stdout)["hookSpecificOutput"]
+                self.assertEqual(output["hookEventName"], "SessionStart")
+                self.assertEqual(output["additionalContext"], automatic.START_CONTEXT)
+                self.assertNotIn(str(self.checkout), run.stdout)
+                for extra in ({"cwd": str(self.root)}, {"agent_id": "child"}):
+                    ignored = self.run_hook(json.dumps({**event, **extra}), GAIE_AUTOMATIC_RECORD="1")
+                    self.assertEqual(ignored.returncode, 0, ignored.stderr)
+                    self.assertFalse(ignored.stdout.strip())
         self.assertFalse((self.home / "memory").exists())
 
 
