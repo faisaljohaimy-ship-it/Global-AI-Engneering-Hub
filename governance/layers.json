@@ -394,7 +394,8 @@
     "tests": [
       "tests/test_gaie_factory.py",
       "tests/test_hub.py",
-      "tests/test_gaie_install_scenario_i.py"
+      "tests/test_gaie_install_scenario_i.py",
+      "tests/test_f1_windows_routing.py"
     ],
     "scenarios": [],
     "evidence": {

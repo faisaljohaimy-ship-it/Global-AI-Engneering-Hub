@@ -368,7 +368,7 @@ Responsibilities:
 - **Tools:** `python3`
 - **Skills:** `skills/system-builder/SKILL.md`, `skills/saas-platform/SKILL.md`, `skills/project-onboarding/SKILL.md`
 - **Agents:** `master-build-engine-engineer`, `master-upgrade-engine-engineer`
-- **Tests:** `tests/test_gaie_factory.py`, `tests/test_hub.py`, `tests/test_gaie_install_scenario_i.py`
+- **Tests:** `tests/test_gaie_factory.py`, `tests/test_hub.py`, `tests/test_gaie_install_scenario_i.py`, `tests/test_f1_windows_routing.py`
 - **Scenarios:** none bound
 - **Evidence boundary:** Existing shared skills; project implementations remain private
 - **Evidence status:** FAILED — 2/3 test files passed, 51 test cases passed, 1 skipped; 19 sources bound (`source_sha256` 0d1b0662b9a424f8…); see 'Evidence status' below for the cause.
