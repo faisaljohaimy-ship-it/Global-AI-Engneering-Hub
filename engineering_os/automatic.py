@@ -211,6 +211,10 @@ def classify(prompt, cwd, *, environ=None):
                 return _host_route(plan, prompt=prompt)
             if _has_separate_scope(root, scope, slug, project["id"], environ):
                 return _clarify("audit")
+            if not hasattr(os, "fwalk") or not hasattr(os, "O_NOFOLLOW"):
+                return _record("routed", intent="audit", path="approval-required",
+                               skill="gaie-audit", context="gaie-audit selected. Safe inventory requires Linux or WSL. "
+                                       "No files were inventoried and no execution permission was granted.")
             evidence = _audit(root, scope, project["id"], environ)
             metrics = evidence["metrics"]
             return _record(

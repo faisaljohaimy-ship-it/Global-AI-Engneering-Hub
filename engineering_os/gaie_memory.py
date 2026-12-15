@@ -20,7 +20,6 @@ import argparse
 import contextlib
 import datetime
 import errno
-import fcntl
 import hashlib
 import importlib
 import importlib.util
@@ -152,8 +151,20 @@ def _engine_required():
                            "security_scan.py beside gaie_memory.py (docs/specs/gaie-20-layers/MEMORY.md)")
 
 
+def _journal_locks():
+    # The portable journal also ships standalone, without the orchestration package.
+    try:
+        import fcntl
+    except ImportError:
+        raise MemoryError_("Private memory requires POSIX locks. Use Linux or WSL.") from None
+    if not hasattr(fcntl, "flock") or not hasattr(os, "geteuid"):
+        raise MemoryError_("Private memory requires POSIX ownership and locks. Use Linux or WSL.")
+    return fcntl
+
+
 class Memory:
     def __init__(self, project, environ=None):
+        _journal_locks()
         if not isinstance(project, str) or not PROJECT.fullmatch(project):
             raise MemoryError_("project must be a lowercase slug")
         self.project = project
@@ -407,6 +418,7 @@ def _journal_open(memory, flags):
 def _journal_locked(memory, exclusive):
     """w2-memory-heal-orch M1: one writer at a time over read, check and append (an exclusive flock on a private lock
     file beside the journal). Readers share the lock when the lock file exists; a read never creates it."""
+    fcntl = _journal_locks()
     if not exclusive and not os.path.lexists(memory.root / JOURNAL_LOCK):
         yield
         return
