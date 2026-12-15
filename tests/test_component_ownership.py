@@ -3,6 +3,7 @@
 from collections import defaultdict
 from contextlib import redirect_stderr, redirect_stdout
 import io
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import tempfile
 import unittest
@@ -21,6 +22,7 @@ class ComponentOwnershipTests(unittest.TestCase):
         "shared_paths": ["settings.json"],
         "shared_path_prefixes": ["shared/"],
         "shared_change_markers": ["strict-doc-lookup"],
+        "eligible_offline_recovery_paths": ["addons/Reviewed-Adapter.txt"],
     }
 
     def setUp(self):
@@ -91,6 +93,130 @@ class ComponentOwnershipTests(unittest.TestCase):
                     self.run_gate(head, base=base, policy_file=policy_file)
                 self.assertEqual(error.exception.code, 2)
                 policy_file.read_text.assert_not_called()
+
+
+    def reviewed_grant(self, head, paths):
+        current = datetime.now(timezone.utc)
+        return {
+            "status": "APPROVED", "scope": "OFFLINE_RECOVERY",
+            "repository": self.repository, "head_ref": "recovery/fixture",
+            "head_sha": head, "merge_base_sha": self.base,
+            "assignee_engine": "Codex", "approved_paths": paths,
+            "owner_approval_ref": "fixture-owner-review",
+            "independent_review_ref": "fixture-independent-review",
+            "issued_at": (current - timedelta(minutes=5)).isoformat(),
+            "expires_at": (current + timedelta(hours=1)).isoformat(),
+            "revoked": False,
+        }
+
+    def test_exact_reviewed_assignment_and_denials(self):
+        self.write("addons/Reviewed-Adapter.txt")
+        head = self.commit("synthetic recovery")
+        grant = self.reviewed_grant(head, ["addons/Reviewed-Adapter.txt"])
+        self.policy["reviewed_assignments"] = [grant]
+        self.addCleanup(self.policy.pop, "reviewed_assignments", None)
+        self.assertEqual(self.run_gate(head, head_ref="recovery/fixture"), 0)
+        self.assertEqual(self.run_gate(head, head_ref="different/fixture"), 1)
+        self.assertEqual(self.run_gate(head, head_ref="recovery/fixture", head_repository="fork/workspace"), 1)
+        cases = (
+            {"head_sha": self.base}, {"merge_base_sha": head},
+            {"approved_paths": ["notes/wrong.txt"]},
+            {"approved_paths": ["addons/Reviewed-Adapter.txt", "notes/extra.txt"]},
+            {"revoked": True}, {"status": "PROPOSED"}, {"scope": "LIVE"},
+            {"assignee_engine": "unknown"}, {"independent_review_ref": grant["owner_approval_ref"]},
+            {"issued_at": "2020-01-01T00:00:00Z", "expires_at": "2020-01-02T00:00:00Z"},
+            {"issued_at": "invalid"}, {"expires_at": "2999-01-01T00:00:00Z"},
+        )
+        for changes in cases:
+            with self.subTest(changes=changes):
+                self.policy["reviewed_assignments"] = [{**grant, **changes}]
+                self.assertEqual(self.run_gate(head, head_ref="recovery/fixture"), 1)
+
+    def test_reviewed_assignment_cannot_change_governance(self):
+        path = "governance/restricted.json"
+        self.write(path)
+        head = self.commit("synthetic governance change")
+        self.policy["reviewed_assignments"] = [self.reviewed_grant(head, [path])]
+        self.addCleanup(self.policy.pop, "reviewed_assignments", None)
+        self.assertEqual(self.run_gate(head, head_ref="recovery/fixture"), 1)
+
+
+    def test_reviewed_assignment_cannot_change_agent_admission_controls(self):
+        recovery = "addons/Reviewed-Adapter.txt"
+        self.write(recovery)
+        recovery_head = self.commit("authorized recovery fixture")
+        self.policy["reviewed_assignments"] = [self.reviewed_grant(recovery_head, [recovery])]
+        self.addCleanup(self.policy.pop, "reviewed_assignments", None)
+        self.assertEqual(self.run_gate(recovery_head, head_ref="recovery/fixture"), 0)
+
+        # A fixture policy deliberately omits these paths. Even an otherwise
+        # exact valid grant cannot delegate changes to its own admission controls.
+        for path in (
+            "governance/policies/agent-team.json",
+            "engineering_os/agent_team.py",
+            "governance/agent-roles.json",
+            "tests/test_agent_team.py",
+            "engineering_os/agent-team.json",
+            "engineering_os/agent-roles.json",
+        ):
+            with self.subTest(path=path):
+                checker.git(self.root, "reset", "--hard", recovery_head)
+                self.write(path)
+                head = self.commit("mixed recovery and admission-control change")
+                self.policy["reviewed_assignments"] = [self.reviewed_grant(head, [recovery, path])]
+                self.assertEqual(self.run_gate(head, head_ref="recovery/fixture"), 1)
+
+    def test_admission_paths_remain_protected_when_policy_omits_them(self):
+        for path in (
+            "governance/policies/agent-team.json",
+            "engineering_os/agent_team.py",
+            "governance/agent-roles.json",
+            "tests/test_agent_team.py",
+            "engineering_os/agent-team.json",
+            "engineering_os/agent-roles.json",
+        ):
+            with self.subTest(path=path):
+                checker.git(self.root, "reset", "--hard", self.base)
+                self.write(path)
+                head = self.commit("admission-control-only change")
+                self.policy.pop("reviewed_assignments", None)
+                self.assertEqual(self.run_gate(head, head_ref="recovery/fixture"), 1)
+
+
+    def test_reviewed_assignment_cannot_change_security_or_verification_controls(self):
+        recovery = "addons/Reviewed-Adapter.txt"
+        self.write(recovery)
+        recovery_head = self.commit("eligible recovery fixture")
+        self.policy["reviewed_assignments"] = [self.reviewed_grant(recovery_head, [recovery])]
+        self.addCleanup(self.policy.pop, "reviewed_assignments", None)
+        self.assertEqual(self.run_gate(recovery_head, head_ref="recovery/fixture"), 0)
+        for path in (
+            ".github/workflows/security.yml", "scripts/security_scan.py",
+            "tests/test_security_scan.py", ".github/workflows/future-gate.yml",
+            "engineering_os/governor.py", "sdk/engineering_sdk.py",
+            "hooks/hooks.json", "integrations/context7/guard.py",
+            "integrations/context7/probe.py", "integrations/context7/mcp.json",
+            "integrations/context7/reviewed-surface.json", "SECURITY.md",
+        ):
+            with self.subTest(path=path):
+                checker.git(self.root, "reset", "--hard", recovery_head)
+                self.write(path)
+                head = self.commit("mixed recovery and gate-control change")
+                self.policy["reviewed_assignments"] = [self.reviewed_grant(head, [recovery, path])]
+                with patch.dict(self.policy, {"eligible_offline_recovery_paths": [recovery, path]}):
+                    self.assertEqual(self.run_gate(head, head_ref="recovery/fixture"), 1)
+
+    def test_reviewed_assignment_requires_separate_trusted_eligible_paths(self):
+        recovery = "addons/Reviewed-Adapter.txt"
+        self.write(recovery)
+        head = self.commit("eligible recovery fixture")
+        self.policy["reviewed_assignments"] = [self.reviewed_grant(head, [recovery])]
+        self.addCleanup(self.policy.pop, "reviewed_assignments", None)
+        self.assertEqual(self.run_gate(head, head_ref="recovery/fixture"), 0)
+        for eligible in ([], None, [recovery, recovery], ["notes/other.txt"], recovery):
+            with self.subTest(eligible=eligible):
+                with patch.dict(self.policy, {"eligible_offline_recovery_paths": eligible}):
+                    self.assertEqual(self.run_gate(head, head_ref="recovery/fixture"), 1)
 
 
 if __name__ == "__main__":
