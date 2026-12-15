@@ -549,6 +549,22 @@ class AutomaticActivationTests(unittest.TestCase):
                 self.assertIn("gaie-audit", route)
                 self.assertNotIn(reminder, route)
 
+    def test_arabic_child_inventory_requires_an_unambiguous_scope(self):
+        folder = self.checkout / "أمان"
+        folder.mkdir(mode=0o700)
+        (folder / "README.md").write_text("child", encoding="utf-8")
+        project_registry.register("child-fixture", environ=self.env, apply=True,
+                                  repository=ORIGIN, path=folder.name, aliases=[folder.name])
+        result = automatic.classify("افحص أمان", folder, environ=self.env)
+        self.assertEqual(result["path"], "local-read-only")
+        self.assertEqual(result["evidence"]["metrics"]["files_scanned"], 1)
+        for prompt, cwd in (("افحص أمان", self.checkout), ("افحص هذا المشروع", folder),
+                            ("افحص المشروع التجريبي", self.checkout)):
+            with self.subTest(prompt=prompt, cwd=cwd):
+                refused = automatic.classify(prompt, cwd, environ=self.env)
+                self.assertEqual(refused["status"], "needs-clarification")
+                self.assertNotIn("evidence", refused)
+
     def test_session_start_provides_bounded_guidance_only_in_registered_checkout(self):
         for source in ("startup", "resume"):
             with self.subTest(source=source):

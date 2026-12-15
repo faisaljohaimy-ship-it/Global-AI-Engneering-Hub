@@ -39,7 +39,9 @@ def policy_problems(rules):
     if "Production" in environments:
         problems.append("Verify Production after merge, on the deployed main commit")
 
-    for rule_type in ("deletion", "non_fast_forward", "pull_request", "required_signatures"):
+    if "required_signatures" in by_type:
+        problems.append("Allow unsigned commits")
+    for rule_type in ("deletion", "non_fast_forward", "pull_request"):
         if rule_type not in by_type:
             problems.append(f"Restore branch protection: {rule_type}")
     if "update" in by_type:
