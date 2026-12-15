@@ -13,7 +13,7 @@ import tempfile
 import unittest
 from unittest import mock
 
-from engineering_os import automatic, gaie_memory, orchestration, project_registry, skill_fabric
+from engineering_os import automatic, automatic_hooks, gaie_memory, orchestration, project_registry, skill_fabric
 
 
 ROOT = pathlib.Path(automatic.__file__).resolve().parents[1]
@@ -507,6 +507,48 @@ class AutomaticActivationTests(unittest.TestCase):
                             for hook in group["hooks"]]
                 self.assertEqual(len(handlers), 1 if source in ("startup", "resume") else 0)
 
+    def test_resume_does_not_replay_orientation_or_consume_the_next_prompt(self):
+        claude = ROOT / ".claude/f1-automatic/hook.py"
+        session = {"cwd": str(self.checkout), "session_id": "fixture-thread"}
+
+        def dispatch(client, event):
+            payload = json.dumps({**session, **event})
+            if client == "codex":
+                run = self.run_hook(payload)
+            else:
+                mode = "start" if event["hook_event_name"] == "SessionStart" else "prompt"
+                run = subprocess.run(
+                    [sys.executable, "-I", "-B", str(claude), mode],
+                    cwd=self.checkout, env=self.hook_environment(), input=payload,
+                    capture_output=True, text=True, timeout=10,
+                )
+            self.assertEqual(run.returncode, 0, run.stderr)
+            self.assertNotIn(session["session_id"], run.stdout)
+            self.assertNotIn(str(self.checkout), run.stdout)
+            if not run.stdout.strip():
+                return ""
+            output = json.loads(run.stdout)["hookSpecificOutput"]
+            self.assertEqual(output["hookEventName"], event["hook_event_name"])
+            return output["additionalContext"]
+
+        for client in ("codex", "claude"):
+            with self.subTest(client=client):
+                start = {"hook_event_name": "SessionStart", "source": "startup"}
+                resume = {**start, "source": "resume"}
+                orientation = dispatch(client, start)
+                self.assertIn(automatic.START_CONTEXT, orientation)
+                reminder = dispatch(client, resume)
+                self.assertIn(automatic_hooks.RESUME_CONTEXT, reminder)
+                self.assertNotIn(automatic.START_CONTEXT, reminder)
+                self.assertLess(len(reminder.encode()), len(orientation.encode()))
+                self.assertFalse(dispatch(client, {**resume, "agent_id": "child"}))
+                self.assertFalse(dispatch(client, {**resume, "cwd": str(self.root)}))
+                submit = {"hook_event_name": "UserPromptSubmit"}
+                self.assertFalse(dispatch(client, {**submit, "prompt": "مرحبا"}))
+                route = dispatch(client, {**submit, "prompt": "افحص هذا المستودع"})
+                self.assertIn("gaie-audit", route)
+                self.assertNotIn(reminder, route)
+
     def test_session_start_provides_bounded_guidance_only_in_registered_checkout(self):
         for source in ("startup", "resume"):
             with self.subTest(source=source):
@@ -515,7 +557,8 @@ class AutomaticActivationTests(unittest.TestCase):
                 self.assertEqual(run.returncode, 0, run.stderr)
                 output = json.loads(run.stdout)["hookSpecificOutput"]
                 self.assertEqual(output["hookEventName"], "SessionStart")
-                self.assertEqual(output["additionalContext"], automatic.START_CONTEXT)
+                expected = automatic_hooks.RESUME_CONTEXT if source == "resume" else automatic.START_CONTEXT
+                self.assertEqual(output["additionalContext"], expected)
                 self.assertNotIn(str(self.checkout), run.stdout)
                 for extra in ({"cwd": str(self.root)}, {"agent_id": "child"}):
                     ignored = self.run_hook(json.dumps({**event, **extra}), GAIE_AUTOMATIC_RECORD="1")
