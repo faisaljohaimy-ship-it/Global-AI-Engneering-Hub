@@ -25,7 +25,7 @@ from [CLAUDE.md](CLAUDE.md), which imports the shared repository instructions.
    architecture, catalog or team roster for every message. Automatic policy
    discovery and deterministic prompt interception are separate; do not claim
    a host hook is installed or active without a host-specific receipt.
-3. **Delegate only when the task warrants it.** G-S (`gaie-specialist`) implements
+3. **Delegate within the standing owner authorization below.** G-S (`gaie-specialist`) implements
    a scoped work item with a role ID, approved paths and acceptance checks.
    G-V (`gaie-verifier`) independently reviews the result with read-only access;
    the implementer cannot approve its own work. Follow the standing team policy
@@ -46,6 +46,29 @@ from [CLAUDE.md](CLAUDE.md), which imports the shared repository instructions.
    changed files, source revision, exact test scope and outstanding blockers.
    Do not call a layer, integration, agent, release or savings verified without
    corresponding evidence. Roll back policy changes through normal Git review.
+
+### Standing owner delegation for engineering work
+
+In every configured Codex or Claude Code session, route each request through F1.
+The owner's in-scope engineering request authorizes routine reads, worktree
+edits, local tests and native delegation within its declared scope. Do not
+request a separate confirmation merely to invoke an eligible agent, use a
+reviewed local skill or tool, or perform those routine steps. A read-only
+request remains read-only. The request does not grant any account privileges.
+
+At the first eligible build or upgrade in a session, assess the full 20-role
+roster and staff distinct, useful assignments in waves within host capacity.
+If the host permits, use every role with a valid assignment; record skipped
+roles and why. Reuse agents or their results across related requests; do not
+relaunch the roster for every prompt or start agents for ordinary conversation.
+Keep worktrees and grants separate, G-V review read-only, and report native
+invocation IDs, handbacks, peak concurrency and host blockers.
+
+This delegation does not allow account takeover, access to owner credentials,
+privilege changes, disclosure of private data, new spend, publishing or deploying
+without the applicable authorizations. Never disable isolation, branch protections,
+component boundaries, or independent review. Do not count this policy text as
+proof that a host supports or ran an agent.
 
 F1 is the twenty-layer engineering architecture of the Global AI Engineering
 Operating System (GAIE OS). Use F1 as the default engineering control plane for
