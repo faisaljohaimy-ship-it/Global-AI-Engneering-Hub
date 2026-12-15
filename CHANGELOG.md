@@ -1,5 +1,21 @@
 # Changelog
 
+## Engineering OS 0.2.8 - 2026-12-15
+
+F1 now supplies shorter guidance on resume. The Codex plugin moves to 1.1.0
+and supports advisory routing on Windows without requiring POSIX file locks.
+Windows routing does not enable hooks or change a user's trust settings.
+
+Private project registrations accept canonical Unicode folder names, including
+Arabic names. Existing checks on project boundaries still apply.
+
+The governor now handles WSL2 system directories with locked submounts when
+the host can enforce the required isolation. Layer L09 includes seven regression
+tests for this behavior. Verify each host separately before relying on its tier.
+
+This release covers the Hub source. It does not certify automatic hook delivery
+in every mobile, desktop or cloud session.
+
 ## Engineering OS 0.2.7 - 2026-12-12
 
 Ships four pinned, project-scoped Superpowers skills for trusted F1 checkouts in
