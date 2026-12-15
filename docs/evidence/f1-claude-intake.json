@@ -1,0 +1,248 @@
+{
+  "schema": "gaie.f1.claude-intake-evidence.v1",
+  "base_revision": "03cf143282d631a59788dc055aafcb1ca12ae8c0",
+  "scope": "Claude-lane intake batch 1, qualified locally on synthetic data. No model call, no network, no live session.",
+  "sources": {
+    "intake/claude/README.md": "97ffe76e5b8ec69dd4e1cc87c1357cd3120a359f4459acea0d4bf7b9e208f11b",
+    "intake/claude/manifest.json": "8ddc795ccee53657207038d4eb2811156c16c0c95540a10a4faba924be3e1b79",
+    "intake/claude/qualify.py": "2d63782eed4be7ea6658b93dadaf81ed763b721e9ead91e1cf67bf2101a0b4f1",
+    "intake/claude/skills/docs-sync-audit/LICENSE": "e32449d23085399adc1222f7a17408b730550258e51627c153cb108ca9955823",
+    "intake/claude/skills/docs-sync-audit/SKILL.md": "c21b20dcc59ac43449ef02ed7f69bfa222a241cdf46b870675ac10aac736a203",
+    "intake/claude/skills/docs-sync-audit/scripts/docs_drift.py": "1af66a256a5ef8c86f30e3789c93eb609020d5cf2360871819df51fa99f27bfc",
+    "intake/claude/skills/otel-trace-check/SKILL.md": "b5ee35b6008ee98bef49aea486303aec802d4d4c0241b61b3ce70a0a10f5c4f4",
+    "intake/claude/skills/otel-trace-check/requirements.in": "a23bf32babb79fc739b192f83937a993ff6b045f4a8a35bdf665e73c759305cc",
+    "intake/claude/skills/otel-trace-check/requirements.lock": "8ab5efa9712d16194ae955197b261556b63a69866f30de126e1818e4142a5046",
+    "intake/claude/skills/otel-trace-check/scripts/check_spans.py": "a327e0598267bd6db0663acd5382eb0a15fadebfc0ccf4975e393e6999d71ba4",
+    "intake/claude/skills/session-usage-report/SKILL.md": "c6ad9b0276902d9d1a9abc99dfa2608537adb87c2cd97825dcc8d07b0798268c",
+    "intake/claude/skills/session-usage-report/scripts/LICENSE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+    "intake/claude/skills/session-usage-report/scripts/analyze-sessions.mjs": "7e660e93b4089e9262c822f36f7233f55b77d2d6d7e19dd664596cd90c6331ea"
+  },
+  "environment": {
+    "python": "3.13.18",
+    "node_major": 22,
+    "otel": {
+      "opentelemetry-api": "1.45.2",
+      "opentelemetry-sdk": "1.45.2",
+      "opentelemetry-semantic-conventions": "0.66b2",
+      "typing-extensions": "4.16.0"
+    }
+  },
+  "acceptance": {
+    "docs_drift": {
+      "exit": 0,
+      "findings": [
+        {
+          "kind": "broken-link",
+          "subject": "docs/guide.md"
+        },
+        {
+          "kind": "documented-unused-env",
+          "subject": "API_URL"
+        },
+        {
+          "kind": "missing-script",
+          "subject": "deploy"
+        },
+        {
+          "kind": "undocumented-env",
+          "subject": "API_BASE"
+        }
+      ],
+      "env_value_printed": false
+    },
+    "session_report": {
+      "exit": 0,
+      "api_calls": 2,
+      "input_tokens": {
+        "uncached": 30,
+        "cache_create": 100,
+        "cache_read": 900,
+        "pct_cached": 87.4
+      },
+      "output_tokens": 150,
+      "by_subagent_type": [
+        "Explore"
+      ],
+      "by_skill": [
+        "pdf"
+      ],
+      "raw_report_contains_prompt_text": true
+    },
+    "trace_check": {
+      "pass_case": {
+        "exit": 0,
+        "status": "pass",
+        "spans": [
+          [
+            "db.query",
+            "http.request"
+          ],
+          [
+            "http.request",
+            null
+          ]
+        ]
+      },
+      "broken_case": {
+        "exit": 1,
+        "status": "fail",
+        "raised": "RuntimeError",
+        "problems": 3
+      },
+      "invalid_contract_exit": 2
+    }
+  },
+  "selection": {
+    "method": "skill_fabric.load and on_demand_skill on a private consolidated copy of the shared policy",
+    "policy_rows": 52,
+    "trigger_rows": 29,
+    "cases": [
+      {
+        "case": "docs-en",
+        "intent": "audit",
+        "expected": "docs-sync-audit",
+        "selected": "docs-sync-audit",
+        "model_calls": 0,
+        "tool_calls": 0
+      },
+      {
+        "case": "docs-ar",
+        "intent": "audit",
+        "expected": "docs-sync-audit",
+        "selected": "docs-sync-audit",
+        "model_calls": 0,
+        "tool_calls": 0
+      },
+      {
+        "case": "usage-en",
+        "intent": "audit",
+        "expected": "session-usage-report",
+        "selected": "session-usage-report",
+        "model_calls": 0,
+        "tool_calls": 0
+      },
+      {
+        "case": "usage-ar",
+        "intent": "audit",
+        "expected": "session-usage-report",
+        "selected": "session-usage-report",
+        "model_calls": 0,
+        "tool_calls": 0
+      },
+      {
+        "case": "otel-en",
+        "intent": "audit",
+        "expected": "otel-trace-check",
+        "selected": "otel-trace-check",
+        "model_calls": 0,
+        "tool_calls": 0
+      },
+      {
+        "case": "otel-ar",
+        "intent": "audit",
+        "expected": "otel-trace-check",
+        "selected": "otel-trace-check",
+        "model_calls": 0,
+        "tool_calls": 0
+      },
+      {
+        "case": "existing-postgres",
+        "intent": "audit",
+        "expected": "postgres-index-review",
+        "selected": "postgres-index-review",
+        "model_calls": 0,
+        "tool_calls": 0
+      },
+      {
+        "case": "existing-validator",
+        "intent": "audit",
+        "expected": "skill-intake-validation",
+        "selected": "skill-intake-validation",
+        "model_calls": 0,
+        "tool_calls": 0
+      },
+      {
+        "case": "existing-token-budget",
+        "intent": "audit",
+        "expected": "prompt-token-budget-review",
+        "selected": "prompt-token-budget-review",
+        "model_calls": 0,
+        "tool_calls": 0
+      },
+      {
+        "case": "existing-screenshot",
+        "intent": "audit",
+        "expected": "screenshot-drift-review",
+        "selected": "screenshot-drift-review",
+        "model_calls": 0,
+        "tool_calls": 0
+      },
+      {
+        "case": "conflict-with-codex-row",
+        "intent": "audit",
+        "expected": "needs-clarification",
+        "selected": "needs-clarification",
+        "model_calls": 0,
+        "tool_calls": 0
+      },
+      {
+        "case": "conflict-between-lane-rows",
+        "intent": "audit",
+        "expected": "needs-clarification",
+        "selected": "needs-clarification",
+        "model_calls": 0,
+        "tool_calls": 0
+      },
+      {
+        "case": "ordinary-en",
+        "intent": "audit",
+        "expected": null,
+        "selected": null,
+        "model_calls": 0,
+        "tool_calls": 0
+      },
+      {
+        "case": "ordinary-ar",
+        "intent": "audit",
+        "expected": null,
+        "selected": null,
+        "model_calls": 0,
+        "tool_calls": 0
+      },
+      {
+        "case": "one-group-only",
+        "intent": "audit",
+        "expected": null,
+        "selected": null,
+        "model_calls": 0,
+        "tool_calls": 0
+      },
+      {
+        "case": "intent-gate",
+        "intent": "build",
+        "expected": null,
+        "selected": null,
+        "model_calls": 0,
+        "tool_calls": 0
+      }
+    ],
+    "route_mean_ms": 1.42,
+    "prebuilt_lookup_mean_us": 1.42
+  },
+  "counts": {
+    "reviewed": 57,
+    "independently_checked": 33,
+    "claude_lane_skills_staged": 3,
+    "claude_lane_tools_staged": 3,
+    "installed": {
+      "claude": "staged under intake/claude; not in the shared index until Codex consolidates",
+      "codex": 0
+    },
+    "counted_as_ready": false
+  },
+  "not_proven": [
+    "Selection inside a fresh native Claude or Codex session: the rows are staged, not in skill-fabric.json.",
+    "Any model behaviour: no model was called.",
+    "Production telemetry delivery or real transcripts: all inputs are synthetic."
+  ]
+}
