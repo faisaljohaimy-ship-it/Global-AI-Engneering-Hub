@@ -177,6 +177,27 @@ class RegistryTests(unittest.TestCase):
         self.register("kpi", repository=SITE)  # the whole repository is a different place from its folders
         self.assertEqual(registry.get("security-lab", private=True, environ=self.env)["private"]["path"], "lab")
 
+    def test_private_folder_preserves_exact_unicode_spelling(self):
+        for path in ("أمان", "apps/أمان_٢.v1", "臺北/بيانات-1", "München", "س" * 100, "/".join(["س"] * 8)):
+            with self.subTest(path=path):
+                self.register("unicode-fixture", repository=SITE, path=path, replace=True)
+                self.assertEqual(registry.get("unicode-fixture", private=True, environ=self.env)["private"]["path"], path)
+                with self.assertRaises(registry.RegistryError):
+                    self.register("other-fixture", repository=SITE + ".git", path=path)
+
+    def test_unicode_folder_does_not_relax_other_fields_or_path_limits(self):
+        for path in ([], 42, "", "/أمان", "أمان/", "أمان//ملف", "أمان/..", ".git/أمان",
+                     "أمان/.hidden", "أمان/-x", "أمان/ملف نص", "أمان\\ملف", "C:/أمان",
+                     "أمان\x00", "أمان\n", "أمان\u202e", "أمان\u200b", "أمان\u115f",
+                     "أمان／ملف", "أمان∕ملف", "أمان/．．", "أمان/Ａ", "أمان/²", "ا\u0654مان",
+                     "س" * 101, "界" * 86, "/".join(["س"] * 9)):
+            with self.subTest(path=path), self.assertRaises(registry.RegistryError):
+                self.register("unicode-fixture", repository=SITE, path=path)
+        for fields in ({"path": "أمان"}, {"repository": SITE, "capability_manifest": "أمان/file.json"}):
+            with self.assertRaises(registry.RegistryError):
+                self.register("unicode-fixture", **fields)
+        self.assertFalse((self.home / "projects.json").exists())
+
     def test_private_registry_file_is_validated_on_every_read(self):
         self.home.mkdir(parents=True)
         path = self.home / "projects.json"
