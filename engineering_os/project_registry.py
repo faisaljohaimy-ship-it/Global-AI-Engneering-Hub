@@ -111,6 +111,27 @@ def _repository(value, field="repository"):
     return value
 
 
+def _private_folder(value):
+    """Keep Git spelling exact. Only private folder names allow Unicode."""
+    if not isinstance(value, str) or not 1 <= len(value) <= 807:
+        return False
+    if value.isascii():
+        return _PATH.fullmatch(value) is not None
+    parts = value.split("/")
+    if len(parts) > 8 or unicodedata.normalize("NFKC", value) != value:
+        return False
+    for part in parts:
+        if not 1 <= len(part) <= 100 or part[0] in ".-":
+            return False
+        # Hangul fillers are invisible letters. Reject controls, marks and
+        # lookalike separators as well, without rewriting them into a path.
+        if any(c in "\u115f\u1160" or not (c.isalpha() or c.isdecimal() or c in "_.-") for c in part):
+            return False
+        if len(part.encode("utf-8")) > 255:
+            return False
+    return True
+
+
 def validate_private(row):
     """Return a normalized private record or raise RegistryError."""
     _need(isinstance(row, dict), "private project rows must be objects")
@@ -122,7 +143,7 @@ def validate_private(row):
     if row.get("repository") is not None:
         record["repository"] = _repository(row["repository"])
     if row.get("path") is not None:
-        _need(isinstance(row["path"], str) and _PATH.fullmatch(row["path"]),
+        _need(_private_folder(row["path"]),
               "path: relative folder inside the repository (no '..', no leading '/' or '.')")
         _need("repository" in record, "path needs the repository it belongs to")
         record["path"] = row["path"]
