@@ -1,5 +1,14 @@
 # Changelog
 
+## Engineering OS 0.2.9 - 2026-12-15
+
+F1 marks a SessionStart with `F1 startup.` only when the host reports
+`startup` explicitly. Missing or unrecognized sources keep the previous
+generic guidance. The compact resume reminder is unchanged.
+
+The marker describes the event source. Verify delivery and execution in
+each host session separately. The Codex plugin stays at 1.1.0.
+
 ## Engineering OS 0.2.8 - 2026-12-15
 
 F1 now supplies shorter guidance on resume. The Codex plugin moves to 1.1.0
