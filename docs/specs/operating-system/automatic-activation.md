@@ -9,6 +9,9 @@ The initial automatic execution surface is a local static audit of the current, 
 ## Session and task behavior
 
 - SessionStart gives a short orientation. It starts no account, model, or provider session of its own.
+  Only the exact host source `startup` adds `F1 startup.` and only `resume` adds `F1 resume.`
+  Missing or other sources keep the generic orientation. These labels describe the event source.
+  To verify a device, check delivery and execution in its actual session separately.
 - UserPromptSubmit checks ordinary engineering intent and the current project's verified Git origin. A missing, different, or ambiguous target results in clarification. Greetings, noncommands, and negated-only requests do not load skills.
 - Read-only automatic audit produces a digest over aggregate inventory observations. When a private `GAIE_HOME` and `GAIE_AUTOMATIC_RECORD=1` are configured, it saves the inventory evidence using existing project memory and submits the corresponding task receipt for review. An interrupted receipt with an expired lease can resume on the next identical audit. Repeated successful audits deduplicate evidence. The task journal and memory remain outside Git.
 - Agent staffing delegates to the existing policy. Admission uses actual workers and host capacity when agents are launched. Route estimates and the twenty-role roster count carry no launch or budget authority.

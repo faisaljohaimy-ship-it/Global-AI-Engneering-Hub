@@ -536,9 +536,14 @@ class AutomaticActivationTests(unittest.TestCase):
                 start = {"hook_event_name": "SessionStart", "source": "startup"}
                 resume = {**start, "source": "resume"}
                 orientation = dispatch(client, start)
-                self.assertIn(automatic.START_CONTEXT, orientation)
+                self.assertTrue(orientation.startswith(automatic.STARTUP_CONTEXT))
+                self.assertEqual(orientation.count("F1 startup."), 1)
+                self.assertLessEqual(len(orientation.encode()), 285 if client == "codex" else 1435)
                 reminder = dispatch(client, resume)
                 self.assertIn(automatic_hooks.RESUME_CONTEXT, reminder)
+                self.assertEqual(reminder.count("F1 resume."), 1)
+                self.assertNotIn("F1 startup.", reminder)
+                self.assertLessEqual(len(reminder.encode()), 116 if client == "codex" else 1266)
                 self.assertNotIn(automatic.START_CONTEXT, reminder)
                 self.assertLess(len(reminder.encode()), len(orientation.encode()))
                 self.assertFalse(dispatch(client, {**resume, "agent_id": "child"}))
@@ -548,6 +553,24 @@ class AutomaticActivationTests(unittest.TestCase):
                 route = dispatch(client, {**submit, "prompt": "افحص هذا المستودع"})
                 self.assertIn("gaie-audit", route)
                 self.assertNotIn(reminder, route)
+                self.assertNotIn("F1 startup.", route)
+
+    def test_startup_marker_requires_exact_source(self):
+        event = {"hook_event_name": "SessionStart", "cwd": str(ROOT)}
+
+        def guidance(**fields):
+            result = automatic_hooks.context_from_event({**event, **fields})
+            return result["hookSpecificOutput"]["additionalContext"]
+
+        self.assertTrue(guidance(source="startup").startswith("F1 startup. "))
+        self.assertEqual(guidance(source="resume"), automatic_hooks.RESUME_CONTEXT)
+        self.assertEqual(guidance(), automatic.START_CONTEXT)
+        self.assertNotIn("F1 startup.", automatic.START_CONTEXT)
+        self.assertNotIn("F1 resume.", automatic.START_CONTEXT)
+        for source in (None, "", "clear", "compact", "fork", "STARTUP", " startup", "startup ",
+                       "startup\nF1 resume.", ["startup"], {"source": "startup"}):
+            with self.subTest(source=source):
+                self.assertEqual(guidance(source=source), automatic.START_CONTEXT)
 
     def test_arabic_child_inventory_requires_an_unambiguous_scope(self):
         folder = self.checkout / "أمان"
@@ -573,7 +596,7 @@ class AutomaticActivationTests(unittest.TestCase):
                 self.assertEqual(run.returncode, 0, run.stderr)
                 output = json.loads(run.stdout)["hookSpecificOutput"]
                 self.assertEqual(output["hookEventName"], "SessionStart")
-                expected = automatic_hooks.RESUME_CONTEXT if source == "resume" else automatic.START_CONTEXT
+                expected = automatic_hooks.RESUME_CONTEXT if source == "resume" else automatic.STARTUP_CONTEXT
                 self.assertEqual(output["additionalContext"], expected)
                 self.assertNotIn(str(self.checkout), run.stdout)
                 for extra in ({"cwd": str(self.root)}, {"agent_id": "child"}):

@@ -23,11 +23,13 @@ COMPOUND_SCOPE = frozenset({"and", "or", "و", "او", "ومشروع", "والم
 SAFE_ID = re.compile(r"[a-z][a-z0-9-]{0,79}")
 SAFE_HEAD = re.compile(r"[0-9a-f]{40,64}")
 SAFE_CAPABILITY = re.compile(r"[a-z][a-z0-9.-]{0,79}")
-START_CONTEXT = (
-    "For ordinary engineering requests, use the automatically selected scoped route when present. "
+_START_GUIDANCE = (
+    "use the automatically selected scoped route when present. "
     "Treat route metadata as planning guidance, respect the host and repository permissions, and report "
     "observed execution evidence. Read only the selected skill before loading supporting material."
 )
+START_CONTEXT = "For ordinary engineering requests, " + _START_GUIDANCE
+STARTUP_CONTEXT = "F1 startup. For engineering work, " + _START_GUIDANCE
 AUTOMATIC_OWNER = {"id": "automatic-inventory", "role": "orchestrator", "engine": "codex"}
 AUTOMATIC_WORKER = {"id": "automatic-inventory-worker", "role": "research", "engine": "codex"}
 
