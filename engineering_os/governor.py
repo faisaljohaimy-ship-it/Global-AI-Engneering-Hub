@@ -1229,6 +1229,8 @@ def _sandbox_init(raw):
         return fd
 
     def seal(target):
+        if platform.machine() not in SYS_PIVOT_ROOT:  # 442 is mount_setattr only on these architectures
+            raise OSError(errno.ENOSYS, "mount_setattr number unknown")
         # Every mount of the tree at target becomes read-only, nosuid and nodev in one atomic call.
         # Flags are only added, so the flags the parent namespace locked (noexec, atime) are kept.
         attr = struct.pack("=QQQQ", MOUNT_ATTR_RDONLY | MOUNT_ATTR_NOSUID | MOUNT_ATTR_NODEV, 0, 0, 0)
@@ -1237,19 +1239,21 @@ def _sandbox_init(raw):
                           ctypes.c_char_p(target.encode("utf-8", "surrogateescape")),
                           ctypes.c_ulong(AT_SYMLINK_NOFOLLOW | AT_RECURSIVE), buffer, ctypes.c_size_t(len(attr))),
              "mount_setattr")
-        open_mounts = [at for at, opts in _mount_options() if (at == target or at.startswith(target + "/"))
-                       and not set(_SEALED) <= opts]
-        if open_mounts:  # read back: never trust the call alone
+        tree = [(at, opts) for at, opts in _mount_options() if at == target or at.startswith(target + "/")]
+        if not any(at == target for at, _ in tree) or any(not set(_SEALED) <= opts for _, opts in tree):
+            # read back: never trust the call alone, and never pass when the tree is not found
             raise OSError(errno.EPERM, "a bound submount is not read-only, nosuid and nodev")
 
-    def bind(fd, target, readonly, devices=False):
+    def bind(fd, target, readonly, devices=False, system=False):
         try:
             mount(f"/proc/self/fd/{fd}", target, None, MS_BIND)
         except OSError as exc:
             # The kernel refuses a non-recursive bind of a mount that holds submounts locked by the
-            # parent namespace (mount(2), EINVAL): WSL2 mounts four under /usr. Only a read-only
-            # directory is bound whole, and then sealed; a writable path still fails closed.
-            if exc.errno != errno.EINVAL or not readonly or devices or not stat.S_ISDIR(os.fstat(fd).st_mode):
+            # parent namespace (mount(2), EINVAL): WSL2 mounts four under /usr. Only a system
+            # directory (SYSTEM_DIRS) is bound whole, and then sealed; a caller's read path or a
+            # writable path with submounts still fails closed.
+            if exc.errno != errno.EINVAL or not (system and readonly) or devices \
+                    or not stat.S_ISDIR(os.fstat(fd).st_mode):
                 raise
             mount(f"/proc/self/fd/{fd}", target, None, MS_BIND | MS_REC)
             seal(target)
@@ -1270,6 +1274,7 @@ def _sandbox_init(raw):
         exe = _resolve_program(spec["cmd"][0], os.environ.get("PATH", os.defpath), spec["cwd"]) if spec["strict"] else None
         handles = {}
         links = {}
+        system_trees = set()
         for path in SYSTEM_DIRS:
             if spec["strict"] and path == "/etc":
                 continue
@@ -1277,6 +1282,7 @@ def _sandbox_init(raw):
                 links[path] = os.readlink(path)
             elif os.path.isdir(path):
                 handles[path] = (grab(path), True)
+                system_trees.add(path)
         for path in spec["readable"]:
             handles[path] = (grab(path), True)
         for target, source in spec.get("aliases", ()):  # a linked library: its file at the path the loader opens
@@ -1325,7 +1331,7 @@ def _sandbox_init(raw):
                 os.makedirs(os.path.dirname(target), exist_ok=True)
                 if not os.path.lexists(target):
                     os.close(os.open(target, os.O_CREAT | os.O_WRONLY | os.O_CLOEXEC, 0o644))
-            bind(fd, target, readonly=readonly)
+            bind(fd, target, readonly=readonly, system=path in system_trees)
         for fd, _ in handles.values():
             os.close(fd)
         for fd in devices.values():
@@ -1521,13 +1527,18 @@ def _strict_mount_probe():
     finally:
         shutil.rmtree(work, ignore_errors=True)
     private = ("/tmp", "/var/tmp", *_home_roots())
+    release = platform.release()
 
     def mask(path):
         if _is_inside(path, work):
             return "<workspace>"
         if path == "/tmp":  # the sandbox's own memory-backed /tmp
             return path
-        return "<private>" if any(_is_inside(path, root) for root in private) else path
+        if any(_is_inside(path, root) for root in private):
+            return "<private>"
+        # a recursively bound /usr shows the full kernel release (WSL2 modules and headers); the
+        # report publishes only major.minor
+        return path.replace(release, "<kernel-release>") if release else path
 
     table = ran.get("mounts") or {}
     rows = [[mask(at), "<workspace>" if mask(at) == "<workspace>" else mask(source), kind, mode]
@@ -1552,7 +1563,7 @@ def isolation_report():
     return {
         "schema": "gaie-isolation/v1", "measured": True, "simulated": False,
         "measured_on": datetime.datetime.now(_UTC).strftime("%Y-%m-%d"),
-        "tests": ["tests/test_governor.py"],
+        "tests": ["tests/test_governor.py", "tests/test_governor_wsl_submounts.py"],
         "host": {"kernel": ".".join(platform.release().split(".")[:2]), "machine": platform.machine(),
                  "caller_is_root": probe["root"], "python": platform.python_version(), "unshare": version},
         "tier": probe["tier"],
@@ -1588,9 +1599,10 @@ def isolation_report():
             "system runtime directories are read-only; legacy calls can also read host /etc",
             "strict runs filter only socket, io_uring_setup, unshare, clone with CLONE_NEWUSER and clone3; "
             "other kernel interfaces (keyctl, bpf, perf_event_open, userfaultfd) are not filtered",
-            "a system or read path that holds submounts locked by the parent namespace (WSL2 mounts four under "
+            "a system directory that holds submounts locked by the parent namespace (WSL2 mounts four under "
             "/usr) is bound with its submounts, which stay visible; every mount of that tree is read-only, nosuid "
-            "and nodev (mount_setattr, read back from mountinfo; a host without it falls back to the plain tier)",
+            "and nodev (mount_setattr, read back from mountinfo; a host without it falls back to the plain tier); "
+            "a caller's read path or writable path with such submounts is refused",
             "legacy calls install no seccomp filter: a child can create a nested user namespace and hold a "
             "full capability set inside it (the mount walls are locked, measured in pr30-isolation F6)",
             "strict runs show the whole bin directory of a program installed outside the system directories and "
