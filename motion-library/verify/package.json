@@ -5,6 +5,6 @@
   "description": "Pinned browser-verification toolchain for the shared motion library",
   "license": "UNLICENSED",
   "devDependencies": {
-    "playwright": "1.65.1"
+    "playwright": "1.65.2"
   }
 }
