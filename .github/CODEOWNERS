@@ -8,3 +8,11 @@
 /SECURITY.md @faisaljohaimy-ship-it
 /scripts/check_component_ownership.py @faisaljohaimy-ship-it
 /AGENTS.md @faisaljohaimy-ship-it
+/sdk/engineering_sdk.py @faisaljohaimy-ship-it
+/tests/test_component_ownership.py @faisaljohaimy-ship-it
+/CLAUDE.md @faisaljohaimy-ship-it
+/engineering_os/agent_team.py @faisaljohaimy-ship-it
+/governance/agent-roles.json @faisaljohaimy-ship-it
+/tests/test_agent_team.py @faisaljohaimy-ship-it
+/engineering_os/agent-team.json @faisaljohaimy-ship-it
+/engineering_os/agent-roles.json @faisaljohaimy-ship-it
