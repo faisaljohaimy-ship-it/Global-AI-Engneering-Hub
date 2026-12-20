@@ -26,7 +26,12 @@ SAFE_CAPABILITY = re.compile(r"[a-z][a-z0-9.-]{0,79}")
 _START_GUIDANCE = (
     "use the automatically selected scoped route when present. "
     "Treat route metadata as planning guidance, respect the host and repository permissions, and report "
-    "observed execution evidence. Read only the selected skill before loading supporting material."
+    "observed execution evidence. Read only the selected skill before loading supporting material. "
+    "On the first eligible build or upgrade, assess the standing F1 roster in governance/policies/agent-team.json. "
+    "Start only distinct, useful, authorized assignments in native waves within the host's capacity. "
+    "Ordinary questions start no agents. Reuse results for related requests and keep audit assignments read-only. "
+    "Routine in-scope delegation needs no separate confirmation. Preserve action-specific approvals, component ownership, "
+    "isolation and usage limits. Record actual agent invocations, handbacks, skipped roles and peak concurrency."
 )
 START_CONTEXT = "For ordinary engineering requests, " + _START_GUIDANCE
 STARTUP_CONTEXT = "F1 startup. For engineering work, " + _START_GUIDANCE
