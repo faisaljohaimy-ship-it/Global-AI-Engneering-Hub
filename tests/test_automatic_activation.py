@@ -588,6 +588,59 @@ class AutomaticActivationTests(unittest.TestCase):
                 self.assertEqual(refused["status"], "needs-clarification")
                 self.assertNotIn("evidence", refused)
 
+    def pinned_parent(self):
+        private = tempfile.TemporaryDirectory()
+        self.addCleanup(private.cleanup)
+        self.env["GAIE_HOME"] = str(pathlib.Path(private.name) / "private")
+        origin = "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub.git"
+        self.git("remote", "set-url", "origin", origin)
+        project_registry.register("gaie-hub", environ=self.env, apply=True, repository=origin,
+                                  aliases=["المركز الهندسي"])
+        head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=self.checkout, text=True).strip()
+        self.env.update(GAIE_AUTOMATIC_HUB_ROOT=str(self.checkout), GAIE_AUTOMATIC_HUB_REVISION=head)
+        (self.root / ".git").mkdir()  # Empty mount in a managed workspace.
+
+    def parent_event(self, name="SessionStart", **fields):
+        return automatic_hooks.context_from_event(
+            {"hook_event_name": name, "cwd": str(self.root), **fields},
+            environ=self.env, hub_root=self.checkout)
+
+    def test_pinned_parent_lifecycle_and_explicit_audit(self):
+        self.pinned_parent()
+        for source, expected in (("startup", automatic.STARTUP_CONTEXT), ("resume", automatic_hooks.RESUME_CONTEXT)):
+            output = self.parent_event(source=source)
+            self.assertEqual(output["hookSpecificOutput"]["additionalContext"], expected)
+        self.assertIsNone(self.parent_event(agent_id="child"))
+        self.assertIsNone(self.parent_event("UserPromptSubmit", prompt="hello"))
+        with mock.patch.object(automatic.gaie_inventory, "inventory", wraps=automatic.gaie_inventory.inventory) as scan:
+            for text in ("افحص هذا المستودع", "Audit demo-project", "Upgrade gaie-hub", "Release gaie-hub"):
+                result = self.parent_event("UserPromptSubmit", prompt=text)
+                self.assertIn("Confirm", result["hookSpecificOutput"]["additionalContext"])
+            scan.assert_not_called()
+            for text in ("راجع مشروع المركز الهندسي الحالي", "Audit project gaie-hub for documentation"):
+                routed = self.parent_event("UserPromptSubmit", prompt=text)
+                context = routed["hookSpecificOutput"]["additionalContext"]
+                self.assertIn("Verified Hub checkout: ./checkout/", context)
+                self.assertIn("./checkout/skills/gaie-audit/SKILL.md", context)
+                self.assertNotIn(str(self.root), context)
+            scan.assert_not_called()
+            output = self.parent_event("UserPromptSubmit", prompt="افحص المركز الهندسي")
+            self.assertIn("Files observed:", output["hookSpecificOutput"]["additionalContext"])
+            self.assertIn("./checkout/skills/gaie-audit/SKILL.md", output["hookSpecificOutput"]["additionalContext"])
+            scan.assert_called_once_with(self.checkout, isolate_checkouts=True)
+
+    def test_pinned_parent_rejects_invalid_scope(self):
+        self.pinned_parent()
+        for key in ("GAIE_AUTOMATIC_HUB_ROOT", "GAIE_AUTOMATIC_HUB_REVISION"):
+            with mock.patch.dict(self.env, {key: "invalid"}):
+                self.assertIsNone(self.parent_event())
+        self.assertIsNone(self.parent_event(cwd=str(self.root.parent)))
+        self.git("remote", "set-url", "origin", ORIGIN)
+        self.assertIsNone(self.parent_event())
+        self.git("remote", "set-url", "origin", "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub.git")
+        (self.root / ".git" / "HEAD").touch()
+        self.assertIsNone(self.parent_event())
+
     def test_session_start_provides_bounded_guidance_only_in_registered_checkout(self):
         for source in ("startup", "resume"):
             with self.subTest(source=source):

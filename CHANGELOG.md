@@ -1,5 +1,11 @@
 # Changelog
 
+## Engineering OS 0.2.10 - 2026-12-28
+
+F1 recognizes sessions opened directly above the pinned, registered Hub.
+Startup and resume keep their distinct guidance. Only explicitly named Hub
+audits can route from this location. The Codex plugin stays at 1.1.0.
+
 ## Engineering OS 0.2.9 - 2026-12-15
 
 F1 marks a SessionStart with `F1 startup.` only when the host reports
