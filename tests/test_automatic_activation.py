@@ -619,10 +619,14 @@ class AutomaticActivationTests(unittest.TestCase):
             scan.assert_not_called()
             for text in ("راجع مشروع المركز الهندسي الحالي", "Audit project gaie-hub for documentation"):
                 routed = self.parent_event("UserPromptSubmit", prompt=text)
-                self.assertIn("gaie-audit", routed["hookSpecificOutput"]["additionalContext"])
+                context = routed["hookSpecificOutput"]["additionalContext"]
+                self.assertIn("Verified Hub checkout: ./checkout/", context)
+                self.assertIn("./checkout/skills/gaie-audit/SKILL.md", context)
+                self.assertNotIn(str(self.root), context)
             scan.assert_not_called()
             output = self.parent_event("UserPromptSubmit", prompt="افحص المركز الهندسي")
             self.assertIn("Files observed:", output["hookSpecificOutput"]["additionalContext"])
+            self.assertIn("./checkout/skills/gaie-audit/SKILL.md", output["hookSpecificOutput"]["additionalContext"])
             scan.assert_called_once_with(self.checkout, isolate_checkouts=True)
 
     def test_pinned_parent_rejects_invalid_scope(self):

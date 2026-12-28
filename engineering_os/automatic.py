@@ -207,11 +207,16 @@ def classify(prompt, cwd, *, environ=None, hub_root=None):
         if everything or unclear:
             return _clarify()
         plan = gaie_router.route(prompt, environ=environ)
+        checkout_prefix = ""
         if is_hub_parent(cwd, hub_root, environ=environ):
             # The parent is never itself a target. Require an explicit, single Hub audit.
             if (plan.get("status") != "routed" or plan.get("intent") != "audit"
                     or plan.get("project") != "gaie-hub" or len(plan.get("targets", [])) != 1):
                 return _clarify(plan.get("intent"))
+            # The hook cannot change the host cwd. Emit only a safe relative component.
+            if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,127}", hub_root.name):
+                return _clarify("audit")
+            checkout_prefix = f"./{hub_root.name}/"
             cwd = hub_root
         if plan.get("status") == "routed" and plan["intent"] == "build":
             # New-project creation still requires a verified, isolated build workspace.
@@ -237,7 +242,7 @@ def classify(prompt, cwd, *, environ=None, hub_root=None):
             if COMPOUND_SCOPE.intersection(gaie_router.normalize(prompt)):
                 return _clarify("audit")
             if not _plain_audit(prompt, project, rules):
-                return _host_route(plan, prompt=prompt)
+                return _host_route(plan, prompt=prompt, checkout_prefix=checkout_prefix)
             if _has_separate_scope(root, scope, slug, project["id"], environ):
                 return _clarify("audit")
             if not hasattr(os, "fwalk") or not hasattr(os, "O_NOFOLLOW"):
@@ -249,18 +254,22 @@ def classify(prompt, cwd, *, environ=None, hub_root=None):
             return _record(
                 "routed", intent="audit", path="local-read-only", skill="gaie-audit",
                 capabilities=["gaie.inventory"], evidence=evidence,
-                context=(f"Local static inventory ran for the current registered checkout. "
+                context=(_checkout_note(checkout_prefix) + f"Local static inventory ran for the current registered checkout. "
                          f"Files observed: {metrics['files_scanned']}. Tests present: {metrics['has_tests']}. "
                          f"CI present: {metrics['has_ci']}. Evidence SHA-256: {evidence['sha256']}. "
-                         "Report these as static observations. For deeper review, start with skills/gaie-audit/SKILL.md."),
+                         f"Report these as static observations. For deeper review, start with {checkout_prefix}skills/gaie-audit/SKILL.md."),
             )
-        return _host_route(plan)
+        return _host_route(plan, checkout_prefix=checkout_prefix)
     except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError):
         # Refusals can contain paths and supplied text. Hook output must never repeat them.
         return _record("unavailable", context="Automatic routing could not verify this workspace. Use the normal host authorization flow.")
 
 
-def _host_route(plan, *, prompt=None):
+def _checkout_note(prefix):
+    return f"Verified Hub checkout: {prefix} " if prefix else ""
+
+
+def _host_route(plan, *, prompt=None, checkout_prefix=""):
     from .skill_fabric import instructions_available
 
     intent, skill = plan.get("intent"), plan.get("skill")
@@ -286,12 +295,12 @@ def _host_route(plan, *, prompt=None):
             return _record(
                 "routed", intent=intent, path="host-governed", skill=skill, capabilities=capabilities,
                 staffing=_admission(plan),
-                context=(f"Read only skills/{skill}/SKILL.md for this scoped audit.{tool_context} "
+                context=(_checkout_note(checkout_prefix) + f"Read only {checkout_prefix}skills/{skill}/SKILL.md for this scoped audit.{tool_context} "
                          "Stay within the verified checkout and report the evidence. This route grants no additional permissions."),
             )
     return _record(
         "routed", intent=intent, path="host-governed", skill=skill, capabilities=capabilities, staffing=_admission(plan),
-        context=(f"Scoped engineering intent: {intent}. Select only skills/{skill}/SKILL.md as the initial "
+        context=(_checkout_note(checkout_prefix) + f"Scoped engineering intent: {intent}. Select only {checkout_prefix}skills/{skill}/SKILL.md as the initial "
                  f"instructions. Reviewed route capabilities: {', '.join(capabilities)}. "
                  "Before a side effect verify the workspace and existing host grant. "
                  "Use the project-scoped task and memory stores and apply agent-team admission against actual "
