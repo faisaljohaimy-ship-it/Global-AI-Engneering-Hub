@@ -106,6 +106,27 @@ def is_registered_checkout(cwd, *, environ=None):
         return False
 
 
+def is_hub_parent(cwd, hub_root, *, environ=None):
+    """Accept only the direct non-repository parent of the pinned registered Hub."""
+    env = os.environ if environ is None else environ
+    if (hub_root is None or cwd != hub_root.parent or cwd == hub_root
+            or env.get("GAIE_AUTOMATIC_HUB_ROOT") != str(hub_root)):
+        return False
+    try:
+        if any(workspace_policy._git_checkout_marker(d) or workspace_policy._bare_repository(d)
+               for d in (cwd, *cwd.parents)):
+            return False
+        root, current, slug = _current_checkout(hub_root)
+        if root != hub_root or slug != "faisaljohaimy-ship-it/global-ai-engneering-hub":
+            return False
+        if workspace_policy._git(root, "rev-parse", "--verify", "HEAD").strip() != env.get("GAIE_AUTOMATIC_HUB_REVISION"):
+            return False
+        matches = _registered(root, current, slug, env)
+        return len(matches) == 1 and matches[0][0]["id"] == "gaie-hub"
+    except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError):
+        return False
+
+
 def _admission(plan):
     """Report the policy's available limits without starting or counting host agents."""
     from . import agent_team
@@ -173,7 +194,7 @@ def _audit(root, scope, project, environ):
 
 
 @reuse_policy()
-def classify(prompt, cwd, *, environ=None):
+def classify(prompt, cwd, *, environ=None, hub_root=None):
     """Return bounded instructions and optional local evidence for an ordinary engineering prompt."""
     if not isinstance(prompt, str) or not prompt.strip() or len(prompt) > gaie_router.MAX_TEXT:
         return _record("ignored")
@@ -186,6 +207,12 @@ def classify(prompt, cwd, *, environ=None):
         if everything or unclear:
             return _clarify()
         plan = gaie_router.route(prompt, environ=environ)
+        if is_hub_parent(cwd, hub_root, environ=environ):
+            # The parent is never itself a target. Require an explicit, single Hub audit.
+            if (plan.get("status") != "routed" or plan.get("intent") != "audit"
+                    or plan.get("project") != "gaie-hub" or len(plan.get("targets", [])) != 1):
+                return _clarify(plan.get("intent"))
+            cwd = hub_root
         if plan.get("status") == "routed" and plan["intent"] == "build":
             # New-project creation still requires a verified, isolated build workspace.
             plan = gaie_router.route(prompt, environ=environ, workspace_path=cwd)
