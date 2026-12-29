@@ -5,7 +5,7 @@ Status: informational visual reference only. No upstream code, executable packag
 ## Public references
 
 - [Antialgorithm](https://github.com/mankidev/antialgorithm/tree/71e13cd50228f9191d941e969ed5cb4b3f952224), pinned revision `71e13cd50228f9191d941e969ed5cb4b3f952224`. Copyright (c) 2026 mankidev; [MIT](https://github.com/mankidev/antialgorithm/blob/71e13cd50228f9191d941e969ed5cb4b3f952224/LICENSE). Creative inspiration: identify the generic visual convention, then consider a distinctive alternative grounded in the product's actual purpose.
-- [Playwright CLI](https://github.com/microsoft/playwright-cli/tree/030f1f2d2e9462631507ec8a4957d79d5f9ae5c5), pinned revision `030f1f2d2e9462631507ec8a4957d79d5f9ae5c5); [Apache-2.0](https://github.com/microsoft/playwright-cli/blob/030f1f2d2e9462631507ec8a4957d79d5f9ae5c5/LICENSE). Public documentation reference only for understanding visual test evidence. It is not installed or integrated by this document.
+- [Playwright CLI](https://github.com/microsoft/playwright-cli/tree/030f1f2d2e9462631507ec8a4957d79d5f9ae5c5), pinned revision `030f1f2d2e9462631507ec8a4957d79d5f9ae5c5`; [Apache-2.0](https://github.com/microsoft/playwright-cli/blob/030f1f2d2e9462631507ec8a4957d79d5f9ae5c5/LICENSE). Public documentation reference only for understanding visual test evidence. It is not installed or integrated by this document.
 - [Visual design quality reference](visual-design-quality-reference.md): existing typography, identity, motion, contrast and mobile usability considerations.
 
 These links are attribution and informational references, not dependencies or endorsements. No upstream assets or other materials are reproduced here; applicable licensing and attribution requirements remain in force.
