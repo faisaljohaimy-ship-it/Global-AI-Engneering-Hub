@@ -428,8 +428,13 @@ _BOOT = ("import sys;sys.path.insert(0,sys.argv[1]);"
 # mount(2) flags
 MS_RDONLY, MS_NOSUID, MS_NODEV, MS_NOEXEC, MS_REMOUNT = 1, 2, 4, 8, 32
 MS_NOATIME, MS_NODIRATIME, MS_BIND = 1024, 2048, 4096
-MS_RELATIME, MS_STRICTATIME = 1 << 21, 1 << 24
+MS_RELATIME, MS_STRICTATIME, MS_REC = 1 << 21, 1 << 24, 16384
 MNT_DETACH = 2
+# mount_setattr(2): one atomic change to every mount of a bound tree (Linux 5.12)
+SYS_MOUNT_SETATTR = 442  # the same number on every architecture of the unified syscall table (not alpha)
+AT_FDCWD, AT_SYMLINK_NOFOLLOW, AT_RECURSIVE = -100, 0x100, 0x8000
+MOUNT_ATTR_RDONLY, MOUNT_ATTR_NOSUID, MOUNT_ATTR_NODEV = 0x1, 0x2, 0x4
+_SEALED = ("ro", "nosuid", "nodev")
 # netdevice(7): bring the sandbox's own loopback interface up (loopback=True)
 SIOCGIFFLAGS, SIOCSIFFLAGS, IFF_UP = 0x8913, 0x8914, 0x1
 _IFREQ = "16sH22x"  # struct ifreq: interface name, then ifr_flags at the start of the union
@@ -1223,8 +1228,36 @@ def _sandbox_init(raw):
             raise OSError(errno.ELOOP, "path changed")
         return fd
 
-    def bind(fd, target, readonly, devices=False):
-        mount(f"/proc/self/fd/{fd}", target, None, MS_BIND)
+    def seal(target):
+        if platform.machine() not in SYS_PIVOT_ROOT:  # 442 is mount_setattr only on these architectures
+            raise OSError(errno.ENOSYS, "mount_setattr number unknown")
+        # Every mount of the tree at target becomes read-only, nosuid and nodev in one atomic call.
+        # Flags are only added, so the flags the parent namespace locked (noexec, atime) are kept.
+        attr = struct.pack("=QQQQ", MOUNT_ATTR_RDONLY | MOUNT_ATTR_NOSUID | MOUNT_ATTR_NODEV, 0, 0, 0)
+        buffer = ctypes.create_string_buffer(attr, len(attr))
+        call(libc.syscall(ctypes.c_long(SYS_MOUNT_SETATTR), ctypes.c_long(AT_FDCWD),
+                          ctypes.c_char_p(target.encode("utf-8", "surrogateescape")),
+                          ctypes.c_ulong(AT_SYMLINK_NOFOLLOW | AT_RECURSIVE), buffer, ctypes.c_size_t(len(attr))),
+             "mount_setattr")
+        tree = [(at, opts) for at, opts in _mount_options() if at == target or at.startswith(target + "/")]
+        if not any(at == target for at, _ in tree) or any(not set(_SEALED) <= opts for _, opts in tree):
+            # read back: never trust the call alone, and never pass when the tree is not found
+            raise OSError(errno.EPERM, "a bound submount is not read-only, nosuid and nodev")
+
+    def bind(fd, target, readonly, devices=False, system=False):
+        try:
+            mount(f"/proc/self/fd/{fd}", target, None, MS_BIND)
+        except OSError as exc:
+            # The kernel refuses a non-recursive bind of a mount that holds submounts locked by the
+            # parent namespace (mount(2), EINVAL): WSL2 mounts four under /usr. Only a system
+            # directory (SYSTEM_DIRS) is bound whole, and then sealed; a caller's read path or a
+            # writable path with submounts still fails closed.
+            if exc.errno != errno.EINVAL or not (system and readonly) or devices \
+                    or not stat.S_ISDIR(os.fstat(fd).st_mode):
+                raise
+            mount(f"/proc/self/fd/{fd}", target, None, MS_BIND | MS_REC)
+            seal(target)
+            return
         flag = os.statvfs(target).f_flag
         flags = MS_REMOUNT | MS_BIND | MS_NOSUID | (0 if devices else MS_NODEV)
         flags |= MS_RDONLY if readonly or flag & os.ST_RDONLY else 0
@@ -1241,6 +1274,7 @@ def _sandbox_init(raw):
         exe = _resolve_program(spec["cmd"][0], os.environ.get("PATH", os.defpath), spec["cwd"]) if spec["strict"] else None
         handles = {}
         links = {}
+        system_trees = set()
         for path in SYSTEM_DIRS:
             if spec["strict"] and path == "/etc":
                 continue
@@ -1248,6 +1282,7 @@ def _sandbox_init(raw):
                 links[path] = os.readlink(path)
             elif os.path.isdir(path):
                 handles[path] = (grab(path), True)
+                system_trees.add(path)
         for path in spec["readable"]:
             handles[path] = (grab(path), True)
         for target, source in spec.get("aliases", ()):  # a linked library: its file at the path the loader opens
@@ -1296,7 +1331,7 @@ def _sandbox_init(raw):
                 os.makedirs(os.path.dirname(target), exist_ok=True)
                 if not os.path.lexists(target):
                     os.close(os.open(target, os.O_CREAT | os.O_WRONLY | os.O_CLOEXEC, 0o644))
-            bind(fd, target, readonly=readonly)
+            bind(fd, target, readonly=readonly, system=path in system_trees)
         for fd, _ in handles.values():
             os.close(fd)
         for fd in devices.values():
@@ -1362,6 +1397,19 @@ def _sandbox_init(raw):
             os._exit(code if code >= 0 else 128 - code)
 
 
+def _mount_options():
+    """[(mount point, set of per-mount options)] from /proc/self/mountinfo (octal escapes decoded)."""
+    rows = []
+    with open("/proc/self/mountinfo", encoding="utf-8", errors="surrogateescape") as handle:
+        for line in handle:
+            fields = line.partition(" - ")[0].split()
+            if len(fields) < 6:
+                raise OSError(errno.EIO, "mountinfo")
+            at = re.sub(r"\\([0-7]{3})", lambda match: chr(int(match.group(1), 8)), fields[4])
+            rows.append((at, set(fields[5].split(","))))
+    return rows
+
+
 def _mount_table(links, aliases):
     """What this mount namespace shows, read back from /proc/self/mountinfo after the root is built:
     {"mounts": [[path, path inside its filesystem, filesystem type, "ro" or "rw"], ...], "links":
@@ -1402,6 +1450,12 @@ libc = ctypes.CDLL(None, use_errno=True)
 rc = libc.mount(None, b"/", None, ctypes.c_ulong(32 | 4096), None)
 r["remount_rw"] = "ok" if rc == 0 else "errno:" + str(ctypes.get_errno())
 r["cap_eff"] = [l.split()[1] for l in open("/proc/self/status") if l.startswith("CapEff")][0]
+system = ("/usr", "/etc", "/bin", "/sbin", "/lib", "/lib32", "/lib64", "/libx32")
+r["system_mounts_open"] = []
+for line in open("/proc/self/mountinfo"):
+    fields = line.partition(" - ")[0].split()
+    if any(fields[4] == d or fields[4].startswith(d + "/") for d in system) and not {"ro", "nosuid", "nodev"} <= set(fields[5].split(",")):
+        r["system_mounts_open"].append(fields[4])
 print(json.dumps(r, sort_keys=True))
 """
 
@@ -1456,7 +1510,7 @@ def isolation_probe():
                 and seen.get("read_outside", "ok") != "ok" and seen.get("write_usr", "ok") != "ok"
                 and seen.get("tcp_loopback", "ok") != "ok" and seen.get("host_listener_contacted") is False
                 and seen.get("signal_host_pid", "ok") != "ok" and seen.get("remount_rw", "ok") != "ok"
-                and seen.get("cap_eff") == "0000000000000000")
+                and seen.get("cap_eff") == "0000000000000000" and seen.get("system_mounts_open") == [])
         probe["tier"] = "full" if held else "plain"
     return probe
 
@@ -1473,13 +1527,18 @@ def _strict_mount_probe():
     finally:
         shutil.rmtree(work, ignore_errors=True)
     private = ("/tmp", "/var/tmp", *_home_roots())
+    release = platform.release()
 
     def mask(path):
         if _is_inside(path, work):
             return "<workspace>"
         if path == "/tmp":  # the sandbox's own memory-backed /tmp
             return path
-        return "<private>" if any(_is_inside(path, root) for root in private) else path
+        if any(_is_inside(path, root) for root in private):
+            return "<private>"
+        # a recursively bound /usr shows the full kernel release (WSL2 modules and headers); the
+        # report publishes only major.minor
+        return path.replace(release, "<kernel-release>") if release else path
 
     table = ran.get("mounts") or {}
     rows = [[mask(at), "<workspace>" if mask(at) == "<workspace>" else mask(source), kind, mode]
@@ -1504,7 +1563,7 @@ def isolation_report():
     return {
         "schema": "gaie-isolation/v1", "measured": True, "simulated": False,
         "measured_on": datetime.datetime.now(_UTC).strftime("%Y-%m-%d"),
-        "tests": ["tests/test_governor.py"],
+        "tests": ["tests/test_governor.py", "tests/test_governor_wsl_submounts.py"],
         "host": {"kernel": ".".join(platform.release().split(".")[:2]), "machine": platform.machine(),
                  "caller_is_root": probe["root"], "python": platform.python_version(), "unshare": version},
         "tier": probe["tier"],
@@ -1540,6 +1599,10 @@ def isolation_report():
             "system runtime directories are read-only; legacy calls can also read host /etc",
             "strict runs filter only socket, io_uring_setup, unshare, clone with CLONE_NEWUSER and clone3; "
             "other kernel interfaces (keyctl, bpf, perf_event_open, userfaultfd) are not filtered",
+            "a system directory that holds submounts locked by the parent namespace (WSL2 mounts four under "
+            "/usr) is bound with its submounts, which stay visible; every mount of that tree is read-only, nosuid "
+            "and nodev (mount_setattr, read back from mountinfo; a host without it falls back to the plain tier); "
+            "a caller's read path or writable path with such submounts is refused",
             "legacy calls install no seccomp filter: a child can create a nested user namespace and hold a "
             "full capability set inside it (the mount walls are locked, measured in pr30-isolation F6)",
             "strict runs show the whole bin directory of a program installed outside the system directories and "

@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, rmSync, symlinkSync } from 'node:fs';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { parseArgs, prepareOutputDirectory, validateOptions, withDeadline } from '../motion-library/chromium-stack/options.mjs';
 
@@ -18,7 +17,7 @@ test('CLI rejects incomplete, duplicate, unknown or non-finite requests', () => 
   for (const args of [['--frames'], ['--unknown', '1'], ['--frames', '12', '--frames', '30'], ['--frames', 'Infinity'], ['--frame-budget-ms', 'NaN']]) assert.throws(() => parseArgs(args));
 });
 test('evidence output cannot overwrite existing content or escape writable roots', () => {
-  const root = mkdtempSync(join(tmpdir(), 'hub-stack-options-'));
+  const root = mkdtempSync('/tmp/hub-stack-options-');
   try {
     assert.equal(prepareOutputDirectory(null), null);
     assert.throws(() => prepareOutputDirectory(root));

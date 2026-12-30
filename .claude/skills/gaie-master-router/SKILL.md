@@ -48,5 +48,30 @@ Turn the owner's sentence into a verified plan before doing any work.
 7. Keep this routing step free of memory writes and checkpoints. A separately
    authorized development phase may update state within its own grant.
 
+### Superpowers inside F1
+
+After a verified routing plan reaches its existing debug, test, review or
+verification phase, use the Superpowers step below as a quality aid. Do not
+start a separate workflow or re-run a phase already covered. Skip this step for
+ordinary prompts, unresolved plans, unavailable plugin evidence, or a host
+whose automatic Superpowers workflow duplicates F1.
+
+From the verified hub checkout run:
+
+    python3 -B skills/ultra-context-optimization/scripts/optional_profile.py ENGINE PHASE
+
+Use the native engine (claude-code or codex) and the current phase (debug,
+test, review or verify). Add --verified-skill NAME only for an exact skill
+listed by the current host as installed, enabled and reviewed; check the plugin
+source and session hooks as described in the optional integration guide.
+Use --already-covered if the current F1 plan already provides the same work.
+
+A non-null result identifies one skill. Invoke only that skill through the
+current host's native skill mechanism within the existing F1 grant. Do not
+install from a session, add agents, broaden permissions, or spend additional
+API credit. If invocation fails or the host has no usable plugin, continue
+using the existing F1 path without marking Superpowers executed. Keep invocation
+and verification evidence separate from the selector's recommendation.
+
 The plan is routing evidence only. Repository access, skill invocation, tests and
 deployment each need their own evidence in the final report.

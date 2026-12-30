@@ -48,7 +48,8 @@ verified intended project, preserve domains/data/configuration and known-good
 rollback artifacts. No product release is implied by a hub release.
 
 The required GitHub Actions checks on `main` use the job names in the release
-verifier and the component ownership check. Require signed commits, a pull request
+verifier and the component ownership check. Commit signing is optional.
+Require a pull request
 up to date with `main`, CodeQL, Code Quality, and a successful
 `Preview – gaie-hub-preview` deployment before merge. Keep deletion and force pushes
 restricted. Use a merge ruleset that allows

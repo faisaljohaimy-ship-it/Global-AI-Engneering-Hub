@@ -1,0 +1,141 @@
+{
+  "host_packages": {
+    "libbz2-1.0": {
+      "source": "bzip2",
+      "source_version": "1.0.8-6",
+      "version": "1.0.8-6"
+    },
+    "libc6": {
+      "source": "glibc",
+      "source_version": "2.41-12+deb13u4",
+      "version": "2.41-12+deb13u4"
+    },
+    "libexpat1": {
+      "source": "expat",
+      "source_version": "2.9.0-1~deb13u1",
+      "version": "2.9.0-1~deb13u1"
+    },
+    "liblzma5": {
+      "source": "xz-utils",
+      "source_version": "5.8.1-1+deb13u2",
+      "version": "5.8.1-1+deb13u2"
+    },
+    "libpython3.13-stdlib": {
+      "source": "python3.13",
+      "source_version": "3.13.5-2+deb13u5",
+      "version": "3.13.5-2+deb13u5"
+    },
+    "libssl3t64": {
+      "source": "openssl",
+      "source_version": "3.5.7-1~deb13u3",
+      "version": "3.5.7-1~deb13u3"
+    },
+    "libzstd1": {
+      "source": "libzstd",
+      "source_version": "1.5.7+dfsg-1",
+      "version": "1.5.7+dfsg-1"
+    },
+    "python3.13-minimal": {
+      "source": "python3.13",
+      "source_version": "3.13.5-2+deb13u5",
+      "version": "3.13.5-2+deb13u5"
+    },
+    "zlib1g": {
+      "source": "zlib",
+      "source_version": "1:1.3.dfsg+really1.3.1-1+deb13u1",
+      "version": "1:1.3.dfsg+really1.3.1-1+deb13u1"
+    }
+  },
+  "mapped_host_code_sha256": {
+    "/usr/bin/python3.13": "889c603f0d17cb54060951bcf4c4f9b8c9ebd9e52b392c70209bbb9755d797d9",
+    "/usr/lib/python3.13/lib-dynload/_bz2.cpython-313-x86_64-linux-gnu.so": "03d72a4d9ef7ade86971407b45790bf4aa66050f18f496b0c039b7af1689c4e2",
+    "/usr/lib/python3.13/lib-dynload/_decimal.cpython-313-x86_64-linux-gnu.so": "a79b13abf5d25baa259bc92d3f86a84ee111a766c6354d7cd2bb9b0ce2d99c31",
+    "/usr/lib/python3.13/lib-dynload/_hashlib.cpython-313-x86_64-linux-gnu.so": "fe5ccb577d81444ca5f592e7484cd43088dcc7c555736a26c9aa9f95f8e052ed",
+    "/usr/lib/python3.13/lib-dynload/_lzma.cpython-313-x86_64-linux-gnu.so": "5256bdb6fb1df2b0d8354aa1ba56114b1e5057c54d50e6f74c05144c74ee117a",
+    "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2": "c8438e4fde1934e61c88311633f00949ff645d5c04cdb8671fa3d78164d2f307",
+    "/usr/lib/x86_64-linux-gnu/libbz2.so.1.0.4": "c630f057efedc12f848710d71f40283895591e5b4608539f387895c64e0553da",
+    "/usr/lib/x86_64-linux-gnu/libc.so.6": "9792e3cbb541c8f44c7acf5f14f4022ea62998ecc787d326bed4d8b6547dfd92",
+    "/usr/lib/x86_64-linux-gnu/libcrypto.so.3": "8ae56f0a9481280a68c19f59809cd242a07a91ad7142944d21a878221992244b",
+    "/usr/lib/x86_64-linux-gnu/libexpat.so.1.13.0": "36e7e50d21edcabed383bfddc594bb261c1c7cce456afdf23c5f53e849cda67c",
+    "/usr/lib/x86_64-linux-gnu/liblzma.so.5.8.1": "7ca392e92ebb94b6f8ee094cbd5243185e4452377b94acc657f7ba8c8f9dda2c",
+    "/usr/lib/x86_64-linux-gnu/libm.so.6": "6d567d53e895273ca14a1f9dc164fc6c8d39aed2f60aa46a733c2784228915f3",
+    "/usr/lib/x86_64-linux-gnu/libz.so.1.3.1": "6c13931760210e8b391b63a337dfe4071346c4ad6e3827694edb7b6989bb16dd",
+    "/usr/lib/x86_64-linux-gnu/libzstd.so.1.5.7": "27f07c9a49c2c956bcfb64cd4712976586a66facbf15fc7f09bc37413b5f2b21"
+  },
+  "packages": [
+    {
+      "filename": "pint-0.26.2-py3-none-any.whl",
+      "license": "BSD-3-Clause",
+      "name": "Pint",
+      "requirements": [
+        "flexcache>=0.3",
+        "flexparser>=0.4",
+        "platformdirs>=2.1.0",
+        "typing-extensions>=4.0.0"
+      ],
+      "sha256": "c94124cdb19baa1a84bb65c8bb9a620a9636b9b9cd80f32f30ad7ff795ea2eb8",
+      "url": "https://files.pythonhosted.org/packages/b7/d5/01ea71591a29e88926582e3ca7ed32f8b933e9ebc99187a7ab100587242d/pint-0.26.2-py3-none-any.whl",
+      "version": "0.26.2"
+    },
+    {
+      "filename": "flexcache-0.3-py3-none-any.whl",
+      "license": "BSD-3-Clause",
+      "name": "flexcache",
+      "requirements": [
+        "typing-extensions"
+      ],
+      "sha256": "d43c9fea82336af6e0115e308d9d33a185390b8346a017564611f1466dcd2e32",
+      "url": "https://files.pythonhosted.org/packages/27/cd/c883e1a7c447479d6e13985565080e3fea88ab5a107c21684c813dba1875/flexcache-0.3-py3-none-any.whl",
+      "version": "0.3"
+    },
+    {
+      "filename": "flexparser-0.4-py3-none-any.whl",
+      "license": "BSD-3-Clause",
+      "name": "flexparser",
+      "requirements": [
+        "typing-extensions"
+      ],
+      "sha256": "3738b456192dcb3e15620f324c447721023c0293f6af9955b481e91d00179846",
+      "url": "https://files.pythonhosted.org/packages/fe/5e/3be305568fe5f34448807976dc82fc151d76c3e0e03958f34770286278c1/flexparser-0.4-py3-none-any.whl",
+      "version": "0.4"
+    },
+    {
+      "filename": "platformdirs-4.14.9-py3-none-any.whl",
+      "license": "MIT",
+      "name": "platformdirs",
+      "requirements": [],
+      "sha256": "d0d3a23e7ff282cfa94b77f5a22b81030dcb68ba0430f90c74f4bd8d090782ea",
+      "url": "https://files.pythonhosted.org/packages/3b/e7/fc53dfd2f9469cce9be9c58385bdcdb5087e790c135c9dadd4cc8401bb3d/platformdirs-4.14.9-py3-none-any.whl",
+      "version": "4.14.9"
+    },
+    {
+      "filename": "typing_extensions-4.16.0-py3-none-any.whl",
+      "license": "PSF-2.0",
+      "name": "typing-extensions",
+      "requirements": [],
+      "sha256": "481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8",
+      "url": "https://files.pythonhosted.org/packages/49/d3/b8441a820a491ddfc024b0b0cf0393375b75ea13866d9c66727e54c2fc80/typing_extensions-4.16.0-py3-none-any.whl",
+      "version": "4.16.0"
+    }
+  ],
+  "pint": {
+    "license": "BSD-3-Clause",
+    "license_url": "https://github.com/hgrecco/pint/blob/af817a6094fbc40005fadd7bcc59b138dbff233e/LICENSE",
+    "publisher": "Pint maintainers, hgrecco/pint",
+    "revision": "af817a6094fbc40005fadd7bcc59b138dbff233e",
+    "source": "https://github.com/hgrecco/pint/tree/af817a6094fbc40005fadd7bcc59b138dbff233e",
+    "tag": "0.26.2"
+  },
+  "runtime": {
+    "architecture": "x86_64",
+    "dependency_scope": "Pure-Python mandatory wheel closure. No optional extras or external native wheel libraries.",
+    "os": "Debian 13",
+    "python": "CPython 3.13.5"
+  },
+  "sandbox": {
+    "code_and_runtime": "read-only",
+    "inherited_environment": "cleared",
+    "network": "separate network namespace",
+    "temporary_data": "private tmpfs"
+  }
+}

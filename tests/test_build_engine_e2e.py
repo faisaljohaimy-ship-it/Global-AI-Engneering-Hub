@@ -15,7 +15,6 @@
 Needs Node.js with Playwright resolvable via require('playwright') and a Chromium
 build; the test is skipped (with the reason) when they are not available.
 """
-import importlib.util
 import json
 import os
 import pathlib
@@ -31,9 +30,9 @@ import urllib.request
 from engineering_os import factory, requirements
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-_SPEC = importlib.util.spec_from_file_location("_build_engine_fixture", pathlib.Path(__file__).with_name("test_build_engine.py"))
-_FIXTURE = importlib.util.module_from_spec(_SPEC)
-_SPEC.loader.exec_module(_FIXTURE)
+# The acceptance input is data. Loading another test module solely for this string would
+# execute its imports and cached bytecode outside the layer sandbox.
+COMMAND = "ابنِ نظامًا جديدًا لإدارة المشاريع"
 HUB_FILES = ("hublink.py", "scripts/security_scan.py", "swarm/phase3/cage.py", "catalog/capabilities/playwright.json",
              "motion-library/verify/package-lock.json", "governance/policies/gaie-routes.json",
              "projects/registry.json", "projects/aliases.json")
@@ -108,7 +107,7 @@ class ScenarioATests(unittest.TestCase):
         cls.workspace.mkdir()
         cls.app = cls.workspace / "project-management"
         spec_path = cls.tmp / "spec.json"
-        cls.spec = requirements.parse(_FIXTURE.COMMAND)
+        cls.spec = requirements.parse(COMMAND)
         spec_path.write_text(json.dumps(cls.spec, ensure_ascii=False), encoding="utf-8")
         report_path = cls.tmp / "report.json"
         home = cls.tmp / "home"

@@ -23,11 +23,13 @@ COMPOUND_SCOPE = frozenset({"and", "or", "و", "او", "ومشروع", "والم
 SAFE_ID = re.compile(r"[a-z][a-z0-9-]{0,79}")
 SAFE_HEAD = re.compile(r"[0-9a-f]{40,64}")
 SAFE_CAPABILITY = re.compile(r"[a-z][a-z0-9.-]{0,79}")
-START_CONTEXT = (
-    "For ordinary engineering requests, use the automatically selected scoped route when present. "
+_START_GUIDANCE = (
+    "use the automatically selected scoped route when present. "
     "Treat route metadata as planning guidance, respect the host and repository permissions, and report "
     "observed execution evidence. Read only the selected skill before loading supporting material."
 )
+START_CONTEXT = "For ordinary engineering requests, " + _START_GUIDANCE
+STARTUP_CONTEXT = "F1 startup. For engineering work, " + _START_GUIDANCE
 AUTOMATIC_OWNER = {"id": "automatic-inventory", "role": "orchestrator", "engine": "codex"}
 AUTOMATIC_WORKER = {"id": "automatic-inventory-worker", "role": "research", "engine": "codex"}
 
@@ -104,6 +106,27 @@ def is_registered_checkout(cwd, *, environ=None):
         return False
 
 
+def is_hub_parent(cwd, hub_root, *, environ=None):
+    """Accept only the direct non-repository parent of the pinned registered Hub."""
+    env = os.environ if environ is None else environ
+    if (hub_root is None or cwd != hub_root.parent or cwd == hub_root
+            or env.get("GAIE_AUTOMATIC_HUB_ROOT") != str(hub_root)):
+        return False
+    try:
+        if any(workspace_policy._git_checkout_marker(d) or workspace_policy._bare_repository(d)
+               for d in (cwd, *cwd.parents)):
+            return False
+        root, current, slug = _current_checkout(hub_root)
+        if root != hub_root or slug != "faisaljohaimy-ship-it/global-ai-engneering-hub":
+            return False
+        if workspace_policy._git(root, "rev-parse", "--verify", "HEAD").strip() != env.get("GAIE_AUTOMATIC_HUB_REVISION"):
+            return False
+        matches = _registered(root, current, slug, env)
+        return len(matches) == 1 and matches[0][0]["id"] == "gaie-hub"
+    except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError):
+        return False
+
+
 def _admission(plan):
     """Report the policy's available limits without starting or counting host agents."""
     from . import agent_team
@@ -171,7 +194,7 @@ def _audit(root, scope, project, environ):
 
 
 @reuse_policy()
-def classify(prompt, cwd, *, environ=None):
+def classify(prompt, cwd, *, environ=None, hub_root=None):
     """Return bounded instructions and optional local evidence for an ordinary engineering prompt."""
     if not isinstance(prompt, str) or not prompt.strip() or len(prompt) > gaie_router.MAX_TEXT:
         return _record("ignored")
@@ -184,6 +207,17 @@ def classify(prompt, cwd, *, environ=None):
         if everything or unclear:
             return _clarify()
         plan = gaie_router.route(prompt, environ=environ)
+        checkout_prefix = ""
+        if is_hub_parent(cwd, hub_root, environ=environ):
+            # The parent is never itself a target. Require an explicit, single Hub audit.
+            if (plan.get("status") != "routed" or plan.get("intent") != "audit"
+                    or plan.get("project") != "gaie-hub" or len(plan.get("targets", [])) != 1):
+                return _clarify(plan.get("intent"))
+            # The hook cannot change the host cwd. Emit only a safe relative component.
+            if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,127}", hub_root.name):
+                return _clarify("audit")
+            checkout_prefix = f"./{hub_root.name}/"
+            cwd = hub_root
         if plan.get("status") == "routed" and plan["intent"] == "build":
             # New-project creation still requires a verified, isolated build workspace.
             plan = gaie_router.route(prompt, environ=environ, workspace_path=cwd)
@@ -208,26 +242,34 @@ def classify(prompt, cwd, *, environ=None):
             if COMPOUND_SCOPE.intersection(gaie_router.normalize(prompt)):
                 return _clarify("audit")
             if not _plain_audit(prompt, project, rules):
-                return _host_route(plan, prompt=prompt)
+                return _host_route(plan, prompt=prompt, checkout_prefix=checkout_prefix)
             if _has_separate_scope(root, scope, slug, project["id"], environ):
                 return _clarify("audit")
+            if not hasattr(os, "fwalk") or not hasattr(os, "O_NOFOLLOW"):
+                return _record("routed", intent="audit", path="approval-required",
+                               skill="gaie-audit", context="gaie-audit selected. Safe inventory requires Linux or WSL. "
+                                       "No files were inventoried and no execution permission was granted.")
             evidence = _audit(root, scope, project["id"], environ)
             metrics = evidence["metrics"]
             return _record(
                 "routed", intent="audit", path="local-read-only", skill="gaie-audit",
                 capabilities=["gaie.inventory"], evidence=evidence,
-                context=(f"Local static inventory ran for the current registered checkout. "
+                context=(_checkout_note(checkout_prefix) + f"Local static inventory ran for the current registered checkout. "
                          f"Files observed: {metrics['files_scanned']}. Tests present: {metrics['has_tests']}. "
                          f"CI present: {metrics['has_ci']}. Evidence SHA-256: {evidence['sha256']}. "
-                         "Report these as static observations. For deeper review, start with skills/gaie-audit/SKILL.md."),
+                         f"Report these as static observations. For deeper review, start with {checkout_prefix}skills/gaie-audit/SKILL.md."),
             )
-        return _host_route(plan)
+        return _host_route(plan, checkout_prefix=checkout_prefix)
     except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError):
         # Refusals can contain paths and supplied text. Hook output must never repeat them.
         return _record("unavailable", context="Automatic routing could not verify this workspace. Use the normal host authorization flow.")
 
 
-def _host_route(plan, *, prompt=None):
+def _checkout_note(prefix):
+    return f"Verified Hub checkout: {prefix} " if prefix else ""
+
+
+def _host_route(plan, *, prompt=None, checkout_prefix=""):
     from .skill_fabric import instructions_available
 
     intent, skill = plan.get("intent"), plan.get("skill")
@@ -253,12 +295,12 @@ def _host_route(plan, *, prompt=None):
             return _record(
                 "routed", intent=intent, path="host-governed", skill=skill, capabilities=capabilities,
                 staffing=_admission(plan),
-                context=(f"Read only skills/{skill}/SKILL.md for this scoped audit.{tool_context} "
+                context=(_checkout_note(checkout_prefix) + f"Read only {checkout_prefix}skills/{skill}/SKILL.md for this scoped audit.{tool_context} "
                          "Stay within the verified checkout and report the evidence. This route grants no additional permissions."),
             )
     return _record(
         "routed", intent=intent, path="host-governed", skill=skill, capabilities=capabilities, staffing=_admission(plan),
-        context=(f"Scoped engineering intent: {intent}. Select only skills/{skill}/SKILL.md as the initial "
+        context=(_checkout_note(checkout_prefix) + f"Scoped engineering intent: {intent}. Select only {checkout_prefix}skills/{skill}/SKILL.md as the initial "
                  f"instructions. Reviewed route capabilities: {', '.join(capabilities)}. "
                  "Before a side effect verify the workspace and existing host grant. "
                  "Use the project-scoped task and memory stores and apply agent-team admission against actual "

@@ -1,0 +1,1664 @@
+{
+  "schema_version": 1,
+  "base_revision": "5f488d1765f6e8604282f9819b81875497dd4070",
+  "recorded_at_utc": "2026-12-05T01:04:09.253136+00:00",
+  "scope": "Source-bound local fixture execution in the specified isolated environments. No external inference or protected connectors.",
+  "environment": {
+    "kind": "Codex Cloud Linux x86_64",
+    "identity_sha256": "41b84da877e14229ff98c04aaee5bf4277b146db27f83e4eb62c5ae135ef2ff0"
+  },
+  "coordination": {
+    "claude_intake": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/73",
+    "separate_items": [
+      "github/docs-drift",
+      "anthropic/session-report",
+      "opentelemetry/trace-check"
+    ],
+    "existing_tool_ids_qualified": 1,
+    "new_tool_ids": 5,
+    "new_skills": 6
+  },
+  "proofs": {
+    "shfmt-posix-format-review": {
+      "binary_sha256": "f2492d84c0608cccadabf7b1f94f0b669352f17c5d19ecac5f1418b6835f5e41",
+      "inputs_unchanged": true,
+      "shell_executed": false,
+      "source": "https://github.com/mvdan/sh/tree/967d10da4ad3279b595dfe8cb514839b2c443314",
+      "revision": "967d10da4ad3279b595dfe8cb514839b2c443314",
+      "version": "3.15.0",
+      "owner": "codex",
+      "publisher": "mvdan",
+      "license": "BSD-3-Clause",
+      "license_source": "https://github.com/mvdan/sh/blob/967d10da4ad3279b595dfe8cb514839b2c443314/LICENSE",
+      "attribution": "Daniel Martí. Wrapper and tests are separate from the upstream binary.",
+      "license_sha256": "ce63850f77649f00d1394045e2794ffb09a5596beabac51c9548edd958845d7c",
+      "publisher_release": "https://github.com/mvdan/sh/releases/tag/v3.15.0",
+      "publisher_evidence": "GitHub verified annotated tag and published artifact SHA-256 both matched the embedded Go build revision and downloaded static amd64 bytes.",
+      "publisher_scope": "Released formatter on stdin with fixed POSIX and indent options only.",
+      "asset": {
+        "name": "shfmt_v3.15.0_linux_amd64",
+        "size": 3682464,
+        "url": "https://github.com/mvdan/sh/releases/download/v3.15.0/shfmt_v3.15.0_linux_amd64",
+        "sha256": "f2492d84c0608cccadabf7b1f94f0b669352f17c5d19ecac5f1418b6835f5e41"
+      },
+      "runtime": {
+        "os": "Linux amd64",
+        "linked_go": "1.27.4",
+        "static": true,
+        "no_network": "Linux namespace via Bubblewrap",
+        "materialization": "private file descriptor copied to read-only executable mount"
+      },
+      "security_review": {
+        "osv": [
+          {
+            "package": "mvdan.cc/sh/v3",
+            "version": "3.15.0",
+            "advisories": []
+          },
+          {
+            "package": "stdlib",
+            "version": "1.27.4",
+            "advisories": []
+          },
+          {
+            "package": "github.com/google/renameio/v2",
+            "version": "2.0.2",
+            "advisories": []
+          },
+          {
+            "package": "github.com/rogpeppe/go-internal",
+            "version": "1.16.0",
+            "advisories": []
+          },
+          {
+            "package": "golang.org/x/sys",
+            "version": "0.50.0",
+            "advisories": []
+          },
+          {
+            "package": "golang.org/x/term",
+            "version": "0.48.0",
+            "advisories": []
+          },
+          {
+            "package": "mvdan.cc/editorconfig",
+            "version": "0.3.0",
+            "advisories": []
+          }
+        ],
+        "public_github_advisories": 0,
+        "scope": "Exact embedded modules, Go standard library and the repository advisory API checked. Fixed stdin formatting only. No shell, workloads, provider calls, host workspace mount or file writes by the formatter."
+      },
+      "dedup": "Checks the fixed formatting profile and POSIX syntax. ShellCheck covers lint diagnostics, while EditorConfig checks text settings.",
+      "permissions": "Read one independently stored file through directory descriptors under an approved root. Run only the pinned checksummed formatter in a networkless sandbox with bounded resources and no workspace mount.",
+      "cost_incremental_usd": 0,
+      "proof_sha256": "891c29fd0796cb681ec1d3bb910c48b85a52c33556b83babe74ce76f75ef1ec5",
+      "skill": "shfmt-posix-format-review",
+      "tool": "mvdan/sh",
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "actual_formatting_drift": {
+            "dialect": "posix",
+            "exit": 1,
+            "formatted_bytes": 36,
+            "indent_spaces": 2,
+            "input_bytes": 38,
+            "status": "formatting-mismatch",
+            "version": "3.15.0"
+          },
+          "external_directory_symlink": {
+            "exit": 2,
+            "reason": "could not read the authorized input or run shfmt in isolation",
+            "status": "refused"
+          },
+          "external_hardlink": {
+            "exit": 2,
+            "reason": "expected an independently stored regular file",
+            "status": "refused"
+          },
+          "external_symlink": {
+            "exit": 2,
+            "reason": "could not read the authorized input or run shfmt in isolation",
+            "status": "refused"
+          },
+          "fixed_posix_profile": {
+            "dialect": "posix",
+            "exit": 0,
+            "formatted_bytes": 36,
+            "indent_spaces": 2,
+            "input_bytes": 36,
+            "status": "matched",
+            "version": "3.15.0"
+          },
+          "input_byte_limit": {
+            "exit": 2,
+            "reason": "input is empty or exceeds its byte limit",
+            "status": "refused"
+          },
+          "invalid_source_encoding": {
+            "exit": 2,
+            "reason": "shell fixture must be UTF-8 without NUL bytes",
+            "status": "refused"
+          },
+          "non_posix_array": {
+            "exit": 2,
+            "reason": "isolated shfmt did not produce valid POSIX shell formatting",
+            "status": "refused"
+          },
+          "outside_workspace": {
+            "exit": 2,
+            "reason": "expected a relative shell fixture under the authorized workspace",
+            "status": "refused"
+          },
+          "source_not_executed": {
+            "dialect": "posix",
+            "exit": 0,
+            "formatted_bytes": 88,
+            "indent_spaces": 2,
+            "input_bytes": 88,
+            "status": "matched",
+            "version": "3.15.0"
+          },
+          "wrong_binary_digest": {
+            "exit": 2,
+            "reason": "shfmt binary does not match the reviewed Linux amd64 release",
+            "status": "refused"
+          }
+        }
+      },
+      "reviewed_intake_sha256": "d6045be096f4ca2cb0e1348b15fe597974543d9710443dd32034333f57f351b3",
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_shfmt_posix_format.py": "b2677d5065225abf5dc06caf5092d7b0d5e122eed2b7feb58576d01f323bbb6f",
+        "skills/shfmt-posix-format-review/SKILL.md": "8f375ed0f52c4df7cf46297d6c514971593cee58e2d1750b9aebfd8c4662059a",
+        "tools/shfmt-posix-format/README.md": "ebf658bb3a05a7679c008d83c05cf96388936bc0c2756bb28fe67544a023b1ab",
+        "tools/shfmt-posix-format/check.py": "606cd86e4e96883fd51e50da8828ce8d9d91f32859c23c83593f689a2cb3ceb6"
+      }
+    },
+    "jsonpatch-atomic-contract-review": {
+      "advisory_scan": {
+        "provider": "OSV exact PyPI package/versions",
+        "queries": {
+          "jsonpatch==1.48": [],
+          "jsonpointer==3.12": []
+        },
+        "response_sha256": "a695960dbd857a99b1fa5950f6b69013974aef100c8b9b4c2dbc4fe8c1fc42e9"
+      },
+      "attribution": "Stefan Kögl and upstream contributors. Python wheels retain the publisher license notices.",
+      "cost_incremental_usd": 0,
+      "dedup": "The additional qualification asserts native RFC 6902 atomic rollback. The earlier jq and AJV qualifications cover non-duplicate selectors and schema behavior.",
+      "license": "BSD-3-Clause",
+      "license_source": "https://github.com/stefankoegl/python-json-patch/blob/ff82daa266cbf322d257a93e367d3d261f331b60/LICENSE",
+      "package_pins": [
+        {
+          "attestation": {
+            "certificate_identity": "https://github.com/stefankoegl/python-json-patch/.github/workflows/publish.yaml@refs/tags/v1.48",
+            "publisher": {
+              "environment": "pypi",
+              "kind": "GitHub",
+              "repository": "stefankoegl/python-json-patch",
+              "workflow": "publish.yaml"
+            },
+            "scope": "Statement signature checked against the certificate supplied by PyPI. Fulcio chain and Rekor inclusion were outside this check.",
+            "statement_signature_verified": true,
+            "subject_sha256_matched": true,
+            "transparency_entry_supplied_by_pypi": true
+          },
+          "installed_entry_module_matches_upstream_sha256": "480aabb5ae4f13efdb10bee583d651f9a44b62f0def6b9709acf64f2b9997434",
+          "license": "BSD-3-Clause",
+          "license_url": "https://github.com/stefankoegl/python-json-patch/blob/ff82daa266cbf322d257a93e367d3d261f331b60/LICENSE",
+          "name": "jsonpatch",
+          "provenance_url": "https://pypi.org/integrity/jsonpatch/1.48/jsonpatch-1.48-py3-none-any.whl/provenance",
+          "sha256": "389f25f006940b7bc939c33ca0f6cf8875527dc70599520652a269040ce40b63",
+          "upstream_commit": "ff82daa266cbf322d257a93e367d3d261f331b60",
+          "url": "https://files.pythonhosted.org/packages/76/79/524d5f481ffd5095dd8fdf273bc410214d1a2bb19e6c9a3f379071f1cfc4/jsonpatch-1.48-py3-none-any.whl",
+          "version": "1.48"
+        },
+        {
+          "attestation": {
+            "certificate_identity": "https://github.com/stefankoegl/python-json-pointer/.github/workflows/publish.yml@refs/tags/v3.12",
+            "publisher": {
+              "environment": "pypi",
+              "kind": "GitHub",
+              "repository": "stefankoegl/python-json-pointer",
+              "workflow": "publish.yml"
+            },
+            "scope": "Statement signature checked against the certificate supplied by PyPI. Fulcio chain and Rekor inclusion were outside this check.",
+            "statement_signature_verified": true,
+            "subject_sha256_matched": true,
+            "transparency_entry_supplied_by_pypi": true
+          },
+          "installed_entry_module_matches_upstream_sha256": "e37f76c66ef4c22d65dfc16b3ff1a9d2917b6d0b51cecf65518d4a7e3d421c32",
+          "license": "BSD-3-Clause",
+          "license_url": "https://github.com/stefankoegl/python-json-pointer/blob/54039218ed8d18e5125742cd0d87e429910333d3/LICENSE.txt",
+          "name": "jsonpointer",
+          "provenance_url": "https://pypi.org/integrity/jsonpointer/3.12/jsonpointer-3.12-py3-none-any.whl/provenance",
+          "sha256": "89f391335ee2719ae72149e1bf30a4d4c7c5d92f15a3f53faa8d20cc7c6c7f19",
+          "upstream_commit": "54039218ed8d18e5125742cd0d87e429910333d3",
+          "url": "https://files.pythonhosted.org/packages/72/07/3c953fceee478798f6bdf7b39e0da0793f437e8b5f9e9e1360fba32fb25c/jsonpointer-3.12-py3-none-any.whl",
+          "version": "3.12"
+        }
+      ],
+      "permissions": "Read one authorized single-link synthetic UTF-8 JSON file under a selected workspace. Read-only source and reviewed wheels, private temporary storage and a distinct network namespace. No provider, credentials, network, subprocess from the checker or fixture writes.",
+      "publisher": "Stefan Kögl and upstream contributors",
+      "publisher_evidence": "https://github.com/stefankoegl/python-json-patch/blob/ff82daa266cbf322d257a93e367d3d261f331b60/jsonpatch.py",
+      "publisher_scope": "Native in-place atomic journal or rollback on an in-memory JSON object or array using RFC 6902 operations.",
+      "revision": "ff82daa266cbf322d257a93e367d3d261f331b60",
+      "runtime": "CPython 3.12.14/Linux x86_64. Read-only scoped mounts, cleared environment, temporary scratch, distinct PID and network namespaces, 25-second outer timeout.",
+      "source": "https://github.com/stefankoegl/python-json-patch/tree/ff82daa266cbf322d257a93e367d3d261f331b60",
+      "version": "1.48",
+      "skill": "jsonpatch-atomic-contract-review",
+      "tool": "stefankoegl/python-json-patch",
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "all_rfc_operations": {
+            "exit": 0,
+            "report": {
+              "before_sha256": "7297d282fb04d0396c61f47a8c16a5a69d760ba4b0b56b142707446eb38c905a",
+              "matched": true,
+              "operations": 6,
+              "outcome": "applied",
+              "result_sha256": "09df675cb408ccbb59921895f2525682e2a12c9a442804ad82ecb060b8612310",
+              "rollback_verified": null,
+              "version": "1.48"
+            }
+          },
+          "conflict_rolls_back": {
+            "exit": 0,
+            "report": {
+              "before_sha256": "7dcee6a0c50483d0fb68d53b37822d55409a37928ffa228c6b9a482e3373e770",
+              "matched": true,
+              "operations": 2,
+              "outcome": "conflict",
+              "result_sha256": "7dcee6a0c50483d0fb68d53b37822d55409a37928ffa228c6b9a482e3373e770",
+              "rollback_verified": true,
+              "version": "1.48"
+            }
+          },
+          "copy_amplification_refused": {
+            "exit": 2,
+            "report": null
+          },
+          "duplicate_refused": {
+            "exit": 2,
+            "report": null
+          },
+          "hardlink_refused": {
+            "exit": 2,
+            "report": null
+          },
+          "overflow_number_refused": {
+            "exit": 2,
+            "report": null
+          },
+          "root_mutation_refused": {
+            "exit": 2,
+            "report": null
+          },
+          "symlink_refused": {
+            "exit": 2,
+            "report": null
+          },
+          "test_failure_rolls_back": {
+            "exit": 0,
+            "report": {
+              "before_sha256": "8c3700046a6fffae5496c8a2e90dc4c6bf9a3ad0f0cc199439b1765ea603c48e",
+              "matched": true,
+              "operations": 3,
+              "outcome": "test-failed",
+              "result_sha256": "8c3700046a6fffae5496c8a2e90dc4c6bf9a3ad0f0cc199439b1765ea603c48e",
+              "rollback_verified": true,
+              "version": "1.48"
+            }
+          },
+          "traversal_refused": {
+            "exit": 2,
+            "report": null
+          },
+          "unexpected_applied_document": {
+            "exit": 1,
+            "report": {
+              "before_sha256": "7297d282fb04d0396c61f47a8c16a5a69d760ba4b0b56b142707446eb38c905a",
+              "matched": false,
+              "operations": 6,
+              "outcome": "applied",
+              "result_sha256": "09df675cb408ccbb59921895f2525682e2a12c9a442804ad82ecb060b8612310",
+              "rollback_verified": null,
+              "version": "1.48"
+            }
+          },
+          "unexpected_rollback_document": {
+            "exit": 1,
+            "report": {
+              "before_sha256": "8c3700046a6fffae5496c8a2e90dc4c6bf9a3ad0f0cc199439b1765ea603c48e",
+              "matched": false,
+              "operations": 3,
+              "outcome": "test-failed",
+              "result_sha256": "8c3700046a6fffae5496c8a2e90dc4c6bf9a3ad0f0cc199439b1765ea603c48e",
+              "rollback_verified": true,
+              "version": "1.48"
+            }
+          }
+        }
+      },
+      "reviewed_intake_sha256": "52094bbab7043b0a2bf5babe29c284e4fc992b628ace4500f5937c07bb5fccec",
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_jsonpatch_atomic_contract.py": "9113d9305c6d36dd03932d05a074a3ff22a831f0b3e66efe957e849a88bbac5a",
+        "skills/jsonpatch-atomic-contract-review/SKILL.md": "a51782973a420d0489be633848325aebdf3a3db1f1d74469e9806094a8d58a95",
+        "tools/jsonpatch-atomic-contract/README.md": "84e62bcc1a91896d371292db8da5043218d289544d2cfb0ef10100666577d8b9",
+        "tools/jsonpatch-atomic-contract/check.py": "d272bd79a9bc936b6ad8b6facd86217671705af055b9f1f9e52ca237ead9d5ff",
+        "tools/jsonpatch-atomic-contract/requirements.lock": "a058a1a0ef9e7d7ef83bd52840e81455627401246c29266cc695d0eb29541daa"
+      }
+    },
+    "opentofu-canonical-format-review": {
+      "version": "1.13.11",
+      "source": "https://github.com/opentofu/opentofu/tree/6658f545663281227105d6de888dacedc2010bd2",
+      "revision": "6658f545663281227105d6de888dacedc2010bd2",
+      "license": "MPL-2.0",
+      "license_source": "https://github.com/opentofu/opentofu/blob/6658f545663281227105d6de888dacedc2010bd2/LICENSE",
+      "attribution": "Formatter by the OpenTofu authors and HashiCorp contributors. The adapter does not distribute the upstream executable.",
+      "publisher": "OpenTofu",
+      "publisher_evidence": "https://github.com/opentofu/opentofu/releases/tag/v1.13.11",
+      "publisher_scope": "Pinned upstream release and published fmt command design; local execution tested separately.",
+      "dedup": {
+        "registry_id": "existing registry discovery",
+        "tool_scope": "OpenTofu canonical syntax-dependent formatter, distinct from CUE schema evaluation and Kubernetes validation"
+      },
+      "runtime": "Linux amd64 static OpenTofu binary, Python standard library adapter and Bubblewrap isolated child.",
+      "permissions": "Read one authorized relative HCL fixture and one verified runtime executable. Send data through stdin into a read-only, no-network namespace. Temporary staged binary outside the checkout is removed after the test.",
+      "cost_incremental_usd": 0,
+      "package_pins": {
+        "tofu_1.13.11_linux_amd64.zip": {
+          "url": "https://github.com/opentofu/opentofu/releases/download/v1.13.11/tofu_1.13.11_linux_amd64.zip",
+          "sha256": "3bbd03884e96daa05e11c94ae3d785ba4506d945993c636868eb9b847e3298ba",
+          "bytes": 35128428
+        },
+        "tofu_1.13.11_SHA256SUMS": {
+          "url": "https://github.com/opentofu/opentofu/releases/download/v1.13.11/tofu_1.13.11_SHA256SUMS",
+          "sha256": "c111f1402c4a0184b8a79976822026f2674a56bc55d6f6dc4242beddc414e024",
+          "bytes": 3774
+        },
+        "tofu_1.13.11_SHA256SUMS.gpgsig": {
+          "url": "https://github.com/opentofu/opentofu/releases/download/v1.13.11/tofu_1.13.11_SHA256SUMS.gpgsig",
+          "sha256": "c5755087344f63a48529272b440639baab2e638c7756aa16506a8aca7a470b74",
+          "bytes": 566
+        }
+      },
+      "release_signature": {
+        "mode": "OpenPGP valid signature over SHA256SUMS",
+        "fingerprint": "E3E6E43D84CB852EADB0051D0C0AF313E5FD9F80",
+        "fingerprint_reference": "https://get.opentofu.org/install-opentofu.sh",
+        "public_key_url": "https://get.opentofu.org/opentofu.asc",
+        "public_key_sha256": "3b20a1ef48c34c1ecfdafbe14133e19a4fe5770472f5650d701744b4f6d9450f"
+      },
+      "executable": {
+        "name": "tofu",
+        "sha256": "932936976b1de05f122dd3ead932364280a1078d0cc960345646d3656c9251a6",
+        "bytes": 114192544,
+        "architecture": "linux_amd64",
+        "statically_linked": true,
+        "go_version": "1.27.4",
+        "go_buildinfo_sha256": "3ae545a5e2c7648d1d8322e9381504ed7892b00ccf1bc553256ab1ac4720917e"
+      },
+      "advisory_scan": {
+        "service": "OSV Go exact-version query for linked modules and toolchain",
+        "query_count": 246,
+        "affected_coordinate_count": 10,
+        "findings": [
+          {
+            "package": {
+              "name": "github.com/go-jose/go-jose/v4",
+              "ecosystem": "Go"
+            },
+            "version": "4.1.4",
+            "ids": [
+              "GHSA-4w3g-jfj2-cw2q",
+              "GHSA-mgcc-cww5-fp2q",
+              "GHSA-vvm8-gf78-28g4"
+            ]
+          },
+          {
+            "package": {
+              "name": "github.com/klauspost/compress",
+              "ecosystem": "Go"
+            },
+            "version": "1.19.2",
+            "ids": [
+              "GO-2026-6865"
+            ]
+          },
+          {
+            "package": {
+              "name": "go.opentelemetry.io/otel",
+              "ecosystem": "Go"
+            },
+            "version": "1.45.0",
+            "ids": [
+              "GO-2026-6975"
+            ]
+          },
+          {
+            "package": {
+              "name": "go.opentelemetry.io/otel/sdk",
+              "ecosystem": "Go"
+            },
+            "version": "1.45.0",
+            "ids": [
+              "GHSA-q7gw-24fr-5p69",
+              "GO-2026-6974"
+            ]
+          },
+          {
+            "package": {
+              "name": "go.opentelemetry.io/otel/sdk/log",
+              "ecosystem": "Go"
+            },
+            "version": "0.21.0",
+            "ids": [
+              "GHSA-q7gw-24fr-5p69",
+              "GO-2026-6974"
+            ]
+          },
+          {
+            "package": {
+              "name": "go.opentelemetry.io/otel/trace",
+              "ecosystem": "Go"
+            },
+            "version": "1.45.0",
+            "ids": [
+              "GHSA-q7gw-24fr-5p69",
+              "GO-2026-6974"
+            ]
+          },
+          {
+            "package": {
+              "name": "golang.org/x/crypto",
+              "ecosystem": "Go"
+            },
+            "version": "0.56.0",
+            "ids": [
+              "GO-2026-5932"
+            ]
+          },
+          {
+            "package": {
+              "name": "golang.org/x/mod",
+              "ecosystem": "Go"
+            },
+            "version": "0.39.0",
+            "ids": [
+              "GO-2026-6179",
+              "GO-2026-6180"
+            ]
+          },
+          {
+            "package": {
+              "name": "golang.org/x/net",
+              "ecosystem": "Go"
+            },
+            "version": "0.57.0",
+            "ids": [
+              "GO-2026-6603",
+              "GO-2026-6610",
+              "GO-2026-6611",
+              "GO-2026-6612",
+              "GO-2026-6617",
+              "GO-2026-6860",
+              "GO-2026-6866"
+            ]
+          },
+          {
+            "package": {
+              "name": "google.golang.org/grpc",
+              "ecosystem": "Go"
+            },
+            "version": "1.83.1",
+            "ids": [
+              "GHSA-2v4p-qf9q-27wj",
+              "GO-2026-6443"
+            ]
+          }
+        ],
+        "details_sha256": "76565d0418cfb57ac7555c3eabd031081ffb50ad90376fd3664ebf71c6eff32a",
+        "scope": "The affected facilities cover token parsing, telemetry, networking, legacy OpenPGP, module transparency, HTML, and compression. The accepted profile confines the process to stdin-only HCL formatting in a read-only network-isolated sandbox with no provider setup or arbitrary execution. This is not a clearance for broader OpenTofu operation."
+      },
+      "skill": "opentofu-canonical-format-review",
+      "tool": "opentofu/opentofu",
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "canonical": {
+            "exit": 0,
+            "report": {
+              "status": "formatted",
+              "version": "1.13.11",
+              "native_exit": 0,
+              "hcl_sha256": "39cbae152468da8a72fa9d3a8dc3e723c76568259fa4ecb419f37e5e1a88e9df"
+            }
+          },
+          "style_drift": {
+            "exit": 1,
+            "report": {
+              "status": "formatting-required",
+              "version": "1.13.11",
+              "native_exit": 3,
+              "hcl_sha256": "0aef333c0aeafca270b5e4ca29827589a5b2e1e199e4a2bb0e9e48f4f7c16ce1"
+            }
+          },
+          "malformed": {
+            "exit": 1,
+            "report": {
+              "status": "invalid-hcl",
+              "version": "1.13.11",
+              "native_exit": 2,
+              "hcl_sha256": "d75b397722f42fdf6587eb2079c257dcbb0fb8c9be142df497d3aecb8273ab04"
+            }
+          },
+          "syntactically_valid_unevaluated_expression": {
+            "exit": 0,
+            "report": {
+              "status": "formatted",
+              "version": "1.13.11",
+              "native_exit": 0,
+              "hcl_sha256": "df64b564e5acc1d813245946c88f25de3d12467ff3e19b260a17ba024991aac8"
+            }
+          },
+          "outside_workspace": {
+            "exit": 2,
+            "report": {
+              "status": "unavailable"
+            }
+          },
+          "symlink": {
+            "exit": 2,
+            "report": {
+              "status": "unavailable"
+            }
+          },
+          "hardlink": {
+            "exit": 2,
+            "report": {
+              "status": "unavailable"
+            }
+          },
+          "oversized": {
+            "exit": 2,
+            "report": {
+              "status": "unavailable"
+            }
+          },
+          "invalid_utf8": {
+            "exit": 2,
+            "report": {
+              "status": "unavailable"
+            }
+          },
+          "runtime_mismatch": {
+            "exit": 2,
+            "report": {
+              "status": "unavailable",
+              "reason": "OpenTofu executable size does not match the reviewed Linux x86-64 release"
+            }
+          },
+          "same_size_tampered_runtime": {
+            "exit": 2,
+            "report": {
+              "status": "unavailable",
+              "reason": "OpenTofu executable digest does not match the reviewed release"
+            }
+          }
+        }
+      },
+      "reviewed_intake_sha256": "456301503b0fd26db407c5169ad25549bf1cd8462c7b9e4b861347b1e6344271",
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_opentofu_format_check.py": "ab96e47cca3467f7ff0f94447c9dd634f77252524a39e4ca970d12880b293b8b",
+        "skills/opentofu-canonical-format-review/SKILL.md": "7aa3f1342fb890632590cf93d84a281fa45c0e08f4e7eecc6b042d51a3a2aa65",
+        "tools/opentofu-format-check/README.md": "4a2d41fda04ce214f7f49b7612e2e3b128dd092d376b4e51a837467adc69622c",
+        "tools/opentofu-format-check/check.py": "c64c40e153e459c8c8094cb808bdff133646415f310d0ecf772f69be7f4d6776"
+      }
+    },
+    "pygments-json-highlight-review": {
+      "version": "2.21.0",
+      "license": "BSD-2-Clause",
+      "source_pin": "a43b45dcf081b6010c6ab4428f149f7f6d2499c4",
+      "wheel_sha256": "2363c69b61c4a97c838da3b130dcd6468f4848992b21a82f2a63ec34377137d9",
+      "package_member_matches": 343,
+      "source_comparison_sha256": "9351def736d9d8f8e8c36e60c9e34d9e399bf216394a5c3d03a028a492cc8074",
+      "pypi_attestation_available": false,
+      "publisher_commit_signature_verified": false,
+      "osv_exact_version_matches": [],
+      "runtime_boundary": "Fixed JSON lexer and formatter, exact wheel and CPython, kernel network isolation, only scoped synthetic data",
+      "skill": "pygments-json-highlight-review",
+      "tool": "pygments/pygments",
+      "source": "https://github.com/pygments/pygments",
+      "revision": "a43b45dcf081b6010c6ab4428f149f7f6d2499c4",
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "escaped_literal": {
+            "exit": 0,
+            "status": "matched",
+            "version": "2.21.0",
+            "expected_properties": 2,
+            "properties": 2,
+            "tokens": 10,
+            "html_sha256": "dda2462ea1b8342713afd2f4e17c8a14c9e6d3a72c54e699c8a3510ee2ce5e0d"
+          },
+          "nested_keys": {
+            "exit": 0,
+            "status": "matched",
+            "version": "2.21.0",
+            "expected_properties": 2,
+            "properties": 2,
+            "tokens": 9,
+            "html_sha256": "8e22cc9fc5b5b6c6c7ce95d2b8ae596989d637ca03a05df167bdc7eb31fee259"
+          },
+          "wrong_count": {
+            "exit": 1,
+            "status": "mismatch",
+            "version": "2.21.0",
+            "expected_properties": 3,
+            "properties": 2,
+            "tokens": 9,
+            "html_sha256": "dda2462ea1b8342713afd2f4e17c8a14c9e6d3a72c54e699c8a3510ee2ce5e0d"
+          },
+          "duplicated_key": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Duplicate keys are outside the contract"
+          },
+          "malformed_json": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Expecting value: line 1 column 9 (char 8)"
+          },
+          "oversize": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Source text or property count exceeds the contract"
+          },
+          "outside_workspace": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Expected a relative JSON contract in the authorized workspace"
+          },
+          "symlink": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Could not open a scoped input or launch the worker"
+          },
+          "hardlink": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Expected one independently stored regular file"
+          },
+          "intermediate_symlink": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Could not open a scoped input or launch the worker"
+          },
+          "inside_directory_symlink": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Could not open a scoped input or launch the worker"
+          },
+          "wrong_wheel": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Pygments wheel differs from the reviewed artifact"
+          }
+        }
+      },
+      "reviewed_intake_sha256": "7ac70848bc1f0f2d079c1ef8fcdff4efd25fdbe0e203de4cea9f865b16132605",
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_pygments_json_highlight.py": "054813e87cd323369db9afda743851c789929cc0ad097b86bd58c5a36191b468",
+        "skills/pygments-json-highlight-review/SKILL.md": "0da7ed94b0185547de22d085ed8847492b13c8693ea6c37ab83e5125f714f867",
+        "tools/pygments-json-highlight/README.md": "092d60515b8121c49c2d9dab9efdc2084cc4bee0b017f78303596d8dbde7dcdb",
+        "tools/pygments-json-highlight/check.py": "c14aceaa54ab4195541c1464c6f14fb61cb69d8a0386ee169db5d0d4a6188932",
+        "tools/pygments-json-highlight/worker.py": "bdc59cbe7e819d0bdeed0002a9cc302ff40e2a34d5a6856f409d41f8ef7681d0"
+      }
+    },
+    "pillow-exif-orientation-review": {
+      "version": "13.0.0",
+      "revision": "293218ad059d994baf1777d882911bed6a49704a",
+      "source": "https://github.com/python-pillow/Pillow/tree/293218ad059d994baf1777d882911bed6a49704a",
+      "publisher": "Pillow maintainers, python-pillow/Pillow",
+      "publisher_evidence": {
+        "release": "https://pypi.org/project/Pillow/13.0.0/",
+        "git_source": "https://github.com/python-pillow/Pillow/tree/293218ad059d994baf1777d882911bed6a49704a",
+        "commit_signature": "GitHub reports unsigned commit",
+        "attestation_sha256": "6644a8bacfc0d86b09d61d675491e4401d55ddde56f3999ad5fc672a76c18a64",
+        "supplied_certificate_sha256": "9774d6eea8ffac3d7d2153eff6914c50d2cc468e07d0bcb9c7ccfb09c2d1d91e",
+        "python_source_match": "PIL/ImageOps.py in the wheel matches the pinned upstream source byte-for-byte",
+        "attestation_scope": "Verified DSSE against the supplied certificate, exact wheel digest, workflow SAN refs/tags/13.0.0 and commit extension. Fulcio trust-chain and Rekor inclusion checks were outside this observation."
+      },
+      "package_pins": [
+        {
+          "name": "Pillow",
+          "version": "13.0.0",
+          "filename": "pillow-13.0.0-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+          "sha256": "5f56499c1a74d2b862beb0c33b8016f99d095858455df9d21583bbbc1c15b582",
+          "url": "https://files.pythonhosted.org/packages/ef/fe/f5cdaa2d1c4086e757430f368c271a58ee29cfe7378e7ae7b9d964015c25/pillow-13.0.0-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+          "license": "MIT-CMU"
+        }
+      ],
+      "license": "MIT-CMU",
+      "license_source": "https://github.com/python-pillow/Pillow/blob/293218ad059d994baf1777d882911bed6a49704a/LICENSE",
+      "attribution": "Pillow maintainers and original PIL authors. Retain all included native notices when redistributing the publisher wheel.",
+      "publisher_scope": "ImageOps.exif_transpose with Pillow JPEG encode/decode and output corner observations",
+      "advisory_scan": {
+        "date_utc": "2026-12-05",
+        "osv_scope": [
+          {
+            "query": {
+              "package": {
+                "name": "Pillow",
+                "ecosystem": "PyPI"
+              },
+              "version": "13.0.0"
+            },
+            "ids": []
+          },
+          {
+            "query": {
+              "package": {
+                "name": "glibc",
+                "ecosystem": "Debian:13"
+              },
+              "version": "2.41-12+deb13u4"
+            },
+            "ids": [
+              "DEBIAN-CVE-2010-4756",
+              "DEBIAN-CVE-2018-20796",
+              "DEBIAN-CVE-2019-1010022",
+              "DEBIAN-CVE-2019-1010023",
+              "DEBIAN-CVE-2019-1010024",
+              "DEBIAN-CVE-2019-1010025",
+              "DEBIAN-CVE-2019-9192",
+              "DEBIAN-CVE-2026-100290",
+              "DEBIAN-CVE-2026-115819",
+              "DEBIAN-CVE-2026-121757",
+              "DEBIAN-CVE-2026-121758",
+              "DEBIAN-CVE-2026-124024",
+              "DEBIAN-CVE-2026-126765",
+              "DEBIAN-CVE-2026-18374",
+              "DEBIAN-CVE-2026-19499",
+              "DEBIAN-CVE-2026-19542",
+              "DEBIAN-CVE-2026-5435",
+              "DEBIAN-CVE-2026-6238",
+              "DEBIAN-CVE-2026-6368",
+              "DEBIAN-CVE-2026-6791",
+              "DEBIAN-CVE-2026-77117",
+              "DEBIAN-CVE-2026-80489",
+              "DEBIAN-CVE-2026-84243",
+              "DEBIAN-CVE-2026-8674",
+              "DEBIAN-CVE-2026-86805",
+              "DEBIAN-CVE-2026-89092",
+              "DEBIAN-CVE-2026-95818",
+              "DEBIAN-CVE-2026-97399"
+            ]
+          },
+          {
+            "query": {
+              "package": {
+                "name": "zlib",
+                "ecosystem": "Debian:13"
+              },
+              "version": "1:1.3.dfsg+really1.3.1-1+deb13u1"
+            },
+            "ids": []
+          },
+          {
+            "query": {
+              "commit": "c85e6b905bf237038faa936dab160ebfc5da0344"
+            },
+            "ids": [
+              "OSV-2026-1068"
+            ]
+          },
+          {
+            "query": {
+              "package": {
+                "name": "expat",
+                "ecosystem": "Debian:13"
+              },
+              "version": "2.9.0-1~deb13u1"
+            },
+            "ids": [
+              "DEBIAN-CVE-2025-66382",
+              "DEBIAN-CVE-2026-113351",
+              "DEBIAN-CVE-2026-115506",
+              "DEBIAN-CVE-2026-117610",
+              "DEBIAN-CVE-2026-118370",
+              "DEBIAN-CVE-2026-124317",
+              "DEBIAN-CVE-2026-128241",
+              "DEBIAN-CVE-2026-134703",
+              "DEBIAN-CVE-2026-137951",
+              "DEBIAN-CVE-2026-137992",
+              "DEBIAN-CVE-2026-139881",
+              "DEBIAN-CVE-2026-141595",
+              "DEBIAN-CVE-2026-141596"
+            ]
+          },
+          {
+            "query": {
+              "package": {
+                "name": "python3.13",
+                "ecosystem": "Debian:13"
+              },
+              "version": "3.13.5-2+deb13u5"
+            },
+            "ids": [
+              "DEBIAN-CVE-2025-12781",
+              "DEBIAN-CVE-2025-15366",
+              "DEBIAN-CVE-2025-15367",
+              "DEBIAN-CVE-2026-103995",
+              "DEBIAN-CVE-2026-114583",
+              "DEBIAN-CVE-2026-115557",
+              "DEBIAN-CVE-2026-115559",
+              "DEBIAN-CVE-2026-115791",
+              "DEBIAN-CVE-2026-116566",
+              "DEBIAN-CVE-2026-12003",
+              "DEBIAN-CVE-2026-12345",
+              "DEBIAN-CVE-2026-124249",
+              "DEBIAN-CVE-2026-15308",
+              "DEBIAN-CVE-2026-15310",
+              "DEBIAN-CVE-2026-15806",
+              "DEBIAN-CVE-2026-16052",
+              "DEBIAN-CVE-2026-17084",
+              "DEBIAN-CVE-2026-18503",
+              "DEBIAN-CVE-2026-19445",
+              "DEBIAN-CVE-2026-19552",
+              "DEBIAN-CVE-2026-19553",
+              "DEBIAN-CVE-2026-19672",
+              "DEBIAN-CVE-2026-3479",
+              "DEBIAN-CVE-2026-7210",
+              "DEBIAN-CVE-2026-82049",
+              "DEBIAN-CVE-2026-87910"
+            ]
+          }
+        ],
+        "nvd_exact_cpe_response": {
+          "jpeg-turbo": {
+            "total_results": 0,
+            "sha256": "912b942723a727a92546ffe74e45b9858599a222b28b2ea991976b52483a7ee3"
+          },
+          "libtiff": {
+            "total_results": 0,
+            "sha256": "ef5f31430a33a68bcde29e7f8c46e77337f6b21e895e22be00a3f33706c93c9e"
+          },
+          "libxau": {
+            "total_results": 0,
+            "sha256": "8922ed2d33f6ff83cc187b34466436164552f2eb0136ec4aceb52e1bad2ce09c"
+          },
+          "libxcb": {
+            "total_results": 0,
+            "sha256": "e7d59b90f69f6e4dcefd3c5ee79147de3c22a41f75a8dfe9c563bd81ea3f9c0d"
+          },
+          "openjpeg": {
+            "total_results": 0,
+            "sha256": "e8996e2aca6bc8e143a9147c95fe35903da4bf716851621106ba0c802cf37723"
+          },
+          "xz": {
+            "total_results": 0,
+            "sha256": "4f284386db0e7f3a6db1948ec51ace6dc8c89a9fa4acbaefc58b32063e79b147"
+          },
+          "zstandard": {
+            "total_results": 0,
+            "sha256": "e197b3a9a9e180712d9ac9e2b1270e43e53f8214effbc0292a8301af0ffc2869"
+          }
+        },
+        "jpeg_advisory_review": "Exact libjpeg-turbo tag commit matches OSS-Fuzz OSV-2026-1068 in jpeg_abort. Qualification is limited to the generated bounded JPEG and an isolated disposable process. The checker accepts no supplied image bytes.",
+        "host_advisory_review": "OSV reports Debian libc6, expat and CPython source-package advisory matches. The execution scope is a quota-free synthetic local geometry fixture with read-only sources and no network."
+      },
+      "dedup": "This checker covers EXIF JPEG rotation, reflection, corner mapping and final dimensions. Existing LodePNG compares PNG alpha and FFprobe inspects PCM metadata.",
+      "permissions": "One authorized relative UTF-8 JSON file up to 2048 bytes. In-memory JPEG built exclusively from four fixed color markers and validated dimensions, orientation 1–8. Read-only source/runtime and an isolated writable temporary directory for the test harness.",
+      "runtime": "Debian 13 x86-64 CPython 3.13.5, Pillow 13.0.0 wheel, libjpeg-turbo 3.2.0. Bubblewrap unshared network and read-only tool/runtime.",
+      "runtime_manifest_sha256": "c008677e87c4d13b120dd95fe03f10fca42020879de80fcd3a4813bd3a29bfc8",
+      "case_replay_sha256": "606057e23380c919e6e5704e4782ce8af150d42e7efdbbcc614066bc0735c632",
+      "cost_incremental_usd": 0,
+      "skill": "pillow-exif-orientation-review",
+      "tool": "python-pillow/Pillow",
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "orientation_1": {
+            "exit": 0,
+            "report": {
+              "corners": [
+                "red",
+                "green",
+                "blue",
+                "yellow"
+              ],
+              "orientation": 1,
+              "orientation_after": 1,
+              "size": [
+                33,
+                21
+              ],
+              "status": "passed",
+              "version": "13.0.0"
+            }
+          },
+          "orientation_2": {
+            "exit": 0,
+            "report": {
+              "corners": [
+                "green",
+                "red",
+                "yellow",
+                "blue"
+              ],
+              "orientation": 2,
+              "orientation_after": null,
+              "size": [
+                33,
+                21
+              ],
+              "status": "passed",
+              "version": "13.0.0"
+            }
+          },
+          "orientation_3": {
+            "exit": 0,
+            "report": {
+              "corners": [
+                "yellow",
+                "blue",
+                "green",
+                "red"
+              ],
+              "orientation": 3,
+              "orientation_after": null,
+              "size": [
+                33,
+                21
+              ],
+              "status": "passed",
+              "version": "13.0.0"
+            }
+          },
+          "orientation_4": {
+            "exit": 0,
+            "report": {
+              "corners": [
+                "blue",
+                "yellow",
+                "red",
+                "green"
+              ],
+              "orientation": 4,
+              "orientation_after": null,
+              "size": [
+                33,
+                21
+              ],
+              "status": "passed",
+              "version": "13.0.0"
+            }
+          },
+          "orientation_5": {
+            "exit": 0,
+            "report": {
+              "corners": [
+                "red",
+                "blue",
+                "green",
+                "yellow"
+              ],
+              "orientation": 5,
+              "orientation_after": null,
+              "size": [
+                21,
+                33
+              ],
+              "status": "passed",
+              "version": "13.0.0"
+            }
+          },
+          "orientation_6": {
+            "exit": 0,
+            "report": {
+              "corners": [
+                "blue",
+                "red",
+                "yellow",
+                "green"
+              ],
+              "orientation": 6,
+              "orientation_after": null,
+              "size": [
+                21,
+                33
+              ],
+              "status": "passed",
+              "version": "13.0.0"
+            }
+          },
+          "orientation_7": {
+            "exit": 0,
+            "report": {
+              "corners": [
+                "yellow",
+                "green",
+                "blue",
+                "red"
+              ],
+              "orientation": 7,
+              "orientation_after": null,
+              "size": [
+                21,
+                33
+              ],
+              "status": "passed",
+              "version": "13.0.0"
+            }
+          },
+          "orientation_8": {
+            "exit": 0,
+            "report": {
+              "corners": [
+                "green",
+                "yellow",
+                "red",
+                "blue"
+              ],
+              "orientation": 8,
+              "orientation_after": null,
+              "size": [
+                21,
+                33
+              ],
+              "status": "passed",
+              "version": "13.0.0"
+            }
+          },
+          "minimum_size": {
+            "exit": 0,
+            "report": {
+              "corners": [
+                "blue",
+                "red",
+                "yellow",
+                "green"
+              ],
+              "orientation": 6,
+              "orientation_after": null,
+              "size": [
+                16,
+                16
+              ],
+              "status": "passed",
+              "version": "13.0.0"
+            }
+          },
+          "maximum_size": {
+            "exit": 0,
+            "report": {
+              "corners": [
+                "green",
+                "yellow",
+                "red",
+                "blue"
+              ],
+              "orientation": 8,
+              "orientation_after": null,
+              "size": [
+                128,
+                128
+              ],
+              "status": "passed",
+              "version": "13.0.0"
+            }
+          },
+          "wrong_dimensions": {
+            "exit": 1,
+            "report": {
+              "corners": [
+                "blue",
+                "red",
+                "yellow",
+                "green"
+              ],
+              "orientation": 6,
+              "orientation_after": null,
+              "size": [
+                21,
+                33
+              ],
+              "status": "geometry-mismatch",
+              "version": "13.0.0"
+            }
+          },
+          "wrong_direction": {
+            "exit": 1,
+            "report": {
+              "corners": [
+                "blue",
+                "red",
+                "yellow",
+                "green"
+              ],
+              "orientation": 6,
+              "orientation_after": null,
+              "size": [
+                21,
+                21
+              ],
+              "status": "geometry-mismatch",
+              "version": "13.0.0"
+            }
+          },
+          "orientation_out_of_range": {
+            "exit": 2,
+            "report": null
+          },
+          "invalid_corner": {
+            "exit": 2,
+            "report": null
+          },
+          "invalid_boolean": {
+            "exit": 2,
+            "report": null
+          },
+          "duplicate_key": {
+            "exit": 2,
+            "report": null
+          },
+          "oversize_json": {
+            "exit": 2,
+            "report": null
+          },
+          "outside": {
+            "exit": 2,
+            "report": null
+          },
+          "absolute": {
+            "exit": 2,
+            "report": null
+          },
+          "symlink": {
+            "exit": 2,
+            "report": null
+          },
+          "directory_symlink": {
+            "exit": 2,
+            "report": null
+          },
+          "hardlink": {
+            "exit": 2,
+            "report": null
+          },
+          "fifo": {
+            "exit": 2,
+            "report": null
+          }
+        }
+      },
+      "reviewed_intake_sha256": "ba5d3c7f748cc30768efd4d37a3b9d439facf13a934a63a9fa866b1a6f95ba66",
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_pillow_exif_orientation.py": "1bb73c948750a857537b4afd5ea88b6b77a91173832a8a192f51ccf766601333",
+        "skills/pillow-exif-orientation-review/SKILL.md": "035d40fcdef0d2ae099b5d84b3827f56ff9723487da750def4364322ac446a6b",
+        "tools/pillow-exif-orientation/README.md": "313ed34d937133a46a6e4e562ebd434d3eb64684b30a64c6752d0f3532748f21",
+        "tools/pillow-exif-orientation/check.py": "95034fbb9e38db70e2b81d2c2862fbae2fb199cc7cd429bc7de6094f039274db",
+        "tools/pillow-exif-orientation/requirements.lock": "a47f97344aba8f964950a4586e71e87e77265fbd7186640719c9a783d924a70b",
+        "tools/pillow-exif-orientation/runtime-lock.json": "c008677e87c4d13b120dd95fe03f10fca42020879de80fcd3a4813bd3a29bfc8"
+      }
+    },
+    "daylight-saving-schedule-review": {
+      "version": "4.0.0",
+      "iana": "2026f",
+      "cost_incremental_usd": 0,
+      "publisher": "dateutil contributors and Python tzdata maintainers",
+      "publisher_evidence": {
+        "dateutil": "https://github.com/dateutil/dateutil/tree/a78cbd81d5d03b5f126eb36edb92bca78972c804",
+        "tzdata": "https://github.com/python/tzdata/tree/0d4342c29e1f64211181cf8ad2276cfa59c094ce",
+        "iana": "https://data.iana.org/time-zones/releases/tzdata2026f.tar.gz"
+      },
+      "publisher_scope": "Official exact wheels and source tags. Verified each wheel subject digest and DSSE payload signature against the publisher certificate served by the PyPI provenance endpoint. No independent Fulcio trust-chain or Rekor proof verification.",
+      "revision": "a78cbd81d5d03b5f126eb36edb92bca78972c804",
+      "source": "https://github.com/dateutil/dateutil/tree/a78cbd81d5d03b5f126eb36edb92bca78972c804",
+      "runtime": "Debian Linux x86_64 CPython 3.13.5-2+deb13u5, absolute interpreter and pinned loader/linked libraries, Bubblewrap network and filesystem isolation",
+      "license": "BSD-3-Clause AND Apache-2.0 notices for dateutil, Apache-2.0 for tzdata packaging and public-domain IANA zone data",
+      "license_source": [
+        "https://github.com/dateutil/dateutil/blob/a78cbd81d5d03b5f126eb36edb92bca78972c804/LICENSE",
+        "https://github.com/python/tzdata/blob/0d4342c29e1f64211181cf8ad2276cfa59c094ce/LICENSE"
+      ],
+      "package_pins": [
+        {
+          "name": "python-dateutil",
+          "version": "4.0.0",
+          "wheel": "python_dateutil-4.0.0-py3-none-any.whl",
+          "url": "https://files.pythonhosted.org/packages/2f/a9/52b89563d154433d79b51ed1eb4842bf7334cb2696891a7fe135618853d7/python_dateutil-4.0.0-py3-none-any.whl",
+          "sha256": "a5e246f79eb80475e691bf93862cead98decd8a498cf53ba0516fcdc0f50dc1c",
+          "upstream_commit": "a78cbd81d5d03b5f126eb36edb92bca78972c804",
+          "upstream_commit_signature_verified": false,
+          "pypi_workflow_certificate_identity": "https://github.com/dateutil/dateutil/.github/workflows/publish.yml@refs/tags/4.0.0",
+          "dsse_signature_verified_against_supplied_certificate": true,
+          "independent_fulcio_chain_or_rekor_inclusion_verified": false,
+          "metadata_license": "BSD-3-Clause",
+          "requires_dist": [
+            "tzdata"
+          ]
+        },
+        {
+          "name": "tzdata",
+          "version": "2026.6",
+          "wheel": "tzdata-2026.6-py2.py3-none-any.whl",
+          "url": "https://files.pythonhosted.org/packages/0a/66/9a06c2227fedfd4919f0eaaa8b94377d9730882a7e4f95823c9a331ab5e1/tzdata-2026.6-py2.py3-none-any.whl",
+          "sha256": "0a10eec6e13ef16b627fabed9a5f2ba61a62b1c67f327305f4e7e412a70b4aec",
+          "upstream_commit": "0d4342c29e1f64211181cf8ad2276cfa59c094ce",
+          "upstream_commit_signature_verified": true,
+          "pypi_workflow_certificate_identity": "https://github.com/python/tzdata/.github/workflows/publish.yml@refs/tags/2026.6",
+          "dsse_signature_verified_against_supplied_certificate": true,
+          "independent_fulcio_chain_or_rekor_inclusion_verified": false,
+          "metadata_license": "Apache-2.0",
+          "requires_dist": []
+        }
+      ],
+      "tzif_sha256": {
+        "America/New_York": "d7f2206b3a45989fc9ad63d558922532fa7352280d5f87176bf1db79cb1d1fa9",
+        "Asia/Riyadh": "46853e94276af2eea8e86c2f152a871c092df195dc51273b8fc7091faa4b461c",
+        "Australia/Lord_Howe": "f368bd25659c0293d02bb79ec7dac7d5b73a92dffafce14b4dd2ffb8ba11aada",
+        "Europe/Berlin": "a7fd9932d785d4d690900b834c3563c1810c1cf2e01711bcc0926af6c0767cb7"
+      },
+      "permission_scope": "Read a single explicit synthetic JSON time fixture and two reviewed wheels. No network, provider, credential or ambient system timezone lookup. Stage read-only validated copies and refuse links and paths outside the named workspace.",
+      "permissions": [
+        "read approved JSON fixture",
+        "verify and copy exact official wheels",
+        "run CPython in a no-network Bubblewrap namespace"
+      ],
+      "dedup": "Dedicated wall-time gap/fold and UTC-instant checks using dateutil TZif. Existing locale text and parsing checks do not exercise DST displacement.",
+      "advisory_scan": {
+        "provider": "OSV PyPI",
+        "exact_package_results": {
+          "python-dateutil:4.0.0": [],
+          "tzdata:2026.6": []
+        },
+        "closure_review": "Both pure wheels, known CPython and linked-library pins. No wildcard timezone names, arbitrary TZif resources, networking, source builds, or optional packages."
+      },
+      "replay": {
+        "command": "/usr/bin/python3.13 -I -S -B deliver/scripts/probe_dateutil_dst_check.py \"$PWD/wheels\"",
+        "equivalent_repeat_output": true,
+        "receipt_sha256": "031ca5d1c70914190eae9f4f96a4b04b97c98c3e304dff3e05faf3927518624f"
+      },
+      "skill": "daylight-saving-schedule-review",
+      "tool": "dateutil/dateutil",
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "new_york_transition_boundaries": {
+            "exit": 0,
+            "report": {
+              "iana": "2026f",
+              "matched": true,
+              "observations": [
+                {
+                  "kind": "unique",
+                  "local": "2026-03-08T01:59",
+                  "matched": true,
+                  "utc": [
+                    "2026-03-08T06:59:00Z"
+                  ]
+                },
+                {
+                  "kind": "gap",
+                  "local": "2026-03-08T02:00",
+                  "matched": true,
+                  "utc": []
+                },
+                {
+                  "kind": "gap",
+                  "local": "2026-03-08T02:30",
+                  "matched": true,
+                  "utc": []
+                },
+                {
+                  "kind": "unique",
+                  "local": "2026-03-08T03:00",
+                  "matched": true,
+                  "utc": [
+                    "2026-03-08T07:00:00Z"
+                  ]
+                },
+                {
+                  "kind": "fold",
+                  "local": "2026-11-01T01:30",
+                  "matched": true,
+                  "utc": [
+                    "2026-11-01T05:30:00Z",
+                    "2026-11-01T06:30:00Z"
+                  ]
+                }
+              ],
+              "tzif_sha256": "d7f2206b3a45989fc9ad63d558922532fa7352280d5f87176bf1db79cb1d1fa9",
+              "version": "4.0.0",
+              "zone": "America/New_York"
+            }
+          },
+          "lord_howe_half_hour": {
+            "exit": 0,
+            "report": {
+              "iana": "2026f",
+              "matched": true,
+              "observations": [
+                {
+                  "kind": "fold",
+                  "local": "2026-04-05T01:45",
+                  "matched": true,
+                  "utc": [
+                    "2026-04-04T14:45:00Z",
+                    "2026-04-04T15:15:00Z"
+                  ]
+                },
+                {
+                  "kind": "gap",
+                  "local": "2026-10-04T02:15",
+                  "matched": true,
+                  "utc": []
+                },
+                {
+                  "kind": "unique",
+                  "local": "2026-10-04T02:30",
+                  "matched": true,
+                  "utc": [
+                    "2026-10-03T15:30:00Z"
+                  ]
+                }
+              ],
+              "tzif_sha256": "f368bd25659c0293d02bb79ec7dac7d5b73a92dffafce14b4dd2ffb8ba11aada",
+              "version": "4.0.0",
+              "zone": "Australia/Lord_Howe"
+            }
+          },
+          "riyadh_ordinary_time": {
+            "exit": 0,
+            "report": {
+              "iana": "2026f",
+              "matched": true,
+              "observations": [
+                {
+                  "kind": "unique",
+                  "local": "2026-03-08T02:30",
+                  "matched": true,
+                  "utc": [
+                    "2026-03-07T23:30:00Z"
+                  ]
+                }
+              ],
+              "tzif_sha256": "46853e94276af2eea8e86c2f152a871c092df195dc51273b8fc7091faa4b461c",
+              "version": "4.0.0",
+              "zone": "Asia/Riyadh"
+            }
+          },
+          "berlin_future_fold": {
+            "exit": 0,
+            "report": {
+              "iana": "2026f",
+              "matched": true,
+              "observations": [
+                {
+                  "kind": "fold",
+                  "local": "2040-10-28T02:30",
+                  "matched": true,
+                  "utc": [
+                    "2040-10-28T00:30:00Z",
+                    "2040-10-28T01:30:00Z"
+                  ]
+                }
+              ],
+              "tzif_sha256": "a7fd9932d785d4d690900b834c3563c1810c1cf2e01711bcc0926af6c0767cb7",
+              "version": "4.0.0",
+              "zone": "Europe/Berlin"
+            }
+          },
+          "wrong_fold_expectation": {
+            "exit": 1,
+            "report": {
+              "iana": "2026f",
+              "matched": false,
+              "observations": [
+                {
+                  "kind": "fold",
+                  "local": "2026-11-01T01:30",
+                  "matched": false,
+                  "utc": [
+                    "2026-11-01T05:30:00Z",
+                    "2026-11-01T06:30:00Z"
+                  ]
+                }
+              ],
+              "tzif_sha256": "d7f2206b3a45989fc9ad63d558922532fa7352280d5f87176bf1db79cb1d1fa9",
+              "version": "4.0.0",
+              "zone": "America/New_York"
+            }
+          },
+          "wrong_utc_expectation": {
+            "exit": 1,
+            "report": {
+              "iana": "2026f",
+              "matched": false,
+              "observations": [
+                {
+                  "kind": "unique",
+                  "local": "2026-03-08T02:30",
+                  "matched": false,
+                  "utc": [
+                    "2026-03-07T23:30:00Z"
+                  ]
+                }
+              ],
+              "tzif_sha256": "46853e94276af2eea8e86c2f152a871c092df195dc51273b8fc7091faa4b461c",
+              "version": "4.0.0",
+              "zone": "Asia/Riyadh"
+            }
+          },
+          "unreviewed_zone": {
+            "exit": 2,
+            "report": null
+          },
+          "offset_in_local_time": {
+            "exit": 2,
+            "report": null
+          },
+          "duplicate_json_field": {
+            "exit": 2,
+            "report": null
+          },
+          "outside_workspace": {
+            "exit": 2,
+            "report": null
+          },
+          "linked_fixture": {
+            "exit": 2,
+            "report": null
+          },
+          "hardlinked_fixture": {
+            "exit": 2,
+            "report": null
+          },
+          "tampered_timezone_wheel": {
+            "exit": 2,
+            "report": null
+          }
+        }
+      },
+      "reviewed_intake_sha256": "7b1b11c499732a4ceecfe05408ad939c129c7bd72854b278e6672a9d8794dfeb",
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_dateutil_dst_check.py": "e308507a447fd14093b975ecf463fe2112a2f2c9d9a9ebae25753c4262f104f5",
+        "skills/daylight-saving-schedule-review/SKILL.md": "2c8309b414a8d5c3b0350ce8a15cb03be9e8fbc54f85f757b561b12ca2d8ab16",
+        "tools/dateutil-dst-check/README.md": "b30972db89ba813ac85087b9f74f0801c4934fe88019b49bab03f1d94280e148",
+        "tools/dateutil-dst-check/check.py": "14b4b43b484a1b773d4e697e6064cbfd3f9af81f4e4123e3dc3df0dc8ea864cb",
+        "tools/dateutil-dst-check/worker.py": "ce1a1b4b2c4a5db3d7e6d6a17e8210236ed6102ccb3b2a41c9faa4736b99734f"
+      }
+    }
+  },
+  "observations": [
+    {
+      "id": "skill:shfmt-posix-format-review",
+      "source_sha256": "011566837d21fb561ce40cc00d29532ff60eba342915e26b53692ac9e2b461d6",
+      "status": "passed",
+      "evidence": "shfmt-posix-format-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "mvdan/sh",
+      "source_sha256": "da2b791d1ea6394589e537876227250307bae44b1a934fe151ad64defd2797a9",
+      "status": "passed",
+      "evidence": "shfmt-posix-format-review",
+      "installed": true,
+      "version": "3.15.0"
+    },
+    {
+      "id": "skill:jsonpatch-atomic-contract-review",
+      "source_sha256": "2d586d267c78df805213c1249468bd899a21a081385d9b59443495ae8a49a246",
+      "status": "passed",
+      "evidence": "jsonpatch-atomic-contract-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "stefankoegl/python-json-patch",
+      "source_sha256": "ebda7d358904636a394e1e68cbe0506c2a0c54b2c49431b7baf2678660ff1ea7",
+      "status": "passed",
+      "evidence": "jsonpatch-atomic-contract-review",
+      "installed": true,
+      "version": "1.48"
+    },
+    {
+      "id": "skill:opentofu-canonical-format-review",
+      "source_sha256": "cc41e800f5ab83249ce5c9ccc2272c4b55a50cd21e7cd307004f2675d18c197d",
+      "status": "passed",
+      "evidence": "opentofu-canonical-format-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "opentofu/opentofu",
+      "source_sha256": "bb57adce79b48aace3edc15f2994d192eb0323639e2b67faa4346bf8b4ee6c6d",
+      "status": "passed",
+      "evidence": "opentofu-canonical-format-review",
+      "installed": true,
+      "version": "1.13.11"
+    },
+    {
+      "id": "skill:pygments-json-highlight-review",
+      "source_sha256": "65a7084f335024f00dc31c0937bd1dd5eec961e6e1b91c87a29f93eb95ee95de",
+      "status": "passed",
+      "evidence": "pygments-json-highlight-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "pygments/pygments",
+      "source_sha256": "1c8f197fa71f425e48bab3840bf606f8bd224c8c352f5c24b226aa7312474f94",
+      "status": "passed",
+      "evidence": "pygments-json-highlight-review",
+      "installed": true,
+      "version": "2.21.0"
+    },
+    {
+      "id": "skill:pillow-exif-orientation-review",
+      "source_sha256": "5a0a91dfce213e991a0fa7e17f463ca0fddf20f081b77a604cf804be6cef512a",
+      "status": "passed",
+      "evidence": "pillow-exif-orientation-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "python-pillow/Pillow",
+      "source_sha256": "d980aa6f4fa87b9762f323ae55daa110496dae8ab2c208d224b279bc5b48bfde",
+      "status": "passed",
+      "evidence": "pillow-exif-orientation-review",
+      "installed": true,
+      "version": "13.0.0"
+    },
+    {
+      "id": "skill:daylight-saving-schedule-review",
+      "source_sha256": "5f569a907bb9fa468d9b70ae93b5a976d6ae7b282c4419229dfd220f354dd546",
+      "status": "passed",
+      "evidence": "daylight-saving-schedule-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "dateutil/dateutil",
+      "source_sha256": "d2b370ec922df8987a8d22c636fd2d26683d8c766db0ee5ee9febd883d5e578d",
+      "status": "passed",
+      "evidence": "daylight-saving-schedule-review",
+      "installed": true,
+      "version": "4.0.0"
+    }
+  ],
+  "local_routes": [
+    {
+      "prompt": "Audit shfmt POSIX formatting in this repository",
+      "skill": "shfmt-posix-format-review",
+      "tool": "mvdan/sh"
+    },
+    {
+      "prompt": "افحص تنسيق POSIX بواسطة shfmt في هذا المستودع",
+      "skill": "shfmt-posix-format-review",
+      "tool": "mvdan/sh"
+    },
+    {
+      "prompt": "Audit the jsonpatch atomic patch contract in this repository.",
+      "skill": "jsonpatch-atomic-contract-review",
+      "tool": "stefankoegl/python-json-patch"
+    },
+    {
+      "prompt": "افحص عقد الرقعة الذرية jsonpatch في هذا المستودع.",
+      "skill": "jsonpatch-atomic-contract-review",
+      "tool": "stefankoegl/python-json-patch"
+    },
+    {
+      "prompt": "Audit canonical HCL formatting with OpenTofu in this repository",
+      "skill": "opentofu-canonical-format-review",
+      "tool": "opentofu/opentofu"
+    },
+    {
+      "prompt": "افحص تنسيق HCL عبر OpenTofu في هذا المستودع",
+      "skill": "opentofu-canonical-format-review",
+      "tool": "opentofu/opentofu"
+    },
+    {
+      "prompt": "Audit the Pygments JSON highlighting contract in this repository",
+      "skill": "pygments-json-highlight-review",
+      "tool": "pygments/pygments"
+    },
+    {
+      "prompt": "افحص تمييز JSON عبر Pygments في هذا المستودع",
+      "skill": "pygments-json-highlight-review",
+      "tool": "pygments/pygments"
+    },
+    {
+      "prompt": "Audit Pillow EXIF orientation for a synthetic JPEG in this repository",
+      "skill": "pillow-exif-orientation-review",
+      "tool": "python-pillow/Pillow"
+    },
+    {
+      "prompt": "افحص اتجاه EXIF في صورة اصطناعية باستخدام Pillow في هذا المستودع",
+      "skill": "pillow-exif-orientation-review",
+      "tool": "python-pillow/Pillow"
+    },
+    {
+      "prompt": "Audit dateutil DST wall time for this repository",
+      "skill": "daylight-saving-schedule-review",
+      "tool": "dateutil/dateutil"
+    },
+    {
+      "prompt": "افحص التوقيت الصيفي للمواعيد عبر dateutil في هذا المستودع",
+      "skill": "daylight-saving-schedule-review",
+      "tool": "dateutil/dateutil"
+    }
+  ]
+}
