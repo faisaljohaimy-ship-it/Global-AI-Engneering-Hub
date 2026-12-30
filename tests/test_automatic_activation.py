@@ -4,6 +4,7 @@ import json
 import importlib.util
 import os
 import pathlib
+import re
 import selectors
 import shutil
 import subprocess
@@ -12,7 +13,7 @@ import tempfile
 import unittest
 from unittest import mock
 
-from engineering_os import automatic, gaie_memory, orchestration, project_registry, skill_fabric
+from engineering_os import automatic, automatic_hooks, gaie_memory, orchestration, project_registry, skill_fabric
 
 
 ROOT = pathlib.Path(automatic.__file__).resolve().parents[1]
@@ -57,12 +58,99 @@ class AutomaticActivationTests(unittest.TestCase):
         self.assertEqual(result.get("capabilities", []), [])
 
     def test_qualified_routes_select_only_the_recorded_skill_and_tool(self):
-        evidence = json.loads((ROOT / "docs/evidence/f1-codex-qualification.json").read_text())
-        for route in evidence["local_routes"]:
-            with self.subTest(prompt=route["prompt"]):
-                result = self.classify(route["prompt"])
-                self.assertEqual(result["skill"], route["skill"])
-                self.assertEqual(result["capabilities"], [route["tool"]])
+        evidence_directory = ROOT / "docs/evidence"
+        paths = [evidence_directory / "f1-codex-qualification.json"]
+        paths.extend(path for path in sorted(evidence_directory.glob("f1-codex-qualification-wave*.json"))
+                     if path.name != "f1-codex-qualification-wave2.json")  # Wave 2 has no route contract.
+        for path in paths:
+            evidence = json.loads(path.read_text())
+            for route in evidence["local_routes"]:
+                with self.subTest(prompt=route["prompt"]):
+                    result = self.classify(route["prompt"])
+                    self.assertEqual(result.get("skill"), route["skill"])
+                    self.assertEqual(result.get("capabilities"), [route["tool"]])
+
+    def test_scoped_audit_tools_stay_idle_for_neighboring_requests(self):
+        cases = (
+            ("Audit JavaScript module types in this repository", "microsoft/typescript"),
+            ("Audit Casbin roles in this repository", "casbin/pycasbin"),
+            ("Audit PostgreSQL column names in this repository", "electric-sql/pglite"),
+            ("Audit SPDX expression allowlist in this repository", "anchore/syft"),
+            ("Audit PCM MP3 metadata in this repository", "ffmpeg/ffmpeg"),
+            ("Audit Git diff line budget in this repository", "gnu/diffutils"),
+            ("Audit Kubernetes Deployment schema in this repository", "yannh/kubeconform"),
+            ("Audit the text policy in this repository", "editorconfig-checker/editorconfig-checker"),
+            ("Audit GoogleTest test names in this repository", "google/googletest"),
+            ("Audit npm workspace lockfile links in this repository", "pnpm/pnpm"),
+            ("Audit a Helm Deployment render fixture in this repository", "helm/helm"),
+            ("Audit npm lockfile advisories in this repository", "google/osv-scanner"),
+            ("Audit Valkey memory configuration in this repository", "valkey-io/valkey"),
+            ("Audit Python lint for unused imports in this repository", "python/cpython"),
+            ("Audit Git repository size in this repository", "git/git"),
+            ("Audit HTTPX dependency versions in this repository", "encode/httpx"),
+            ("Audit Graphviz node label spelling in this repository", "mdaines/viz-js"),
+            ("Audit Polars column names in this repository", "pola-rs/polars"),
+            ("Audit the dependency version range in this repository", "tox-dev/pipdeptree"),
+            ("Audit GitIgnore comments in this repository", "cpburnz/python-pathspec"),
+            ("Audit WebAssembly memory usage in this repository", "WebAssembly/wabt"),
+            ("Audit Pydantic AI release information in this repository", "pydantic/pydantic-ai"),
+            ("Audit Inspect AI release notes in this repository", "UKGovernmentBEIS/inspect_ai"),
+            ("Audit shell dependencies in this repository", "mvdan/sh"),
+            ("Audit a Git patch without applying changes in this repository", "stefankoegl/python-json-patch"),
+            ("Audit OpenTofu provider configuration in this repository", "opentofu/opentofu"),
+            ("Audit JSON object syntax in this repository", "pygments/pygments"),
+            ("Audit image names in this repository", "python-pillow/Pillow"),
+            ("Audit dateutil version information in this repository", "dateutil/dateutil"),
+            ("Audit a Docker image inventory in this repository", "hadolint/hadolint"),
+            ("Audit Python dependency versions in this repository", "PyCQA/isort"),
+            ("Audit NATS deployment settings in this repository", "nats-io/nats-server"),
+            ("Audit Markdown links in this repository", "hukkin/mdformat"),
+            ("Audit Arrow dependency versions in this repository", "apache/arrow"),
+            ("Audit WebAssembly memory usage in this repository", "bytecodealliance/wasmtime"),
+            ("Audit JSON indentation in this repository", "trailofbits/rfc8785.py"),
+            ("Audit a list of labels in this repository", "rapidfuzz/RapidFuzz"),
+            ("Audit ONNX runtime version in this repository", "onnx/onnx"),
+            ("Audit Bazel lockfile syntax in this repository", "bazelbuild/buildtools"),
+            ("Audit UTC date parsing in this repository", "spulec/freezegun"),
+            ("Audit a Markdown table width in this repository", "Textualize/rich"),
+            ("Audit a JSON Schema release note in this repository", "python-jsonschema/jsonschema"),
+            ("Audit a NetworkX graph export in this repository", "networkx/networkx"),
+            ("Audit CSS selector ordering in this repository", "Kozea/tinycss2"),
+            ("Audit gettext placeholders in this repository", "izimobil/polib"),
+            ("Audit Jinja2 template rendering speed in this repository", "pallets/jinja"),
+            ("Audit service URLs in this repository", "python-hyper/rfc3986"),
+            ("Audit a unit label style guide in this repository", "hgrecco/pint"),
+            ("Audit a Z3 release note in this repository", "Z3Prover/z3"),
+            ("Audit a regex dependency version in this repository", "mrabarnett/mrab-regex"),
+            ("Audit an NDJSON export schema in this repository", "wbolster/jsonlines"),
+            ("Audit Hyperfine release notes in this repository", "sharkdp/hyperfine"),
+            ("Audit a spreadsheet input format in this repository", "jmcnamara/XlsxWriter"),
+            ("Audit a PDFMiner dependency version in this repository", "pdfminer/pdfminer.six"),
+            ("Audit Word file size in this repository", "python-openxml/python-docx"),
+            ("Audit a pathvalidate dependency pin in this repository", "thombashi/pathvalidate"),
+            ("Audit CSS whitespace in this repository", "google/brotli"),
+            ("Audit Difftastic release notes in this repository", "Wilfred/difftastic"),
+            ("Audit a JSON export format in this repository", "msgpack/msgpack-python"),
+            ("Audit structured log retention in this repository", "hynek/structlog"),
+            ("Audit fsspec release notes in this repository", "fsspec/filesystem_spec"),
+            ("Audit Codex startup hook timing in this repository", "pytest-dev/pluggy"),
+            ("Audit cachetools package metadata in this repository", "tkem/cachetools"),
+            ("Audit a public WebSocket API schema in this repository", "python-websockets/websockets"),
+            ("Audit Shapely release history in this repository", "shapely/shapely"),
+            ("Audit JSON Patch application in this repository", "stefankoegl/python-json-pointer"),
+            ("Audit scheduled job permissions in this repository", "pallets-eco/croniter"),
+            ("Audit Arabic terminal cell width in this repository", "MeirKriheli/python-bidi"),
+            ("Audit Click release metadata in this repository", "pallets/click"),
+            ("Audit a QR camera capture in this repository", "lincolnloop/python-qrcode"),
+            ("Audit Tenacity package metadata in this repository", "jd/tenacity"),
+            ("Audit dotenv release metadata in this repository", "theskumar/python-dotenv"),
+            ("Audit HTTP/1 stream isolation in this repository", "python-hyper/h2"),
+            ("Audit platformdirs release metadata in this repository", "tox-dev/platformdirs"),
+            ("Audit PEP 508 dependency metadata in this repository", "pypa/pyproject-metadata"),
+        )
+        for prompt, tool in cases:
+            with self.subTest(prompt=prompt):
+                self.assertNotIn(tool, self.classify(prompt).get("capabilities", []))
 
     def test_new_local_audits_select_one_tool_in_english_and_arabic(self):
         cases = (
@@ -94,6 +182,16 @@ class AutomaticActivationTests(unittest.TestCase):
         ambiguous = self.classify("Audit Python lint for unused imports and the OPA decision table in this repository")
         self.assertEqual(ambiguous["status"], "needs-clarification")
         self.assertEqual(ambiguous.get("capabilities", []), [])
+
+    def test_mixed_spdx_attribution_and_expression_request_requires_scope(self):
+        result = self.classify("Audit SPDX license expression allowlist in this repository")
+        self.assertEqual(result["status"], "needs-clarification")
+        self.assertEqual(result.get("capabilities", []), [])
+
+    def test_mixed_openai_and_qwen_token_budget_match_requires_scope(self):
+        result = self.classify("Audit Qwen prompt token budget in this repository")
+        self.assertEqual(result["status"], "needs-clarification")
+        self.assertEqual(result.get("capabilities", []), [])
 
     def test_pinned_snapshot_uses_metadata_for_a_thousand_skills(self):
         runtime = self.checkout / "engineering_os" / "automatic_hooks.py"
@@ -375,17 +473,189 @@ class AutomaticActivationTests(unittest.TestCase):
                 else:
                     self.assertFalse(run.stdout.strip())
 
+    def test_pinned_plugin_runtime_routes_with_a_git_that_lacks_no_lazy_fetch(self):
+        """L6-QA-01: Git before 2.44 rejects --no-lazy-fetch (exit 129), which silenced routing."""
+        real_git = shutil.which("git")
+        shim = self.root / "old-git"
+        shim.mkdir()
+        (shim / "git").write_text(
+            "#!/bin/sh\n"
+            'for a in "$@"; do [ "$a" = --no-lazy-fetch ] && { echo "unknown option: $a" >&2; exit 129; }; done\n'
+            f'[ "$GIT_NO_LAZY_FETCH" = 1 ] && [ -z "$GIT_ALLOW_PROTOCOL" ] || exit 3\nexec "{real_git}" "$@"\n')
+        (shim / "git").chmod(0o755)
+        revision = subprocess.check_output(["git", "-C", str(ROOT), "rev-parse", "HEAD"], text=True,
+                                           timeout=10).strip()
+        env = self.hook_environment(GAIE_AUTOMATIC_HUB_ROOT=str(ROOT), GAIE_AUTOMATIC_HUB_REVISION=revision,
+                                    PATH=f"{shim}{os.pathsep}{os.defpath}")
+        dispatcher = ROOT / "plugins/gaie-universal/hooks/dispatch.py"
+        for prompt in AUDIT_PROMPTS:
+            with self.subTest(prompt=prompt):
+                run = subprocess.run(
+                    [sys.executable, "-I", "-S", "-B", str(dispatcher)], env=env, cwd=self.checkout,
+                    input=json.dumps({"hook_event_name": "UserPromptSubmit", "cwd": str(self.checkout),
+                                      "prompt": prompt}),
+                    capture_output=True, text=True, timeout=10)
+                self.assertEqual(run.returncode, 0, run.stderr)
+                self.assertIn("gaie-audit", json.loads(run.stdout)["hookSpecificOutput"]["additionalContext"])
+
+    def test_codex_plugin_matches_startup_and_resume_once(self):
+        manifest = json.loads((ROOT / "plugins/gaie-universal/hooks/hooks.json").read_text())
+        groups = manifest["hooks"]["SessionStart"]
+        for source in ("startup", "resume", "compact", "clear", "restartup", "resume-other", ""):
+            with self.subTest(source=source):
+                handlers = [hook for group in groups if re.search(group["matcher"], source)
+                            for hook in group["hooks"]]
+                self.assertEqual(len(handlers), 1 if source in ("startup", "resume") else 0)
+
+    def test_resume_does_not_replay_orientation_or_consume_the_next_prompt(self):
+        claude = ROOT / ".claude/f1-automatic/hook.py"
+        session = {"cwd": str(self.checkout), "session_id": "fixture-thread"}
+
+        def dispatch(client, event):
+            payload = json.dumps({**session, **event})
+            if client == "codex":
+                run = self.run_hook(payload)
+            else:
+                mode = "start" if event["hook_event_name"] == "SessionStart" else "prompt"
+                run = subprocess.run(
+                    [sys.executable, "-I", "-B", str(claude), mode],
+                    cwd=self.checkout, env=self.hook_environment(), input=payload,
+                    capture_output=True, text=True, timeout=10,
+                )
+            self.assertEqual(run.returncode, 0, run.stderr)
+            self.assertNotIn(session["session_id"], run.stdout)
+            self.assertNotIn(str(self.checkout), run.stdout)
+            if not run.stdout.strip():
+                return ""
+            output = json.loads(run.stdout)["hookSpecificOutput"]
+            self.assertEqual(output["hookEventName"], event["hook_event_name"])
+            return output["additionalContext"]
+
+        for client in ("codex", "claude"):
+            with self.subTest(client=client):
+                start = {"hook_event_name": "SessionStart", "source": "startup"}
+                resume = {**start, "source": "resume"}
+                orientation = dispatch(client, start)
+                self.assertTrue(orientation.startswith(automatic.STARTUP_CONTEXT))
+                self.assertEqual(orientation.count("F1 startup."), 1)
+                self.assertLessEqual(len(orientation.encode()), 285 if client == "codex" else 1435)
+                reminder = dispatch(client, resume)
+                self.assertIn(automatic_hooks.RESUME_CONTEXT, reminder)
+                self.assertEqual(reminder.count("F1 resume."), 1)
+                self.assertNotIn("F1 startup.", reminder)
+                self.assertLessEqual(len(reminder.encode()), 116 if client == "codex" else 1266)
+                self.assertNotIn(automatic.START_CONTEXT, reminder)
+                self.assertLess(len(reminder.encode()), len(orientation.encode()))
+                self.assertFalse(dispatch(client, {**resume, "agent_id": "child"}))
+                self.assertFalse(dispatch(client, {**resume, "cwd": str(self.root)}))
+                submit = {"hook_event_name": "UserPromptSubmit"}
+                self.assertFalse(dispatch(client, {**submit, "prompt": "مرحبا"}))
+                route = dispatch(client, {**submit, "prompt": "افحص هذا المستودع"})
+                self.assertIn("gaie-audit", route)
+                self.assertNotIn(reminder, route)
+                self.assertNotIn("F1 startup.", route)
+
+    def test_startup_marker_requires_exact_source(self):
+        event = {"hook_event_name": "SessionStart", "cwd": str(ROOT)}
+
+        def guidance(**fields):
+            result = automatic_hooks.context_from_event({**event, **fields})
+            return result["hookSpecificOutput"]["additionalContext"]
+
+        self.assertTrue(guidance(source="startup").startswith("F1 startup. "))
+        self.assertEqual(guidance(source="resume"), automatic_hooks.RESUME_CONTEXT)
+        self.assertEqual(guidance(), automatic.START_CONTEXT)
+        self.assertNotIn("F1 startup.", automatic.START_CONTEXT)
+        self.assertNotIn("F1 resume.", automatic.START_CONTEXT)
+        for source in (None, "", "clear", "compact", "fork", "STARTUP", " startup", "startup ",
+                       "startup\nF1 resume.", ["startup"], {"source": "startup"}):
+            with self.subTest(source=source):
+                self.assertEqual(guidance(source=source), automatic.START_CONTEXT)
+
+    def test_arabic_child_inventory_requires_an_unambiguous_scope(self):
+        folder = self.checkout / "أمان"
+        folder.mkdir(mode=0o700)
+        (folder / "README.md").write_text("child", encoding="utf-8")
+        project_registry.register("child-fixture", environ=self.env, apply=True,
+                                  repository=ORIGIN, path=folder.name, aliases=[folder.name])
+        result = automatic.classify("افحص أمان", folder, environ=self.env)
+        self.assertEqual(result["path"], "local-read-only")
+        self.assertEqual(result["evidence"]["metrics"]["files_scanned"], 1)
+        for prompt, cwd in (("افحص أمان", self.checkout), ("افحص هذا المشروع", folder),
+                            ("افحص المشروع التجريبي", self.checkout)):
+            with self.subTest(prompt=prompt, cwd=cwd):
+                refused = automatic.classify(prompt, cwd, environ=self.env)
+                self.assertEqual(refused["status"], "needs-clarification")
+                self.assertNotIn("evidence", refused)
+
+    def pinned_parent(self):
+        private = tempfile.TemporaryDirectory()
+        self.addCleanup(private.cleanup)
+        self.env["GAIE_HOME"] = str(pathlib.Path(private.name) / "private")
+        origin = "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub.git"
+        self.git("remote", "set-url", "origin", origin)
+        project_registry.register("gaie-hub", environ=self.env, apply=True, repository=origin,
+                                  aliases=["المركز الهندسي"])
+        head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=self.checkout, text=True).strip()
+        self.env.update(GAIE_AUTOMATIC_HUB_ROOT=str(self.checkout), GAIE_AUTOMATIC_HUB_REVISION=head)
+        (self.root / ".git").mkdir()  # Empty mount in a managed workspace.
+
+    def parent_event(self, name="SessionStart", **fields):
+        return automatic_hooks.context_from_event(
+            {"hook_event_name": name, "cwd": str(self.root), **fields},
+            environ=self.env, hub_root=self.checkout)
+
+    def test_pinned_parent_lifecycle_and_explicit_audit(self):
+        self.pinned_parent()
+        for source, expected in (("startup", automatic.STARTUP_CONTEXT), ("resume", automatic_hooks.RESUME_CONTEXT)):
+            output = self.parent_event(source=source)
+            self.assertEqual(output["hookSpecificOutput"]["additionalContext"], expected)
+        self.assertIsNone(self.parent_event(agent_id="child"))
+        self.assertIsNone(self.parent_event("UserPromptSubmit", prompt="hello"))
+        with mock.patch.object(automatic.gaie_inventory, "inventory", wraps=automatic.gaie_inventory.inventory) as scan:
+            for text in ("افحص هذا المستودع", "Audit demo-project", "Upgrade gaie-hub", "Release gaie-hub"):
+                result = self.parent_event("UserPromptSubmit", prompt=text)
+                self.assertIn("Confirm", result["hookSpecificOutput"]["additionalContext"])
+            scan.assert_not_called()
+            for text in ("راجع مشروع المركز الهندسي الحالي", "Audit project gaie-hub for documentation"):
+                routed = self.parent_event("UserPromptSubmit", prompt=text)
+                context = routed["hookSpecificOutput"]["additionalContext"]
+                self.assertIn("Verified Hub checkout: ./checkout/", context)
+                self.assertIn("./checkout/skills/gaie-audit/SKILL.md", context)
+                self.assertNotIn(str(self.root), context)
+            scan.assert_not_called()
+            output = self.parent_event("UserPromptSubmit", prompt="افحص المركز الهندسي")
+            self.assertIn("Files observed:", output["hookSpecificOutput"]["additionalContext"])
+            self.assertIn("./checkout/skills/gaie-audit/SKILL.md", output["hookSpecificOutput"]["additionalContext"])
+            scan.assert_called_once_with(self.checkout, isolate_checkouts=True)
+
+    def test_pinned_parent_rejects_invalid_scope(self):
+        self.pinned_parent()
+        for key in ("GAIE_AUTOMATIC_HUB_ROOT", "GAIE_AUTOMATIC_HUB_REVISION"):
+            with mock.patch.dict(self.env, {key: "invalid"}):
+                self.assertIsNone(self.parent_event())
+        self.assertIsNone(self.parent_event(cwd=str(self.root.parent)))
+        self.git("remote", "set-url", "origin", ORIGIN)
+        self.assertIsNone(self.parent_event())
+        self.git("remote", "set-url", "origin", "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub.git")
+        (self.root / ".git" / "HEAD").touch()
+        self.assertIsNone(self.parent_event())
+
     def test_session_start_provides_bounded_guidance_only_in_registered_checkout(self):
-        event = {"hook_event_name": "SessionStart", "cwd": str(self.checkout), "source": "startup"}
-        run = self.run_hook(json.dumps(event), GAIE_AUTOMATIC_RECORD="1")
-        self.assertEqual(run.returncode, 0, run.stderr)
-        output = json.loads(run.stdout)["hookSpecificOutput"]
-        self.assertEqual(output["hookEventName"], "SessionStart")
-        self.assertEqual(output["additionalContext"], automatic.START_CONTEXT)
-        self.assertNotIn(str(self.checkout), run.stdout)
-        unregistered = self.run_hook(json.dumps({**event, "cwd": str(self.root)}), GAIE_AUTOMATIC_RECORD="1")
-        self.assertEqual(unregistered.returncode, 0, unregistered.stderr)
-        self.assertFalse(unregistered.stdout.strip())
+        for source in ("startup", "resume"):
+            with self.subTest(source=source):
+                event = {"hook_event_name": "SessionStart", "cwd": str(self.checkout), "source": source}
+                run = self.run_hook(json.dumps(event), GAIE_AUTOMATIC_RECORD="1")
+                self.assertEqual(run.returncode, 0, run.stderr)
+                output = json.loads(run.stdout)["hookSpecificOutput"]
+                self.assertEqual(output["hookEventName"], "SessionStart")
+                expected = automatic_hooks.RESUME_CONTEXT if source == "resume" else automatic.STARTUP_CONTEXT
+                self.assertEqual(output["additionalContext"], expected)
+                self.assertNotIn(str(self.checkout), run.stdout)
+                for extra in ({"cwd": str(self.root)}, {"agent_id": "child"}):
+                    ignored = self.run_hook(json.dumps({**event, **extra}), GAIE_AUTOMATIC_RECORD="1")
+                    self.assertEqual(ignored.returncode, 0, ignored.stderr)
+                    self.assertFalse(ignored.stdout.strip())
         self.assertFalse((self.home / "memory").exists())
 
 

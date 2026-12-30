@@ -1,0 +1,173 @@
+{
+  "schema_version": 1,
+  "base_revision": "0e8d0da6fd57a5e9d7a8ff9a6be73ab8e05e1ea7",
+  "recorded_at_utc": "2026-12-06T18:48:40.657428+00:00",
+  "scope": "Local synthetic Unix XDG lookups and controlled local routing. No persistent installation or native live host acceptance.",
+  "coordination": {
+    "branch": "codex/f1-wave22-platformdirs-20261206",
+    "owner": "codex"
+  },
+  "environment": {
+    "identity_sha256": "41b84da877e14229ff98c04aaee5bf4277b146db27f83e4eb62c5ae135ef2ff0",
+    "kind": "local"
+  },
+  "local_routes": [
+    {
+      "prompt": "Audit platformdirs XDG paths in this repository",
+      "skill": "platformdirs-xdg-review",
+      "tool": "tox-dev/platformdirs"
+    },
+    {
+      "prompt": "دقّق مسارات XDG لمنصة platformdirs في هذا المستودع",
+      "skill": "platformdirs-xdg-review",
+      "tool": "tox-dev/platformdirs"
+    }
+  ],
+  "observations": [
+    {
+      "id": "skill:platformdirs-xdg-review",
+      "source_sha256": "d08a6597baea5f37f26f85dca7c37de751fa91661d3182f309ec5592644dfea6",
+      "status": "passed",
+      "evidence": "platformdirs-xdg-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "tox-dev/platformdirs",
+      "source_sha256": "38554e78d37c75e681dce073691cee8ee70081614e408ef6e1a7b8e039660ac4",
+      "status": "passed",
+      "evidence": "platformdirs-xdg-review",
+      "installed": null,
+      "version": "4.14.9"
+    }
+  ],
+  "proofs": {
+    "platformdirs-xdg-review": {
+      "status": "passed",
+      "owner": "codex",
+      "skill": "platformdirs-xdg-review",
+      "tool": "tox-dev/platformdirs",
+      "version": "4.14.9",
+      "license": "MIT",
+      "source": "https://github.com/tox-dev/platformdirs",
+      "revision": "9b3e5caac466ede000ca9430a8a076e34c9f22cd",
+      "publisher_scope": "File identity with official PyPI and tagged GitHub source. Full publisher certificate trust-chain and transparency verification are separate.",
+      "publisher_evidence_sha256": "05ef293a603af649d33cf6f0836f1e1ce852188ebebb8c4ca0182fae58296e5d",
+      "publisher_source": "https://github.com/tox-dev/platformdirs/tree/9b3e5caac466ede000ca9430a8a076e34c9f22cd",
+      "permissions": "Governor strict offline with read-only filesystem, fixed synthetic HOME and no directory creation.",
+      "cost_incremental_usd": 0,
+      "wheel_sha256": "d0d3a23e7ff282cfa94b77f5a22b81030dcb68ba0430f90c74f4bd8d090782ea",
+      "sdist_sha256": "c6b188e03ffd4dfe1bf8c4bcb47cd94711af244a9852dbff60297bd753684d5d",
+      "proof_sha256": "566925113741b66054790292590e9fcddaeb7323b6038df1561f86fabf4847fc",
+      "tracked_sources": {
+        "engineering_os/__init__.py": "3b480d69dd6d595e5929668d3daa3aece10ae92700bc58e65b800660b01c9d66",
+        "engineering_os/contracts.py": "9420fbae0dca830d2719b755983ae61b53265a3413128c34b428c84b8e93ec23",
+        "engineering_os/governor.py": "338420c31a4f31f68c1b8efd22917b1b29dd4652ba0effae3eb7df42d066aa15",
+        "scripts/probe_platformdirs_xdg_contract.py": "90fb9c5666928db0266668d13c9c9260fae7b4ce86f4e9d38bd7d4831b0051b9",
+        "scripts/security_scan.py": "b42c7fc9bc0377bce5580b9bc0a2d9d55e6efa085cc6012c98bc086fcf9a83d4",
+        "skills/platformdirs-xdg-review/SKILL.md": "a581a302e9de3ba765070760df2010ec8327860ee015e88bf24878a5465052ca",
+        "swarm/phase3/cage.py": "ef169e7e84b78a01ba322dbc5ffb2fc9cd08b29ef81f79261bbcded490eeeacd",
+        "tools/platformdirs-xdg-contract/README.md": "a8ce98df3ffa8b174eddc88f9e45501217233eb664b64f7e98660b548fdb23c1",
+        "tools/platformdirs-xdg-contract/check.py": "3f68d10c2586623ccb3a6a18f4bef44d01a80ca0566389cbc5095846ba215535",
+        "tools/platformdirs-xdg-contract/worker.py": "6efed33fff73ec7c0799ee6cf6094d67a8e2d693468ef26c82f5cfe44800a9b6"
+      },
+      "routing": [
+        {
+          "prompt": "Audit platformdirs XDG paths in this repository",
+          "skill": "platformdirs-xdg-review",
+          "tool": "tox-dev/platformdirs"
+        },
+        {
+          "prompt": "دقّق مسارات XDG لمنصة platformdirs في هذا المستودع",
+          "skill": "platformdirs-xdg-review",
+          "tool": "tox-dev/platformdirs"
+        }
+      ],
+      "runtime": {
+        "python": "Python 3.13.5",
+        "isolation": "governor-strict-offline"
+      },
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "absolute_xdg_overrides": {
+            "exit": 0,
+            "directories": {
+              "cache": "/fixture/xdg/cache/f1-sample/2",
+              "config": "/fixture/xdg/config/f1-sample/2",
+              "data": "/fixture/xdg/data/f1-sample/2",
+              "state": "/fixture/xdg/state/f1-sample/2"
+            },
+            "isolation": {
+              "filesystem": true,
+              "network": true
+            },
+            "profile": "explicit",
+            "status": "matched",
+            "version": "4.14.9"
+          },
+          "relative_empty_and_unset_fallbacks": {
+            "exit": 0,
+            "directories": {
+              "cache": "/fixture/home/.cache/f1-sample/2",
+              "config": "/fixture/home/.config/f1-sample/2",
+              "data": "/fixture/home/.local/share/f1-sample/2",
+              "state": "/fixture/home/.local/state/f1-sample/2"
+            },
+            "isolation": {
+              "filesystem": true,
+              "network": true
+            },
+            "profile": "fallback",
+            "status": "matched",
+            "version": "4.14.9"
+          },
+          "cache_mismatch": {
+            "exit": 1,
+            "directories": {
+              "cache": "/fixture/xdg/cache/f1-sample/2",
+              "config": "/fixture/xdg/config/f1-sample/2",
+              "data": "/fixture/xdg/data/f1-sample/2",
+              "state": "/fixture/xdg/state/f1-sample/2"
+            },
+            "isolation": {
+              "filesystem": true,
+              "network": true
+            },
+            "profile": "explicit",
+            "status": "xdg-contract-mismatch",
+            "version": "4.14.9"
+          },
+          "fallback_cache_mismatch": {
+            "exit": 1,
+            "directories": {
+              "cache": "/fixture/home/.cache/f1-sample/2",
+              "config": "/fixture/home/.config/f1-sample/2",
+              "data": "/fixture/home/.local/share/f1-sample/2",
+              "state": "/fixture/home/.local/state/f1-sample/2"
+            },
+            "isolation": {
+              "filesystem": true,
+              "network": true
+            },
+            "profile": "fallback",
+            "status": "xdg-contract-mismatch",
+            "version": "4.14.9"
+          },
+          "missing_wheel": {
+            "exit": 2,
+            "status": "refused"
+          },
+          "modified_wheel": {
+            "exit": 2,
+            "status": "refused"
+          },
+          "symbolic_wheel": {
+            "exit": 2,
+            "status": "refused"
+          }
+        }
+      }
+    }
+  }
+}

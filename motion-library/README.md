@@ -38,3 +38,9 @@ seeks frames deterministically and pipes them to the locally available FFmpeg; n
 or private media is stored in this repository.
 
 Recovered the twelve exact entries of MOTION_CATALOG.csv. The previous Q∞ pack described a 120-variant catalog and a source Remotion sample; the full archive has not been recovered in this pass. This library adds categorized design specifications for UI, cinematic video, typography, data visualization, spatial 3D and interactive effects. No private film, voice, customer assets or third-party code is published. Use reduced-motion alternatives, deterministic frames, RTL-safe text, asset license review and browser/device performance tests. New CSS scroll-trigger and WebGPU features require capability detection and fallbacks. See MOTION_CATALOG.json. External references are implementation starting points, not proof that each effect is documented or implemented there.
+
+## State-driven motion recipes
+
+`runtime/state-motion.mjs` provides ten bilingual recipes. Import `createStateMotionController` with the existing `hub-motion.mjs` player; the application supplies real state and lifecycle events, accessible static content, and any non-visual callback. Cancel or dispose previous motion on replacement or removal. System reduced-motion and hidden-document state take precedence over optional animation. Register the existing `pack:motion-runtime` from a reviewed commit to receive both modules.
+
+Run `node --test tests/test_state_motion.mjs` from the hub. Unit and schema validation do not establish browser playback, mobile performance, GPU operation, actual streaming, or external engine installation. Record separate browser and host acceptance before asserting those states. For third-party renderers consult the discovery-only `interactive-motion-runtime` pack; do not stack independent render loops or automatically install candidates.

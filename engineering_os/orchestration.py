@@ -8,7 +8,6 @@ Leases fence coordinator writes, not arbitrary edits made outside this protocol.
 import argparse
 import contextlib
 import copy
-import fcntl
 import hashlib
 import json
 import math
@@ -132,7 +131,19 @@ def _receipts(value):
     return result
 
 
+def _state_locks():
+    """Keep pure validation and hashing portable. Real state requires POSIX ownership and locks."""
+    try:
+        import fcntl
+    except ImportError:
+        raise CoordinationError("Private state requires POSIX locks. Use Linux or WSL.") from None
+    if not hasattr(fcntl, "flock") or not hasattr(os, "geteuid"):
+        raise CoordinationError("Private state requires POSIX ownership and locks. Use Linux or WSL.")
+    return fcntl
+
+
 def _safe_directory(path):
+    _state_locks()
     path = pathlib.Path(path).absolute()
     for ancestor in [path, *path.parents]:
         if ancestor.is_symlink():
@@ -148,6 +159,7 @@ def _safe_directory(path):
 
 
 def _open_private(path, flags):
+    _state_locks()
     fd = os.open(path, flags | os.O_NOFOLLOW | os.O_NONBLOCK, 0o600)
     info = os.fstat(fd)
     if not stat.S_ISREG(info.st_mode) or info.st_uid != os.geteuid() or info.st_nlink != 1 or stat.S_IMODE(info.st_mode) & 0o077:
@@ -329,6 +341,7 @@ class TaskStore:
 
     @contextlib.contextmanager
     def _locked(self):
+        fcntl = _state_locks()
         _safe_directory(self.directory)
         fd = _open_private(self.directory / "store.lock", os.O_RDWR | os.O_CREAT)
         try:
