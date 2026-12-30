@@ -4,6 +4,7 @@ import json
 import importlib.util
 import os
 import pathlib
+import re
 import selectors
 import shutil
 import subprocess
@@ -12,7 +13,7 @@ import tempfile
 import unittest
 from unittest import mock
 
-from engineering_os import automatic, gaie_memory, orchestration, project_registry, skill_fabric
+from engineering_os import automatic, automatic_hooks, gaie_memory, orchestration, project_registry, skill_fabric
 
 
 ROOT = pathlib.Path(automatic.__file__).resolve().parents[1]
@@ -497,17 +498,164 @@ class AutomaticActivationTests(unittest.TestCase):
                 self.assertEqual(run.returncode, 0, run.stderr)
                 self.assertIn("gaie-audit", json.loads(run.stdout)["hookSpecificOutput"]["additionalContext"])
 
+    def test_codex_plugin_matches_startup_and_resume_once(self):
+        manifest = json.loads((ROOT / "plugins/gaie-universal/hooks/hooks.json").read_text())
+        groups = manifest["hooks"]["SessionStart"]
+        for source in ("startup", "resume", "compact", "clear", "restartup", "resume-other", ""):
+            with self.subTest(source=source):
+                handlers = [hook for group in groups if re.search(group["matcher"], source)
+                            for hook in group["hooks"]]
+                self.assertEqual(len(handlers), 1 if source in ("startup", "resume") else 0)
+
+    def test_resume_does_not_replay_orientation_or_consume_the_next_prompt(self):
+        claude = ROOT / ".claude/f1-automatic/hook.py"
+        session = {"cwd": str(self.checkout), "session_id": "fixture-thread"}
+
+        def dispatch(client, event):
+            payload = json.dumps({**session, **event})
+            if client == "codex":
+                run = self.run_hook(payload)
+            else:
+                mode = "start" if event["hook_event_name"] == "SessionStart" else "prompt"
+                run = subprocess.run(
+                    [sys.executable, "-I", "-B", str(claude), mode],
+                    cwd=self.checkout, env=self.hook_environment(), input=payload,
+                    capture_output=True, text=True, timeout=10,
+                )
+            self.assertEqual(run.returncode, 0, run.stderr)
+            self.assertNotIn(session["session_id"], run.stdout)
+            self.assertNotIn(str(self.checkout), run.stdout)
+            if not run.stdout.strip():
+                return ""
+            output = json.loads(run.stdout)["hookSpecificOutput"]
+            self.assertEqual(output["hookEventName"], event["hook_event_name"])
+            return output["additionalContext"]
+
+        for client in ("codex", "claude"):
+            with self.subTest(client=client):
+                start = {"hook_event_name": "SessionStart", "source": "startup"}
+                resume = {**start, "source": "resume"}
+                orientation = dispatch(client, start)
+                self.assertTrue(orientation.startswith(automatic.STARTUP_CONTEXT))
+                self.assertEqual(orientation.count("F1 startup."), 1)
+                self.assertLessEqual(len(orientation.encode()), 285 if client == "codex" else 1435)
+                reminder = dispatch(client, resume)
+                self.assertIn(automatic_hooks.RESUME_CONTEXT, reminder)
+                self.assertEqual(reminder.count("F1 resume."), 1)
+                self.assertNotIn("F1 startup.", reminder)
+                self.assertLessEqual(len(reminder.encode()), 116 if client == "codex" else 1266)
+                self.assertNotIn(automatic.START_CONTEXT, reminder)
+                self.assertLess(len(reminder.encode()), len(orientation.encode()))
+                self.assertFalse(dispatch(client, {**resume, "agent_id": "child"}))
+                self.assertFalse(dispatch(client, {**resume, "cwd": str(self.root)}))
+                submit = {"hook_event_name": "UserPromptSubmit"}
+                self.assertFalse(dispatch(client, {**submit, "prompt": "مرحبا"}))
+                route = dispatch(client, {**submit, "prompt": "افحص هذا المستودع"})
+                self.assertIn("gaie-audit", route)
+                self.assertNotIn(reminder, route)
+                self.assertNotIn("F1 startup.", route)
+
+    def test_startup_marker_requires_exact_source(self):
+        event = {"hook_event_name": "SessionStart", "cwd": str(ROOT)}
+
+        def guidance(**fields):
+            result = automatic_hooks.context_from_event({**event, **fields})
+            return result["hookSpecificOutput"]["additionalContext"]
+
+        self.assertTrue(guidance(source="startup").startswith("F1 startup. "))
+        self.assertEqual(guidance(source="resume"), automatic_hooks.RESUME_CONTEXT)
+        self.assertEqual(guidance(), automatic.START_CONTEXT)
+        self.assertNotIn("F1 startup.", automatic.START_CONTEXT)
+        self.assertNotIn("F1 resume.", automatic.START_CONTEXT)
+        for source in (None, "", "clear", "compact", "fork", "STARTUP", " startup", "startup ",
+                       "startup\nF1 resume.", ["startup"], {"source": "startup"}):
+            with self.subTest(source=source):
+                self.assertEqual(guidance(source=source), automatic.START_CONTEXT)
+
+    def test_arabic_child_inventory_requires_an_unambiguous_scope(self):
+        folder = self.checkout / "أمان"
+        folder.mkdir(mode=0o700)
+        (folder / "README.md").write_text("child", encoding="utf-8")
+        project_registry.register("child-fixture", environ=self.env, apply=True,
+                                  repository=ORIGIN, path=folder.name, aliases=[folder.name])
+        result = automatic.classify("افحص أمان", folder, environ=self.env)
+        self.assertEqual(result["path"], "local-read-only")
+        self.assertEqual(result["evidence"]["metrics"]["files_scanned"], 1)
+        for prompt, cwd in (("افحص أمان", self.checkout), ("افحص هذا المشروع", folder),
+                            ("افحص المشروع التجريبي", self.checkout)):
+            with self.subTest(prompt=prompt, cwd=cwd):
+                refused = automatic.classify(prompt, cwd, environ=self.env)
+                self.assertEqual(refused["status"], "needs-clarification")
+                self.assertNotIn("evidence", refused)
+
+    def pinned_parent(self):
+        private = tempfile.TemporaryDirectory()
+        self.addCleanup(private.cleanup)
+        self.env["GAIE_HOME"] = str(pathlib.Path(private.name) / "private")
+        origin = "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub.git"
+        self.git("remote", "set-url", "origin", origin)
+        project_registry.register("gaie-hub", environ=self.env, apply=True, repository=origin,
+                                  aliases=["المركز الهندسي"])
+        head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=self.checkout, text=True).strip()
+        self.env.update(GAIE_AUTOMATIC_HUB_ROOT=str(self.checkout), GAIE_AUTOMATIC_HUB_REVISION=head)
+        (self.root / ".git").mkdir()  # Empty mount in a managed workspace.
+
+    def parent_event(self, name="SessionStart", **fields):
+        return automatic_hooks.context_from_event(
+            {"hook_event_name": name, "cwd": str(self.root), **fields},
+            environ=self.env, hub_root=self.checkout)
+
+    def test_pinned_parent_lifecycle_and_explicit_audit(self):
+        self.pinned_parent()
+        for source, expected in (("startup", automatic.STARTUP_CONTEXT), ("resume", automatic_hooks.RESUME_CONTEXT)):
+            output = self.parent_event(source=source)
+            self.assertEqual(output["hookSpecificOutput"]["additionalContext"], expected)
+        self.assertIsNone(self.parent_event(agent_id="child"))
+        self.assertIsNone(self.parent_event("UserPromptSubmit", prompt="hello"))
+        with mock.patch.object(automatic.gaie_inventory, "inventory", wraps=automatic.gaie_inventory.inventory) as scan:
+            for text in ("افحص هذا المستودع", "Audit demo-project", "Upgrade gaie-hub", "Release gaie-hub"):
+                result = self.parent_event("UserPromptSubmit", prompt=text)
+                self.assertIn("Confirm", result["hookSpecificOutput"]["additionalContext"])
+            scan.assert_not_called()
+            for text in ("راجع مشروع المركز الهندسي الحالي", "Audit project gaie-hub for documentation"):
+                routed = self.parent_event("UserPromptSubmit", prompt=text)
+                context = routed["hookSpecificOutput"]["additionalContext"]
+                self.assertIn("Verified Hub checkout: ./checkout/", context)
+                self.assertIn("./checkout/skills/gaie-audit/SKILL.md", context)
+                self.assertNotIn(str(self.root), context)
+            scan.assert_not_called()
+            output = self.parent_event("UserPromptSubmit", prompt="افحص المركز الهندسي")
+            self.assertIn("Files observed:", output["hookSpecificOutput"]["additionalContext"])
+            self.assertIn("./checkout/skills/gaie-audit/SKILL.md", output["hookSpecificOutput"]["additionalContext"])
+            scan.assert_called_once_with(self.checkout, isolate_checkouts=True)
+
+    def test_pinned_parent_rejects_invalid_scope(self):
+        self.pinned_parent()
+        for key in ("GAIE_AUTOMATIC_HUB_ROOT", "GAIE_AUTOMATIC_HUB_REVISION"):
+            with mock.patch.dict(self.env, {key: "invalid"}):
+                self.assertIsNone(self.parent_event())
+        self.assertIsNone(self.parent_event(cwd=str(self.root.parent)))
+        self.git("remote", "set-url", "origin", ORIGIN)
+        self.assertIsNone(self.parent_event())
+        self.git("remote", "set-url", "origin", "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub.git")
+        (self.root / ".git" / "HEAD").touch()
+        self.assertIsNone(self.parent_event())
+
     def test_session_start_provides_bounded_guidance_only_in_registered_checkout(self):
-        event = {"hook_event_name": "SessionStart", "cwd": str(self.checkout), "source": "startup"}
-        run = self.run_hook(json.dumps(event), GAIE_AUTOMATIC_RECORD="1")
-        self.assertEqual(run.returncode, 0, run.stderr)
-        output = json.loads(run.stdout)["hookSpecificOutput"]
-        self.assertEqual(output["hookEventName"], "SessionStart")
-        self.assertEqual(output["additionalContext"], automatic.START_CONTEXT)
-        self.assertNotIn(str(self.checkout), run.stdout)
-        unregistered = self.run_hook(json.dumps({**event, "cwd": str(self.root)}), GAIE_AUTOMATIC_RECORD="1")
-        self.assertEqual(unregistered.returncode, 0, unregistered.stderr)
-        self.assertFalse(unregistered.stdout.strip())
+        for source in ("startup", "resume"):
+            with self.subTest(source=source):
+                event = {"hook_event_name": "SessionStart", "cwd": str(self.checkout), "source": source}
+                run = self.run_hook(json.dumps(event), GAIE_AUTOMATIC_RECORD="1")
+                self.assertEqual(run.returncode, 0, run.stderr)
+                output = json.loads(run.stdout)["hookSpecificOutput"]
+                self.assertEqual(output["hookEventName"], "SessionStart")
+                expected = automatic_hooks.RESUME_CONTEXT if source == "resume" else automatic.STARTUP_CONTEXT
+                self.assertEqual(output["additionalContext"], expected)
+                self.assertNotIn(str(self.checkout), run.stdout)
+                for extra in ({"cwd": str(self.root)}, {"agent_id": "child"}):
+                    ignored = self.run_hook(json.dumps({**event, **extra}), GAIE_AUTOMATIC_RECORD="1")
+                    self.assertEqual(ignored.returncode, 0, ignored.stderr)
+                    self.assertFalse(ignored.stdout.strip())
         self.assertFalse((self.home / "memory").exists())
 
 

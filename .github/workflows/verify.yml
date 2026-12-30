@@ -57,6 +57,7 @@ jobs:
       - run: python3 motion-library/springs.py
       - run: python3 motion-library/catalog_status.py
       - run: node --test motion-library/runtime/hub-motion.test.mjs
+      - run: node --test tests/test_state_motion.mjs
       - run: node tests/test_motion_runtime.mjs
       - run: node tests/test_motion_performance.mjs
       - run: node --test tests/test_render_options.mjs

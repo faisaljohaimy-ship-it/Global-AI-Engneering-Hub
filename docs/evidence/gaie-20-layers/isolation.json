@@ -18,21 +18,22 @@
     "kernel": "6.18",
     "libseccomp": true,
     "machine": "x86_64",
-    "max_user_namespaces": "71955",
+    "max_user_namespaces": "15192",
     "measured_here_only": "values hold for this host; other hosts measure their own tier",
-    "python": "3.12.14",
+    "python": "3.14.4",
     "uid_is_root": false,
     "unprivileged_userns_clone": null,
-    "unshare": "unshare from util-linux 2.41.5"
+    "unshare": "unshare from util-linux 2.41.3"
   },
   "measured": true,
-  "measured_on": "2026-12-06",
+  "measured_on": "2026-12-15",
   "not_enforced": [
     "number of processes: a sandbox mapped to uid 0 is exempt from RLIMIT_NPROC (bounded by timeout only)",
     "the base probe does not measure strict profile socket, filesystem or environment restrictions",
     "legacy calls can reach visible unix sockets and opt into the host network",
     "system runtime directories are read-only; legacy calls can also read host /etc",
     "strict runs filter only socket, io_uring_setup, unshare, clone with CLONE_NEWUSER and clone3; other kernel interfaces (keyctl, bpf, perf_event_open, userfaultfd) are not filtered",
+    "a system directory that holds submounts locked by the parent namespace (WSL2 mounts four under /usr) is bound with its submounts, which stay visible; every mount of that tree is read-only, nosuid and nodev (mount_setattr, read back from mountinfo; a host without it falls back to the plain tier); a caller's read path or writable path with such submounts is refused",
     "legacy calls install no seccomp filter: a child can create a nested user namespace and hold a full capability set inside it (the mount walls are locked, measured in pr30-isolation F6)",
     "strict runs show the whole bin directory of a program installed outside the system directories and the whole standard library directory of a Python interpreter (site-packages included); the rest of its install prefix (share/, etc/, include/) stays hidden",
     "legacy and loopback calls mount the whole install prefix (the parent of bin/) of cmd[0] and of the hub's interpreter read-only; a cmd[0] prefix under a home directory or in a directory a non-root user can change is not mounted there (the program exits 127)",
@@ -60,6 +61,7 @@
         "read_outside": "FileNotFoundError:2",
         "remount_rw": "errno:1",
         "signal_host_pid": "ProcessLookupError:3",
+        "system_mounts_open": [],
         "tcp_loopback": "OSError:101",
         "write_inside": "ok",
         "write_outside": "FileNotFoundError:2",
@@ -93,37 +95,37 @@
           [
             "/dev/null",
             "/null",
-            "tmpfs",
+            "devtmpfs",
             "ro"
           ],
           [
             "/dev/zero",
             "/zero",
-            "tmpfs",
+            "devtmpfs",
             "ro"
           ],
           [
             "/dev/full",
             "/full",
-            "tmpfs",
+            "devtmpfs",
             "ro"
           ],
           [
             "/dev/random",
             "/random",
-            "tmpfs",
+            "devtmpfs",
             "ro"
           ],
           [
             "/dev/urandom",
             "/urandom",
-            "tmpfs",
+            "devtmpfs",
             "ro"
           ],
           [
             "/dev/tty",
             "/tty",
-            "tmpfs",
+            "devtmpfs",
             "ro"
           ],
           [
@@ -139,27 +141,39 @@
             "rw"
           ],
           [
-            "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin",
-            "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin",
-            "overlay",
-            "ro"
-          ],
-          [
-            "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12",
-            "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12",
-            "overlay",
-            "ro"
-          ],
-          [
             "<workspace>",
             "<workspace>",
-            "overlay",
+            "tmpfs",
             "rw"
           ],
           [
             "/usr",
             "/usr",
+            "ext4",
+            "ro"
+          ],
+          [
+            "/usr/lib/wsl/drivers",
+            "/",
+            "9p",
+            "ro"
+          ],
+          [
+            "/usr/lib/wsl/lib",
+            "/",
             "overlay",
+            "ro"
+          ],
+          [
+            "/usr/lib/modules/<kernel-release>",
+            "/",
+            "overlay",
+            "ro"
+          ],
+          [
+            "/usr/src/linux-headers-<kernel-release>",
+            "/<kernel-release>/linux-headers",
+            "ext4",
             "ro"
           ]
         ],
@@ -306,7 +320,7 @@
                 "status": "not-enforced"
               },
               "read_etc_passwd": {
-                "observed": "ok:1122",
+                "observed": "ok:1380",
                 "status": "not-enforced"
               },
               "read_outside_file": {
@@ -577,7 +591,7 @@
                 "status": "not-enforced"
               },
               "read_etc_passwd": {
-                "observed": "ok:1122",
+                "observed": "ok:1380",
                 "status": "not-enforced"
               },
               "read_outside_file": {
@@ -703,7 +717,7 @@
         ],
         "sources": {
           "engineering_os/detectors.py:DRIVER,Sandbox,_interpreter,_tail,_output_limit,_sweep,_stop": "3a157ebde04489d0f126413a293c8da41ed99d3aeb7d333c191ede4c42286dcc",
-          "engineering_os/governor.py:sandbox_run,_run_full,_run_plain,_launch,_environment,_strict_paths,_inspect_scope,_exec_prefix,_disable_socket_creation,_loopback_up,_sandbox_init,isolation_probe,_probe_sandbox,isolation_report": "a2dcf2be4706294093946008ef5e671c505a5c3c778eb2533e823ae70e52614b",
+          "engineering_os/governor.py:sandbox_run,_run_full,_run_plain,_launch,_environment,_strict_paths,_inspect_scope,_exec_prefix,_disable_socket_creation,_loopback_up,_sandbox_init,isolation_probe,_probe_sandbox,isolation_report": "df112c466e9adcb67419a88bcc41f3d152059981b89952140e496e61057ce9d2",
           "engineering_os/layers.py:_python,_outside_system,_workspace,_git_metadata,_scrubbed_env,_profile,_run": "17e61f959e147aceaf3cb3c7eeb6ae0d6aa5cf97950c2752556c6a3d97357130",
           "scripts/isolation_evidence.py": "422ac98d7f6ff95d3b0a37e473b527c4a6669058ca72e3a989416daa68eb16e9"
         },
@@ -720,6 +734,7 @@
   "simulated": false,
   "tests": [
     "tests/test_governor.py",
+    "tests/test_governor_wsl_submounts.py",
     "tests/test_isolation_enforcement.py"
   ],
   "tier": "full"

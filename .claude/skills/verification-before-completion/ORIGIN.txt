@@ -1,0 +1,1 @@
+obra/superpowers v7.0.2, commit 22f0b463e7a5e579904dd6211a520321035526f7; F1 local scope guard, no startup hook.

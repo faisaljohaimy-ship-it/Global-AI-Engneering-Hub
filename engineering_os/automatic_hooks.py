@@ -10,6 +10,10 @@ from . import automatic
 MAX_EVENT_BYTES = 128 * 1024
 MAX_CONTEXT_BYTES = 4096
 HUB_ROOT = pathlib.Path(__file__).resolve().parents[1]
+RESUME_CONTEXT = (
+    "F1 resume. Reuse verified progress only. Recheck scope and permissions. "
+    "Route the next engineering request normally."
+)
 
 
 def context_from_event(event, *, environ=None, hub_root=HUB_ROOT):
@@ -27,14 +31,22 @@ def context_from_event(event, *, environ=None, hub_root=HUB_ROOT):
         return None
 
     if event_name == "SessionStart":
-        if not (workspace.is_relative_to(hub_root) or automatic.is_registered_checkout(workspace, environ=environ)):
+        if not (workspace.is_relative_to(hub_root) or automatic.is_registered_checkout(workspace, environ=environ)
+                or automatic.is_hub_parent(workspace, hub_root, environ=environ)):
             return None
-        context = automatic.START_CONTEXT
+        # A SessionStart alone does not identify the lifecycle source.
+        source = event.get("source")
+        if source == "startup":
+            context = automatic.STARTUP_CONTEXT
+        elif source == "resume":
+            context = RESUME_CONTEXT
+        else:
+            context = automatic.START_CONTEXT
     else:
         prompt = event.get("prompt")
         if not isinstance(prompt, str):
             return None
-        result = automatic.classify(prompt, workspace, environ=environ)
+        result = automatic.classify(prompt, workspace, environ=environ, hub_root=hub_root)
         context = result.get("context")
 
     if not isinstance(context, str) or not context or len(context.encode("utf-8")) > MAX_CONTEXT_BYTES:

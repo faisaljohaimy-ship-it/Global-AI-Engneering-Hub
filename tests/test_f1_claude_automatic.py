@@ -465,7 +465,7 @@ class PromptTests(unittest.TestCase):
         if str(ROOT) not in sys.path:
             sys.path.insert(0, str(ROOT))
         from engineering_os import automatic
-        self.assertTrue(text.startswith(automatic.START_CONTEXT))
+        self.assertTrue(text.startswith(automatic.STARTUP_CONTEXT))
         self.assertTrue(text.endswith(hook.SESSION_NOTE))
         self.assertLessEqual(len(text.encode("utf-8")), hook.MAX_CONTEXT_BYTES)
 

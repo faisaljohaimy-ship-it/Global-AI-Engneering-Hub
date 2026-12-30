@@ -368,7 +368,7 @@ Responsibilities:
 - **Tools:** `python3`
 - **Skills:** `skills/system-builder/SKILL.md`, `skills/saas-platform/SKILL.md`, `skills/project-onboarding/SKILL.md`
 - **Agents:** `master-build-engine-engineer`, `master-upgrade-engine-engineer`
-- **Tests:** `tests/test_gaie_factory.py`, `tests/test_hub.py`, `tests/test_gaie_install_scenario_i.py`
+- **Tests:** `tests/test_gaie_factory.py`, `tests/test_hub.py`, `tests/test_gaie_install_scenario_i.py`, `tests/test_f1_windows_routing.py`
 - **Scenarios:** none bound
 - **Evidence boundary:** Existing shared skills; project implementations remain private
 - **Evidence status:** FAILED — 2/3 test files passed, 51 test cases passed, 1 skipped; 19 sources bound (`source_sha256` 0d1b0662b9a424f8…); see 'Evidence status' below for the cause.
@@ -408,7 +408,7 @@ Responsibilities:
 - **Tools:** `python3`, `node`
 - **Skills:** `skills/universal-motion/SKILL.md`, `skills/digital-motion/SKILL.md`, `skills/chromium-engineering/SKILL.md`
 - **Agents:** `motion-sdk-animation-engineer`, `gpu-3d-digital-twin-engineer`, `cinematic-production-engineer`
-- **Tests:** `tests/test_os_control.py`, `tests/test_hub.py`, `tests/test_motion_catalog.py`, `tests/test_motion.py`, `tests/test_motion_runtime.mjs`, `tests/test_universal_motion_sdk.mjs`, `tests/test_motion_expansion.mjs`, `tests/test_chromium_stack_options.mjs`, `tests/test_motion_lab.py`, `tests/test_motion_sdk_pack.py`, `tests/test_chromium_stack.py`, `tests/test_native_motions_digital.mjs`, `tests/test_ported_motions.py`, `tests/test_motion_policy.py`
+- **Tests:** `tests/test_os_control.py`, `tests/test_hub.py`, `tests/test_motion_catalog.py`, `tests/test_motion.py`, `tests/test_motion_runtime.mjs`, `tests/test_universal_motion_sdk.mjs`, `tests/test_motion_expansion.mjs`, `tests/test_chromium_stack_options.mjs`, `tests/test_motion_lab.py`, `tests/test_motion_sdk_pack.py`, `tests/test_chromium_stack.py`, `tests/test_native_motions_digital.mjs`, `tests/test_ported_motions.py`, `tests/test_motion_policy.py`, `tests/test_state_motion.mjs`
 - **Scenarios:** none bound
 - **Evidence boundary:** Preserve verified CSS/WAAPI/WebGL; new engines need their own runtime proof
 - **Evidence status:** VERIFIED — 14/14 test files, 146 test cases passed; 50 sources bound (`source_sha256` 7a06db8098f4fa2b…).
@@ -429,7 +429,7 @@ Responsibilities:
 - **Tools:** `python3`, `git`
 - **Skills:** `skills/security-review/SKILL.md`
 - **Agents:** `agent-isolation-security-engineer`, `enterprise-security-privacy-engineer`, `testing-self-healing-engineer`
-- **Tests:** `tests/test_security_scan.py`, `tests/test_security.py`, `tests/test_p3_cage.py`, `tests/test_p3_team.py`, `tests/test_swarm_phase2.py`, `tests/test_governor.py`, `tests/test_security_enterprise.py`, `tests/test_workspace_policy.py`, `tests/test_master_audit_permissions.py`, `tests/test_isolation_fixes_git.py`, `tests/test_isolation_fixes_planted_git.py`, `tests/test_isolation_fixes_relaunch.py`, `tests/test_isolation_fixes_governor.py`, `tests/test_recheck_fixes_remote_ascii.py`, `tests/test_recheck_fixes_repo_id.py`, `tests/test_isolation_fixes_mounts.py`, `tests/test_isolation_fixes_relaunch_binding.py`, `tests/test_isolation_fixes_build_git.py`, `tests/test_sec_fixes_2_layers.py`, `tests/test_sec_fixes_2_governor.py`, `tests/test_sec_fixes_2_sweep.py`, `tests/test_sec_fixes_2_prefix.py`, `tests/test_remote_fixes_authority.py`, `tests/test_remote_fixes_percent_host.py`, `tests/test_remote_fixes_2_denied_config.py`, `tests/test_remote_fixes_2_git_userinfo.py`, `tests/test_remote_fixes_2_http_config.py`, `tests/test_remote_fixes_2_line_breaks.py`, `tests/test_remote_fixes_2_push_remote.py`, `tests/test_remote_fixes_2_repo_authority.py`, `tests/test_remote_fixes_2_sdk_filter.py`, `tests/test_remote_fixes_2_ssh_user.py`, `tests/test_remote_fixes_2_write_transport.py`, `tests/test_sec_cleanup_owner_uid.py`, `tests/test_sec_cleanup_governor_bin.py`, `tests/test_sec_cleanup_disk_file.py`, `tests/test_sec_cleanup_relaunch_identity.py`, `tests/test_ci_coverage.py`
+- **Tests:** `tests/test_security_scan.py`, `tests/test_security.py`, `tests/test_p3_cage.py`, `tests/test_p3_team.py`, `tests/test_swarm_phase2.py`, `tests/test_governor.py`, `tests/test_governor_wsl_submounts.py`, `tests/test_security_enterprise.py`, `tests/test_workspace_policy.py`, `tests/test_master_audit_permissions.py`, `tests/test_isolation_fixes_git.py`, `tests/test_isolation_fixes_planted_git.py`, `tests/test_isolation_fixes_relaunch.py`, `tests/test_isolation_fixes_governor.py`, `tests/test_recheck_fixes_remote_ascii.py`, `tests/test_recheck_fixes_repo_id.py`, `tests/test_isolation_fixes_mounts.py`, `tests/test_isolation_fixes_relaunch_binding.py`, `tests/test_isolation_fixes_build_git.py`, `tests/test_sec_fixes_2_layers.py`, `tests/test_sec_fixes_2_governor.py`, `tests/test_sec_fixes_2_sweep.py`, `tests/test_sec_fixes_2_prefix.py`, `tests/test_remote_fixes_authority.py`, `tests/test_remote_fixes_percent_host.py`, `tests/test_remote_fixes_2_denied_config.py`, `tests/test_remote_fixes_2_git_userinfo.py`, `tests/test_remote_fixes_2_http_config.py`, `tests/test_remote_fixes_2_line_breaks.py`, `tests/test_remote_fixes_2_push_remote.py`, `tests/test_remote_fixes_2_repo_authority.py`, `tests/test_remote_fixes_2_sdk_filter.py`, `tests/test_remote_fixes_2_ssh_user.py`, `tests/test_remote_fixes_2_write_transport.py`, `tests/test_sec_cleanup_owner_uid.py`, `tests/test_sec_cleanup_governor_bin.py`, `tests/test_sec_cleanup_disk_file.py`, `tests/test_sec_cleanup_relaunch_identity.py`, `tests/test_ci_coverage.py`
 - **Scenarios:** E — `tests/test_governor.py` `StrictSandboxTests`, `SandboxTests`
 - **Evidence boundary:** SHA-pinned CI and test/audit evidence; no blanket compliance claim
 - **Evidence status:** FAILED — 22/23 test files passed, 334 test cases passed, 3 skipped; 76 sources bound (`source_sha256` 5e5f2c5b3d2b6e27…); see 'Evidence status' below for the cause.
@@ -636,7 +636,7 @@ Responsibilities:
 - **Tools:** `python3`
 - **Skills:** `skills/ultra-context-optimization/SKILL.md`, `skills/headroom-context-engineering/SKILL.md`
 - **Agents:** `context-token-economics-engineer`
-- **Tests:** `tests/test_economics.py`, `tests/test_p3_context_budget.py`, `tests/test_economics_measured.py`, `tests/test_context_optimization.py`, `tests/test_headroom_context.py`, `tests/test_headroom_pack.py`
+- **Tests:** `tests/test_economics.py`, `tests/test_p3_context_budget.py`, `tests/test_economics_measured.py`, `tests/test_context_optimization.py`, `tests/test_headroom_context.py`, `tests/test_headroom_pack.py`, `tests/test_f1_cost_profile.py`, `tests/test_f1_optional_integrations.py`, `tests/test_f1_claude_scoped_skills.py`
 - **Scenarios:** none bound
 - **Evidence boundary:** Offline accounting over supplied ledgers; tokens, cost and subscription quota stay separate
 - **Evidence status:** VERIFIED — 6/6 test files, 120 test cases passed, 4 skipped; 25 sources bound (`source_sha256` dcd327a81cac975f…).

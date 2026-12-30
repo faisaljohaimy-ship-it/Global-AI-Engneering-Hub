@@ -1,5 +1,61 @@
 # Changelog
 
+## Engineering OS 0.2.10 - 2026-12-28
+
+F1 recognizes sessions opened directly above the pinned, registered Hub.
+Startup and resume keep their distinct guidance. Only explicitly named Hub
+audits can route from this location. The Codex plugin stays at 1.1.0.
+
+## Engineering OS 0.2.9 - 2026-12-15
+
+F1 marks a SessionStart with `F1 startup.` only when the host reports
+`startup` explicitly. Missing or unrecognized sources keep the previous
+generic guidance. The compact resume reminder is unchanged.
+
+The marker describes the event source. Verify delivery and execution in
+each host session separately. The Codex plugin stays at 1.1.0.
+
+## Engineering OS 0.2.8 - 2026-12-15
+
+F1 now supplies shorter guidance on resume. The Codex plugin moves to 1.1.0
+and supports advisory routing on Windows without requiring POSIX file locks.
+Windows routing does not enable hooks or change a user's trust settings.
+
+Private project registrations accept canonical Unicode folder names, including
+Arabic names. Existing checks on project boundaries still apply.
+
+The governor now handles WSL2 system directories with locked submounts when
+the host can enforce the required isolation. Layer L09 includes seven regression
+tests for this behavior. Verify each host separately before relying on its tier.
+
+This release covers the Hub source. It does not certify automatic hook delivery
+in every mobile, desktop or cloud session.
+
+## Engineering OS 0.2.7 - 2026-12-12
+
+Ships four pinned, project-scoped Superpowers skills for trusted F1 checkouts in
+Claude Code. F1 selects at most one relevant skill after routing; it does not
+install account-wide plugins, launch duplicate agents, or change permissions.
+A native Claude Code Desktop test verified the selection and invocation path.
+A clean checkout verified that project skill files ship with the release.
+iPhone-started sessions and Codex runtime are not part of the runtime evidence.
+
+Adds ten F1 motion states with reduced-motion and hidden-tab safeguards.
+Extended tool catalog entries are discovery records, not installed tools.
+No Supabase integration or paid service is enabled.
+
+## Engineering OS 0.2.6 — 2026-12-11
+
+Adds a deterministic, offline F1 cost profile for engineering work in Claude
+Code and Codex. It recommends context handling from small, non-sensitive
+metadata; it does not call a provider, authorize tool execution, or change
+account routing. Protected work keeps the original context and blocks external
+dispatch, provider caching, and telemetry recommendations.
+
+Binds the cost-profile regression tests to layer L19 and renews the
+source-bound Scenario I evidence. Native automatic activation and real billing
+savings remain separate verification steps.
+
 ## Engineering OS0.2.5 — 2026-12-07
 
 Adds per-checkout F1 installation and automatic routing for Claude Code through

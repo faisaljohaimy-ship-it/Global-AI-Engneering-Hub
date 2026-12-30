@@ -1,7 +1,6 @@
 """Read-only preflight for MASTER write scopes on the local host."""
 
 import ctypes
-import fcntl
 import hashlib
 import json
 import os
@@ -14,6 +13,11 @@ import struct
 import subprocess
 from collections.abc import Mapping
 from dataclasses import dataclass
+
+try:
+    import fcntl
+except ImportError:  # Native Windows can still verify read-only routing metadata.
+    fcntl = None
 
 
 class WorkspacePolicyError(ValueError):
@@ -178,6 +182,8 @@ def _canonical(path):
 
 
 def _owned(path, *, file=False, private=False):
+    if fcntl is None or not hasattr(fcntl, "flock") or not hasattr(os, "geteuid"):
+        raise WorkspacePolicyError("Protected workspaces require POSIX ownership and locks. Use Linux or WSL.")
     info = path.lstat()
     mode = stat.S_IMODE(info.st_mode)
     expected = stat.S_ISREG if file else stat.S_ISDIR
@@ -245,12 +251,29 @@ DENIED_CONFIG = re.compile(
 )
 
 
+def _windows_git():
+    """Only a system-registered Git for Windows. Never search a checkout or the caller's PATH."""
+    import winreg
+
+    with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\GitForWindows") as key:
+        install, kind = winreg.QueryValueEx(key, "InstallPath")
+    if kind != winreg.REG_SZ or not pathlib.Path(install).is_absolute():
+        raise WorkspacePolicyError("A system Git for Windows installation is required.")
+    git = pathlib.Path(install) / "cmd" / "git.exe"
+    if not re.fullmatch(r"[A-Za-z]:", git.drive) or not git.is_file():
+        raise WorkspacePolicyError("A local Git for Windows installation is required.")
+    return str(git)
+
+
 def _git(path, *args, absent=False):
-    executable = shutil.which("git", path=os.defpath)
+    executable = _windows_git() if os.name == "nt" else shutil.which("git", path=os.defpath)
     if executable is None:
         raise WorkspacePolicyError("Local Git is unavailable for workspace verification.")
     env = {"PATH": os.defpath, "LC_ALL": "C", "GIT_CONFIG_NOSYSTEM": "1",
            "GIT_CONFIG_GLOBAL": os.devnull, "GIT_OPTIONAL_LOCKS": "0", **GIT_OFFLINE_ENV}
+    if os.name == "nt":
+        env["SystemRoot"] = os.environ["SystemRoot"]
+        env["PATH"] = os.path.dirname(executable) + os.pathsep + os.path.join(env["SystemRoot"], "System32")
     result = subprocess.run(
         [executable, GIT_FLAGS[0], "-C", str(path), *GIT_FLAGS[1:], *args],
         capture_output=True, text=True, encoding="utf-8", timeout=10, check=False, env=env,
