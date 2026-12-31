@@ -1,0 +1,1265 @@
+{
+  "claims": {
+    "gaps": "measured only against a proven optimum from exhaustive search or CP-SAT OPTIMAL",
+    "paidService": "none used",
+    "quantumHardware": "none used",
+    "speedup": "none claimed; QAOA here is a noiseless CPU simulation that enumerates all 2**n bit strings",
+    "timings": "host-specific wall and CPU milliseconds; not comparable across hosts"
+  },
+  "command": "python3 -m engineering_os.fiqr bench",
+  "crossCheck": {
+    "agrees": true,
+    "depthP": 2,
+    "maxProbabilityDifference": 4.5102810375396984e-17,
+    "qiskit": "2.6.3",
+    "qubits": 6
+  },
+  "environment": {
+    "cpuCount": 4,
+    "implementation": "CPython",
+    "machine": "x86_64",
+    "python": "3.13.18",
+    "system": "Linux"
+  },
+  "optional": {
+    "ortools": "9.15.6755",
+    "qiskit": "2.6.3"
+  },
+  "schema": "fiqr.bench/1.2.0",
+  "seed": 20261205,
+  "sources": {
+    "engineering_os/fiqr/__init__.py": "da60e56c5cf6f2cfe5f06149194ed8387af653a5db75701d5dff7332fa8bf287",
+    "engineering_os/fiqr/__main__.py": "c3378ca7d15198f5d87c1464e7990b2f9ea231ea266eca9e9deb2c024edfc15c",
+    "engineering_os/fiqr/bench.py": "61ed6670bfbe7de4e2c94603cdfa5d71c79020b72921902a979834abb0eac678",
+    "engineering_os/fiqr/contract.py": "c79a8cf97aa42a02dd58124adb48f46463334da1fefceddfb9e0546d1979a36d",
+    "engineering_os/fiqr/portfolio.py": "46992e4a89ac8b6b4bb55ca60e6d17f3322b457d32e8850d78050a018577fff0",
+    "engineering_os/fiqr/problem.py": "7ef9f791bda08e09b29fb67114be10efc62c797cd80b99a620c2dfee448149f5",
+    "engineering_os/fiqr/qaoa.py": "4c78197b7e3d856b05685322c80befb4b802a86e3664f5edc548b671e30bbea1",
+    "engineering_os/fiqr/qubo.py": "2deeeb9a572d2fd68ec2d716059c7dc1564340e25a10c12bf24f21bb506b63a8",
+    "engineering_os/fiqr/schedule.py": "3a690b964d4354dd39020e5462b19c8bc6e467dc63d54b0827730f3bc6f96dbb",
+    "engineering_os/fiqr/solvers.py": "84a21d0be28f256e2537edcf92e410e1988ec6160586dc8042f7bfb8e707f256"
+  },
+  "suites": [
+    {
+      "infeasibleInstances": 0,
+      "instanceSeeds": [
+        20261205,
+        20261206,
+        20261207,
+        20261208,
+        20261209,
+        20261210,
+        20261211,
+        20261212,
+        20261213,
+        20261214
+      ],
+      "instances": 10,
+      "kind": "assignment",
+      "optimumKnown": 10,
+      "size": {
+        "engines": 2,
+        "items": 3,
+        "quota_slack": 1,
+        "separations": 1
+      },
+      "solvers": {
+        "exhaustive": {
+          "costBasis": "local CPU only; no metered or paid service is called",
+          "costUsd": 0.0,
+          "cpuMsMean": 0.03916909999999996,
+          "failedRunsBreaking": {},
+          "family": "classical-exact",
+          "feasible": 10,
+          "gap": {
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "max": 0.0,
+            "mean": 0.0,
+            "n": 10
+          },
+          "optimalHits": 10,
+          "params": {},
+          "paramsDerivedPerInstance": {},
+          "peakKiBFirstInstance": 2.2734375,
+          "provenInfeasibleRuns": 0,
+          "refusedRuns": 0,
+          "runs": 10,
+          "status": "measured",
+          "wallMs": {
+            "p50": 0.03737600002295949,
+            "p95": 0.056009549996360875
+          }
+        },
+        "greedy": {
+          "costBasis": "local CPU only; no metered or paid service is called",
+          "costUsd": 0.0,
+          "cpuMsMean": 0.022243100000000904,
+          "failedRunsBreaking": {},
+          "family": "classical-heuristic",
+          "feasible": 10,
+          "gap": {
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "max": 0.0,
+            "mean": 0.0,
+            "n": 10
+          },
+          "optimalHits": 10,
+          "params": {
+            "order": "max-regret"
+          },
+          "paramsDerivedPerInstance": {},
+          "peakKiBFirstInstance": 1.6640625,
+          "provenInfeasibleRuns": 0,
+          "refusedRuns": 0,
+          "runs": 10,
+          "status": "measured",
+          "wallMs": {
+            "p50": 0.019653500032745796,
+            "p95": 0.03401615002189827
+          }
+        },
+        "greedy+local-search": {
+          "costBasis": "local CPU only; no metered or paid service is called",
+          "costUsd": 0.0,
+          "cpuMsMean": 0.05445970000000078,
+          "failedRunsBreaking": {},
+          "family": "classical-heuristic",
+          "feasible": 10,
+          "gap": {
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "max": 0.0,
+            "mean": 0.0,
+            "n": 10
+          },
+          "optimalHits": 10,
+          "params": {
+            "moves": "reassign, swap"
+          },
+          "paramsDerivedPerInstance": {},
+          "peakKiBFirstInstance": 2.5595703125,
+          "provenInfeasibleRuns": 0,
+          "refusedRuns": 0,
+          "runs": 10,
+          "status": "measured",
+          "wallMs": {
+            "p50": 0.05631700000208184,
+            "p95": 0.06849820001946226
+          }
+        },
+        "parallel-tempering": {
+          "costBasis": "local CPU only; no metered or paid service is called",
+          "costUsd": 0.0,
+          "cpuMsMean": 3.4552361000000005,
+          "failedRunsBreaking": {},
+          "family": "quantum-inspired",
+          "feasible": 10,
+          "gap": {
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "max": 0.0,
+            "mean": 0.0,
+            "n": 10
+          },
+          "means": {
+            "quboVariables": 5.7
+          },
+          "optimalHits": 10,
+          "params": {
+            "replicas": 6,
+            "sweeps": 200
+          },
+          "paramsDerivedPerInstance": {
+            "cold": [
+              0.04361500000000001,
+              0.054152000000000006,
+              0.048805999999999995,
+              0.051410000000000004,
+              0.06712666666666667,
+              0.053404999999999994,
+              0.04219,
+              0.052873333333333335,
+              0.061158333333333335,
+              0.05790166666666667
+            ],
+            "hot": [
+              36.169,
+              34.576,
+              31.903,
+              40.846000000000004,
+              50.275999999999996,
+              42.043,
+              28.595,
+              41.724000000000004,
+              46.695,
+              44.741
+            ]
+          },
+          "peakKiBFirstInstance": 9.82421875,
+          "provenInfeasibleRuns": 0,
+          "ranges": {
+            "quboVariables": [
+              5,
+              6
+            ]
+          },
+          "refusedRuns": 0,
+          "runs": 10,
+          "status": "measured",
+          "wallMs": {
+            "p50": 3.414835499995661,
+            "p95": 4.52177915001357
+          }
+        },
+        "qaoa-simulated-p1": {
+          "costBasis": "local CPU only; no metered or paid service is called",
+          "costUsd": 0.0,
+          "cpuMsMean": 7.856290400000004,
+          "failedRunsBreaking": {},
+          "family": "quantum-simulation",
+          "feasible": 10,
+          "gap": {
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "max": 0.0,
+            "mean": 0.0,
+            "n": 10
+          },
+          "means": {
+            "bitstringCoverage": 0.771875,
+            "cx": 16.2,
+            "distinctBitstrings": 41.9,
+            "evaluations": 158.4,
+            "feasibleShotFraction": 0.30126953125,
+            "groundStateFeasible": 1.0,
+            "groundStateProbability": 0.10013886976038926,
+            "logicalDepthEstimate": 16.0,
+            "qubits": 5.7
+          },
+          "optimalHits": 10,
+          "params": {
+            "backend": "statevector-cpu-noiseless",
+            "cvar": null,
+            "depthP": 1,
+            "maxEvaluations": 120,
+            "optimizer": "nelder-mead",
+            "restarts": 2,
+            "shots": 1024
+          },
+          "paramsDerivedPerInstance": {},
+          "peakKiBFirstInstance": 30.3154296875,
+          "provenInfeasibleRuns": 0,
+          "ranges": {
+            "bitstringCoverage": [
+              0.75,
+              0.8125
+            ],
+            "cx": [
+              12,
+              18
+            ],
+            "distinctBitstrings": [
+              24,
+              51
+            ],
+            "evaluations": [
+              136,
+              203
+            ],
+            "feasibleShotFraction": [
+              0.2275390625,
+              0.32421875
+            ],
+            "groundStateFeasible": [
+              true,
+              true
+            ],
+            "groundStateProbability": [
+              0.07831025246812223,
+              0.1546226452053952
+            ],
+            "logicalDepthEstimate": [
+              16,
+              16
+            ],
+            "qubits": [
+              5,
+              6
+            ]
+          },
+          "refusedRuns": 0,
+          "runs": 10,
+          "status": "measured",
+          "wallMs": {
+            "p50": 7.854824500014956,
+            "p95": 11.256063699988772
+          }
+        },
+        "qaoa-simulated-p1-cvar": {
+          "costBasis": "local CPU only; no metered or paid service is called",
+          "costUsd": 0.0,
+          "cpuMsMean": 5.9041684999999955,
+          "failedRunsBreaking": {},
+          "family": "quantum-simulation",
+          "feasible": 10,
+          "gap": {
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "max": 0.0,
+            "mean": 0.0,
+            "n": 10
+          },
+          "means": {
+            "bitstringCoverage": 0.815625,
+            "cx": 16.2,
+            "distinctBitstrings": 44.2,
+            "evaluations": 133.7,
+            "feasibleShotFraction": 0.29033203125,
+            "groundStateFeasible": 1.0,
+            "groundStateProbability": 0.0885356530415546,
+            "logicalDepthEstimate": 16.0,
+            "qubits": 5.7
+          },
+          "optimalHits": 10,
+          "params": {
+            "backend": "statevector-cpu-noiseless",
+            "cvar": 0.2,
+            "depthP": 1,
+            "maxEvaluations": 120,
+            "optimizer": "nelder-mead",
+            "restarts": 2,
+            "shots": 1024
+          },
+          "paramsDerivedPerInstance": {},
+          "peakKiBFirstInstance": 29.9716796875,
+          "provenInfeasibleRuns": 0,
+          "ranges": {
+            "bitstringCoverage": [
+              0.734375,
+              0.96875
+            ],
+            "cx": [
+              12,
+              18
+            ],
+            "distinctBitstrings": [
+              24,
+              54
+            ],
+            "evaluations": [
+              120,
+              153
+            ],
+            "feasibleShotFraction": [
+              0.1337890625,
+              0.3330078125
+            ],
+            "groundStateFeasible": [
+              true,
+              true
+            ],
+            "groundStateProbability": [
+              0.06176903722257148,
+              0.15692428265973282
+            ],
+            "logicalDepthEstimate": [
+              16,
+              16
+            ],
+            "qubits": [
+              5,
+              6
+            ]
+          },
+          "refusedRuns": 0,
+          "runs": 10,
+          "status": "measured",
+          "wallMs": {
+            "p50": 6.703290000018569,
+            "p95": 7.264244500004224
+          }
+        },
+        "qaoa-simulated-p2": {
+          "costBasis": "local CPU only; no metered or paid service is called",
+          "costUsd": 0.0,
+          "cpuMsMean": 25.024625199999996,
+          "failedRunsBreaking": {},
+          "family": "quantum-simulation",
+          "feasible": 10,
+          "gap": {
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "max": 0.0,
+            "mean": 0.0,
+            "n": 10
+          },
+          "means": {
+            "bitstringCoverage": 0.6515625,
+            "cx": 32.4,
+            "distinctBitstrings": 35.1,
+            "evaluations": 320.5,
+            "feasibleShotFraction": 0.47138671875,
+            "groundStateFeasible": 1.0,
+            "groundStateProbability": 0.15092814932968907,
+            "logicalDepthEstimate": 30.0,
+            "qubits": 5.7
+          },
+          "optimalHits": 10,
+          "params": {
+            "backend": "statevector-cpu-noiseless",
+            "cvar": null,
+            "depthP": 2,
+            "maxEvaluations": 160,
+            "optimizer": "nelder-mead",
+            "restarts": 2,
+            "shots": 1024
+          },
+          "paramsDerivedPerInstance": {},
+          "peakKiBFirstInstance": 30.5185546875,
+          "provenInfeasibleRuns": 0,
+          "ranges": {
+            "bitstringCoverage": [
+              0.4375,
+              0.78125
+            ],
+            "cx": [
+              24,
+              36
+            ],
+            "distinctBitstrings": [
+              20,
+              47
+            ],
+            "evaluations": [
+              320,
+              321
+            ],
+            "feasibleShotFraction": [
+              0.2763671875,
+              0.703125
+            ],
+            "groundStateFeasible": [
+              true,
+              true
+            ],
+            "groundStateProbability": [
+              0.12103402303738517,
+              0.20081871277635369
+            ],
+            "logicalDepthEstimate": [
+              30,
+              30
+            ],
+            "qubits": [
+              5,
+              6
+            ]
+          },
+          "refusedRuns": 0,
+          "runs": 10,
+          "status": "measured",
+          "wallMs": {
+            "p50": 27.656442499988998,
+            "p95": 32.03483020002409
+          }
+        },
+        "simulated-annealing": {
+          "costBasis": "local CPU only; no metered or paid service is called",
+          "costUsd": 0.0,
+          "cpuMsMean": 2.8482614,
+          "failedRunsBreaking": {},
+          "family": "quantum-inspired",
+          "feasible": 10,
+          "gap": {
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "max": 0.0,
+            "mean": 0.0,
+            "n": 10
+          },
+          "means": {
+            "quboVariables": 5.7
+          },
+          "optimalHits": 10,
+          "params": {
+            "restarts": 6,
+            "schedule": "geometric",
+            "sweeps": 200
+          },
+          "paramsDerivedPerInstance": {
+            "cold": [
+              0.04361500000000001,
+              0.054152000000000006,
+              0.048805999999999995,
+              0.051410000000000004,
+              0.06712666666666667,
+              0.053404999999999994,
+              0.04219,
+              0.052873333333333335,
+              0.061158333333333335,
+              0.05790166666666667
+            ],
+            "hot": [
+              36.169,
+              34.576,
+              31.903,
+              40.846000000000004,
+              50.275999999999996,
+              42.043,
+              28.595,
+              41.724000000000004,
+              46.695,
+              44.741
+            ]
+          },
+          "peakKiBFirstInstance": 8.13671875,
+          "provenInfeasibleRuns": 0,
+          "ranges": {
+            "quboVariables": [
+              5,
+              6
+            ]
+          },
+          "refusedRuns": 0,
+          "runs": 10,
+          "status": "measured",
+          "wallMs": {
+            "p50": 2.888885500027527,
+            "p95": 3.200732099992365
+          }
+        },
+        "simulated-quantum-annealing": {
+          "costBasis": "local CPU only; no metered or paid service is called",
+          "costUsd": 0.0,
+          "cpuMsMean": 11.293399699999995,
+          "failedRunsBreaking": {},
+          "family": "quantum-inspired",
+          "feasible": 10,
+          "gap": {
+            "ci95": [
+              0.0,
+              0.041507713884993004
+            ],
+            "max": 0.13835904628331,
+            "mean": 0.013835904628331,
+            "n": 10
+          },
+          "means": {
+            "quboVariables": 5.7
+          },
+          "optimalHits": 9,
+          "params": {
+            "gammaEnd": 0.001,
+            "gammaStart": 3.0,
+            "readout": "every slice, quenched",
+            "slices": 12,
+            "sweeps": 150,
+            "temperature": 0.02
+          },
+          "paramsDerivedPerInstance": {},
+          "peakKiBFirstInstance": 10.22265625,
+          "provenInfeasibleRuns": 0,
+          "ranges": {
+            "quboVariables": [
+              5,
+              6
+            ]
+          },
+          "refusedRuns": 0,
+          "runs": 10,
+          "status": "measured",
+          "wallMs": {
+            "p50": 11.176141000021289,
+            "p95": 13.286498849998907
+          }
+        }
+      },
+      "suite": "assignment-small"
+    },
+    {
+      "infeasibleInstances": 0,
+      "instanceSeeds": [
+        20261305,
+        20261306,
+        20261307,
+        20261308,
+        20261309,
+        20261310,
+        20261311,
+        20261312,
+        20261313,
+        20261314
+      ],
+      "instances": 10,
+      "kind": "assignment",
+      "optimumKnown": 10,
+      "size": {
+        "budget_ratio": 1.4,
+        "engines": 3,
+        "items": 9,
+        "quota_slack": 0,
+        "separations": 2
+      },
+      "solvers": {
+        "exhaustive": {
+          "costBasis": "local CPU only; no metered or paid service is called",
+          "costUsd": 0.0,
+          "cpuMsMean": 32.773598400000026,
+          "failedRunsBreaking": {},
+          "family": "classical-exact",
+          "feasible": 10,
+          "gap": {
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "max": 0.0,
+            "mean": 0.0,
+            "n": 10
+          },
+          "optimalHits": 10,
+          "params": {},
+          "paramsDerivedPerInstance": {},
+          "peakKiBFirstInstance": 4.4228515625,
+          "provenInfeasibleRuns": 0,
+          "refusedRuns": 0,
+          "runs": 10,
+          "status": "measured",
+          "wallMs": {
+            "p50": 34.367198000040844,
+            "p95": 61.964293699975286
+          }
+        },
+        "greedy": {
+          "costBasis": "local CPU only; no metered or paid service is called",
+          "costUsd": 0.0,
+          "cpuMsMean": 0.07049819999997986,
+          "failedRunsBreaking": {
+            "no assignment": 9
+          },
+          "family": "classical-heuristic",
+          "feasible": 1,
+          "gap": {
+            "ci95": [
+              0.08426302931596097,
+              0.08426302931596097
+            ],
+            "max": 0.08426302931596097,
+            "mean": 0.08426302931596097,
+            "n": 1
+          },
+          "optimalHits": 0,
+          "params": {
+            "order": "max-regret"
+          },
+          "paramsDerivedPerInstance": {},
+          "peakKiBFirstInstance": 1.82421875,
+          "provenInfeasibleRuns": 0,
+          "refusedRuns": 0,
+          "runs": 10,
+          "status": "measured",
+          "wallMs": {
+            "p50": 0.06779449998361997,
+            "p95": 0.09402924999335481
+          }
+        },
+        "greedy+local-search": {
+          "costBasis": "local CPU only; no metered or paid service is called",
+          "costUsd": 0.0,
+          "cpuMsMean": 0.12706909999997684,
+          "failedRunsBreaking": {
+            "no assignment": 9
+          },
+          "family": "classical-heuristic",
+          "feasible": 1,
+          "gap": {
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "max": 0.0,
+            "mean": 0.0,
+            "n": 1
+          },
+          "optimalHits": 1,
+          "params": {
+            "moves": "reassign, swap"
+          },
+          "paramsDerivedPerInstance": {},
+          "peakKiBFirstInstance": 1.82421875,
+          "provenInfeasibleRuns": 0,
+          "refusedRuns": 0,
+          "runs": 10,
+          "status": "measured",
+          "wallMs": {
+            "p50": 0.05455099997675461,
+            "p95": 0.4561216999860555
+          }
+        },
+        "parallel-tempering": {
+          "costBasis": "local CPU only; no metered or paid service is called",
+          "costUsd": 0.0,
+          "cpuMsMean": 19.55072000000002,
+          "failedRunsBreaking": {
+            "budget": 8,
+            "not one-hot": 8
+          },
+          "family": "quantum-inspired",
+          "feasible": 2,
+          "gap": {
+            "ci95": [
+              0.07035830618892515,
+              0.31207254284177377
+            ],
+            "max": 0.31207254284177377,
+            "mean": 0.19121542451534945,
+            "n": 2
+          },
+          "means": {
+            "quboVariables": 28.2
+          },
+          "optimalHits": 0,
+          "params": {
+            "replicas": 6,
+            "sweeps": 200
+          },
+          "paramsDerivedPerInstance": {
+            "cold": [
+              0.04223545454545454,
+              0.05545526315789474,
+              0.049116956521739134,
+              0.046909545454545454,
+              0.05272347826086956,
+              0.058051000000000005,
+              0.05327565217391305,
+              0.05860875,
+              0.04718826086956522,
+              0.056367391304347834
+            ],
+            "hot": [
+              176.918,
+              168.865,
+              203.469,
+              187.201,
+              210.764,
+              188.102,
+              212.034,
+              238.661,
+              200.03300000000002,
+              219.145
+            ]
+          },
+          "peakKiBFirstInstance": 31.80078125,
+          "provenInfeasibleRuns": 0,
+          "ranges": {
+            "quboVariables": [
+              25,
+              30
+            ]
+          },
+          "refusedRuns": 0,
+          "runs": 10,
+          "status": "measured",
+          "wallMs": {
+            "p50": 19.05983749998086,
+            "p95": 22.342113550004683
+          }
+        },
+        "qaoa-simulated-p1": {
+          "costBasis": "local CPU only; no metered or paid service is called",
+          "costUsd": 0.0,
+          "cpuMsMean": null,
+          "failedRunsBreaking": {},
+          "family": "quantum-simulation",
+          "feasible": 0,
+          "gap": null,
+          "means": {
+            "quboVariables": 28.2
+          },
+          "optimalHits": 0,
+          "params": {
+            "backend": "statevector-cpu-noiseless",
+            "cvar": null,
+            "depthP": 1,
+            "maxEvaluations": 120,
+            "optimizer": "nelder-mead",
+            "restarts": 2,
+            "shots": 1024
+          },
+          "paramsDerivedPerInstance": {},
+          "peakKiBFirstInstance": 17.51171875,
+          "provenInfeasibleRuns": 0,
+          "ranges": {
+            "quboVariables": [
+              25,
+              30
+            ]
+          },
+          "refusedRuns": 10,
+          "runs": 0,
+          "status": "refused",
+          "wallMs": null
+        },
+        "simulated-annealing": {
+          "costBasis": "local CPU only; no metered or paid service is called",
+          "costUsd": 0.0,
+          "cpuMsMean": 17.710686000000162,
+          "failedRunsBreaking": {
+            "budget": 4
+          },
+          "family": "quantum-inspired",
+          "feasible": 6,
+          "gap": {
+            "ci95": [
+              0.03168080708164858,
+              0.15468771313907695
+            ],
+            "max": 0.2346691769768692,
+            "mean": 0.08485777261973637,
+            "n": 6
+          },
+          "means": {
+            "quboVariables": 28.2
+          },
+          "optimalHits": 1,
+          "params": {
+            "restarts": 6,
+            "schedule": "geometric",
+            "sweeps": 200
+          },
+          "paramsDerivedPerInstance": {
+            "cold": [
+              0.04223545454545454,
+              0.05545526315789474,
+              0.049116956521739134,
+              0.046909545454545454,
+              0.05272347826086956,
+              0.058051000000000005,
+              0.05327565217391305,
+              0.05860875,
+              0.04718826086956522,
+              0.056367391304347834
+            ],
+            "hot": [
+              176.918,
+              168.865,
+              203.469,
+              187.201,
+              210.764,
+              188.102,
+              212.034,
+              238.661,
+              200.03300000000002,
+              219.145
+            ]
+          },
+          "peakKiBFirstInstance": 24.8583984375,
+          "provenInfeasibleRuns": 0,
+          "ranges": {
+            "quboVariables": [
+              25,
+              30
+            ]
+          },
+          "refusedRuns": 0,
+          "runs": 10,
+          "status": "measured",
+          "wallMs": {
+            "p50": 18.134855500022695,
+            "p95": 18.8650243999831
+          }
+        },
+        "simulated-quantum-annealing": {
+          "costBasis": "local CPU only; no metered or paid service is called",
+          "costUsd": 0.0,
+          "cpuMsMean": 77.7669531,
+          "failedRunsBreaking": {
+            "budget": 6,
+            "not one-hot": 1
+          },
+          "family": "quantum-inspired",
+          "feasible": 3,
+          "gap": {
+            "ci95": [
+              0.10482409121917942,
+              0.28646353646353634
+            ],
+            "max": 0.28646353646353634,
+            "mean": 0.1905947901179085,
+            "n": 3
+          },
+          "means": {
+            "quboVariables": 28.2
+          },
+          "optimalHits": 0,
+          "params": {
+            "gammaEnd": 0.001,
+            "gammaStart": 3.0,
+            "readout": "every slice, quenched",
+            "slices": 12,
+            "sweeps": 150,
+            "temperature": 0.02
+          },
+          "paramsDerivedPerInstance": {},
+          "peakKiBFirstInstance": 48.69921875,
+          "provenInfeasibleRuns": 0,
+          "ranges": {
+            "quboVariables": [
+              25,
+              30
+            ]
+          },
+          "refusedRuns": 0,
+          "runs": 10,
+          "status": "measured",
+          "wallMs": {
+            "p50": 73.81489150000675,
+            "p95": 98.88708225001324
+          }
+        }
+      },
+      "suite": "assignment-medium"
+    },
+    {
+      "infeasibleInstances": 0,
+      "instanceSeeds": [
+        20261405,
+        20261406,
+        20261407,
+        20261408,
+        20261409,
+        20261410,
+        20261411,
+        20261412,
+        20261413,
+        20261414
+      ],
+      "instances": 10,
+      "kind": "schedule",
+      "optimumKnown": 10,
+      "size": {
+        "engines": 2,
+        "jobs": 12,
+        "slots": 2
+      },
+      "solvers": {
+        "cp-sat": {
+          "costBasis": "local CPU only; no metered or paid service is called",
+          "costUsd": 0.0,
+          "cpuMsMean": 68.53102849999964,
+          "failedRunsBreaking": {},
+          "family": "classical-exact",
+          "feasible": 10,
+          "gap": {
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "max": 0.0,
+            "mean": 0.0,
+            "n": 10
+          },
+          "means": {
+            "lowerBoundRatio": 1.383826232247285
+          },
+          "optimalHits": 10,
+          "params": {
+            "timeLimit": 10.0,
+            "workers": 1
+          },
+          "paramsDerivedPerInstance": {},
+          "peakKiBFirstInstance": 42.21875,
+          "provenInfeasibleRuns": 0,
+          "ranges": {
+            "lowerBoundRatio": [
+              1.0,
+              2.0
+            ]
+          },
+          "refusedRuns": 0,
+          "runs": 10,
+          "status": "measured",
+          "wallMs": {
+            "p50": 4.743501500001912,
+            "p95": 147.17768395000206
+          }
+        },
+        "critical-path-sgs": {
+          "costBasis": "local CPU only; no metered or paid service is called",
+          "costUsd": 0.0,
+          "cpuMsMean": 0.2012364999999683,
+          "failedRunsBreaking": {},
+          "family": "classical-heuristic",
+          "feasible": 10,
+          "gap": {
+            "ci95": [
+              0.06872596153846154,
+              0.23547619047619048
+            ],
+            "max": 0.4444444444444444,
+            "mean": 0.15067155067155066,
+            "n": 10
+          },
+          "means": {
+            "lowerBoundRatio": 1.5670258980785297
+          },
+          "optimalHits": 2,
+          "params": {
+            "priority": "longest remaining path"
+          },
+          "paramsDerivedPerInstance": {},
+          "peakKiBFirstInstance": 4.18359375,
+          "provenInfeasibleRuns": 0,
+          "ranges": {
+            "lowerBoundRatio": [
+              1.1,
+              2.142857142857143
+            ]
+          },
+          "refusedRuns": 0,
+          "runs": 10,
+          "status": "measured",
+          "wallMs": {
+            "p50": 0.19154550000166637,
+            "p95": 0.24487299998554587
+          }
+        },
+        "sgs-annealing": {
+          "costBasis": "local CPU only; no metered or paid service is called",
+          "costUsd": 0.0,
+          "cpuMsMean": 196.09100359999968,
+          "failedRunsBreaking": {},
+          "family": "quantum-inspired",
+          "feasible": 10,
+          "gap": {
+            "ci95": [
+              0.0,
+              0.041428571428571426
+            ],
+            "max": 0.1,
+            "mean": 0.017142857142857144,
+            "n": 10
+          },
+          "means": {
+            "lowerBoundRatio": 1.4020802005012531
+          },
+          "optimalHits": 8,
+          "params": {
+            "cold": 0.01,
+            "iterations": 1500
+          },
+          "paramsDerivedPerInstance": {
+            "hot": [
+              2.7,
+              2.6,
+              2.7,
+              2.5,
+              3.0,
+              2.6,
+              1.7000000000000002,
+              2.2,
+              2.4000000000000004,
+              1.8
+            ]
+          },
+          "peakKiBFirstInstance": 14.296875,
+          "provenInfeasibleRuns": 0,
+          "ranges": {
+            "lowerBoundRatio": [
+              1.0,
+              2.0
+            ]
+          },
+          "refusedRuns": 0,
+          "runs": 10,
+          "status": "measured",
+          "wallMs": {
+            "p50": 192.99736250002297,
+            "p95": 246.94812375000478
+          }
+        }
+      },
+      "suite": "schedule-12"
+    },
+    {
+      "infeasibleInstances": 0,
+      "instanceSeeds": [
+        20261505,
+        20261506,
+        20261507,
+        20261508,
+        20261509,
+        20261510,
+        20261511,
+        20261512,
+        20261513,
+        20261514
+      ],
+      "instances": 10,
+      "kind": "schedule",
+      "optimumKnown": 9,
+      "size": {
+        "budget_ratio": 1.3,
+        "engines": 3,
+        "jobs": 30,
+        "slots": 2
+      },
+      "solvers": {
+        "cp-sat": {
+          "costBasis": "local CPU only; no metered or paid service is called",
+          "costUsd": 0.0,
+          "cpuMsMean": 1493.3000299999999,
+          "failedRunsBreaking": {},
+          "family": "classical-exact",
+          "feasible": 10,
+          "gap": {
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "max": 0.0,
+            "mean": 0.0,
+            "n": 9
+          },
+          "means": {
+            "lowerBoundRatio": 1.7085166189446777
+          },
+          "optimalHits": 9,
+          "params": {
+            "timeLimit": 10.0,
+            "workers": 1
+          },
+          "paramsDerivedPerInstance": {},
+          "peakKiBFirstInstance": 55.154296875,
+          "provenInfeasibleRuns": 0,
+          "ranges": {
+            "lowerBoundRatio": [
+              1.096774193548387,
+              2.85
+            ]
+          },
+          "refusedRuns": 0,
+          "runs": 10,
+          "status": "measured",
+          "wallMs": {
+            "p50": 20.232991999989736,
+            "p95": 7699.771050250021
+          }
+        },
+        "critical-path-sgs": {
+          "costBasis": "local CPU only; no metered or paid service is called",
+          "costUsd": 0.0,
+          "cpuMsMean": 0.8056518000000068,
+          "failedRunsBreaking": {},
+          "family": "classical-heuristic",
+          "feasible": 10,
+          "gap": {
+            "ci95": [
+              0.25948469829250215,
+              0.688907257559894
+            ],
+            "max": 1.1923076923076923,
+            "mean": 0.46847419889092695,
+            "n": 9
+          },
+          "means": {
+            "lowerBoundRatio": 2.5541916905661237
+          },
+          "optimalHits": 1,
+          "params": {
+            "priority": "longest remaining path"
+          },
+          "paramsDerivedPerInstance": {},
+          "peakKiBFirstInstance": 6.96484375,
+          "provenInfeasibleRuns": 0,
+          "ranges": {
+            "lowerBoundRatio": [
+              1.25,
+              4.56
+            ]
+          },
+          "refusedRuns": 0,
+          "runs": 10,
+          "status": "measured",
+          "wallMs": {
+            "p50": 0.777417999984209,
+            "p95": 0.9611550500324026
+          }
+        },
+        "sgs-annealing": {
+          "costBasis": "local CPU only; no metered or paid service is called",
+          "costUsd": 0.0,
+          "cpuMsMean": 739.8297706999999,
+          "failedRunsBreaking": {},
+          "family": "quantum-inspired",
+          "feasible": 10,
+          "gap": {
+            "ci95": [
+              0.02624587346809569,
+              0.12094088178831286
+            ],
+            "max": 0.19298245614035087,
+            "mean": 0.07158187661529349,
+            "n": 9
+          },
+          "means": {
+            "lowerBoundRatio": 1.8472396529439266
+          },
+          "optimalHits": 3,
+          "params": {
+            "cold": 0.01,
+            "iterations": 1500
+          },
+          "paramsDerivedPerInstance": {
+            "hot": [
+              4.0,
+              8.8,
+              8.1,
+              7.800000000000001,
+              4.1000000000000005,
+              3.8000000000000003,
+              9.0,
+              4.3,
+              11.4,
+              2.6
+            ]
+          },
+          "peakKiBFirstInstance": 21.55078125,
+          "provenInfeasibleRuns": 0,
+          "ranges": {
+            "lowerBoundRatio": [
+              1.096774193548387,
+              3.4
+            ]
+          },
+          "refusedRuns": 0,
+          "runs": 10,
+          "status": "measured",
+          "wallMs": {
+            "p50": 742.4809125000138,
+            "p95": 891.5481338999939
+          }
+        }
+      },
+      "suite": "schedule-30"
+    }
+  ]
+}

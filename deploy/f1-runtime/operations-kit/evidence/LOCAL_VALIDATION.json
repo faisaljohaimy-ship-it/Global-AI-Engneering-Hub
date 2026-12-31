@@ -1,0 +1,58 @@
+{
+  "additional_local_checks": {
+    "bash_syntax": "PASS",
+    "dashboard_dom_fixture": "PASS",
+    "staging_cli": "PASS",
+    "systemd_units_static_verified": 6
+  },
+  "evidence_boundary": "This is a summary of the original local preparation run, not a new CI receipt, live status, independent attestation or proof that the operations kit was deployed.",
+  "format": "f1-operations-kit-local-validation-v1",
+  "host_acceptance": "NOT_EVALUATED",
+  "kind": "historical_local_validation_summary",
+  "local_smoke": {
+    "completed_ledger_unchanged_on_resume": true,
+    "completed_probes": 5,
+    "dead_probes": 0,
+    "elapsed_accounted_seconds": 3.0998582519998763,
+    "pending_probes": 0,
+    "reported_workers_each_sample": 2,
+    "sample_count": 6,
+    "scope": "local-smoke"
+  },
+  "not_executed": [
+    "systemd_service_installation_or_execution",
+    "external_host_deployment",
+    "host_reboot_drill",
+    "kernel_network_namespace_isolation",
+    "network_loss_drill",
+    "48_hour_run",
+    "real_browser_render",
+    "iPhone_Safari_validation",
+    "paid_model_or_provider_request"
+  ],
+  "original_operations_kit_tests": {
+    "breakdown": {
+      "installation_and_source": 6,
+      "operations": 18,
+      "sampler": 12
+    },
+    "errors": 0,
+    "failed": 0,
+    "passed": 36,
+    "skipped": 0
+  },
+  "privacy": "Raw host identifiers, process identifiers, filesystem paths, boot IDs and temporary logs are intentionally omitted from this public source copy.",
+  "publication_acceptance": "NOT_EVALUATED",
+  "recorded_at_riyadh": "2026-12-07T20:47:46.950869+03:00",
+  "reproduce": "Run tools/check-local.sh against a separately fetched pinned 0.2.3 checkout. CI results and publication metadata belong to their own exact commit.",
+  "runtime_commit": "c3055ab0234bc19c8510acffc8cf71811538ecfc",
+  "runtime_version": "0.2.3",
+  "source_main_observed_at_review": "21a5c9b3381ce4d73ae5cdcd6935591283e72ff4",
+  "source_main_version_at_review": "0.2.5",
+  "upstream_runtime_tests": {
+    "errors": 0,
+    "failed": 0,
+    "passed": 27,
+    "skipped": 0
+  }
+}

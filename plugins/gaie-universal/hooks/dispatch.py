@@ -28,8 +28,24 @@ def _git(root, *args, stdin=None):
     env["GIT_CONFIG_GLOBAL"] = os.devnull
     env["GIT_ALLOW_PROTOCOL"] = ""
     env["GIT_TERMINAL_PROMPT"] = "0"
+    # Offline without the --no-lazy-fetch option, which Git before 2.44 (stock Ubuntu 24.04) rejects with
+    # exit 129, so every call failed and routing printed nothing: Git releases that know GIT_NO_LAZY_FETCH
+    # honour it, and the empty GIT_ALLOW_PROTOCOL above lets no transport start on any release.
+    env["GIT_NO_LAZY_FETCH"] = "1"
+    executable = "git"
+    if os.name == "nt":
+        # Resolve Git before reading the pinned runtime. Never search the active checkout.
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\GitForWindows") as key:
+            install, kind = winreg.QueryValueEx(key, "InstallPath")
+        if kind != winreg.REG_SZ:
+            raise ValueError("Expected a system Git installation")
+        git = Path(install) / "cmd" / "git.exe"
+        if not git.is_absolute() or not re.fullmatch(r"[A-Za-z]:", git.drive) or not git.is_file():
+            raise ValueError("Expected a local Git installation")
+        executable = str(git)
     return subprocess.run(
-        ["git", "--no-optional-locks", "--no-replace-objects", "--no-lazy-fetch",
+        [executable, "--no-optional-locks", "--no-replace-objects",
          "-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null", "-C", root, *args],
         env=env,
         input=stdin,

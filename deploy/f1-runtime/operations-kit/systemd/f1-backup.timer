@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily F1 application backup (operator must manage seven-slot retention)
+
+[Timer]
+OnCalendar=daily
+Persistent=true
+RandomizedDelaySec=600
+Unit=f1-backup.service
+
+[Install]
+WantedBy=timers.target

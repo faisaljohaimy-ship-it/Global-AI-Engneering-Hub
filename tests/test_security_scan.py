@@ -375,18 +375,22 @@ class DependencyTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             scan.lock_scopes(files)
 
-    def test_reviewed_codex_lock_is_audited_in_addition_to_the_ordinary_bound(self):
+    def test_reviewed_adapter_locks_are_validated_in_addition_to_the_ordinary_bound(self):
         files = lock_files(extra=6)
-        sdk = "integrations/codex_automatic/"
-        for name in ("package.json", "package-lock.json"):
-            files[sdk + name] = files["motion-library/verify/" + name]
-        self.assertEqual(len(scan.lock_scopes(files)), 9)
-        self.assertIn(sdk + "package-lock.json", scan.lock_scopes(files))
-        broken = json.loads(files[sdk + "package-lock.json"])
-        del broken["packages"]["node_modules/example"]["integrity"]
-        files[sdk + "package-lock.json"] = json.dumps(broken).encode()
-        with self.assertRaisesRegex(ValueError, "unreviewed or unpinned"):
-            scan.lock_scopes(files)
+        adapters = ("integrations/codex_automatic/", "tools/autoprefixer-target-review/", "tools/parse5-html-syntax/")
+        for adapter in adapters:
+            for name in ("package.json", "package-lock.json"):
+                files[adapter + name] = files["motion-library/verify/" + name]
+        scopes = scan.lock_scopes(files)
+        self.assertEqual(len(scopes), 11)
+        for adapter in adapters:
+            with self.subTest(adapter=adapter):
+                lock_path = adapter + "package-lock.json"
+                self.assertIn(lock_path, scopes)
+                broken = json.loads(files[lock_path])
+                del broken["packages"]["node_modules/example"]["integrity"]
+                with self.assertRaisesRegex(ValueError, "unreviewed or unpinned"):
+                    scan.lock_scopes({**files, lock_path: json.dumps(broken).encode()})
 
     def test_unpinned_ranges_foreign_tarballs_and_missing_integrity_fail(self):
         for field, value in [("resolved", "https://registry.npmjs.org.evil.test/a.tgz"), ("integrity", ""), ("version", "latest")]:

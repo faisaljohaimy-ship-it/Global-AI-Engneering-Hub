@@ -14,3 +14,10 @@ catalog status or `runtime_verified` by hand.
 Every motion follows governance/policies/motion-purpose.json: it states its digital meaning in English
 and Arabic and uses no unseeded randomness; legacy-unclassified motions are not presented as purposeful
 (`python3 -m engineering_os.motion_policy`).
+
+For state-driven interface motion, consult `motion-library/README.md` and use the
+single `motion-library/runtime/state-motion.mjs` recipe module with the existing
+`hub-motion.mjs` runtime; use actual host events and preserve accessible static states.
+The precision and motion candidates in the existing priority packs need pinned review
+and measured host acceptance before installation. A reference recipe or browser fixture
+is not a new operational native-engine entry, external plugin or device certification.

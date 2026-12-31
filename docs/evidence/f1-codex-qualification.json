@@ -65,7 +65,7 @@
     },
     {
       "id": "sqlite/sqlite",
-      "source_sha256": "80a6bb3104b2c835ff6b525510f90cd6f16df8dc1a7e3078058497d66ab4f1c2",
+      "source_sha256": "8938f02c7eed540191c60b341d3c06db2f00e45dc8b798f116beb47a4dec7573",
       "installed": true,
       "status": "passed",
       "evidence": "sqlite-migration-integrity",
@@ -447,8 +447,12 @@
     "sqlite-migration-integrity": {
       "status": "passed",
       "sources": {
-        "tools/sqlite-migration-integrity/check.py": "e9634aa3734d46d47b46d09bded6b9db8bb936927acd469e02cf9e873ac6e03e",
-        "scripts/probe_sqlite_migration_integrity.py": "6cb8592c54945ebbc95640be939732da4eb4388c156a24c9d1603fc442364ec5"
+        "scripts/probe_offline_snapshot_index.py": "6307a66f6c4f8539a73aad7b4555735a4255f3b4e40392fa3ac0b5f76dafd591",
+        "scripts/probe_sqlite_migration_integrity.py": "6cb8592c54945ebbc95640be939732da4eb4388c156a24c9d1603fc442364ec5",
+        "tools/offline-snapshot-research/README-local-index.md": "f8cba211fbf677db9fa1cb01800108a9d5c279ed41d7b86554fc271c5676f670",
+        "tools/offline-snapshot-research/index_local.py": "177e4e81c0422314ae1887b04085bb13a00d3b34fa314eaa9c23c08f39f66a77",
+        "tools/offline-snapshot-research/search.py": "ca5f54f3eec65a7326d95bcffb8bf2a7de7df82187d79ff8b1a5564ecaca637b",
+        "tools/sqlite-migration-integrity/check.py": "e9634aa3734d46d47b46d09bded6b9db8bb936927acd469e02cf9e873ac6e03e"
       },
       "result": {
         "attachment_refused": {
@@ -541,6 +545,16 @@
           "sqlite": "3.53.1",
           "sqlite_source_id": "2026-05-05 10:34:17 c88b22011a54b4f6fbd149e9f8e4de77658ce58143a1af0e3785e4e6475127e9"
         }
+      },
+      "revalidation": {
+        "previous_tool_source_sha256": "80a6bb3104b2c835ff6b525510f90cd6f16df8dc1a7e3078058497d66ab4f1c2",
+        "sqlite_version": "3.53.1",
+        "sqlite_source_id": "2026-05-05 10:34:17 c88b22011a54b4f6fbd149e9f8e4de77658ce58143a1af0e3785e4e6475127e9",
+        "verified_revision": "a034a471c962efc8218aba1ced59568c6defb476",
+        "scope": "Both migration and FTS5 contracts replayed using read-only checkouts in private Bubblewrap network namespaces.",
+        "migration_receipt_sha256": "fdc35ec8949aa7cb757574f1abf7adf0fd4b9c76e240c35b3df678503c8f594d",
+        "fts5_receipt_sha256": "1aca56a7548478a40ec0d3fc1c16ca71141e5cb4a519e0f48003906b72b3a91e",
+        "related_receipt": "docs/evidence/f1-codex-qualification-wave5.json#offline-citation-index-review"
       }
     },
     "ajv-contract-review": {

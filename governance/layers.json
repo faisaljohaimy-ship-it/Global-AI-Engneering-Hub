@@ -206,7 +206,9 @@
     ],
     "evidence": {
       "rule": "tests-pass",
-      "files": ["docs/evidence/gaie-20-layers/scenario-h.json"]
+      "files": [
+        "docs/evidence/gaie-20-layers/scenario-h.json"
+      ]
     }
   },
   {
@@ -392,7 +394,8 @@
     "tests": [
       "tests/test_gaie_factory.py",
       "tests/test_hub.py",
-      "tests/test_gaie_install_scenario_i.py"
+      "tests/test_gaie_install_scenario_i.py",
+      "tests/test_f1_windows_routing.py"
     ],
     "scenarios": [],
     "evidence": {
@@ -516,7 +519,8 @@
       "tests/test_chromium_stack.py",
       "tests/test_native_motions_digital.mjs",
       "tests/test_ported_motions.py",
-      "tests/test_motion_policy.py"
+      "tests/test_motion_policy.py",
+      "tests/test_state_motion.mjs"
     ],
     "scenarios": [],
     "evidence": {
@@ -588,6 +592,7 @@
       "tests/test_p3_team.py",
       "tests/test_swarm_phase2.py",
       "tests/test_governor.py",
+      "tests/test_governor_wsl_submounts.py",
       "tests/test_security_enterprise.py",
       "tests/test_workspace_policy.py",
       "tests/test_master_audit_permissions.py",
@@ -1174,7 +1179,9 @@
     ],
     "evidence": {
       "rule": "tests-pass",
-      "files": ["docs/evidence/gaie-20-layers/scenario-i.json"]
+      "files": [
+        "docs/evidence/gaie-20-layers/scenario-i.json"
+      ]
     }
   },
   {
@@ -1318,7 +1325,9 @@
     ],
     "evidence": {
       "rule": "tests-pass",
-      "files": ["docs/evidence/gaie-20-layers/video-sample.json"]
+      "files": [
+        "docs/evidence/gaie-20-layers/video-sample.json"
+      ]
     }
   },
   {
@@ -1376,7 +1385,10 @@
       "tests/test_economics_measured.py",
       "tests/test_context_optimization.py",
       "tests/test_headroom_context.py",
-      "tests/test_headroom_pack.py"
+      "tests/test_headroom_pack.py",
+      "tests/test_f1_cost_profile.py",
+      "tests/test_f1_optional_integrations.py",
+      "tests/test_f1_claude_scoped_skills.py"
     ],
     "scenarios": [],
     "evidence": {

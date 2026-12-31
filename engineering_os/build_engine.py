@@ -1701,6 +1701,9 @@ PY_FORBIDDEN_IMPORTS = frozenset({"subprocess", "pickle", "marshal", "shelve", "
                                   "http.client", "ftplib", "smtplib", "telnetlib"})
 
 
+AMBIGUOUS_HTML = re.compile(r"<!---?>|<!\[")
+
+
 class _HTMLSecurityParser(HTMLParser):
     """Inspect actual HTML names and decoded values, including self-closing tags."""
 
@@ -1840,7 +1843,9 @@ def static_checks(target, files, model, spec, hub):
                 parser.close()
             except (AssertionError, ValueError):
                 parser.malformed = True
-            if parser.malformed:
+            # Comment and declaration openers that html.parser reads differently across
+            # Python releases (3.13 follows the HTML5 abrupt-close and bogus-comment rules).
+            if parser.malformed or AMBIGUOUS_HTML.search(text):
                 code_problems.append(f"{path}: malformed HTML")
             if parser.inline:
                 code_problems.append(f"{path}: inline script, handler or style")

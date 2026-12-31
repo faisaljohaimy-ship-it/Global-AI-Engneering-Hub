@@ -9,3 +9,6 @@ node_modules/
 *.key
 .DS_Store
 .serena/
+
+/.claude/settings.local.json
+/.claude/.f1-install-*/

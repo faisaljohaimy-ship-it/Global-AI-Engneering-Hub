@@ -16,6 +16,12 @@ from engineering_os import control, gaie_inventory, gaie_router
 ROOT = pathlib.Path(__file__).resolve().parent
 HUB_URL = "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub"
 SHA_RE = re.compile(r"[a-f0-9]{40}")
+RELEASE_SOURCES = {
+    "golang/go": "https://go.dev/dl/#go1.27.4",
+    "gnu/diffutils": "https://tracker.debian.org/pkg/diffutils",
+    "gnu/glibc": "https://www.gnu.org/software/libc/",
+    "pypa/pip": "https://pypi.org/project/pip/26.3/",
+}
 
 
 def _no_duplicates(pairs):
@@ -47,7 +53,11 @@ def registry():
     if len(ids) != len(set(ids)):
         raise ValueError("Duplicate catalog IDs")
     for item in rows:
-        if not item.get("source", "").startswith("https://github.com/"):
+        source = item.get("source")
+        if not isinstance(source, str) or not (
+            source.startswith("https://github.com/")
+            or source == RELEASE_SOURCES.get(item["id"])
+        ):
             raise ValueError("Invalid source")
         if item.get("status") not in {"discovered", "reviewed", "approved"}:
             raise ValueError("Invalid catalog status")

@@ -1,0 +1,13 @@
+{
+  "version": "0.2.3",
+  "commit": "c3055ab0234bc19c8510acffc8cf71811538ecfc",
+  "files": {
+    "engineering_os/__init__.py": "3b480d69dd6d595e5929668d3daa3aece10ae92700bc58e65b800660b01c9d66",
+    "engineering_os/VERSION": "3ab94c04d24986f3af288ba1cda2c0bbddbc5a89dff097182805f54578e1ea75",
+    "engineering_os/runtime.py": "94f112eda0ec4549c6f5a87e81c441d6ad749d848fb5611a451a537b4d06a5c9",
+    "engineering_os/layers.py": "b0fcf59060313c2ef24870da314856c7057eccda02938ead4a3078916c10bbeb",
+    "engineering_os/contracts.py": "9420fbae0dca830d2719b755983ae61b53265a3413128c34b428c84b8e93ec23",
+    "engineering_os/orchestration.py": "93f1dc59e0187dcfab0ffe61ea4ed518cb806ca8ebcc2f8b1ea00fa993b243de",
+    "engineering_os/governor.py": "338420c31a4f31f68c1b8efd22917b1b29dd4652ba0effae3eb7df42d066aa15"
+  }
+}

@@ -1,0 +1,5 @@
+# Bounded integer contract review
+
+The adapter checks the exact-one ownership property over numeric buckets with Hypothesis `6.170.28` (MPL-2.0) and sortedcontainers `2.4.0` (Apache-2.0). Provision the reviewed Linux x86-64 wheels in a disposable Python environment with `pip install --no-index --find-links "$WHEELHOUSE" --require-hashes -r tools/hypothesis-integer-contract/requirements.lock`. Only a local JSON document and an isolated Python runtime are required. [Hypothesis source and license](https://github.com/HypothesisWorks/hypothesis/blob/9563f0f2fea9c418ea6e20e0c226e5391445fb05/LICENSE.txt) · [sortedcontainers license](https://github.com/grantjenks/python-sortedcontainers/blob/a1f52d6713dd2c2713a881d4f4d86ed68ff71cab/LICENSE)
+
+Give the checker a bounded, authorized JSON contract and run it without access to the network or credentials. The result gives a sampled count and, for a failure, a reduced witness and the number of rules that matched it. [Hypothesis release](https://pypi.org/project/hypothesis/6.170.28/) · [sortedcontainers release](https://pypi.org/project/sortedcontainers/2.4.0/)

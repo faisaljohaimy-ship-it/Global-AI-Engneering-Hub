@@ -1,0 +1,2823 @@
+{
+  "schema_version": 1,
+  "base_revision": "63df4cff1994f2e4f65ab833a14f1a227742f8ef",
+  "recorded_at_utc": "2026-12-05T01:36:54.546274+00:00",
+  "scope": "Source-bound local fixture execution in the specified isolated environments. No external inference or protected connectors.",
+  "environment": {
+    "kind": "Codex Cloud Linux x86_64",
+    "identity_sha256": "41b84da877e14229ff98c04aaee5bf4277b146db27f83e4eb62c5ae135ef2ff0"
+  },
+  "coordination": {
+    "claude_intake": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/73",
+    "separate_items": [
+      "github/docs-drift",
+      "anthropic/session-report",
+      "opentelemetry/trace-check"
+    ],
+    "existing_tool_ids_qualified": 0,
+    "new_tool_ids": 6,
+    "new_skills": 6
+  },
+  "proofs": {
+    "regex-grapheme-boundary-review": {
+      "version": "2026.12.2",
+      "publisher": "mrabarnett/mrab-regex",
+      "owner": "Codex",
+      "license": "Apache-2.0 AND CNRI-Python",
+      "license_source": "https://github.com/mrabarnett/mrab-regex/blob/f9bd8471d2aa0d8f5e44a457b65241447c25b178/LICENSE.txt",
+      "publisher_evidence": "https://github.com/mrabarnett/mrab-regex/commit/f9bd8471d2aa0d8f5e44a457b65241447c25b178",
+      "publisher_scope": "PyPI wheel and sdist hashes, official tag archive, identical Python/C source and license records. Native wheel build provenance unavailable.",
+      "upstream": {
+        "publisher": "mrabarnett/mrab-regex",
+        "version": "2026.12.2",
+        "revision": "f9bd8471d2aa0d8f5e44a457b65241447c25b178",
+        "archive_sha256": "aa61dd59c874c5c2cc765b5f788a1100a329a3dfc4c60b5dec468c206b855170",
+        "git_verification": false,
+        "wheel_sha256": "6bcc7d206a1f28730167d7802f43408788c020281035cf15bec2f29289d64907",
+        "sdist_sha256": "1d7cb427e5d86beb77bfa298a648f6079a31b261baec467b15b134b33c31fed1",
+        "osv_exact_matches": [],
+        "source_url": "https://github.com/mrabarnett/mrab-regex/commit/f9bd8471d2aa0d8f5e44a457b65241447c25b178",
+        "publisher_provenance_available": false
+      },
+      "source_comparison": {
+        "LICENSE.txt": {
+          "sha256": "bff55ef4cdcc8c14ce259f8e8ab60e264418440d6335f4dc138273fbd506144d",
+          "wheel_match": true
+        },
+        "regex/__init__.py": {
+          "sha256": "039934ae6f0b9fb1cab1f1bef2c11661e85e93ccc22847bab105b94065009925",
+          "wheel_match": true
+        },
+        "regex/_main.py": {
+          "sha256": "c29f2ac758b5fc0473148626e777cfbbe5efaeb32bdf2d92e778b0d8799b4560",
+          "wheel_match": true
+        },
+        "regex/_regex_core.py": {
+          "sha256": "c719538fc141f16c0028c256523e3318254a3c5626166928ac9d59b0f61aa59d",
+          "wheel_match": true
+        },
+        "regex/tests/test_regex.py": {
+          "sha256": "61a68916dd45af1da2c736a5bf85eaa7b869199a13fc356eb09c44c60a35403e",
+          "wheel_match": true
+        },
+        "src/_regex.c": {
+          "sha256": "a45d350275cd584b3dadb1a83f91781e5aee965a73928cfccc6cab684cbb63c6",
+          "wheel_match": false
+        },
+        "src/_regex.h": {
+          "sha256": "17a001a575734dac177794b7fa45471234f6abac17f2aa7cd101efdc4106769c",
+          "wheel_match": false
+        },
+        "src/_regex_unicode.c": {
+          "sha256": "a0c26f0cc64e733f429cbe8251e8156c4d80508eec1920626b3b868d86bd1642",
+          "wheel_match": false
+        },
+        "src/_regex_unicode.h": {
+          "sha256": "41c981143516f6cd244ae3aaaf9dfca2d7b38ff907a2d04190d56d898b466531",
+          "wheel_match": false
+        }
+      },
+      "runtime": {
+        "architecture": "Linux x86_64",
+        "python": "CPython 3.13.5",
+        "isolation": "Bubblewrap unshare-all",
+        "network": false,
+        "native_artifact_sha256": {
+          "/usr/bin/python3.13": "889c603f0d17cb54060951bcf4c4f9b8c9ebd9e52b392c70209bbb9755d797d9",
+          "/usr/lib64/ld-linux-x86-64.so.2": "c8438e4fde1934e61c88311633f00949ff645d5c04cdb8671fa3d78164d2f307",
+          "/usr/lib/x86_64-linux-gnu/libc.so.6": "9792e3cbb541c8f44c7acf5f14f4022ea62998ecc787d326bed4d8b6547dfd92",
+          "/usr/lib/x86_64-linux-gnu/libpthread.so.0": "85e21f7dba0394411d00959176fd18b470e575b0b05f1f4f41e5636802ce0500",
+          "/usr/lib/x86_64-linux-gnu/libm.so.6": "6d567d53e895273ca14a1f9dc164fc6c8d39aed2f60aa46a733c2784228915f3",
+          "/usr/lib/x86_64-linux-gnu/libz.so.1": "6c13931760210e8b391b63a337dfe4071346c4ad6e3827694edb7b6989bb16dd",
+          "/usr/lib/x86_64-linux-gnu/libexpat.so.1": "36e7e50d21edcabed383bfddc594bb261c1c7cce456afdf23c5f53e849cda67c"
+        },
+        "extension_sha256": "013edac2f742870e614141d1b6a0356cdd21cb6e32e02713ded1ef5f16575e9c",
+        "host_distro_advisories": [
+          {
+            "package": {
+              "ecosystem": "Debian:13",
+              "name": "glibc"
+            },
+            "version": "2.41-12+deb13u4",
+            "advisories": [
+              "DEBIAN-CVE-2010-4756",
+              "DEBIAN-CVE-2018-20796",
+              "DEBIAN-CVE-2019-1010022",
+              "DEBIAN-CVE-2019-1010023",
+              "DEBIAN-CVE-2019-1010024",
+              "DEBIAN-CVE-2019-1010025",
+              "DEBIAN-CVE-2019-9192",
+              "DEBIAN-CVE-2026-100290",
+              "DEBIAN-CVE-2026-115819",
+              "DEBIAN-CVE-2026-121757",
+              "DEBIAN-CVE-2026-121758",
+              "DEBIAN-CVE-2026-124024",
+              "DEBIAN-CVE-2026-126765",
+              "DEBIAN-CVE-2026-18374",
+              "DEBIAN-CVE-2026-19499",
+              "DEBIAN-CVE-2026-19542",
+              "DEBIAN-CVE-2026-5435",
+              "DEBIAN-CVE-2026-6238",
+              "DEBIAN-CVE-2026-6368",
+              "DEBIAN-CVE-2026-6791",
+              "DEBIAN-CVE-2026-77117",
+              "DEBIAN-CVE-2026-80489",
+              "DEBIAN-CVE-2026-84243",
+              "DEBIAN-CVE-2026-8674",
+              "DEBIAN-CVE-2026-86805",
+              "DEBIAN-CVE-2026-89092",
+              "DEBIAN-CVE-2026-95818",
+              "DEBIAN-CVE-2026-97399"
+            ]
+          },
+          {
+            "package": {
+              "ecosystem": "Debian:13",
+              "name": "python3.13"
+            },
+            "version": "3.13.5-2+deb13u5",
+            "advisories": [
+              "DEBIAN-CVE-2025-12781",
+              "DEBIAN-CVE-2025-15366",
+              "DEBIAN-CVE-2025-15367",
+              "DEBIAN-CVE-2026-103995",
+              "DEBIAN-CVE-2026-114583",
+              "DEBIAN-CVE-2026-115557",
+              "DEBIAN-CVE-2026-115559",
+              "DEBIAN-CVE-2026-115791",
+              "DEBIAN-CVE-2026-116566",
+              "DEBIAN-CVE-2026-12003",
+              "DEBIAN-CVE-2026-12345",
+              "DEBIAN-CVE-2026-124249",
+              "DEBIAN-CVE-2026-15308",
+              "DEBIAN-CVE-2026-15310",
+              "DEBIAN-CVE-2026-15806",
+              "DEBIAN-CVE-2026-16052",
+              "DEBIAN-CVE-2026-17084",
+              "DEBIAN-CVE-2026-18503",
+              "DEBIAN-CVE-2026-19445",
+              "DEBIAN-CVE-2026-19552",
+              "DEBIAN-CVE-2026-19553",
+              "DEBIAN-CVE-2026-19672",
+              "DEBIAN-CVE-2026-3479",
+              "DEBIAN-CVE-2026-7210",
+              "DEBIAN-CVE-2026-82049",
+              "DEBIAN-CVE-2026-87910"
+            ]
+          },
+          {
+            "package": {
+              "ecosystem": "Debian:13",
+              "name": "expat"
+            },
+            "version": "2.9.0-1~deb13u1",
+            "advisories": [
+              "DEBIAN-CVE-2025-66382",
+              "DEBIAN-CVE-2026-113351",
+              "DEBIAN-CVE-2026-115506",
+              "DEBIAN-CVE-2026-117610",
+              "DEBIAN-CVE-2026-118370",
+              "DEBIAN-CVE-2026-124317",
+              "DEBIAN-CVE-2026-128241",
+              "DEBIAN-CVE-2026-134703",
+              "DEBIAN-CVE-2026-137951",
+              "DEBIAN-CVE-2026-137992",
+              "DEBIAN-CVE-2026-139881",
+              "DEBIAN-CVE-2026-141595",
+              "DEBIAN-CVE-2026-141596"
+            ]
+          },
+          {
+            "package": {
+              "ecosystem": "Debian:13",
+              "name": "zlib"
+            },
+            "version": "1:1.3.dfsg+really1.3.1-1+deb13u1",
+            "advisories": []
+          }
+        ]
+      },
+      "permissions": "Read only the reviewed wheel and supplied UTF-8 contract. Execute only fixed UAX #29 extended grapheme matcher, no user pattern, no output file or network.",
+      "cost_incremental_usd": 0,
+      "proof_sha256": "cbd147b46cbe40ace1d63582b6d6951d533603ba23b2ca0ce5ca03e47bb05886",
+      "skill": "regex-grapheme-boundary-review",
+      "tool": "mrabarnett/mrab-regex",
+      "source": "https://github.com/mrabarnett/mrab-regex",
+      "revision": "f9bd8471d2aa0d8f5e44a457b65241447c25b178",
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "combining_latin": {
+            "exit": 0,
+            "status": "matched",
+            "version": "2026.12.2",
+            "cluster_count": 2,
+            "boundary_codepoints": [
+              2,
+              3
+            ]
+          },
+          "arabic_diacritics": {
+            "exit": 0,
+            "status": "matched",
+            "version": "2026.12.2",
+            "cluster_count": 3,
+            "boundary_codepoints": [
+              2,
+              4,
+              5
+            ]
+          },
+          "emoji_zwj": {
+            "exit": 0,
+            "status": "matched",
+            "version": "2026.12.2",
+            "cluster_count": 2,
+            "boundary_codepoints": [
+              3,
+              4
+            ]
+          },
+          "regional_indicators": {
+            "exit": 0,
+            "status": "matched",
+            "version": "2026.12.2",
+            "cluster_count": 3,
+            "boundary_codepoints": [
+              2,
+              4,
+              5
+            ]
+          },
+          "crlf": {
+            "exit": 0,
+            "status": "matched",
+            "version": "2026.12.2",
+            "cluster_count": 3,
+            "boundary_codepoints": [
+              1,
+              3,
+              4
+            ]
+          },
+          "empty": {
+            "exit": 0,
+            "status": "matched",
+            "version": "2026.12.2",
+            "cluster_count": 0,
+            "boundary_codepoints": []
+          },
+          "leading_combining_mark": {
+            "exit": 0,
+            "status": "matched",
+            "version": "2026.12.2",
+            "cluster_count": 2,
+            "boundary_codepoints": [
+              1,
+              2
+            ]
+          },
+          "naive_code_point_split": {
+            "exit": 1,
+            "status": "boundary-mismatch",
+            "version": "2026.12.2",
+            "cluster_count": 2,
+            "boundary_codepoints": [
+              2,
+              3
+            ]
+          },
+          "incorrect_emoji_split": {
+            "exit": 1,
+            "status": "boundary-mismatch",
+            "version": "2026.12.2",
+            "cluster_count": 1,
+            "boundary_codepoints": [
+              3
+            ]
+          },
+          "pattern_override_refused": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Expected only text and expected boundaries"
+          },
+          "descending_offsets": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Expected strictly increasing endpoints ending at text length"
+          },
+          "duplicate_offsets": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Expected strictly increasing endpoints ending at text length"
+          },
+          "boolean_offset": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Expected strictly increasing endpoints ending at text length"
+          },
+          "missing_endpoint": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Expected strictly increasing endpoints ending at text length"
+          },
+          "null_character": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Expected short Unicode text without nulls"
+          },
+          "unpaired_surrogate": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "'utf-8' codec can't encode character '\\ud800' in position 0: surrogates not allowed"
+          },
+          "text_limit": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Expected short Unicode text without nulls"
+          },
+          "duplicate_fields": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Duplicate grapheme contract member"
+          },
+          "byte_limit": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Grapheme contract exceeds byte limit"
+          },
+          "tampered_wheel": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Wheel digest mismatch"
+          },
+          "symlink_wheel": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Reviewed grapheme runtime unavailable"
+          }
+        }
+      },
+      "reviewed_intake_sha256": "7a75d6b630a891233bacb0ae4c505fc339592f6fd2dc611245f514e6d8af696a",
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_regex_grapheme_contract.py": "d089addcf420ae210a5ba58c20315bf7717667da7eae2928eafb2f42897cb068",
+        "skills/regex-grapheme-boundary-review/SKILL.md": "658bec521580424db786d56e465ec8f7edfdf7e37d8101f3385f2f543f571374",
+        "tools/regex-grapheme-contract/README.md": "09a1e0f47e04c420179b86899020dc340a3538c9a32645380a015d7d3b44bbc7",
+        "tools/regex-grapheme-contract/check.py": "edb0bfff92fbfdd6309f7b08b0a71336a934670ed338bc591d98041d11e5fb0d",
+        "tools/regex-grapheme-contract/worker.py": "eab283ee55b21976d9cab40c48932b702dca53aefdcd36449a55cc1a064f76eb"
+      }
+    },
+    "jsonlines-ndjson-framing-review": {
+      "advisory_scan": {
+        "exact_package_results": {
+          "attrs:26.1.0": [],
+          "jsonlines:4.0.0": []
+        },
+        "provider": "OSV PyPI"
+      },
+      "attribution": "jsonlines by wouter bolsterlee and contributors; attrs by Hynek Schlawack and contributors. F1 ships only MIT-authored adapter code and fixture tests. The two official wheels are obtained separately with their notices.",
+      "base_f1_router": {
+        "intent": "audit",
+        "project": "gaie-hub",
+        "sha": "9a365ce21c094f9c51dae5cda5e8fc37fdccfa45",
+        "skill": "gaie-audit",
+        "status": "routed"
+      },
+      "cost_incremental_usd": 0,
+      "dedup": "A new canonical publisher package and generic object export physical framing and expected row count capability. Existing jq and OpenAI JSONL tools cover request event sequencing or OpenAI-specific envelopes; no event type, endpoint or request identifiers are required here.",
+      "license": "BSD-3-Clause AND MIT",
+      "license_source": [
+        "https://github.com/wbolster/jsonlines/blob/77cb45eb8bebb5a01b590b935e2b3093754b98d3/LICENSE.rst",
+        "https://github.com/python-attrs/attrs/blob/7bfc49e9b22d5ba25b6e429524c3d49fee27cb36/LICENSE"
+      ],
+      "local_selector_cases": {
+        "Audit jsonlines NDJSON framing and export completeness in this repository": {
+          "intent": "audit",
+          "skill": "jsonlines-ndjson-framing-review"
+        },
+        "Audit jsonlines dependency versions in this repository": {
+          "intent": "audit",
+          "skill": null
+        },
+        "Audit the NDJSON request lifecycle in this repository": {
+          "intent": "audit",
+          "skill": null
+        },
+        "What is NDJSON framing?": {
+          "intent": "query",
+          "skill": null
+        },
+        "افحص تأطير NDJSON باستخدام jsonlines في هذا المستودع": {
+          "intent": "audit",
+          "skill": "jsonlines-ndjson-framing-review"
+        }
+      },
+      "owner": "codex",
+      "package_pins": [
+        {
+          "license": "BSD-3-Clause",
+          "mandatory_dependencies": [
+            "attrs>=19.2.0"
+          ],
+          "name": "jsonlines",
+          "revision": "77cb45eb8bebb5a01b590b935e2b3093754b98d3",
+          "sha256": "185b334ff2ca5a91362993f42e83588a360cf95ce4b71a73548502bda52a7c55",
+          "url": "https://files.pythonhosted.org/packages/f8/62/d9ba6323b9202dd2fe166beab8a86d29465c41a0288cbe229fac60c1ab8d/jsonlines-4.0.0-py3-none-any.whl",
+          "version": "4.0.0",
+          "wheel": "jsonlines-4.0.0-py3-none-any.whl"
+        },
+        {
+          "license": "MIT",
+          "mandatory_dependencies": [],
+          "name": "attrs",
+          "revision": "7bfc49e9b22d5ba25b6e429524c3d49fee27cb36",
+          "sha256": "c647aa4a12dfbad9333ca4e71fe62ddc36f4e63b2d260a37a8b83d2f043ac309",
+          "url": "https://files.pythonhosted.org/packages/64/b4/17d4b0b2a2dc85a6df63d1157e028ed19f90d4cd97c36717afef2bc2f395/attrs-26.1.0-py3-none-any.whl",
+          "version": "26.1.0",
+          "wheel": "attrs-26.1.0-py3-none-any.whl"
+        }
+      ],
+      "permissions": "Read one authorized synthetic directly named .ndjson/.jsonl file at most 64 KiB and independently expected count, stage two verified wheel snapshots, and run the reviewed local worker without network. Emit only counts, first physical line and fixed status, never record bodies. No other data reads, export targets, credentials or model calls.",
+      "publisher": "wbolster/jsonlines and python-attrs/attrs",
+      "publisher_evidence": {
+        "attrs": "https://pypi.org/project/attrs/26.1.0/",
+        "jsonlines": "https://pypi.org/project/jsonlines/4.0.0/"
+      },
+      "publisher_scope": "Verified official tags and GitHub commit signatures. All package files and license notices in the reviewed wheels match corresponding tagged source and PyPI source distributions byte-for-byte. jsonlines PyPI provenance returned HTTP 404. attrs official DSSE signed subject and signature match using the supplied certificate; independently verifying Fulcio root and Rekor inclusion is outside this record.",
+      "replay": {
+        "command": "/usr/bin/python3.13 -I -S -B deliver/scripts/probe_jsonlines_ndjson_framing.py --wheels \"$PWD/wheels\"",
+        "equivalent_repeat_output": true,
+        "receipt_sha256": "2ac199e053d4862fb4527ae4f1d5dd8d6b29e9adea19c55e403698558ba4cd30"
+      },
+      "reviewed_package_source": {
+        "attrs": {
+          "archived_source_release_sha256": "4cb2647bf6534e5148cd3854cbe58a2739b195c2ccfe42fd572d556b716164e7",
+          "commit": "7bfc49e9b22d5ba25b6e429524c3d49fee27cb36",
+          "github_commit_signatures_verified": true,
+          "matched_source_and_sdist_wheel_members": {
+            "LICENSE": "882115c95dfc2af1eeb6714f8ec6d5cbcabf667caff8729f42420da63f714e9f",
+            "attr/__init__.py": "7ce608bedd5e192a90adee2e092dec256299d26c00b82f140faa9b6b9392f7f5",
+            "attr/__init__.pyi": "a55188980515a2fab6fd3625febfc72189c697239aa02b84871a3e12fb279d27",
+            "attr/_cmp.py": "dcd9f54e3c659546225ff9c9a159c4917a0393484cd4360a8f90c4ec665ee22d",
+            "attr/_cmp.pyi": "53efd153f5193b23d4110cd713a44c61041c8e4651636e704c7f7db0dd2cecc3",
+            "attr/_compat.py": "c7483b88450e9c15490bbdb3c850a06f578aab2c52fbb7f62c69cdc99febf79b",
+            "attr/_config.py": "746ab7c51e9f819105e9406dfcbd13f9e507201e22e37911987d0fdbcb09570f",
+            "attr/_funcs.py": "231e481134dfcf9174d45fb5d8c17f0921689889f687c6faec4555cf6802b411",
+            "attr/_make.py": "1fb387d9e592e429c1ccb5233451355b299f3eb985d6bf1fbf644f76df4cb980",
+            "attr/_next_gen.py": "050b42525cf08368161d3617050beb118067cc152b0ef3b9eeed0fcba5023e17",
+            "attr/_typing_compat.pyi": "5c33f9e13527f992a10fad9339079b9b3af0172a268540a8191a5c95be9a9510",
+            "attr/_version_info.py": "c3847e1580b734afe43241945899583f87150251fd1d1682fae9b77dc8d89073",
+            "attr/_version_info.pyi": "c7f3372f75ae07baff50b5c05a3c7de7db9d290e072c1f25fa1b1cd450c636f9",
+            "attr/converters.py": "1a50de3b33de4c581e0412db8fd1b9ec4cf994093af2e85200b45827f7b17bce",
+            "attr/converters.pyi": "a2b5366df7fe56341ada4303caf9cc415ef7a094f6591c90bb0e19475ca6d5b1",
+            "attr/exceptions.py": "6f8bcc6e7a10dd5a7059986aad88bfb2c5d508af28d9ce074124b4f5c49433da",
+            "attr/exceptions.pyi": "cd9abc6c2527280cbd983b41130e366613e1014207a1329e7434089c90fcf373",
+            "attr/filters.py": "64188a58ba774742df099b2aed7d75a67f565fc36c952db05cce23b272ce19cf",
+            "attr/filters.pyi": "dc9e411be753c65b41935ffe46e351507aefdaabb5bfcbf868334043bfe689f0",
+            "attr/py.typed": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "attr/setters.py": "e7e75c4fadc640adf938d1334a07d70a46c1ee93e4691faabf5e669b83d54b34",
+            "attr/setters.pyi": "367564685535041e0907c13826e5f2af34d482fb4ca63f29df005d258eee8b1e",
+            "attr/validators.py": "9b7411cd94c036be1fd82e1e55d528160d753605d66a4f166ade2a4131a1bdcb",
+            "attr/validators.pyi": "80cd59987681724c98588d848aba51373aa6dc1d7d730e48aba0782a7a3d6023",
+            "attrs/__init__.py": "47168064dc1888487e7dcbc72d936943f0d62a78bbdccfe3c443c47ed8aad597",
+            "attrs/__init__.pyi": "da057bf60f54c49a69192338f2101927a87f3076fbd1d66824bdf564d25e6582",
+            "attrs/converters.py": "f244258eb5707d24d1bbc20dc0493c488d1e1abce659fb6c4fbaccd04ab2a213",
+            "attrs/exceptions.py": "0020829a0d7dfaf0c56833d8f6f165d7df523d709030dfdb10db380c02e3ce6b",
+            "attrs/filters.py": "54e50c66e83db8453a754b80d1d1758c89d42b43cbddf2e03f45414b977e0831",
+            "attrs/py.typed": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "attrs/setters.py": "78bd5889d6105774f687dfd2608652651d4501c1c66f54ee093cb41342efd925",
+            "attrs/validators.py": "c5ccbac03e53b5391d086d5fe1759ba1c3d23b47da06393921f5497cfe92523d"
+          },
+          "provenance": {
+            "endpoint_status": 200,
+            "independent_chain_and_transparency_verified": false,
+            "subject_signature_verified_with_supplied_certificate": true,
+            "workflow": "pypi-package.yml"
+          }
+        },
+        "jsonlines": {
+          "archived_source_release_sha256": "7acb61a9af66f73245273d881fc522ba77544f981fddaa2fbf923343d65f4dae",
+          "commit": "77cb45eb8bebb5a01b590b935e2b3093754b98d3",
+          "github_commit_signatures_verified": true,
+          "matched_source_and_sdist_wheel_members": {
+            "LICENSE.rst": "bca354e6392b2421ffb1f1e234545c515433b9291362c1bb9fd100922b90eb42",
+            "jsonlines/__init__.py": "ed1ea8869224f799b3f77aed91640b48ad7fd5441651df5c91a571805c9f86c0",
+            "jsonlines/jsonlines.py": "3e92d56255b01a20785284d5ab6864769f682748a848eea05b493cffe3fdefec",
+            "jsonlines/py.typed": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "provenance": {
+            "endpoint_status": 404,
+            "subject_signature_verified_with_supplied_certificate": false
+          }
+        }
+      },
+      "revision": "77cb45eb8bebb5a01b590b935e2b3093754b98d3",
+      "runtime": "Debian Linux amd64 CPython 3.13.5 with pinned interpreter and shared library hashes, read-only standard library and wheels, disposable Bubblewrap mounts and a loopback-only worker namespace.",
+      "skill_structure_validator": "OpenAI skill validator passed",
+      "source": "https://github.com/wbolster/jsonlines/tree/77cb45eb8bebb5a01b590b935e2b3093754b98d3",
+      "version": "4.0.0",
+      "skill": "jsonlines-ndjson-framing-review",
+      "tool": "wbolster/jsonlines",
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "arrays_are_not_object_rows": {
+            "exit": 1,
+            "report": {
+              "expected_rows": 2,
+              "line": 2,
+              "network_interfaces": [
+                "lo"
+              ],
+              "reason": "invalid-object-row",
+              "status": "invalid-ndjson",
+              "version": "4.0.0"
+            }
+          },
+          "blank_second_row": {
+            "exit": 1,
+            "report": {
+              "expected_rows": 2,
+              "line": 2,
+              "network_interfaces": [
+                "lo"
+              ],
+              "reason": "blank-row",
+              "status": "invalid-ndjson",
+              "version": "4.0.0"
+            }
+          },
+          "carriage_return_within_record": {
+            "exit": 1,
+            "report": {
+              "expected_rows": 2,
+              "line": 2,
+              "network_interfaces": [
+                "lo"
+              ],
+              "reason": "invalid-row-framing",
+              "status": "invalid-ndjson",
+              "version": "4.0.0"
+            }
+          },
+          "crlf_terminators": {
+            "exit": 0,
+            "report": {
+              "expected_rows": 2,
+              "network_interfaces": [
+                "lo"
+              ],
+              "observed_rows": 2,
+              "status": "matched",
+              "version": "4.0.0"
+            }
+          },
+          "empty_file": {
+            "exit": 1,
+            "report": {
+              "expected_rows": 2,
+              "line": 1,
+              "network_interfaces": [
+                "lo"
+              ],
+              "reason": "missing-terminal-lf",
+              "status": "invalid-ndjson",
+              "version": "4.0.0"
+            }
+          },
+          "expected_count_out_of_bounds": {
+            "exit": 2,
+            "report": {
+              "status": "refused"
+            }
+          },
+          "fifo_refused": {
+            "exit": 2,
+            "report": {
+              "status": "refused"
+            }
+          },
+          "hard_link_refused": {
+            "exit": 2,
+            "report": {
+              "status": "refused"
+            }
+          },
+          "invalid_utf8": {
+            "exit": 1,
+            "report": {
+              "expected_rows": 2,
+              "line": 2,
+              "network_interfaces": [
+                "lo"
+              ],
+              "reason": "invalid-object-row",
+              "status": "invalid-ndjson",
+              "version": "4.0.0"
+            }
+          },
+          "json_text_sequence_marker": {
+            "exit": 1,
+            "report": {
+              "expected_rows": 2,
+              "line": 2,
+              "network_interfaces": [
+                "lo"
+              ],
+              "reason": "invalid-row-framing",
+              "status": "invalid-ndjson",
+              "version": "4.0.0"
+            }
+          },
+          "lf_terminators": {
+            "exit": 0,
+            "report": {
+              "expected_rows": 2,
+              "network_interfaces": [
+                "lo"
+              ],
+              "observed_rows": 2,
+              "status": "matched",
+              "version": "4.0.0"
+            }
+          },
+          "malformed_second_row": {
+            "exit": 1,
+            "report": {
+              "expected_rows": 2,
+              "line": 2,
+              "network_interfaces": [
+                "lo"
+              ],
+              "reason": "invalid-object-row",
+              "status": "invalid-ndjson",
+              "version": "4.0.0"
+            }
+          },
+          "nested_duplicate_keys": {
+            "exit": 1,
+            "report": {
+              "expected_rows": 2,
+              "line": 2,
+              "network_interfaces": [
+                "lo"
+              ],
+              "reason": "invalid-object-row",
+              "status": "invalid-ndjson",
+              "version": "4.0.0"
+            }
+          },
+          "nonstandard_number": {
+            "exit": 1,
+            "report": {
+              "expected_rows": 2,
+              "line": 2,
+              "network_interfaces": [
+                "lo"
+              ],
+              "reason": "invalid-object-row",
+              "status": "invalid-ndjson",
+              "version": "4.0.0"
+            }
+          },
+          "outside_workspace": {
+            "exit": 2,
+            "report": {
+              "status": "refused"
+            }
+          },
+          "physical_row_count_limit": {
+            "exit": 1,
+            "report": {
+              "expected_rows": 2,
+              "line": 101,
+              "network_interfaces": [
+                "lo"
+              ],
+              "reason": "row-bound-exceeded",
+              "status": "invalid-ndjson",
+              "version": "4.0.0"
+            }
+          },
+          "row_byte_limit": {
+            "exit": 1,
+            "report": {
+              "expected_rows": 2,
+              "line": 1,
+              "network_interfaces": [
+                "lo"
+              ],
+              "reason": "row-bound-exceeded",
+              "status": "invalid-ndjson",
+              "version": "4.0.0"
+            }
+          },
+          "same_size_wheel_tampering_refused": {
+            "exit": 2,
+            "report": {
+              "status": "refused"
+            }
+          },
+          "symbolic_link_refused": {
+            "exit": 2,
+            "report": {
+              "status": "refused"
+            }
+          },
+          "terminal_newline_missing": {
+            "exit": 1,
+            "report": {
+              "expected_rows": 2,
+              "line": 2,
+              "network_interfaces": [
+                "lo"
+              ],
+              "reason": "missing-terminal-lf",
+              "status": "invalid-ndjson",
+              "version": "4.0.0"
+            }
+          },
+          "too_few_rows": {
+            "exit": 1,
+            "report": {
+              "expected_rows": 2,
+              "network_interfaces": [
+                "lo"
+              ],
+              "observed_rows": 1,
+              "status": "row-count-mismatch",
+              "version": "4.0.0"
+            }
+          },
+          "too_many_rows": {
+            "exit": 1,
+            "report": {
+              "expected_rows": 2,
+              "network_interfaces": [
+                "lo"
+              ],
+              "observed_rows": 3,
+              "status": "row-count-mismatch",
+              "version": "4.0.0"
+            }
+          },
+          "total_byte_limit": {
+            "exit": 2,
+            "report": {
+              "status": "refused"
+            }
+          },
+          "unicode_line_and_paragraph_inside_object": {
+            "exit": 0,
+            "report": {
+              "expected_rows": 2,
+              "network_interfaces": [
+                "lo"
+              ],
+              "observed_rows": 2,
+              "status": "matched",
+              "version": "4.0.0"
+            }
+          },
+          "utf8_bom_midstream": {
+            "exit": 1,
+            "report": {
+              "expected_rows": 2,
+              "line": 2,
+              "network_interfaces": [
+                "lo"
+              ],
+              "reason": "invalid-row-framing",
+              "status": "invalid-ndjson",
+              "version": "4.0.0"
+            }
+          }
+        }
+      },
+      "reviewed_intake_sha256": "e0520585c132e76b3560242215288de73d4ebf249f218ea63647eaae4e4f07b3",
+      "integration_routing_scope": {
+        "clarification_prompt": "Audit jsonlines NDJSON framing and export completeness in this repository",
+        "clarification_status": "needs-clarification",
+        "explicit_local_prompt": "Audit jsonlines NDJSON framing of local records in this repository"
+      },
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_jsonlines_ndjson_framing.py": "a9b095b5cf983e7bbfaa8f592b15c58108355117e8bb0fe5cb019cce5546dd24",
+        "skills/jsonlines-ndjson-framing-review/SKILL.md": "34cfb270a66d6526572da1100c98de84b31e04fdd5cc9b08b5fe42b96c50684d",
+        "tools/jsonlines-ndjson-framing/README.md": "0a144514f37131884a7fb1494fc107e16c4e6778f533d173d7ac260d54f4a574",
+        "tools/jsonlines-ndjson-framing/check.py": "1f4bfd5ad40a17d2bcd286b47b2e1a3c2ec15ba556bf68a3bb0f1499c408baf8",
+        "tools/jsonlines-ndjson-framing/worker.py": "978a804a4a6a42829f1de7dc1d63751d757dfd37c3bfb441477131f51bec8800"
+      }
+    },
+    "hyperfine-fixed-benchmark-review": {
+      "binary_sha256": "eaec69afd9cf7edb2ff1f84af0e8f2d47903f2f956301cd42a80b66a3f629296",
+      "version": "2.0.0",
+      "owner": "codex",
+      "source": "https://github.com/sharkdp/hyperfine/tree/b33755fe1fca8bcc1f182c773ca3ab040bfe517d",
+      "revision": "b33755fe1fca8bcc1f182c773ca3ab040bfe517d",
+      "license": "MIT OR Apache-2.0",
+      "license_source": "https://github.com/sharkdp/hyperfine/blob/b33755fe1fca8bcc1f182c773ca3ab040bfe517d/LICENSE-MIT",
+      "alternate_license_source": "https://github.com/sharkdp/hyperfine/blob/b33755fe1fca8bcc1f182c773ca3ab040bfe517d/LICENSE-APACHE",
+      "license_sha256": {
+        "LICENSE-MIT": "1dfee18c2ff07ce551de4d6a1d2db158c0380746b488a7f0d08c8e0d3568b7c3",
+        "LICENSE-APACHE": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+      },
+      "attribution": "Hyperfine by David Peter and contributors. F1 references the published archive by digest. The fixed target uses the local Debian GNU Coreutils and glibc artifacts under their upstream licenses.",
+      "publisher": "David Peter and Hyperfine contributors",
+      "publisher_evidence": "https://github.com/sharkdp/hyperfine/releases/tag/v2.0.0",
+      "publisher_scope": "The official static x86-64 Linux release archive matches the GitHub-published checksum. Licenses match the unsigned tagged source. The GitHub release is mutable, so the adapter verifies the extracted executable bytes and the receipt records the archive digest.",
+      "asset": {
+        "name": "hyperfine-v2.0.0-x86_64-unknown-linux-musl.tar.gz",
+        "size": 737116,
+        "sha256": "38e59087bd65520930a13cf513d8a493b7043741e8ad62349a8a9929eb61bc5c",
+        "url": "https://github.com/sharkdp/hyperfine/releases/download/v2.0.0/hyperfine-v2.0.0-x86_64-unknown-linux-musl.tar.gz",
+        "digest_source": "https://api.github.com/repos/sharkdp/hyperfine/releases/assets/619832904",
+        "binary_member": "hyperfine-v2.0.0-x86_64-unknown-linux-musl/hyperfine",
+        "binary_bytes": 1495984,
+        "binary_sha256": "eaec69afd9cf7edb2ff1f84af0e8f2d47903f2f956301cd42a80b66a3f629296",
+        "compiled_toolchain": "rustc 1.99.0 (b940084d7 2026-09-28) from ELF .comment",
+        "commit_verified_by_github": false,
+        "release_immutable": false
+      },
+      "runtime": "Static Linux amd64 Hyperfine. The fixed child uses reviewed Debian GNU Coreutils 9.7-3 wc, glibc 2.41-12+deb13u4 and its loader. The adapter copies and pins all native binaries individually. Runtime isolation uses Linux Bubblewrap and util-linux prlimit.",
+      "fixed_executables": {
+        "wc": {
+          "source": "https://tracker.debian.org/pkg/coreutils",
+          "version": "9.7-3",
+          "license": "GPL-3.0-or-later",
+          "sha256": "e8fe45a85ebdb0dade6dabf96f21dfd686c6414ff2a4a8980727076a5981d2af"
+        },
+        "libc": {
+          "source": "https://tracker.debian.org/pkg/glibc",
+          "version": "2.41-12+deb13u4",
+          "license": "LGPL-2.1-or-later",
+          "sha256": "9792e3cbb541c8f44c7acf5f14f4022ea62998ecc787d326bed4d8b6547dfd92",
+          "loader_sha256": "c8438e4fde1934e61c88311633f00949ff645d5c04cdb8671fa3d78164d2f307"
+        }
+      },
+      "advisory_scan": {
+        "provider": "OSV crates.io and Debian 13 exact-version queries and upstream GitHub advisories",
+        "cargo_coordinates": 135,
+        "cargo_lock_sha256": "190e5ac0a53fb5ceb73136b275f21ac9591fddfadcdc28dd0bb4a67dd84b3d83",
+        "cargo_osv_response_sha256": "1cc3b6579865fe5d7dd9522a3240e67ff775361760f9c2ed14994a523c285891",
+        "exact_cargo_lock_matches": [
+          {
+            "id": "RUSTSEC-2026-0542",
+            "package": "humantime",
+            "version": "2.4.0",
+            "scope": "Maintenance notice. This wrapper passes a fixed command and bounded integer trial count, with no external human-duration parsing."
+          },
+          {
+            "id": "RUSTSEC-2024-0384",
+            "package": "instant",
+            "version": "0.1.13",
+            "scope": "Maintenance notice. Times measure the fixed local command and never set an acceptance threshold."
+          },
+          {
+            "id": "RUSTSEC-2025-0119",
+            "package": "number_prefix",
+            "version": "0.4.0",
+            "scope": "Maintenance notice. Native stdout/stderr are discarded and acceptance uses schema-v2 counts and finite samples."
+          },
+          {
+            "id": "RUSTSEC-2026-0486",
+            "package": "rustix",
+            "version": "1.1.5",
+            "scope": "Extended attribute buffer handling. This branch invokes a byte count on one fixed regular file and does not manipulate extended attributes."
+          }
+        ],
+        "public_github_advisories": 0,
+        "native_response_sha256": "fab284d8ada457ed1c94210a1068f228e703edde70ef9095ea28eec1959eeb2c",
+        "native_matches": {
+          "coreutils@9.7-3": [
+            "DEBIAN-CVE-2017-18018",
+            "DEBIAN-CVE-2025-5278",
+            "DEBIAN-CVE-2026-56391",
+            "DEBIAN-CVE-2026-56392"
+          ],
+          "glibc@2.41-12+deb13u4": [
+            "DEBIAN-CVE-2010-4756",
+            "DEBIAN-CVE-2018-20796",
+            "DEBIAN-CVE-2019-1010022",
+            "DEBIAN-CVE-2019-1010023",
+            "DEBIAN-CVE-2019-1010024",
+            "DEBIAN-CVE-2019-1010025",
+            "DEBIAN-CVE-2019-9192",
+            "DEBIAN-CVE-2026-100290",
+            "DEBIAN-CVE-2026-115819",
+            "DEBIAN-CVE-2026-121757",
+            "DEBIAN-CVE-2026-121758",
+            "DEBIAN-CVE-2026-124024",
+            "DEBIAN-CVE-2026-126765",
+            "DEBIAN-CVE-2026-18374",
+            "DEBIAN-CVE-2026-19499",
+            "DEBIAN-CVE-2026-19542",
+            "DEBIAN-CVE-2026-5435",
+            "DEBIAN-CVE-2026-6238",
+            "DEBIAN-CVE-2026-6368",
+            "DEBIAN-CVE-2026-6791",
+            "DEBIAN-CVE-2026-77117",
+            "DEBIAN-CVE-2026-80489",
+            "DEBIAN-CVE-2026-84243",
+            "DEBIAN-CVE-2026-8674",
+            "DEBIAN-CVE-2026-86805",
+            "DEBIAN-CVE-2026-89092",
+            "DEBIAN-CVE-2026-95818",
+            "DEBIAN-CVE-2026-97399"
+          ]
+        },
+        "native_scope": "Coreutils results concern chown/chgrp, sort, uniq and unexpand outside the mounted wc binary. libc results concern broader environment, loader, locale, parser and resolver surfaces. The benchmark uses a pinned loader and libc in the fresh readonly namespace, with only C locale and no inherited environment or network. Matches are retained and this is not a general clearance."
+      },
+      "permissions": "Read one bounded scoped trial-count JSON fixture and exact native artifacts. Shell-free execution has fixed argv, a synthetic read-only input and a private writable result mount. No arbitrary command, shell, hooks, filenames, credentials, network or production target.",
+      "dedup": "Fixed local command sample-count qualification. Separate from HTTP transport load, repository disk-size analysis and F1 instruction routing performance.",
+      "cost_incremental_usd": 0,
+      "proof_sha256": "787ad6f86ee054245e590f53d3a239ff7f1c43732234a24f91f79b3ae1142233",
+      "skill": "hyperfine-fixed-benchmark-review",
+      "tool": "sharkdp/hyperfine",
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "absolute_refused": {
+            "exit": 2,
+            "reason": "select one JSON fixture directly under the authorized root",
+            "status": "refused"
+          },
+          "boolean_count_refused": {
+            "exit": 2,
+            "reason": "runs and expected_runs must be integers from 2 to 6",
+            "status": "refused"
+          },
+          "cleanup_override_refused": {
+            "exit": 2,
+            "reason": "fixture requires only runs and expected_runs",
+            "status": "refused"
+          },
+          "command_override_refused": {
+            "exit": 2,
+            "reason": "fixture requires only runs and expected_runs",
+            "status": "refused"
+          },
+          "controlled_count_mismatch": {
+            "exit": 1,
+            "expected_runs": 4,
+            "fixture_bytes": 4096,
+            "observed_runs": 3,
+            "requested_runs": 3,
+            "status": "mismatch",
+            "version": "2.0.0",
+            "workload": "fixed-byte-count"
+          },
+          "duplicate_key_refused": {
+            "exit": 2,
+            "reason": "duplicate JSON fixture key",
+            "status": "refused"
+          },
+          "export_override_refused": {
+            "exit": 2,
+            "reason": "fixture requires only runs and expected_runs",
+            "status": "refused"
+          },
+          "fifo_refused": {
+            "exit": 2,
+            "reason": "expected one bounded regular file",
+            "status": "refused"
+          },
+          "fixture_symlink_refused": {
+            "exit": 2,
+            "reason": "scoped fixture or isolated runtime unavailable",
+            "status": "refused"
+          },
+          "flag_like_count_refused": {
+            "exit": 2,
+            "reason": "runs and expected_runs must be integers from 2 to 6",
+            "status": "refused"
+          },
+          "float_count_refused": {
+            "exit": 2,
+            "reason": "runs and expected_runs must be integers from 2 to 6",
+            "status": "refused"
+          },
+          "hardlink_refused": {
+            "exit": 2,
+            "reason": "expected one bounded regular file",
+            "status": "refused"
+          },
+          "invalid_utf8_refused": {
+            "exit": 2,
+            "reason": "'utf-8' codec can't decode byte 0x80 in position 0: invalid start byte",
+            "status": "refused"
+          },
+          "lower_bound": {
+            "exit": 0,
+            "expected_runs": 2,
+            "fixture_bytes": 4096,
+            "observed_runs": 2,
+            "requested_runs": 2,
+            "status": "matched",
+            "version": "2.0.0",
+            "workload": "fixed-byte-count"
+          },
+          "ordinary": {
+            "exit": 0,
+            "expected_runs": 3,
+            "fixture_bytes": 4096,
+            "observed_runs": 3,
+            "requested_runs": 3,
+            "status": "matched",
+            "version": "2.0.0",
+            "workload": "fixed-byte-count"
+          },
+          "ordinary_repeated": {
+            "exit": 0,
+            "expected_runs": 3,
+            "fixture_bytes": 4096,
+            "observed_runs": 3,
+            "requested_runs": 3,
+            "status": "matched",
+            "version": "2.0.0",
+            "workload": "fixed-byte-count"
+          },
+          "oversized_input_refused": {
+            "exit": 2,
+            "reason": "expected one bounded regular file",
+            "status": "refused"
+          },
+          "parent_refused": {
+            "exit": 2,
+            "reason": "select one JSON fixture directly under the authorized root",
+            "status": "refused"
+          },
+          "same_size_binary_refused": {
+            "exit": 2,
+            "reason": "Hyperfine does not match the reviewed static release",
+            "status": "refused"
+          },
+          "setup_override_refused": {
+            "exit": 2,
+            "reason": "fixture requires only runs and expected_runs",
+            "status": "refused"
+          },
+          "shell_override_refused": {
+            "exit": 2,
+            "reason": "fixture requires only runs and expected_runs",
+            "status": "refused"
+          },
+          "too_few_runs_refused": {
+            "exit": 2,
+            "reason": "runs and expected_runs must be integers from 2 to 6",
+            "status": "refused"
+          },
+          "too_many_runs_refused": {
+            "exit": 2,
+            "reason": "runs and expected_runs must be integers from 2 to 6",
+            "status": "refused"
+          },
+          "upper_bound": {
+            "exit": 0,
+            "expected_runs": 6,
+            "fixture_bytes": 4096,
+            "observed_runs": 6,
+            "requested_runs": 6,
+            "status": "matched",
+            "version": "2.0.0",
+            "workload": "fixed-byte-count"
+          },
+          "workspace_symlink_refused": {
+            "exit": 2,
+            "reason": "scoped fixture or isolated runtime unavailable",
+            "status": "refused"
+          }
+        }
+      },
+      "reviewed_intake_sha256": "b8606d575c69fe17c077ef0bd52ca55cafd778e0e775f6f09c8573b0f3d0896c",
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_hyperfine_fixed_benchmark.py": "30c748bc464f7d19ef18be9c27868907609a326d09c693be5f66568932526fb1",
+        "skills/hyperfine-fixed-benchmark-review/SKILL.md": "4fe266052bdf097ea15f503b1d5ec26ce2b2a90f66b0cf3116aceafedcfe9339",
+        "tools/hyperfine-fixed-benchmark/README.md": "102ec6152040364e08d77aea82f24e6952f14c8d969c85e35602c5660c2c92d1",
+        "tools/hyperfine-fixed-benchmark/check.py": "e07a9080ebc90167f8797a0c8f2139acdb96bbf475cfcb9e4c59f930c2efb56d"
+      }
+    },
+    "xlsxwriter-workbook-format-review": {
+      "advisory_scan": {
+        "date_utc": "2026-12-05",
+        "query_sha256": "abb8d861670f0eb482f64603628c29c6c7a685ebb52663eab06f9e907e4d2bf3",
+        "response_sha256": "a695960dbd857a99b1fa5950f6b69013974aef100c8b9b4c2dbc4fe8c1fc42e9",
+        "scope": "Exact official PyPI version and upstream commit returned zero matches; operating-system advisory coverage is separate.",
+        "source": "https://api.osv.dev/v1/querybatch"
+      },
+      "attribution": "XlsxWriter and its BSD-2-Clause notice belong to the XlsxWriter project and remain in the official wheel.",
+      "cost_incremental_usd": 0,
+      "dedup": "The prior Wave 16 catalog, skills and tools show no XlsxWriter, workbook writing, reading or Excel XML format checker. Table formatting, JSON serialization and tabular parser skills operate on different formats and return different deliverables.",
+      "isolated_selector_cases": [
+        {
+          "prompt": "Audit XlsxWriter workbook format in this repository",
+          "selected": "xlsxwriter-workbook-format-review"
+        },
+        {
+          "prompt": "افحص تنسيق مصنف XlsxWriter في هذا المستودع",
+          "selected": "xlsxwriter-workbook-format-review"
+        },
+        {
+          "prompt": "Audit openpyxl workbook format in this repository",
+          "selected": null
+        },
+        {
+          "prompt": "Audit XlsxWriter workbook metadata in this repository",
+          "selected": null
+        },
+        {
+          "prompt": "Audit spreadsheet app availability in this repository",
+          "selected": null
+        }
+      ],
+      "license": "BSD-2-Clause",
+      "license_source": "https://github.com/jmcnamara/XlsxWriter/blob/2150df837dd62a619ee24eb6555a457a2f974243/LICENSE.txt",
+      "network_namespace_log_sha256": [
+        "1c52f2930b85181660dde27ed93b7d1df4251ca773e45e8364d535a64428e85a",
+        "b26ff04d64cd04b3cd1ef1c297f9365ca7ed651326f15249fd376bb9faa9b5b5"
+      ],
+      "network_namespaces": [
+        {
+          "host_netns": "net:[4026531833]",
+          "outer_netns": "net:[4026537694]"
+        },
+        {
+          "host_netns": "net:[4026531833]",
+          "outer_netns": "net:[4026537764]"
+        }
+      ],
+      "offline_replay_byte_equal": true,
+      "owner": "Codex",
+      "package_pins": [
+        {
+          "filename": "xlsxwriter-3.3.5-py3-none-any.whl",
+          "license": "BSD-2-Clause",
+          "name": "XlsxWriter",
+          "sha256": "655bd84020f3edbff5b5b6bd188d0b9865064c999aafccdae63e44d3f9dadf7e",
+          "url": "https://files.pythonhosted.org/packages/a8/30/c896baec721610b0c594ff3660387c21227c8fa0ed05610cae036c90447e/xlsxwriter-3.3.5-py3-none-any.whl",
+          "version": "3.3.5"
+        }
+      ],
+      "permissions": "One caller-approved synthetic JSON fixture and one exact wheel file. The parent stages verified wheel bytes to a private temporary folder. An isolated read-only child zip-imports the wheel, uses memory only for the workbook and sees loopback alone. It receives no supplied XLSX, files, external URLs or arbitrary cell strings.",
+      "proof_sha256": "b27239ec6fc76eb9354d3d17ffce735fcdf93fac7267f49e812ae2335a48f461",
+      "provenance_limit": "Official PyPI wheel and source digest with all package members and BSD notice byte-matching the official GitHub tagged commit. The publisher tag points to a commit without signature and the wheel provenance endpoint returned HTTP 404.",
+      "publisher": "John McNamara",
+      "publisher_evidence": [
+        "https://github.com/jmcnamara/XlsxWriter/releases/tag/RELEASE_3.3.5",
+        "https://pypi.org/project/XlsxWriter/3.3.5/",
+        "https://xlsxwriter.readthedocs.io/workbook.html#constructor"
+      ],
+      "publisher_scope": "Library writes XlsxWriter workbook to an in-memory stream; formula record inserted as a literal and inspected without evaluation.",
+      "revision": "2150df837dd62a619ee24eb6555a457a2f974243",
+      "runtime": "Debian CPython 3.13.5 for x86-64 Linux with Bubblewrap and util-linux prlimit. Dependencies are one pure-Python wheel with no required third-party packages and host standard Python ZIP/XML facilities.",
+      "runtime_sha256": "889c603f0d17cb54060951bcf4c4f9b8c9ebd9e52b392c70209bbb9755d797d9",
+      "source": "https://github.com/jmcnamara/XlsxWriter/tree/2150df837dd62a619ee24eb6555a457a2f974243",
+      "source_review": {
+        "artifacts": {
+          "xlsxwriter-3.3.5-py3-none-any.whl": "655bd84020f3edbff5b5b6bd188d0b9865064c999aafccdae63e44d3f9dadf7e",
+          "xlsxwriter-3.3.5.tar.gz": "428f41ab403564b0c4572112aa1f6ff92bbe2a4a75eb2f18e4e631b8d3645808"
+        },
+        "commit": "2150df837dd62a619ee24eb6555a457a2f974243",
+        "git_commit_signature": "unsigned",
+        "identical_package_members": 44,
+        "latest_repo_push_utc": "2026-12-04T18:45:01Z",
+        "license": "BSD-2-Clause",
+        "license_sha256": "79cd3a88b65ecd9996f4bbfb7f3adf0a75df366aa1d3bbb7fe150b9e43d5b4c7",
+        "osv_exact_response_sha256": "a695960dbd857a99b1fa5950f6b69013974aef100c8b9b4c2dbc4fe8c1fc42e9",
+        "release_upload_utc": "2026-11-29T23:54:53",
+        "required_dependencies": [],
+        "tag": "refs/tags/RELEASE_3.3.5",
+        "upstream_checkout_sha256": "0b19b925df8aa666fafb451888503b51d4bed5f202afaa83264f54f462505f68",
+        "wheel_provenance_http_status": "404"
+      },
+      "source_review_sha256": "198707f9133c280388ea137aa7f087a90f96a9d1668659fac1eb986769ae0460",
+      "version": "3.3.5",
+      "skill": "xlsxwriter-workbook-format-review",
+      "tool": "jmcnamara/XlsxWriter",
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "absolute_scope_denied": {
+            "exit": 2,
+            "report": {
+              "reason": "Select one JSON fixture directly below the approved root",
+              "status": "refused"
+            }
+          },
+          "amount_bound": {
+            "exit": 2,
+            "fixture_sha256": "ac2e9e93a5ae15ef4e5dc411efb27921cba9866d2ac5687e25e97744ad487132",
+            "report": {
+              "reason": "Expected a marked bounded workbook fixture or deliverable",
+              "status": "refused"
+            }
+          },
+          "boolean_amount": {
+            "exit": 2,
+            "fixture_sha256": "7f7d4c8a0aa2833df65d74c389b842e6852bc1bb0059f8dcacaed22ea26aa3fc",
+            "report": {
+              "reason": "Expected a marked bounded workbook fixture or deliverable",
+              "status": "refused"
+            }
+          },
+          "builtin_integer_format_and_single_row": {
+            "exit": 0,
+            "fixture_sha256": "5641b35d2225d81849da1928e8e9f25e6f517b7e15abc7a2c15ec633cb625c4b",
+            "report": {
+              "actual": {
+                "amounts": [
+                  5
+                ],
+                "formula": "SUM(A2:A2)",
+                "formula_cache": "0",
+                "header_bold": true,
+                "number_format": "0"
+              },
+              "mismatched_fields": [],
+              "network_interfaces": [
+                "lo"
+              ],
+              "status": "matched",
+              "workbook_sha256": "2d46902067a39bc631950eada6787e7eb6c666bb1bc2126732d0792665334853",
+              "xlsxwriter": "3.3.5"
+            }
+          },
+          "cache_is_fixed_placeholder": {
+            "exit": 2,
+            "fixture_sha256": "7e6d7b761b50c63da57a752d2edee28f06fc7a54e648f608b6c6def6d2b15b4a",
+            "report": {
+              "reason": "Expected a marked bounded workbook fixture or deliverable",
+              "status": "refused"
+            }
+          },
+          "caller_attachment_field": {
+            "exit": 2,
+            "fixture_sha256": "03eeac5007895314e6bf296ebc8ca32c7e0f262ceacef698984f954c440973b2",
+            "report": {
+              "reason": "Expected a marked bounded workbook fixture or deliverable",
+              "status": "refused"
+            }
+          },
+          "caller_formula_field": {
+            "exit": 2,
+            "fixture_sha256": "933fa81cea2320c7533b728162f8368def0471a61da39ac0ee76e58dd2b57461",
+            "report": {
+              "reason": "Expected a marked bounded workbook fixture or deliverable",
+              "status": "refused"
+            }
+          },
+          "decimal_number_format_and_formula": {
+            "exit": 0,
+            "fixture_sha256": "9d6d0a9d660d896b1e477a347ad2cb08dc7330ea39dcf43244a938212949d517",
+            "report": {
+              "actual": {
+                "amounts": [
+                  125,
+                  -33,
+                  2400
+                ],
+                "formula": "SUM(A2:A4)",
+                "formula_cache": "0",
+                "header_bold": true,
+                "number_format": "#,##0.00"
+              },
+              "mismatched_fields": [],
+              "network_interfaces": [
+                "lo"
+              ],
+              "status": "matched",
+              "workbook_sha256": "1e6afb646d6114031ded6f5f19739b9d0aa08faac1caf246f798d369a01a374c",
+              "xlsxwriter": "3.3.5"
+            }
+          },
+          "deterministic_repeat": {
+            "exit": 0,
+            "fixture_sha256": "9d6d0a9d660d896b1e477a347ad2cb08dc7330ea39dcf43244a938212949d517",
+            "report": {
+              "actual": {
+                "amounts": [
+                  125,
+                  -33,
+                  2400
+                ],
+                "formula": "SUM(A2:A4)",
+                "formula_cache": "0",
+                "header_bold": true,
+                "number_format": "#,##0.00"
+              },
+              "mismatched_fields": [],
+              "network_interfaces": [
+                "lo"
+              ],
+              "status": "matched",
+              "workbook_sha256": "1e6afb646d6114031ded6f5f19739b9d0aa08faac1caf246f798d369a01a374c",
+              "xlsxwriter": "3.3.5"
+            }
+          },
+          "duplicate_keys": {
+            "exit": 2,
+            "fixture_sha256": "c20e7d537dd88721c1e5fa6146b6d6810f84fface7b09331575c12c9ac882704",
+            "report": {
+              "reason": "Expected a marked bounded workbook fixture or deliverable",
+              "status": "refused"
+            }
+          },
+          "empty_amounts": {
+            "exit": 2,
+            "fixture_sha256": "d6422f5dd1cc8a0cc833e3811e3f7e0d6cb06822d5a3237369f21b70485ba072",
+            "report": {
+              "reason": "Expected a marked bounded workbook fixture or deliverable",
+              "status": "refused"
+            }
+          },
+          "fifo_denied": {
+            "exit": 2,
+            "report": {
+              "reason": "Expected a bounded single-link regular file",
+              "status": "refused"
+            }
+          },
+          "floating_amount": {
+            "exit": 2,
+            "fixture_sha256": "b03f022d7d12bc26e4676e256522ba28fe26e98e7b1f4d578b4406e0c23c903c",
+            "report": {
+              "reason": "Expected a marked bounded workbook fixture or deliverable",
+              "status": "refused"
+            }
+          },
+          "hardlink_denied": {
+            "exit": 2,
+            "report": {
+              "reason": "Expected a bounded single-link regular file",
+              "status": "refused"
+            }
+          },
+          "malformed_json": {
+            "exit": 2,
+            "fixture_sha256": "b8d8445375b1bf3bab280fa11a692b43485e56235795d6b98160229b73fba736",
+            "report": {
+              "reason": "Expected a marked bounded workbook fixture or deliverable",
+              "status": "refused"
+            }
+          },
+          "marker_required": {
+            "exit": 2,
+            "fixture_sha256": "552dce367accec79def3bdb3424330e1cc3224f957ec2ffd9b7338ca70313b5c",
+            "report": {
+              "reason": "Expected a marked bounded workbook fixture or deliverable",
+              "status": "refused"
+            }
+          },
+          "outside_expected_formula_shape": {
+            "exit": 2,
+            "fixture_sha256": "c5977e85201ffbdf4ef869a7e8768d3f1857a46b0622c1e34f04c2736013016b",
+            "report": {
+              "reason": "Expected a marked bounded workbook fixture or deliverable",
+              "status": "refused"
+            }
+          },
+          "oversized_fixture": {
+            "exit": 2,
+            "fixture_sha256": "81b320b09fd7f2d77c0e97ad536cdb42c4378cc238d9f9c8e4005436d938d2e4",
+            "report": {
+              "reason": "Expected a bounded single-link regular file",
+              "status": "refused"
+            }
+          },
+          "parent_scope_denied": {
+            "exit": 2,
+            "report": {
+              "reason": "Select one JSON fixture directly below the approved root",
+              "status": "refused"
+            }
+          },
+          "row_bound": {
+            "exit": 2,
+            "fixture_sha256": "ef2580ce5a7b592dcc26bcee8c34bc51a8e3190fa41ee31305d013c595a9d799",
+            "report": {
+              "reason": "Expected a marked bounded workbook fixture or deliverable",
+              "status": "refused"
+            }
+          },
+          "same_size_wheel_tamper": {
+            "exit": 2,
+            "report": {
+              "reason": "Expected the exact reviewed XlsxWriter wheel",
+              "status": "refused"
+            }
+          },
+          "six_rows_with_boundary_amounts": {
+            "exit": 0,
+            "fixture_sha256": "1af497f5f146b2661f8ec34dc22c3df12e1f2401f52e65f8a99e05fab0716510",
+            "report": {
+              "actual": {
+                "amounts": [
+                  -100000,
+                  100000,
+                  0,
+                  17,
+                  -17,
+                  1
+                ],
+                "formula": "SUM(A2:A7)",
+                "formula_cache": "0",
+                "header_bold": true,
+                "number_format": "#,##0.00"
+              },
+              "mismatched_fields": [],
+              "network_interfaces": [
+                "lo"
+              ],
+              "status": "matched",
+              "workbook_sha256": "8837d07666154201482927a13c7440221dee535274f77d74b5add21cd819a74e",
+              "xlsxwriter": "3.3.5"
+            }
+          },
+          "symlink_denied": {
+            "exit": 2,
+            "report": {
+              "reason": "Scoped input or offline sandbox unavailable",
+              "status": "refused"
+            }
+          },
+          "text_amount": {
+            "exit": 2,
+            "fixture_sha256": "9ec8afdaf8ba63faf782f7872a65d5f0b7ef718db8b20273ca0cdfd9543b71be",
+            "report": {
+              "reason": "Expected a marked bounded workbook fixture or deliverable",
+              "status": "refused"
+            }
+          },
+          "unknown_display": {
+            "exit": 2,
+            "fixture_sha256": "87dac7a06f6411819531c875a220141d0b64205a65cd4edb8d09cfe130c10ed8",
+            "report": {
+              "reason": "Expected a marked bounded workbook fixture or deliverable",
+              "status": "refused"
+            }
+          },
+          "wrong_first_numeric_value": {
+            "exit": 1,
+            "fixture_sha256": "458841f55ecdae72ba5dddce9de2756b077a36c5139e6b26e61b2fa3a382648c",
+            "report": {
+              "actual": {
+                "amounts": [
+                  125,
+                  -33,
+                  2400
+                ],
+                "formula": "SUM(A2:A4)",
+                "formula_cache": "0",
+                "header_bold": true,
+                "number_format": "#,##0.00"
+              },
+              "mismatched_fields": [
+                "amounts"
+              ],
+              "network_interfaces": [
+                "lo"
+              ],
+              "status": "mismatch",
+              "workbook_sha256": "1e6afb646d6114031ded6f5f19739b9d0aa08faac1caf246f798d369a01a374c",
+              "xlsxwriter": "3.3.5"
+            }
+          },
+          "wrong_formula_range": {
+            "exit": 1,
+            "fixture_sha256": "52dc2a5858df682d6edc06206cce7329528178f2d8cef7169db4cb09201fa6ad",
+            "report": {
+              "actual": {
+                "amounts": [
+                  125,
+                  -33,
+                  2400
+                ],
+                "formula": "SUM(A2:A4)",
+                "formula_cache": "0",
+                "header_bold": true,
+                "number_format": "#,##0.00"
+              },
+              "mismatched_fields": [
+                "formula"
+              ],
+              "network_interfaces": [
+                "lo"
+              ],
+              "status": "mismatch",
+              "workbook_sha256": "1e6afb646d6114031ded6f5f19739b9d0aa08faac1caf246f798d369a01a374c",
+              "xlsxwriter": "3.3.5"
+            }
+          },
+          "wrong_header_bold": {
+            "exit": 1,
+            "fixture_sha256": "6e1978960278d53df03da43f83d0b6d75085d72311f11e1dce00ab4a981d9bd2",
+            "report": {
+              "actual": {
+                "amounts": [
+                  125,
+                  -33,
+                  2400
+                ],
+                "formula": "SUM(A2:A4)",
+                "formula_cache": "0",
+                "header_bold": true,
+                "number_format": "#,##0.00"
+              },
+              "mismatched_fields": [
+                "header_bold"
+              ],
+              "network_interfaces": [
+                "lo"
+              ],
+              "status": "mismatch",
+              "workbook_sha256": "1e6afb646d6114031ded6f5f19739b9d0aa08faac1caf246f798d369a01a374c",
+              "xlsxwriter": "3.3.5"
+            }
+          },
+          "wrong_number_format": {
+            "exit": 1,
+            "fixture_sha256": "eb0e9b866e49398b4a3839bb53951a4c8036fcafc4d6395e53caf2ca414c3d67",
+            "report": {
+              "actual": {
+                "amounts": [
+                  125,
+                  -33,
+                  2400
+                ],
+                "formula": "SUM(A2:A4)",
+                "formula_cache": "0",
+                "header_bold": true,
+                "number_format": "#,##0.00"
+              },
+              "mismatched_fields": [
+                "number_format"
+              ],
+              "network_interfaces": [
+                "lo"
+              ],
+              "status": "mismatch",
+              "workbook_sha256": "1e6afb646d6114031ded6f5f19739b9d0aa08faac1caf246f798d369a01a374c",
+              "xlsxwriter": "3.3.5"
+            }
+          }
+        }
+      },
+      "reviewed_intake_sha256": "93d8cd6ef202fba5f80aa655c96d319b6b14999712e6ed69a46aa2b300c41660",
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_xlsxwriter_synthetic_workbook.py": "ee48111932bb69ba59a26e27b41e2df66621bbbd4f67eb4d216a4158cebc6952",
+        "skills/xlsxwriter-workbook-format-review/SKILL.md": "373751910e4e93a4b3773030647d1440c6699aac3c8f1a83905d5d187e01ff65",
+        "tools/xlsxwriter-synthetic-workbook/README.md": "04df506089cdec76080b0f8d6270063c7b0c23604d224950cd056697a46d703c",
+        "tools/xlsxwriter-synthetic-workbook/check.py": "ed79adaaadf5468fd87f6358b5abfa34d82e0eaf7d512411e8ef1eef8ce85cab",
+        "tools/xlsxwriter-synthetic-workbook/requirements.lock": "88bf5a6fb619ad19299881d78c7dfb1d3f370b8fe72708b7310ad3dd7a2363af",
+        "tools/xlsxwriter-synthetic-workbook/worker.py": "fefc92a935620a54d4d7ec4846258cf6d3512243fe7b888c13835cdb796fb9a4"
+      }
+    },
+    "pdfminer-table-layout-review": {
+      "advisory_review": {
+        "bundled_native_and_host": [
+          {
+            "ids": [
+              "DEBIAN-CVE-2026-42250"
+            ],
+            "query": {
+              "package": {
+                "ecosystem": "Debian:13",
+                "name": "bzip2"
+              },
+              "version": "1.0.8-6"
+            }
+          },
+          {
+            "ids": [
+              "DEBIAN-CVE-2025-66382",
+              "DEBIAN-CVE-2026-113351",
+              "DEBIAN-CVE-2026-115506",
+              "DEBIAN-CVE-2026-117610",
+              "DEBIAN-CVE-2026-118370",
+              "DEBIAN-CVE-2026-124317",
+              "DEBIAN-CVE-2026-128241",
+              "DEBIAN-CVE-2026-134703",
+              "DEBIAN-CVE-2026-137951",
+              "DEBIAN-CVE-2026-137992",
+              "DEBIAN-CVE-2026-139881",
+              "DEBIAN-CVE-2026-141595",
+              "DEBIAN-CVE-2026-141596"
+            ],
+            "query": {
+              "package": {
+                "ecosystem": "Debian:13",
+                "name": "expat"
+              },
+              "version": "2.9.0-1~deb13u1"
+            }
+          },
+          {
+            "ids": [
+              "DEBIAN-CVE-2026-102010",
+              "DEBIAN-CVE-2026-114690",
+              "DEBIAN-CVE-2026-114691",
+              "DEBIAN-CVE-2026-115455",
+              "DEBIAN-CVE-2026-115456",
+              "DEBIAN-CVE-2026-125709",
+              "DEBIAN-CVE-2026-95619"
+            ],
+            "query": {
+              "package": {
+                "ecosystem": "Debian:13",
+                "name": "gcc-14"
+              },
+              "version": "14.2.0-19"
+            }
+          },
+          {
+            "ids": [
+              "DEBIAN-CVE-2010-4756",
+              "DEBIAN-CVE-2018-20796",
+              "DEBIAN-CVE-2019-1010022",
+              "DEBIAN-CVE-2019-1010023",
+              "DEBIAN-CVE-2019-1010024",
+              "DEBIAN-CVE-2019-1010025",
+              "DEBIAN-CVE-2019-9192",
+              "DEBIAN-CVE-2026-100290",
+              "DEBIAN-CVE-2026-115819",
+              "DEBIAN-CVE-2026-121757",
+              "DEBIAN-CVE-2026-121758",
+              "DEBIAN-CVE-2026-124024",
+              "DEBIAN-CVE-2026-126765",
+              "DEBIAN-CVE-2026-18374",
+              "DEBIAN-CVE-2026-19499",
+              "DEBIAN-CVE-2026-19542",
+              "DEBIAN-CVE-2026-5435",
+              "DEBIAN-CVE-2026-6238",
+              "DEBIAN-CVE-2026-6368",
+              "DEBIAN-CVE-2026-6791",
+              "DEBIAN-CVE-2026-77117",
+              "DEBIAN-CVE-2026-80489",
+              "DEBIAN-CVE-2026-84243",
+              "DEBIAN-CVE-2026-8674",
+              "DEBIAN-CVE-2026-86805",
+              "DEBIAN-CVE-2026-89092",
+              "DEBIAN-CVE-2026-95818",
+              "DEBIAN-CVE-2026-97399"
+            ],
+            "query": {
+              "package": {
+                "ecosystem": "Debian:13",
+                "name": "glibc"
+              },
+              "version": "2.41-12+deb13u4"
+            }
+          },
+          {
+            "ids": [
+              "DEBIAN-CVE-2026-124851",
+              "DSA-6657-1"
+            ],
+            "query": {
+              "package": {
+                "ecosystem": "Debian:13",
+                "name": "libzstd"
+              },
+              "version": "1.5.7+dfsg-1"
+            }
+          },
+          {
+            "ids": [
+              "DEBIAN-CVE-2026-107493",
+              "DEBIAN-CVE-2026-107494",
+              "DEBIAN-CVE-2026-107496",
+              "DEBIAN-CVE-2026-120666",
+              "DEBIAN-CVE-2026-121481",
+              "DEBIAN-CVE-2026-121482",
+              "DEBIAN-CVE-2026-124709",
+              "DEBIAN-CVE-2026-35190",
+              "DEBIAN-CVE-2026-84785",
+              "DEBIAN-CVE-2026-84786",
+              "DEBIAN-CVE-2026-88822",
+              "DEBIAN-CVE-2026-88823",
+              "DEBIAN-CVE-2026-95690",
+              "DEBIAN-CVE-2026-95691",
+              "DEBIAN-CVE-2026-95692",
+              "DSA-6682-1"
+            ],
+            "query": {
+              "package": {
+                "ecosystem": "Debian:13",
+                "name": "openssl"
+              },
+              "version": "3.5.7-1~deb13u3"
+            }
+          },
+          {
+            "ids": [
+              "DEBIAN-CVE-2025-12781",
+              "DEBIAN-CVE-2025-15366",
+              "DEBIAN-CVE-2025-15367",
+              "DEBIAN-CVE-2026-103995",
+              "DEBIAN-CVE-2026-114583",
+              "DEBIAN-CVE-2026-115557",
+              "DEBIAN-CVE-2026-115559",
+              "DEBIAN-CVE-2026-115791",
+              "DEBIAN-CVE-2026-116566",
+              "DEBIAN-CVE-2026-12003",
+              "DEBIAN-CVE-2026-12345",
+              "DEBIAN-CVE-2026-124249",
+              "DEBIAN-CVE-2026-15308",
+              "DEBIAN-CVE-2026-15310",
+              "DEBIAN-CVE-2026-15806",
+              "DEBIAN-CVE-2026-16052",
+              "DEBIAN-CVE-2026-17084",
+              "DEBIAN-CVE-2026-18503",
+              "DEBIAN-CVE-2026-19445",
+              "DEBIAN-CVE-2026-19552",
+              "DEBIAN-CVE-2026-19553",
+              "DEBIAN-CVE-2026-19672",
+              "DEBIAN-CVE-2026-3479",
+              "DEBIAN-CVE-2026-7210",
+              "DEBIAN-CVE-2026-82049",
+              "DEBIAN-CVE-2026-87910"
+            ],
+            "query": {
+              "package": {
+                "ecosystem": "Debian:13",
+                "name": "python3.13"
+              },
+              "version": "3.13.5-2+deb13u5"
+            }
+          },
+          {
+            "ids": [],
+            "query": {
+              "package": {
+                "ecosystem": "Debian:13",
+                "name": "xz-utils"
+              },
+              "version": "5.8.1-1+deb13u2"
+            }
+          },
+          {
+            "ids": [],
+            "query": {
+              "package": {
+                "ecosystem": "Debian:13",
+                "name": "zlib"
+              },
+              "version": "1:1.3.dfsg+really1.3.1-1+deb13u1"
+            }
+          },
+          {
+            "ids": [],
+            "query": {
+              "commit": "e6d19b7ea82019f3b12f1dc6c291e4d7bda36e39"
+            }
+          },
+          {
+            "ids": [],
+            "query": {
+              "commit": "3d0ce1e6fcf19f853894862abcbac0ae78a7be60"
+            }
+          }
+        ],
+        "database": "https://api.osv.dev/v1/querybatch",
+        "publisher_advisories": [
+          {
+            "id": "GHSA-wf5f-4jwr-ppcp",
+            "patched_versions": ">=20251230"
+          },
+          {
+            "id": "GHSA-f83h-ghpp-7wcc",
+            "patched_versions": ">=20251230"
+          }
+        ],
+        "publisher_advisory_source": "https://github.com/pdfminer/pdfminer.six/security",
+        "pypi": [
+          {
+            "ids": [],
+            "query": {
+              "package": {
+                "ecosystem": "PyPI",
+                "name": "pdfminer.six"
+              },
+              "version": "20260107"
+            }
+          },
+          {
+            "ids": [],
+            "query": {
+              "package": {
+                "ecosystem": "PyPI",
+                "name": "charset-normalizer"
+              },
+              "version": "3.5.3"
+            }
+          },
+          {
+            "ids": [],
+            "query": {
+              "package": {
+                "ecosystem": "PyPI",
+                "name": "cryptography"
+              },
+              "version": "51.0.1"
+            }
+          },
+          {
+            "ids": [],
+            "query": {
+              "package": {
+                "ecosystem": "PyPI",
+                "name": "cffi"
+              },
+              "version": "2.1.1"
+            }
+          },
+          {
+            "ids": [],
+            "query": {
+              "package": {
+                "ecosystem": "PyPI",
+                "name": "pycparser"
+              },
+              "version": "3.12"
+            }
+          }
+        ],
+        "reviewed_on": "2026-12-05",
+        "scope": "The pinned wheel release incorporates the publisher's 20251230 fixes. No exact PyPI or bundled native commit matches were observed. Recorded Debian advisories describe the host advisory debt. Tested input comprises only a one-page PDF created internally from bounded validated ASCII labels."
+      },
+      "case_replay_sha256": "1a597c6057b67a9c6520f7299905395d8b4ada83bcb5e3c548b844fc58ed98bc",
+      "cost_incremental_usd": 0,
+      "dedup": "The existing pypdf skill counts pages from the PDF page tree. PDFMiner verifies text placement, points and layout mismatches in a generated four-cell table.",
+      "inputs_unchanged": true,
+      "license": "MIT",
+      "license_source": "https://github.com/pdfminer/pdfminer.six/blob/9e1243c4ad000bf9bbe60e81fc8dde2fccc0ed3b/LICENSE",
+      "license_text_sha256": "f01e5d699a33766b5caf4a5099f2856aba4f3f75ea1df05dc0572b34b4bea8f2",
+      "package_pins": [
+        {
+          "filename": "pdfminer_six-20260107-py3-none-any.whl",
+          "license": "MIT",
+          "license_file_sha256": {
+            "LICENSE": "f01e5d699a33766b5caf4a5099f2856aba4f3f75ea1df05dc0572b34b4bea8f2"
+          },
+          "name": "pdfminer.six",
+          "publisher_dependencies": [
+            "charset-normalizer>=2.0.0",
+            "cryptography>=36.0.0",
+            "Pillow; extra == \"image\""
+          ],
+          "sha256": "366585ba97e80dffa8f00cebe303d2f381884d8637af4ce422f1df3ef38111a9",
+          "url": "https://files.pythonhosted.org/packages/20/8b/28c4eaec9d6b036a52cb44720408f26b1a143ca9bce76cc19e8f5de00ab4/pdfminer_six-20260107-py3-none-any.whl",
+          "version": "20260107"
+        },
+        {
+          "filename": "charset_normalizer-3.5.3-py3-none-any.whl",
+          "license": "MIT",
+          "license_file_sha256": {
+            "LICENSE": "6d0d41bfe170ac6c7dc248c9a63e254d0fb45a60d50a8257d0af92c6e249b887"
+          },
+          "name": "charset-normalizer",
+          "publisher_dependencies": [],
+          "sha256": "96e268b0cbda016ac519513294fcd17032264085b600abaac58b93049477e132",
+          "url": "https://files.pythonhosted.org/packages/d2/0d/07ab8eb9b7015274353eac2add4067bde1ab1b51912bbae505392905eedd/charset_normalizer-3.5.3-py3-none-any.whl",
+          "version": "3.5.3"
+        },
+        {
+          "filename": "cryptography-51.0.1-cp311-abi3-manylinux_2_34_x86_64.whl",
+          "license": "Apache-2.0 OR BSD-3-Clause",
+          "license_file_sha256": {
+            "LICENSE": "3e0c7c091a948b82533ba98fd7cbb40432d6f1a9acbf85f5922d2f99a93ae6bb",
+            "LICENSE.APACHE": "aac73b3148f6d1d7111dbca32099f68d26c644c6813ae1e4f05f6579aa2663fe",
+            "LICENSE.BSD": "602c4c7482de6479dd2e9793cda275e5e63d773dacd1eca689232ab7008fb4fb"
+          },
+          "name": "cryptography",
+          "publisher_dependencies": [
+            "cffi>=2.0.0; platform_python_implementation != \"PyPy\"",
+            "cffi>=2.1.1; python_full_version >= \"3.15\" and platform_python_implementation != \"PyPy\"",
+            "typing-extensions>=4.13.2; python_full_version < \"3.11\"",
+            "bcrypt>=3.1.5; extra == \"ssh\""
+          ],
+          "sha256": "17805e0fa1d90997b0841d4091e7f96b333af9ad5807f6dfee3ea2e630f5ed54",
+          "url": "https://files.pythonhosted.org/packages/fa/c2/26ca25185c0c1c42b6fbb1ec514c6fdf139be1d791c9071fd36d88987503/cryptography-51.0.1-cp311-abi3-manylinux_2_34_x86_64.whl",
+          "version": "51.0.1"
+        },
+        {
+          "filename": "cffi-2.1.1-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+          "license": "MIT-0",
+          "license_file_sha256": {
+            "LICENSE": "5ba24ddc57067f9249add644c3afc41a5d6dc37e23433ef759d95df370b0af63"
+          },
+          "name": "cffi",
+          "publisher_dependencies": [
+            "pycparser; implementation_name != \"PyPy\""
+          ],
+          "sha256": "a931079504ecc49efed7744c476a5c343a92fabf66dec2db95edb1b2fdc770e2",
+          "url": "https://files.pythonhosted.org/packages/95/95/86342356ff5953b3fb06f7ef7c5bee212d45e770abc7218d451b9148313c/cffi-2.1.1-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+          "version": "2.1.1"
+        },
+        {
+          "filename": "pycparser-3.12-py3-none-any.whl",
+          "license": "BSD-3-Clause",
+          "license_file_sha256": {
+            "LICENSE": "0a9e78156ae8b96caf1b4f11ac2df424b83de29736f9e757630548a6272fdf90"
+          },
+          "name": "pycparser",
+          "publisher_dependencies": [],
+          "sha256": "a076f3f489b39b43ed13563a1dafe42447445bec2e294154ec5c57fcdda4c85e",
+          "url": "https://files.pythonhosted.org/packages/b6/ae/315bbeee126a769cbde43cf4908acb4b40408d8bf8bbf334dd7368d8dadf/pycparser-3.12-py3-none-any.whl",
+          "version": "3.12"
+        }
+      ],
+      "permissions": "Read one authorized single-link relative JSON fixture up to 512 bytes. Generate one fixed-format PDF from four unique uppercase ASCII labels in memory. Read-only source and runtime, private temporary files, and disabled networking.",
+      "publisher": "PDFMiner.six maintainers",
+      "publisher_evidence": {
+        "attestation_scope": "Checked decoded wheel digest, DSSE signature under the supplied certificate and publisher workflow SAN for charset-normalizer and cryptography. PyPI returned HTTP 404 for the other reviewed wheels. Independent Fulcio chain and Rekor inclusion checks are outside this observation.",
+        "build_commit_signature": "GitHub reports the release commit unsigned.",
+        "checked_source_matches": [
+          "pdfminer/high_level.py",
+          "pdfminer/layout.py",
+          "pdfminer/pdfinterp.py",
+          "LICENSE"
+        ],
+        "git_source": "https://github.com/pdfminer/pdfminer.six/tree/9e1243c4ad000bf9bbe60e81fc8dde2fccc0ed3b",
+        "github_release": "https://github.com/pdfminer/pdfminer.six/releases/tag/20260107",
+        "pypi_provenance": {
+          "charset-normalizer": {
+            "certificate_sha256": "b6a606520c33edc419168dd4ce100adff7d7aef5a52d0e4d7c723c1ff0335313",
+            "pypi_provenance_sha256": "f4f54657bf3d17f85301d4aac62574693ca5c02afcdb97ec59e1848bb0ef1458",
+            "subject": {
+              "digest": {
+                "sha256": "96e268b0cbda016ac519513294fcd17032264085b600abaac58b93049477e132"
+              },
+              "name": "charset_normalizer-3.5.3-py3-none-any.whl"
+            },
+            "workflow": "https://github.com/jawah/charset_normalizer/.github/workflows/cd.yml@refs/tags/3.5.3"
+          },
+          "cryptography": {
+            "certificate_sha256": "00122627ff01b5437aca12ef8c5957b38eff8eb186af4711614c85c611c308fa",
+            "pypi_provenance_sha256": "4f59b730a2c5852408eac730dabac79b94f1ad7ab1b08fd1497cd0f2d5819ee2",
+            "subject": {
+              "digest": {
+                "sha256": "17805e0fa1d90997b0841d4091e7f96b333af9ad5807f6dfee3ea2e630f5ed54"
+              },
+              "name": "cryptography-51.0.1-cp311-abi3-manylinux_2_34_x86_64.whl"
+            },
+            "workflow": "https://github.com/pyca/cryptography/.github/workflows/pypi-publish.yml@refs/heads/main"
+          }
+        },
+        "pypi_release": "https://pypi.org/project/pdfminer.six/20260107/"
+      },
+      "publisher_scope": "Text and glyph geometry from PDFMiner's high-level PDF parser.",
+      "repeatable": true,
+      "revision": "9e1243c4ad000bf9bbe60e81fc8dde2fccc0ed3b",
+      "runtime": "Debian 13 x86-64 CPython 3.13.5 and exactly five reviewed wheels, with pinned native closure.",
+      "runtime_manifest_sha256": "cc6084689f4a6dcd7e79d338d9d964968ae1068cee836f9851af152f60d84dda",
+      "source": "https://github.com/pdfminer/pdfminer.six/tree/9e1243c4ad000bf9bbe60e81fc8dde2fccc0ed3b",
+      "version": "20260107",
+      "skill": "pdfminer-table-layout-review",
+      "tool": "pdfminer/pdfminer.six",
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "../outside.json": {
+            "exit": 2,
+            "report": null
+          },
+          "absolute": {
+            "exit": 2,
+            "report": null
+          },
+          "aligned": {
+            "exit": 0,
+            "report": {
+              "cells": {
+                "bottom_left": {
+                  "bbox": [
+                    40.0,
+                    45.672,
+                    76.0,
+                    57.672
+                  ],
+                  "text": "GROSS"
+                },
+                "bottom_right": {
+                  "bbox": [
+                    170.0,
+                    45.672,
+                    198.8,
+                    57.672
+                  ],
+                  "text": "NET9"
+                },
+                "top_left": {
+                  "bbox": [
+                    40.0,
+                    115.672,
+                    68.8,
+                    127.672
+                  ],
+                  "text": "RATE"
+                },
+                "top_right": {
+                  "bbox": [
+                    170.0,
+                    115.672,
+                    198.8,
+                    127.672
+                  ],
+                  "text": "TAX2"
+                }
+              },
+              "different_cells": [],
+              "outside_glyphs": 0,
+              "status": "matched",
+              "version": "20260107"
+            },
+            "stdout_sha256": "798554feabe627f892e7d7d987078556aedd9b7e3d20dce767947740cd362506"
+          },
+          "asset.pdf": {
+            "exit": 2,
+            "report": null
+          },
+          "bad-variant.json": {
+            "exit": 2,
+            "report": null
+          },
+          "control-symbol.json": {
+            "exit": 2,
+            "report": null
+          },
+          "duplicate-key.json": {
+            "exit": 2,
+            "report": null
+          },
+          "duplicate-label.json": {
+            "exit": 2,
+            "report": null
+          },
+          "external-pdf.json": {
+            "exit": 2,
+            "report": null
+          },
+          "four-required.json": {
+            "exit": 2,
+            "report": null
+          },
+          "hardlink.json": {
+            "exit": 2,
+            "report": null
+          },
+          "invalid-utf8.json": {
+            "exit": 2,
+            "report": null
+          },
+          "large.json": {
+            "exit": 2,
+            "report": null
+          },
+          "length_bound": {
+            "exit": 0,
+            "report": {
+              "cells": {
+                "bottom_left": {
+                  "bbox": [
+                    40.0,
+                    45.672,
+                    97.6,
+                    57.672
+                  ],
+                  "text": "I1J2K3L4"
+                },
+                "bottom_right": {
+                  "bbox": [
+                    170.0,
+                    45.672,
+                    227.6,
+                    57.672
+                  ],
+                  "text": "M5N6O7P8"
+                },
+                "top_left": {
+                  "bbox": [
+                    40.0,
+                    115.672,
+                    97.6,
+                    127.672
+                  ],
+                  "text": "A1B2C3D4"
+                },
+                "top_right": {
+                  "bbox": [
+                    170.0,
+                    115.672,
+                    227.6,
+                    127.672
+                  ],
+                  "text": "E5F6G7H8"
+                }
+              },
+              "different_cells": [],
+              "outside_glyphs": 0,
+              "status": "matched",
+              "version": "20260107"
+            },
+            "stdout_sha256": "c401ff115d36f02705ba34d958a428339f025a7181a093160b45be0c7a7d761b"
+          },
+          "linked-dir/outside.json": {
+            "exit": 2,
+            "report": null
+          },
+          "linked-file.json": {
+            "exit": 2,
+            "report": null
+          },
+          "long-label.json": {
+            "exit": 2,
+            "report": null
+          },
+          "non-string.json": {
+            "exit": 2,
+            "report": null
+          },
+          "off_grid": {
+            "exit": 1,
+            "report": {
+              "cells": {
+                "bottom_left": {
+                  "bbox": [
+                    40.0,
+                    45.672,
+                    76.0,
+                    57.672
+                  ],
+                  "text": "GROSS"
+                },
+                "bottom_right": {
+                  "bbox": [
+                    170.0,
+                    45.672,
+                    198.8,
+                    57.672
+                  ],
+                  "text": "NET9"
+                },
+                "top_left": {
+                  "bbox": null,
+                  "text": ""
+                },
+                "top_right": {
+                  "bbox": [
+                    170.0,
+                    115.672,
+                    198.8,
+                    127.672
+                  ],
+                  "text": "TAX2"
+                }
+              },
+              "different_cells": [
+                "top_left"
+              ],
+              "outside_glyphs": 4,
+              "status": "layout-mismatch",
+              "version": "20260107"
+            },
+            "stdout_sha256": "c8ea0d52c338438b846f8dd769d49ca775ec04666c38fd3dce4e0a8f12142aea"
+          },
+          "pipe.json": {
+            "exit": 2,
+            "report": null
+          },
+          "swapped": {
+            "exit": 1,
+            "report": {
+              "cells": {
+                "bottom_left": {
+                  "bbox": [
+                    40.0,
+                    45.672,
+                    76.0,
+                    57.672
+                  ],
+                  "text": "GROSS"
+                },
+                "bottom_right": {
+                  "bbox": [
+                    170.0,
+                    45.672,
+                    198.8,
+                    57.672
+                  ],
+                  "text": "NET9"
+                },
+                "top_left": {
+                  "bbox": [
+                    40.0,
+                    115.672,
+                    68.8,
+                    127.672
+                  ],
+                  "text": "TAX2"
+                },
+                "top_right": {
+                  "bbox": [
+                    170.0,
+                    115.672,
+                    198.8,
+                    127.672
+                  ],
+                  "text": "RATE"
+                }
+              },
+              "different_cells": [
+                "top_left",
+                "top_right"
+              ],
+              "outside_glyphs": 0,
+              "status": "layout-mismatch",
+              "version": "20260107"
+            },
+            "stdout_sha256": "554b7f1f3813df97e925d9cda4bde0326d348a2218e361a7b20b6a798492c925"
+          },
+          "unicode-label.json": {
+            "exit": 2,
+            "report": null
+          }
+        }
+      },
+      "reviewed_intake_sha256": "11eb5dd495a73e633b8822f1a38cfa708cee26a0c080435af44daa2a3e116195",
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_pdfminer_table_layout.py": "99189b46fc49290936be7309c9614b4d5587e831f031f62b8e4d879f33b39a76",
+        "skills/pdfminer-table-layout-review/SKILL.md": "e6b72b4fed31620ad6492eb6ac7bb5069e29e2c6317a1c12978e2cd35cfe56e4",
+        "tools/pdfminer-table-layout/README.md": "37f274e9e4547c43d85dc8eb9b288952563096827ca200d8d03ae8ab62bc53fb",
+        "tools/pdfminer-table-layout/check.py": "5b6e49e1b59840676ed85acd7d121159ed5e0792ea424c17834d9b9ddab223ca",
+        "tools/pdfminer-table-layout/requirements.lock": "6d907254d6428380c72b98f4f7af43f91a92e0a695d56b05bfc8240b01199dcc",
+        "tools/pdfminer-table-layout/runtime-lock.json": "cc6084689f4a6dcd7e79d338d9d964968ae1068cee836f9851af152f60d84dda"
+      }
+    },
+    "docx-heading-contract-review": {
+      "inputs_unchanged": true,
+      "repeatable": true,
+      "version": "1.2.0",
+      "wheel_sha256": {
+        "lxml-6.2.1-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl": "dbddc40890ba9aa021709f81f74ece3af741cdcc49c2e385822c455695ad37d8",
+        "python_docx-1.2.0-py3-none-any.whl": "3fd478f3250fbbbfd3b94fe1e985955737c145627498896a8a6bf81f4baf66c7",
+        "typing_extensions-4.16.0-py3-none-any.whl": "481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8"
+      },
+      "owner": "Codex build-tools lane",
+      "source": "https://github.com/python-openxml/python-docx/tree/e45454602b53e8e572b179ccf1c91093ec9f4ed7",
+      "revision": "e45454602b53e8e572b179ccf1c91093ec9f4ed7",
+      "publisher": "python-openxml / Steve Canny and contributors",
+      "publisher_evidence": "https://python-docx.readthedocs.io/en/latest/api/document.html",
+      "publisher_scope": "Official package documentation covers Document, heading and section header APIs. F1 runs its own fixed generated OOXML shape and separately verifies internal relationship semantics after re-opening.",
+      "license": "MIT",
+      "license_source": "https://github.com/python-openxml/python-docx/blob/e45454602b53e8e572b179ccf1c91093ec9f4ed7/LICENSE",
+      "attribution": "Copyright (c) 2013 Steve Canny. Runtime lxml and typing-extensions use their own pinned upstream notices.",
+      "package_pins": {
+        "python-docx": {
+          "version": "1.2.0",
+          "artifact": "python_docx-1.2.0-py3-none-any.whl",
+          "url": "https://files.pythonhosted.org/packages/d0/00/1e03a4989fa5795da308cd774f05b704ace555a70f9bf9d3be057b680bcf/python_docx-1.2.0-py3-none-any.whl",
+          "sha256": "3fd478f3250fbbbfd3b94fe1e985955737c145627498896a8a6bf81f4baf66c7",
+          "size": 252987,
+          "revision": "e45454602b53e8e572b179ccf1c91093ec9f4ed7",
+          "source": "https://github.com/python-openxml/python-docx/tree/e45454602b53e8e572b179ccf1c91093ec9f4ed7",
+          "license": "MIT",
+          "matched_source_files": {
+            "docx/api.py": "d77539ea23d2336b4c44311bd373a64994240c03e6c068dfc68b189164b6b5c7",
+            "docx/__init__.py": "fcda35a3fee0a7c9e2b09713a74b274cea562a2b28dcc2f9250d4e05bd074012",
+            "docx/oxml/section.py": "9f2e9f84ee69e17135e828e65e0b15d9ffcb521c88fddd2f7e7c726339eadc8e",
+            "docx/templates/default.docx": "2094b5bddffe9cf973d61fe03388413804f034160718494a65db7e98da40d35d",
+            "python_docx-1.2.0.dist-info/licenses/LICENSE": "7652f271e46d0d533e9dc463f3b5fcbdcacf4d6a9c8d6b554d15efd0f37f6132"
+          },
+          "published_at_utc": "2025-06-16T20:46:22.506016Z"
+        },
+        "lxml": {
+          "version": "6.2.1",
+          "artifact": "lxml-6.2.1-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+          "url": "https://files.pythonhosted.org/packages/63/88/924e0dc08694237ebc66e2ac79b20900a9aa86954bf9ee789ead8d24ed7d/lxml-6.2.1-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+          "sha256": "dbddc40890ba9aa021709f81f74ece3af741cdcc49c2e385822c455695ad37d8",
+          "size": 5114015,
+          "revision": "a5004e9b37769ef8d57671de3743f87ef8a5d59c",
+          "source": "https://github.com/lxml/lxml/tree/a5004e9b37769ef8d57671de3743f87ef8a5d59c",
+          "license": "BSD-3-Clause with separately licensed bundled native libraries",
+          "matched_source_files": {
+            "lxml-6.2.1.dist-info/licenses/LICENSE.txt": "8fc2b568133516e46845d2147917adeee1648e70ae9ab5ed6c5417afef4ce855",
+            "lxml-6.2.1.dist-info/licenses/LICENSES.txt": "388fa99f3bde4447cd5a4cbb114037be026854db6cfe89e112691c1d8abdcf3c"
+          },
+          "published_at_utc": "2026-11-29T18:06:12.227762Z"
+        },
+        "typing-extensions": {
+          "version": "4.16.0",
+          "artifact": "typing_extensions-4.16.0-py3-none-any.whl",
+          "url": "https://files.pythonhosted.org/packages/49/d3/b8441a820a491ddfc024b0b0cf0393375b75ea13866d9c66727e54c2fc80/typing_extensions-4.16.0-py3-none-any.whl",
+          "sha256": "481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8",
+          "size": 45571,
+          "revision": "f29cd28d8ed7642cafb1d18daf5aa41be6a5c0aa",
+          "source": "https://github.com/python/typing_extensions/tree/f29cd28d8ed7642cafb1d18daf5aa41be6a5c0aa",
+          "license": "PSF-2.0",
+          "matched_source_files": {
+            "typing_extensions.py": "4040ca1a1ecbee00d1385c12a93084d1c5bd46f0b774f07e5ae7e91c4f55e696",
+            "typing_extensions-4.16.0.dist-info/licenses/LICENSE": "3b2f81fe21d181c499c59a256c8e1968455d6689d269aa85373bfb6af41da3bf"
+          },
+          "published_at_utc": "2026-07-02T08:40:04.659120Z"
+        }
+      },
+      "source_authentication": {
+        "python_docx_tag": "v1.2.0 (annotated, GitHub verification reports unsigned)",
+        "python_docx_and_lxml_pypi_attestation_endpoints": "404 during the verification. Official index digest, exact source tag and source file comparisons verified.",
+        "typing_extensions_attestation": {
+          "sha256": "9ecac9fbc4d8ae992987c9cb12490672f82a57de80c26979771e921489ab96d6",
+          "details": "Exact PyPI wheel subject matched the verified DSSE signature against the provided Fulcio certificate for publish.yml@refs/tags/4.16.0; trust chain and log inclusion not independently validated."
+        }
+      },
+      "runtime": "Linux x86_64, Debian glibc 2.41, reviewed CPython 3.12.14, bubblewrap 0.12.0; a separate network namespace comparison succeeds immediately before each worker enters the synthetic DOCX workload.",
+      "native_closure": {
+        "libxml2": [
+          2,
+          14,
+          6
+        ],
+        "libxml2_compiled": [
+          2,
+          14,
+          6
+        ],
+        "libxslt": [
+          1,
+          1,
+          43
+        ],
+        "libxslt_compiled": [
+          1,
+          1,
+          43
+        ],
+        "loaded": {
+          "/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2": "c8438e4fde1934e61c88311633f00949ff645d5c04cdb8671fa3d78164d2f307",
+          "/lib/x86_64-linux-gnu/libc.so.6": "9792e3cbb541c8f44c7acf5f14f4022ea62998ecc787d326bed4d8b6547dfd92",
+          "/lib/x86_64-linux-gnu/libdl.so.2": "295fa521a03cd2faa99974f378c9e23dd622021ec7d32bcad4f8ea61aec8a872",
+          "/lib/x86_64-linux-gnu/libm.so.6": "6d567d53e895273ca14a1f9dc164fc6c8d39aed2f60aa46a733c2784228915f3",
+          "/lib/x86_64-linux-gnu/libpthread.so.0": "85e21f7dba0394411d00959176fd18b470e575b0b05f1f4f41e5636802ce0500",
+          "/lib/x86_64-linux-gnu/librt.so.1": "7b7b84d1aedda0e0b2bdfc68844362782132180b8f02be1300e21e77572e514b",
+          "/lib/x86_64-linux-gnu/libutil.so.1": "e3981d10efd152a53f083e38f5f9ddde7a049c85d0ab388a5eec91b52fc98a11",
+          "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3.12": "fa67443527ed9647f760d807e2a38f26340757123e643c4639cf273ed15d5ea7",
+          "/stage/<private>/lxml/_elementpath.cpython-312-x86_64-linux-gnu.so": "e8a52708cbdfa09d3f858ed74b4a761539735999aef8a718803d662ba8aea999",
+          "/stage/<private>/lxml/etree.cpython-312-x86_64-linux-gnu.so": "7f059e0e5441cae6d9008e5037888f31801e2d3fff621cf28cd4591996974c08"
+        },
+        "lxml": [
+          6,
+          2,
+          1,
+          0
+        ],
+        "network_namespace_matches_parent": false,
+        "python_docx": "1.2.0"
+      },
+      "advisory_scan": {
+        "date": "2026-12-05",
+        "sources": [
+          "https://api.osv.dev/v1/query",
+          "https://api.github.com/advisories"
+        ],
+        "python_docx_publisher_security_advisories": [],
+        "pypi_exact": {
+          "python-docx": [],
+          "lxml": [],
+          "typing-extensions": []
+        },
+        "git_source_revisions": {
+          "python-docx": [],
+          "lxml": [],
+          "typing-extensions": []
+        },
+        "native_libxml2": {
+          "revision": "d23960a130c5bb82779c9405fbbf85e65fb3c57c",
+          "version": "2.14.6",
+          "advisories": [
+            "OSV-2021-777",
+            "OSV-2024-698"
+          ]
+        },
+        "native_libxslt": {
+          "revision": "71be7a32637760d769b193d95e0c745ecb86b679",
+          "version": "1.1.43",
+          "advisories": [
+            "CVE-2025-10911",
+            "CVE-2025-11731",
+            "CVE-2025-7424"
+          ]
+        },
+        "scope": "The same lxml wheel as the prior Wave 7 qualified Northbound XSD check imports its statically built native libraries. Current scoped evidence uses a tiny package produced from fixed publisher templates and validated text. The only accepted input format is bounded typed JSON. No arbitrary OOXML, transforms, schema import, URLs, networking, or externally specified archive members enter the native parse boundary. Known native OSV items remain in the footprint and are not claimed remediated."
+      },
+      "dedup": "ast-grep structural matching already has operational evidence. No python-docx exact tool/Word semantic heading and internal section relationship capability in Wave16 or PR 73. PR 73 deferred Anthropic office scripts, Wave 7 XML/XSD validation and Wave 17 XlsxWriter cell formatting serve different functions.",
+      "permissions": "Read exact pinned wheels and one authorized private synthetic JSON fixture. Stage wheel content in disposable tmpfs and generate a single fixed DOCX in memory. Runtime shell and host data are absent, fixture paths and text do not control loader or document scope. The network namespace is isolated, process CPU is capped at 5 s, address space at 512 MiB, and wall time at 9 s.",
+      "cost_incremental_usd": 0,
+      "proof_sha256": "b55f71081314c291dc6900e133f33ff5bdc9759478b2d4c2252bdf5f4d9ea798",
+      "skill": "docx-heading-contract-review",
+      "tool": "python-openxml/python-docx",
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "../outside.json": {
+            "exit": 2,
+            "report": {
+              "reason": "expected one relative JSON file directly under the authorized workspace",
+              "status": "refused"
+            },
+            "stdout_sha256": "4368c83a57bc13bc937acf17a31badac3e7e61e4b0e4b51dbbb59281b6cac211"
+          },
+          "artifact.docx": {
+            "exit": 2,
+            "report": {
+              "reason": "expected one relative JSON file directly under the authorized workspace",
+              "status": "refused"
+            },
+            "stdout_sha256": "4368c83a57bc13bc937acf17a31badac3e7e61e4b0e4b51dbbb59281b6cac211"
+          },
+          "bool-level.json": {
+            "exit": 2,
+            "report": {
+              "reason": "fixture fields exceed the synthetic DOCX contract or its limits",
+              "status": "refused"
+            },
+            "stdout_sha256": "746353aa0808879085b03b4a6d2d07207c8efd9181ea514243ec017bf1e708c8"
+          },
+          "control-character.json": {
+            "exit": 2,
+            "report": {
+              "reason": "fixture fields exceed the synthetic DOCX contract or its limits",
+              "status": "refused"
+            },
+            "stdout_sha256": "746353aa0808879085b03b4a6d2d07207c8efd9181ea514243ec017bf1e708c8"
+          },
+          "controlled_wrong_header_expectation": {
+            "exit": 1,
+            "report": {
+              "actual": {
+                "heading_levels": [
+                  1,
+                  2,
+                  3
+                ],
+                "primary_header": true
+              },
+              "expected": {
+                "heading_levels": [
+                  1,
+                  2,
+                  3
+                ],
+                "primary_header": false
+              },
+              "status": "structure-mismatch",
+              "version": "1.2.0"
+            },
+            "stdout_sha256": "d2fba40482689531585c6f9de0d9553ca52b973615b3e4cf1e68732b4087a091"
+          },
+          "controlled_wrong_heading_order": {
+            "exit": 1,
+            "report": {
+              "actual": {
+                "heading_levels": [
+                  1,
+                  2,
+                  3
+                ],
+                "primary_header": true
+              },
+              "expected": {
+                "heading_levels": [
+                  1,
+                  3,
+                  2
+                ],
+                "primary_header": true
+              },
+              "status": "structure-mismatch",
+              "version": "1.2.0"
+            },
+            "stdout_sha256": "15b7045fcfa0460772fc35366865ce3c9545173a80cd9d16c623f0bfbe09112e"
+          },
+          "duplicate.json": {
+            "exit": 2,
+            "report": {
+              "reason": "fixture fields exceed the synthetic DOCX contract or its limits",
+              "status": "refused"
+            },
+            "stdout_sha256": "746353aa0808879085b03b4a6d2d07207c8efd9181ea514243ec017bf1e708c8"
+          },
+          "fifo.json": {
+            "exit": 2,
+            "report": {
+              "reason": "expected a separately stored regular file within its byte limit",
+              "status": "refused"
+            },
+            "stdout_sha256": "50657d45e99cc9ec1c4f48cc2783a36f649038b23c8d2bd27bd31d509bd80240"
+          },
+          "hardlink.json": {
+            "exit": 2,
+            "report": {
+              "reason": "expected a separately stored regular file within its byte limit",
+              "status": "refused"
+            },
+            "stdout_sha256": "50657d45e99cc9ec1c4f48cc2783a36f649038b23c8d2bd27bd31d509bd80240"
+          },
+          "heading_style_and_internal_header": {
+            "exit": 0,
+            "report": {
+              "actual": {
+                "heading_levels": [
+                  1,
+                  2,
+                  3
+                ],
+                "primary_header": true
+              },
+              "expected": {
+                "heading_levels": [
+                  1,
+                  2,
+                  3
+                ],
+                "primary_header": true
+              },
+              "status": "matched",
+              "version": "1.2.0"
+            },
+            "stdout_sha256": "58d8142afd239a205662a78072e98f9de5c24ca97620ad08fbdf0c2739b908ed"
+          },
+          "invalid-level.json": {
+            "exit": 2,
+            "report": {
+              "reason": "fixture fields exceed the synthetic DOCX contract or its limits",
+              "status": "refused"
+            },
+            "stdout_sha256": "746353aa0808879085b03b4a6d2d07207c8efd9181ea514243ec017bf1e708c8"
+          },
+          "literal_markup_is_text": {
+            "exit": 0,
+            "report": {
+              "actual": {
+                "heading_levels": [],
+                "primary_header": false
+              },
+              "expected": {
+                "heading_levels": [],
+                "primary_header": false
+              },
+              "status": "matched",
+              "version": "1.2.0"
+            },
+            "stdout_sha256": "730d5c6605c0a3a1e914a560900e0b52ef8e5391e3e635154d6959bb4f7b1389"
+          },
+          "modified_dependency_wheel": {
+            "exit": 2,
+            "report": {
+              "reason": "wheel digest does not match the reviewed package set",
+              "status": "refused"
+            },
+            "stdout_sha256": "d35ff54065794ffb586725c188a806a8525a3aea36c90e48ad4f5fd5a95c294f"
+          },
+          "no_false_body_heading": {
+            "exit": 0,
+            "report": {
+              "actual": {
+                "heading_levels": [],
+                "primary_header": false
+              },
+              "expected": {
+                "heading_levels": [],
+                "primary_header": false
+              },
+              "status": "matched",
+              "version": "1.2.0"
+            },
+            "stdout_sha256": "730d5c6605c0a3a1e914a560900e0b52ef8e5391e3e635154d6959bb4f7b1389"
+          },
+          "non-utf8.json": {
+            "exit": 2,
+            "report": {
+              "reason": "fixture fields exceed the synthetic DOCX contract or its limits",
+              "status": "refused"
+            },
+            "stdout_sha256": "746353aa0808879085b03b4a6d2d07207c8efd9181ea514243ec017bf1e708c8"
+          },
+          "out-of-scope-count.json": {
+            "exit": 2,
+            "report": {
+              "reason": "fixture fields exceed the synthetic DOCX contract or its limits",
+              "status": "refused"
+            },
+            "stdout_sha256": "746353aa0808879085b03b4a6d2d07207c8efd9181ea514243ec017bf1e708c8"
+          },
+          "overlong.json": {
+            "exit": 2,
+            "report": {
+              "reason": "fixture fields exceed the synthetic DOCX contract or its limits",
+              "status": "refused"
+            },
+            "stdout_sha256": "746353aa0808879085b03b4a6d2d07207c8efd9181ea514243ec017bf1e708c8"
+          },
+          "oversized.json": {
+            "exit": 2,
+            "report": {
+              "reason": "expected a separately stored regular file within its byte limit",
+              "status": "refused"
+            },
+            "stdout_sha256": "50657d45e99cc9ec1c4f48cc2783a36f649038b23c8d2bd27bd31d509bd80240"
+          },
+          "symlink.json": {
+            "exit": 2,
+            "report": {
+              "reason": "could not read scoped inputs or run the isolated verifier",
+              "status": "refused"
+            },
+            "stdout_sha256": "6513ce06598fcddde4b287742c98e780ae43bccce04e155d4d1d9876a26101d1"
+          },
+          "xml-archive.json": {
+            "exit": 2,
+            "report": {
+              "reason": "fixture fields exceed the synthetic DOCX contract or its limits",
+              "status": "refused"
+            },
+            "stdout_sha256": "746353aa0808879085b03b4a6d2d07207c8efd9181ea514243ec017bf1e708c8"
+          }
+        }
+      },
+      "reviewed_intake_sha256": "a85aa5b4c3936d3d4c1164f984614b33a6cbf55b338dbd35a390e104a2926a75",
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_docx_structure_contract.py": "b1baf1e07f6fc7882a5c8d9daf9cd35175211e9563758c5c303d5a4391df76b4",
+        "skills/docx-heading-contract-review/SKILL.md": "f9a271175571bbca5353eec8e1472e67fc0911edf2e11c0a385840fdefd131a4",
+        "tools/docx-structure-contract/README.md": "256030788b4169e69c2a69a8a03eaa65eeb2b07c8358e3b61c5bafde1d35b555",
+        "tools/docx-structure-contract/check.py": "e7f91a2a2f719d5fc85bf8ec950de149e1201a6ed3baa53f45b104e52a437661",
+        "tools/docx-structure-contract/requirements.lock": "8a31404b4469b5811a7d57de6f319eeb1741e3f774b43e03b290be0ed6d0a148",
+        "tools/docx-structure-contract/worker.py": "c38f07e288338ee999c37724c56be768bec1febd6ccb7f65fd0e13b322537f80"
+      }
+    }
+  },
+  "observations": [
+    {
+      "id": "skill:regex-grapheme-boundary-review",
+      "source_sha256": "808de30c4dda11fdef2fc8d8866adf982e674ec21f3464d58ba6310b4ef4d09b",
+      "status": "passed",
+      "evidence": "regex-grapheme-boundary-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "mrabarnett/mrab-regex",
+      "source_sha256": "47ee4035ec981cc0fc9e9593ea9cb823341d534fc7f4f8d1f4c028ca57668bf0",
+      "status": "passed",
+      "evidence": "regex-grapheme-boundary-review",
+      "installed": true,
+      "version": "2026.12.2"
+    },
+    {
+      "id": "skill:jsonlines-ndjson-framing-review",
+      "source_sha256": "3fadb62dec741d222983684f9e0480ad9a2e4e543ab629b3bcfdb587b01988cb",
+      "status": "passed",
+      "evidence": "jsonlines-ndjson-framing-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "wbolster/jsonlines",
+      "source_sha256": "6a4e0b8e946cfc84e4985c1c241917ebedbf8c29092aae1f1d21aed7f4b2e41a",
+      "status": "passed",
+      "evidence": "jsonlines-ndjson-framing-review",
+      "installed": true,
+      "version": "4.0.0"
+    },
+    {
+      "id": "skill:hyperfine-fixed-benchmark-review",
+      "source_sha256": "efa8f3881b9b2caa4839d7feba98d65c65eb8acd551ffa7f9ddd65de196a1a02",
+      "status": "passed",
+      "evidence": "hyperfine-fixed-benchmark-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "sharkdp/hyperfine",
+      "source_sha256": "d0111eba938c21075c832ee5c381120765cc01bf9dbf5154291dc1eab9491f66",
+      "status": "passed",
+      "evidence": "hyperfine-fixed-benchmark-review",
+      "installed": true,
+      "version": "2.0.0"
+    },
+    {
+      "id": "skill:xlsxwriter-workbook-format-review",
+      "source_sha256": "0badd4c929721a43b2b342f3f2c4827bbf99fe59608553e9906cdb62210630d5",
+      "status": "passed",
+      "evidence": "xlsxwriter-workbook-format-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "jmcnamara/XlsxWriter",
+      "source_sha256": "3a0339c8c787a767014cbe3da7606eabf7a90f7e5dd452a5f6c925fbb0b5a758",
+      "status": "passed",
+      "evidence": "xlsxwriter-workbook-format-review",
+      "installed": true,
+      "version": "3.3.5"
+    },
+    {
+      "id": "skill:pdfminer-table-layout-review",
+      "source_sha256": "1e58207e26e1a08eafbad4a793a454d8a5493ca4fd1383d82f11ec033aa89307",
+      "status": "passed",
+      "evidence": "pdfminer-table-layout-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "pdfminer/pdfminer.six",
+      "source_sha256": "13a5c1dd7fa4031de164d11c1415b93959a1ea2a124c3eaeffdcd06eb29aeea9",
+      "status": "passed",
+      "evidence": "pdfminer-table-layout-review",
+      "installed": true,
+      "version": "20260107"
+    },
+    {
+      "id": "skill:docx-heading-contract-review",
+      "source_sha256": "a90bce1676405e14ed96f932683aade1d15c59f4b679bd00d2724350973aa6d0",
+      "status": "passed",
+      "evidence": "docx-heading-contract-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "python-openxml/python-docx",
+      "source_sha256": "c017446fd52ffe378f714940d54ce9a2cad03d6525eb238a4922b3f7a17b0eac",
+      "status": "passed",
+      "evidence": "docx-heading-contract-review",
+      "installed": true,
+      "version": "1.2.0"
+    }
+  ],
+  "local_routes": [
+    {
+      "prompt": "Audit regex grapheme boundaries in this repository",
+      "skill": "regex-grapheme-boundary-review",
+      "tool": "mrabarnett/mrab-regex"
+    },
+    {
+      "prompt": "افحص حدود المحارف المركبة باستخدام regex في هذا المستودع",
+      "skill": "regex-grapheme-boundary-review",
+      "tool": "mrabarnett/mrab-regex"
+    },
+    {
+      "prompt": "Audit jsonlines NDJSON framing of local records in this repository",
+      "skill": "jsonlines-ndjson-framing-review",
+      "tool": "wbolster/jsonlines"
+    },
+    {
+      "prompt": "افحص تأطير NDJSON باستخدام jsonlines في هذا المستودع",
+      "skill": "jsonlines-ndjson-framing-review",
+      "tool": "wbolster/jsonlines"
+    },
+    {
+      "prompt": "Audit Hyperfine benchmark iterations in this repository",
+      "skill": "hyperfine-fixed-benchmark-review",
+      "tool": "sharkdp/hyperfine"
+    },
+    {
+      "prompt": "افحص تكرارات قياس Hyperfine في هذا المستودع",
+      "skill": "hyperfine-fixed-benchmark-review",
+      "tool": "sharkdp/hyperfine"
+    },
+    {
+      "prompt": "Audit XlsxWriter workbook format in this repository",
+      "skill": "xlsxwriter-workbook-format-review",
+      "tool": "jmcnamara/XlsxWriter"
+    },
+    {
+      "prompt": "افحص تنسيق مصنف XlsxWriter في هذا المستودع",
+      "skill": "xlsxwriter-workbook-format-review",
+      "tool": "jmcnamara/XlsxWriter"
+    },
+    {
+      "prompt": "Audit synthetic PDF table cell layout in this repository",
+      "skill": "pdfminer-table-layout-review",
+      "tool": "pdfminer/pdfminer.six"
+    },
+    {
+      "prompt": "افحص مواضع خلايا جدول PDF اصطناعي باستخدام PDFMiner في هذا المستودع",
+      "skill": "pdfminer-table-layout-review",
+      "tool": "pdfminer/pdfminer.six"
+    },
+    {
+      "prompt": "Audit the DOCX heading structure in this repository",
+      "skill": "docx-heading-contract-review",
+      "tool": "python-openxml/python-docx"
+    },
+    {
+      "prompt": "افحص بنية عناوين DOCX في هذا المستودع",
+      "skill": "docx-heading-contract-review",
+      "tool": "python-openxml/python-docx"
+    }
+  ]
+}

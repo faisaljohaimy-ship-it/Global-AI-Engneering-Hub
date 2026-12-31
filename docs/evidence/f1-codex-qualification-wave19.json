@@ -1,0 +1,3130 @@
+{
+  "schema_version": 1,
+  "base_revision": "1c1c42da31d202d4aee8b82b3c862b5b462fba07",
+  "recorded_at_utc": "2026-12-05T01:48:16.235014+00:00",
+  "scope": "Source-bound local fixture execution in the specified isolated environments. No external inference or protected connectors.",
+  "environment": {
+    "kind": "Codex Cloud Linux x86_64",
+    "identity_sha256": "41b84da877e14229ff98c04aaee5bf4277b146db27f83e4eb62c5ae135ef2ff0"
+  },
+  "coordination": {
+    "claude_intake": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/73",
+    "separate_items": [
+      "github/docs-drift",
+      "anthropic/session-report",
+      "opentelemetry/trace-check"
+    ],
+    "existing_tool_ids_qualified": 0,
+    "new_tool_ids": 7,
+    "new_skills": 7
+  },
+  "proofs": {
+    "pluggy-hook-order-review": {
+      "version": "1.7.0",
+      "owner": "Codex",
+      "license": "MIT",
+      "publisher": "pytest-dev/pluggy",
+      "publisher_source": {
+        "version": "1.7.0",
+        "upstream_revision": "4c7f6365f2dde09c11e72db67d0f615231d64c19",
+        "tag": "1.7.0",
+        "source_commit_verified": false,
+        "source_archive_sha256": "d957659a1e389b78414c2d0f3df2be02c710c7441152a8be1e240355a86f5012",
+        "members_matching_sources": {
+          "pluggy/__init__.py": "f94737c0d72ae5af0bb2f2602a231b4e61adfab5567d16e4746141a4badd1465",
+          "pluggy/_caller.py": "66f8a8a3b73e98d74bdaf5d1df3427f560f67e9edb3394b202d3967c8cecdf30",
+          "pluggy/_callers.py": "9098c0a3beea7e84e3ae823e38f5222730d4f5378e6c6195c97f9a7351d4628d",
+          "pluggy/_compat.py": "608f8682e4f185674b9b89b4eb2ee8779025ac93b6830c141700ff256ce208f2",
+          "pluggy/_config.py": "1025531b0838e290069ef5fdc34418a00bb5a4170738761afac087451cfc99c4",
+          "pluggy/_decorators.py": "17badfeaaa9d302f5bb8659113af76c1efd17c0ced6ea9ce49439b0745a7426f",
+          "pluggy/_execution.py": "44eeb36a49fdc6e73ce06e77c4f295d712a7532225fb49b86a04459a9047854d",
+          "pluggy/_hooks.py": "90514abb063ea1bf612e523966c45e64c45d9616e742bb6850dbffd03b424f43",
+          "pluggy/_impl.py": "7f394ac6e01e6e11245eec9f560fb286f83365c404c38150002e9f31c1a17b03",
+          "pluggy/_manager.py": "95b8787e4ca8882afea9b97e1ef670febbd3eb411a94fc85ba43ad76a0272c1d",
+          "pluggy/_result.py": "f2668b485954c9e3f74a995bc4710d9f0390d012ac48a889a266864151aa5d4c",
+          "pluggy/_tracing.py": "e9d26c29eef8f1270bbcc9b88dc08ef6a0ffffc27e5b2d5d3d517e3a8ade578a",
+          "pluggy/_warnings.py": "b5dd00bd90697da9ab8820b73aab0bc31321f92cc03237e399ce7c4f9bcfde5c",
+          "pluggy/py.typed": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "pluggy-1.7.0.dist-info/licenses/LICENSE": "d6b65e6c213a5d0b577911d34d6e5949b9f59d76c238c5071a2f3fc16cfb2606"
+        },
+        "osv_exact_matches": 0,
+        "pypi_provenance_available": true
+      },
+      "publisher_evidence": "https://github.com/pytest-dev/pluggy/tree/4c7f6365f2dde09c11e72db67d0f615231d64c19",
+      "publisher_scope": "Signed DSSE statement matches official wheel and supplied certificate public key. No independent Fulcio/Rekor proof.",
+      "wheel_sha256": "7dd7b0d8832ba3cb632c306926ded123429211b83641b35dc5c41ad2d34f9bec",
+      "sdist_sha256": "d1eaa46ebb595891b860ab086b4d09c8588af65ebd4361b8e8f4bb8920b90ba8",
+      "proof_sha256": "fa831d4706c9b51f85b7ceb8ef5d09efe8eac035ffa5f50b43b79d41cd28b1ba",
+      "shared_evidence_inputs": {
+        "engineering_os/governor.py": "338420c31a4f31f68c1b8efd22917b1b29dd4652ba0effae3eb7df42d066aa15",
+        "engineering_os/contracts.py": "9420fbae0dca830d2719b755983ae61b53265a3413128c34b428c84b8e93ec23",
+        "engineering_os/__init__.py": "3b480d69dd6d595e5929668d3daa3aece10ae92700bc58e65b800660b01c9d66",
+        "swarm/phase3/cage.py": "ef169e7e84b78a01ba322dbc5ffb2fc9cd08b29ef81f79261bbcded490eeeacd",
+        "scripts/security_scan.py": "b42c7fc9bc0377bce5580b9bc0a2d9d55e6efa085cc6012c98bc086fcf9a83d4"
+      },
+      "runtime": {
+        "platform": "Linux x86_64",
+        "python": "CPython 3.13.5",
+        "network": false,
+        "isolation": "F1 Governor strict read-only namespace, socket creation denied"
+      },
+      "permissions": "One reviewed wheel and small stdin contract. Only locally declared synthetic plugins. No third-party plugin discovery, writes or network.",
+      "cost_incremental_usd": 0,
+      "skill": "pluggy-hook-order-review",
+      "tool": "pytest-dev/pluggy",
+      "source": "https://github.com/pytest-dev/pluggy",
+      "revision": "4c7f6365f2dde09c11e72db67d0f615231d64c19",
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "registration_0": {
+            "exit": 0,
+            "status": "matched",
+            "version": "1.7.0",
+            "before_remove": [
+              "early",
+              "ordinary",
+              "late"
+            ],
+            "observed": [
+              "early",
+              "ordinary",
+              "late"
+            ]
+          },
+          "registration_1": {
+            "exit": 0,
+            "status": "matched",
+            "version": "1.7.0",
+            "before_remove": [
+              "early",
+              "ordinary",
+              "late"
+            ],
+            "observed": [
+              "early",
+              "ordinary",
+              "late"
+            ]
+          },
+          "registration_2": {
+            "exit": 0,
+            "status": "matched",
+            "version": "1.7.0",
+            "before_remove": [
+              "early",
+              "ordinary",
+              "late"
+            ],
+            "observed": [
+              "early",
+              "ordinary",
+              "late"
+            ]
+          },
+          "registration_3": {
+            "exit": 0,
+            "status": "matched",
+            "version": "1.7.0",
+            "before_remove": [
+              "early",
+              "ordinary",
+              "late"
+            ],
+            "observed": [
+              "early",
+              "ordinary",
+              "late"
+            ]
+          },
+          "registration_4": {
+            "exit": 0,
+            "status": "matched",
+            "version": "1.7.0",
+            "before_remove": [
+              "early",
+              "ordinary",
+              "late"
+            ],
+            "observed": [
+              "early",
+              "ordinary",
+              "late"
+            ]
+          },
+          "registration_5": {
+            "exit": 0,
+            "status": "matched",
+            "version": "1.7.0",
+            "before_remove": [
+              "early",
+              "ordinary",
+              "late"
+            ],
+            "observed": [
+              "early",
+              "ordinary",
+              "late"
+            ]
+          },
+          "remove_early": {
+            "exit": 0,
+            "status": "matched",
+            "version": "1.7.0",
+            "before_remove": [
+              "early",
+              "ordinary",
+              "late"
+            ],
+            "observed": [
+              "ordinary",
+              "late"
+            ]
+          },
+          "remove_ordinary": {
+            "exit": 0,
+            "status": "matched",
+            "version": "1.7.0",
+            "before_remove": [
+              "early",
+              "ordinary",
+              "late"
+            ],
+            "observed": [
+              "early",
+              "late"
+            ]
+          },
+          "remove_late": {
+            "exit": 0,
+            "status": "matched",
+            "version": "1.7.0",
+            "before_remove": [
+              "early",
+              "ordinary",
+              "late"
+            ],
+            "observed": [
+              "early",
+              "ordinary"
+            ]
+          },
+          "empty_registry": {
+            "exit": 0,
+            "status": "matched",
+            "version": "1.7.0",
+            "before_remove": [],
+            "observed": []
+          },
+          "missing_expected_hooks": {
+            "exit": 1,
+            "status": "hook-order-mismatch",
+            "version": "1.7.0",
+            "before_remove": [
+              "late"
+            ],
+            "observed": [
+              "late"
+            ]
+          },
+          "wrong_order": {
+            "exit": 1,
+            "status": "hook-order-mismatch",
+            "version": "1.7.0",
+            "before_remove": [
+              "early",
+              "ordinary",
+              "late"
+            ],
+            "observed": [
+              "early",
+              "ordinary",
+              "late"
+            ]
+          },
+          "duplicate_registration": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Expected unique fixed fixture hook identifiers"
+          },
+          "unregistered_remove": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Expected a registered fixture hook to remove"
+          },
+          "unapproved_plugin": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Expected unique fixed fixture hook identifiers"
+          },
+          "unapproved_discovery": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Expected selected fixture hook identifiers and an order"
+          },
+          "invalid_implementation_name": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Expected unique fixed fixture hook identifiers"
+          },
+          "malformed": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Expecting value: line 1 column 17 (char 16)"
+          },
+          "duplicate_key": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Duplicate hook contract member"
+          },
+          "oversized_contract": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Hook order contract exceeds byte limit"
+          },
+          "altered_wheel": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Pluggy wheel differs from the reviewed artifact"
+          },
+          "symlink_wheel": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Reviewed local execution unavailable"
+          }
+        }
+      },
+      "reviewed_intake_sha256": "7e9737b6fba31e533cd7f498a18e5d9796edb860245165aec7bdaeb3fc2dd7f8",
+      "status": "passed",
+      "tracked_sources": {
+        "engineering_os/__init__.py": "3b480d69dd6d595e5929668d3daa3aece10ae92700bc58e65b800660b01c9d66",
+        "engineering_os/contracts.py": "9420fbae0dca830d2719b755983ae61b53265a3413128c34b428c84b8e93ec23",
+        "engineering_os/governor.py": "338420c31a4f31f68c1b8efd22917b1b29dd4652ba0effae3eb7df42d066aa15",
+        "scripts/probe_pluggy_hook_order.py": "5fd35faddcb39aba95412ca0d2428aca7cccb2ca944c1295fea6075fa1b3a138",
+        "scripts/security_scan.py": "b42c7fc9bc0377bce5580b9bc0a2d9d55e6efa085cc6012c98bc086fcf9a83d4",
+        "skills/pluggy-hook-order-review/SKILL.md": "99a303e6ca6470186b4bbc094bff812ae6cf20d52001cbf512842b2086a3d792",
+        "swarm/phase3/cage.py": "ef169e7e84b78a01ba322dbc5ffb2fc9cd08b29ef81f79261bbcded490eeeacd",
+        "tools/pluggy-hook-order/README.md": "062acf9ff17621462a83e32fa3b797e2a2cfdf324c135f4f5c8beeceb693a26a",
+        "tools/pluggy-hook-order/check.py": "84724afeb49c60cb3852181e5224db2087f8e850b5bf6e16a93bacdd56587db7",
+        "tools/pluggy-hook-order/worker.py": "384664f1c588ebdd33c044a30708ff747bc99facc7c2d3a98db8a72937560d1b"
+      }
+    },
+    "cachetools-cache-contract-review": {
+      "advisory_scan": {
+        "exact_package_results": {
+          "cachetools:8.0.5": []
+        },
+        "github_published_results": [],
+        "provider": "OSV PyPI and publisher GitHub advisories"
+      },
+      "attribution": "cachetools by Thomas Kemmer and contributors. F1 delivers MIT-authored fixture tooling and acceptance tests. Obtain the separate official wheel with its publisher license.",
+      "base_f1_router": {
+        "intent": "audit",
+        "project": "gaie-hub",
+        "sha": "e563567f251bb55a61595dffd5b73c4c980a6172",
+        "skill": "gaie-audit",
+        "status": "routed"
+      },
+      "cost_incremental_usd": 0,
+      "dedup": "New offline package and capability. Freezegun checks clock patching/restoration; this fixture injects its own integer clock into an actual TTLCache and measures eviction, expiry and non-renewing reads without changing a process clock.",
+      "distribution_verification": {
+        "commit_revision": "b8a9bd911937cfaa590fd9d5c768bcff72ccd4ae",
+        "exact_source_and_sdist_wheel_members": {
+          "cachetools-8.0.5.dist-info/licenses/LICENSE": "28c000b52b0ee27138a68ef778227e4057046e86b65f62f1cacb99b0cc49e0d2",
+          "cachetools/__init__.py": "78f7a79ebf56f693edc3816cd5c69f50ab0a212ddeb0489edd8a7c2024326fc6",
+          "cachetools/__init__.pyi": "d018a87b9044d04de3cdc24ccb81e218753787ebb8f598b9a9a1782814011439",
+          "cachetools/_cached.py": "bbdadf685e8a599ed765ebc362d592765a54c3790474bc893633f927a64582bf",
+          "cachetools/_cachedmethod.py": "4f118cf83577a72bdb2efd2f752dcd556e35f12c6cb053429c3a114f539334fe",
+          "cachetools/_decorator.py": "edc72b6dcde0a12dbe8459a86bf39d153eaef9dd00793398162f69129df54659",
+          "cachetools/_descriptor.py": "64e3db81b97b7b5f72267d4699658a65dd1d10ad9d3dca8af724ef6d913a2e55",
+          "cachetools/func.py": "e7aa66718794008f6dc72328ee05701f827b70692dd7780fd5b2e8364c477c12",
+          "cachetools/func.pyi": "f2ee087107e5d8a46f204828892751cc1c01aeccb2976519974f4ece8d747df2",
+          "cachetools/keys.py": "335731b45dcff3a4569e7a490818636266498933d414994d6f39253d52274e7b",
+          "cachetools/keys.pyi": "594a1166a9c399a375b6095ee1b38408f44b7d7c8b7b57685caab85b4598a24c",
+          "cachetools/py.typed": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "github_commit_verification": "unsigned",
+        "github_tag_verification": "unsigned",
+        "publisher_tree_archive_sha256": "97aaaf87ed0f4c5812360a6f76d89e658ccba55defb5c3d1bee6f136eee5277d",
+        "pypi": {
+          "bdist_wheel": {
+            "comment_text": null,
+            "core-metadata": {
+              "sha256": "aa4082788f643999f4f29d1bf60b89e55aee8c904a6e30ebae557be0e7684793"
+            },
+            "digests": {
+              "blake2b_256": "575bccd719f903d8b6afef153162b51d90fb39fd3fa839203f717b61b6bf1594",
+              "md5": "084e13a89bd670ebcf6c38f997b13644",
+              "sha256": "bfde872a3964b249d4d8ff61a426010e44b2fa95c1984685831f84ceb678dca6"
+            },
+            "downloads": -1,
+            "filename": "cachetools-8.0.5-py3-none-any.whl",
+            "has_sig": false,
+            "md5_digest": "084e13a89bd670ebcf6c38f997b13644",
+            "packagetype": "bdist_wheel",
+            "python_version": "py3",
+            "requires_python": ">=3.11",
+            "size": 19843,
+            "upload_time": "2026-12-01T22:56:23",
+            "upload_time_iso_8601": "2026-12-01T22:56:23.294094Z",
+            "url": "https://files.pythonhosted.org/packages/57/5b/ccd719f903d8b6afef153162b51d90fb39fd3fa839203f717b61b6bf1594/cachetools-8.0.5-py3-none-any.whl",
+            "yanked": false,
+            "yanked_reason": null
+          },
+          "sdist": {
+            "comment_text": null,
+            "core-metadata": false,
+            "digests": {
+              "blake2b_256": "708fa366660659cbbb76e9667021694495a74d4078074320cd6d757aeaa79fa2",
+              "md5": "d4e8c02569c5a466b1df69c8b466a7b9",
+              "sha256": "cc2dbc2ee6c37e275b479eb2d3600582ac084a2018c19d2365be32f039264300"
+            },
+            "downloads": -1,
+            "filename": "cachetools-8.0.5.tar.gz",
+            "has_sig": false,
+            "md5_digest": "d4e8c02569c5a466b1df69c8b466a7b9",
+            "packagetype": "sdist",
+            "python_version": "source",
+            "requires_python": ">=3.11",
+            "size": 55050,
+            "upload_time": "2026-12-01T22:56:24",
+            "upload_time_iso_8601": "2026-12-01T22:56:24.833229Z",
+            "url": "https://files.pythonhosted.org/packages/70/8f/a366660659cbbb76e9667021694495a74d4078074320cd6d757aeaa79fa2/cachetools-8.0.5.tar.gz",
+            "yanked": false,
+            "yanked_reason": null
+          }
+        },
+        "pypi_attestation_endpoint_status": 404,
+        "pypi_provenance_response": {
+          "message": "No provenance available for cachetools-8.0.5-py3-none-any.whl"
+        },
+        "tag_id": "edb77298c3c2364bc53904dfd21cb73ef41e5540",
+        "tag_version": "v8.0.5"
+      },
+      "license": "MIT",
+      "license_source": "https://github.com/tkem/cachetools/blob/b8a9bd911937cfaa590fd9d5c768bcff72ccd4ae/LICENSE",
+      "local_selector_cases": {
+        "Audit LRU cache eviction in this repository": {
+          "intent": "audit",
+          "skill": null
+        },
+        "Audit cachetools LRU eviction and TTL expiry in this repository": {
+          "intent": "audit",
+          "skill": "cachetools-cache-contract-review"
+        },
+        "Audit cachetools dependency metadata in this repository": {
+          "intent": "audit",
+          "skill": null
+        },
+        "What is cache expiry?": {
+          "intent": "query",
+          "skill": null
+        },
+        "افحص طرد LRU وانتهاء TTL باستخدام cachetools في هذا المستودع": {
+          "intent": "audit",
+          "skill": "cachetools-cache-contract-review"
+        }
+      },
+      "package_pins": [
+        {
+          "bytes": 19843,
+          "license": "MIT",
+          "mandatory_dependencies": [],
+          "name": "cachetools",
+          "sha256": "bfde872a3964b249d4d8ff61a426010e44b2fa95c1984685831f84ceb678dca6",
+          "url": "https://files.pythonhosted.org/packages/57/5b/ccd719f903d8b6afef153162b51d90fb39fd3fa839203f717b61b6bf1594/cachetools-8.0.5-py3-none-any.whl",
+          "version": "8.0.5",
+          "wheel": "cachetools-8.0.5-py3-none-any.whl"
+        }
+      ],
+      "permissions": "Read one exact wheel from the explicitly selected artifact cache, create a private temporary wheel snapshot and pass only two fixed expectation enums. Cache keys, values, capacity and clock steps are fixed in the worker. No caller file or stdin intake, application imports, credentials, model, persistence, time or network service.",
+      "publisher": "tkem/cachetools",
+      "publisher_evidence": {
+        "pypi": "https://pypi.org/project/cachetools/8.0.5/",
+        "source": "https://github.com/tkem/cachetools/tree/v8.0.5"
+      },
+      "publisher_scope": "The official annotated GitHub release tag resolves to the reviewed source commit. GitHub reports unsigned tag and commit and the PyPI provenance endpoint has no attestation for this release. All 11 shipped package files and the MIT notice match the upstream tag and exact official PyPI sdist; PyPI-published wheel and sdist hashes match.",
+      "replay": {
+        "byte_identical_under_second_outer_bubblewrap": true,
+        "command": "/usr/bin/python3.13 -I -S -B deliver/scripts/probe_cachetools_cache_contract.py --wheels \"$PWD/wheels\"",
+        "equivalent_repeat_output": true,
+        "outer_namespace_log_sha256": "cd603f6580ead18ff361b0cf06917e82354634aca2de9f01f3e1b83130726122",
+        "receipt_sha256": "4ed452bfc408b3bccb0a75873edb6562013ff4e957d2031d932f9f86bfe6d6e6"
+      },
+      "revision": "b8a9bd911937cfaa590fd9d5c768bcff72ccd4ae",
+      "runtime": "Reviewed Debian x86_64 CPython 3.13.5 and pinned linked libraries, read-only standard library and one pure-Python wheel under a fresh isolated Bubblewrap worker. Its sole network interface is loopback.",
+      "skill_structure_validator": "OpenAI skill validator passed",
+      "source": "https://github.com/tkem/cachetools/tree/b8a9bd911937cfaa590fd9d5c768bcff72ccd4ae",
+      "version": "8.0.5",
+      "skill": "cachetools-cache-contract-review",
+      "tool": "tkem/cachetools",
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "abbreviated_option_refused": {
+            "exit": 2,
+            "report": {
+              "status": "refused"
+            }
+          },
+          "byte_stable_repeat": {
+            "exit": 0,
+            "report": {
+              "lru": {
+                "read_then_evicted": [
+                  "beta"
+                ],
+                "retained_after_read": [
+                  "alpha",
+                  "gamma"
+                ],
+                "retained_after_update": [
+                  "alpha",
+                  "delta"
+                ],
+                "update_then_evicted": [
+                  "gamma"
+                ],
+                "within_capacity": true
+              },
+              "network_interfaces": [
+                "lo"
+              ],
+              "status": "matched",
+              "ttl": {
+                "empty_after_both_expire": true,
+                "first_expired": [
+                  "beta"
+                ],
+                "read_did_not_extend_ttl": true,
+                "read_worked_before_deadline": true,
+                "renewal_survives_original_deadline": true,
+                "renewed_key_hidden_at_deadline": true,
+                "renewed_key_visible_before_deadline": true,
+                "second_expired": [
+                  "alpha"
+                ]
+              },
+              "version": "8.0.5"
+            }
+          },
+          "caller_clock_refused": {
+            "exit": 2,
+            "report": {
+              "status": "refused"
+            }
+          },
+          "caller_data_path_refused": {
+            "exit": 2,
+            "report": {
+              "status": "refused"
+            }
+          },
+          "caller_policy_refused": {
+            "exit": 2,
+            "report": {
+              "status": "refused"
+            }
+          },
+          "caller_stdin_ignored": {
+            "exit": 0,
+            "report": {
+              "lru": {
+                "read_then_evicted": [
+                  "beta"
+                ],
+                "retained_after_read": [
+                  "alpha",
+                  "gamma"
+                ],
+                "retained_after_update": [
+                  "alpha",
+                  "delta"
+                ],
+                "update_then_evicted": [
+                  "gamma"
+                ],
+                "within_capacity": true
+              },
+              "network_interfaces": [
+                "lo"
+              ],
+              "status": "matched",
+              "ttl": {
+                "empty_after_both_expire": true,
+                "first_expired": [
+                  "beta"
+                ],
+                "read_did_not_extend_ttl": true,
+                "read_worked_before_deadline": true,
+                "renewal_survives_original_deadline": true,
+                "renewed_key_hidden_at_deadline": true,
+                "renewed_key_visible_before_deadline": true,
+                "second_expired": [
+                  "alpha"
+                ]
+              },
+              "version": "8.0.5"
+            }
+          },
+          "fifo_wheel_refused": {
+            "exit": 2,
+            "report": {
+              "status": "refused"
+            }
+          },
+          "hard_link_wheel_refused": {
+            "exit": 2,
+            "report": {
+              "status": "refused"
+            }
+          },
+          "lru_touch_update_and_ttl_deadlines": {
+            "exit": 0,
+            "report": {
+              "lru": {
+                "read_then_evicted": [
+                  "beta"
+                ],
+                "retained_after_read": [
+                  "alpha",
+                  "gamma"
+                ],
+                "retained_after_update": [
+                  "alpha",
+                  "delta"
+                ],
+                "update_then_evicted": [
+                  "gamma"
+                ],
+                "within_capacity": true
+              },
+              "network_interfaces": [
+                "lo"
+              ],
+              "status": "matched",
+              "ttl": {
+                "empty_after_both_expire": true,
+                "first_expired": [
+                  "beta"
+                ],
+                "read_did_not_extend_ttl": true,
+                "read_worked_before_deadline": true,
+                "renewal_survives_original_deadline": true,
+                "renewed_key_hidden_at_deadline": true,
+                "renewed_key_visible_before_deadline": true,
+                "second_expired": [
+                  "alpha"
+                ]
+              },
+              "version": "8.0.5"
+            }
+          },
+          "lru_wrong_victim": {
+            "exit": 1,
+            "report": {
+              "lru": {
+                "read_then_evicted": [
+                  "beta"
+                ],
+                "retained_after_read": [
+                  "alpha",
+                  "gamma"
+                ],
+                "retained_after_update": [
+                  "alpha",
+                  "delta"
+                ],
+                "update_then_evicted": [
+                  "gamma"
+                ],
+                "within_capacity": true
+              },
+              "network_interfaces": [
+                "lo"
+              ],
+              "status": "cache-contract-mismatch",
+              "ttl": {
+                "empty_after_both_expire": true,
+                "first_expired": [
+                  "beta"
+                ],
+                "read_did_not_extend_ttl": true,
+                "read_worked_before_deadline": true,
+                "renewal_survives_original_deadline": true,
+                "renewed_key_hidden_at_deadline": true,
+                "renewed_key_visible_before_deadline": true,
+                "second_expired": [
+                  "alpha"
+                ]
+              },
+              "version": "8.0.5"
+            }
+          },
+          "outside_synthetic_labels": {
+            "exit": 2,
+            "report": {
+              "status": "refused"
+            }
+          },
+          "same_size_changed_wheel_refused": {
+            "exit": 2,
+            "report": {
+              "status": "refused"
+            }
+          },
+          "symbolic_link_wheel_refused": {
+            "exit": 2,
+            "report": {
+              "status": "refused"
+            }
+          },
+          "ttl_wrong_first_expired": {
+            "exit": 1,
+            "report": {
+              "lru": {
+                "read_then_evicted": [
+                  "beta"
+                ],
+                "retained_after_read": [
+                  "alpha",
+                  "gamma"
+                ],
+                "retained_after_update": [
+                  "alpha",
+                  "delta"
+                ],
+                "update_then_evicted": [
+                  "gamma"
+                ],
+                "within_capacity": true
+              },
+              "network_interfaces": [
+                "lo"
+              ],
+              "status": "cache-contract-mismatch",
+              "ttl": {
+                "empty_after_both_expire": true,
+                "first_expired": [
+                  "beta"
+                ],
+                "read_did_not_extend_ttl": true,
+                "read_worked_before_deadline": true,
+                "renewal_survives_original_deadline": true,
+                "renewed_key_hidden_at_deadline": true,
+                "renewed_key_visible_before_deadline": true,
+                "second_expired": [
+                  "alpha"
+                ]
+              },
+              "version": "8.0.5"
+            }
+          }
+        }
+      },
+      "reviewed_intake_sha256": "ff2b20f4e4cb6c605f3409088b7a82fbba24368d6f0796f6cce1a5947e17e11f",
+      "integration_routing_scope": {
+        "clarified_compound_prompt": "Audit cachetools LRU eviction and TTL expiry in this repository",
+        "matched_single_audit": "Audit cachetools LRU eviction in this repository"
+      },
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_cachetools_cache_contract.py": "4c46cca86614c009fe9966c5ac090735c5bc2f28bc9aca395391bdc75d1a6e0d",
+        "skills/cachetools-cache-contract-review/SKILL.md": "e312a36dce8cca97870d71c46114da5b8b2943e16b744ecc70b69eb6b36e6653",
+        "tools/cachetools-cache-contract/README.md": "fd66570a7955051d628d8d00dd194b7fd7d7d62f9db7eec2f1c2121512ff677e",
+        "tools/cachetools-cache-contract/check.py": "0f2f09c04040f31ded346cd524ccdd6d2f6058d7175cfbdd2dcc9fdd1bf46b5b",
+        "tools/cachetools-cache-contract/worker.py": "f5993d8a4d6eed9f4d03d5fa13b46b6f7b7e9ca3269e98bd603ec21ac98c98f7"
+      }
+    },
+    "websocket-binary-echo-review": {
+      "inputs_unchanged": true,
+      "repeatable": true,
+      "version": "17.4",
+      "wheel_sha256": "c6bd2c9781915592b209160d0f017d4c7c82ad53075e6b0c24d2a89299e7f9e9",
+      "owner": "Codex build-tools lane",
+      "source": "https://github.com/python-websockets/websockets/tree/625a59ed613ac60e60d577dd64b8641d59ecb2b1",
+      "revision": "625a59ed613ac60e60d577dd64b8641d59ecb2b1",
+      "publisher": "Aymeric Augustin and contributors, python-websockets",
+      "publisher_evidence": "https://github.com/python-websockets/websockets/releases/tag/17.4",
+      "publisher_scope": "The upstream Python asyncio client/server implements WebSocket upgrades and message-size boundaries. F1 exercised actual upgraded IPv4 loopback connections and observed binary echo and close codes at both ends for its fixed synthetic contract.",
+      "license": "BSD-3-Clause",
+      "license_source": "https://github.com/python-websockets/websockets/blob/625a59ed613ac60e60d577dd64b8641d59ecb2b1/LICENSE",
+      "attribution": "Copyright (c) Aymeric Augustin and contributors; see pinned BSD-3-Clause notice.",
+      "package_pins": [
+        {
+          "name": "websockets",
+          "filename": "websockets-17.4-py3-none-any.whl",
+          "version": "17.4",
+          "sha256": "c6bd2c9781915592b209160d0f017d4c7c82ad53075e6b0c24d2a89299e7f9e9",
+          "size": 212900,
+          "url": "https://files.pythonhosted.org/packages/eb/27/9db924cb0dbf22eade78d98fbae77790f9bf6bc729e6ab29aef9d68e4156/websockets-17.4-py3-none-any.whl",
+          "license": "BSD-3-Clause",
+          "published_at_utc": "2026-10-30T15:10:34.482632Z"
+        },
+        {
+          "name": "websockets",
+          "filename": "websockets-17.4.tar.gz",
+          "version": "17.4",
+          "sha256": "09d3939b70df0c8ad2da145ebd50978bccaee1d565e838b0e7921a34d38571eb",
+          "size": 191391,
+          "url": "https://files.pythonhosted.org/packages/75/79/590c5f0cc7d1661195aeefccb0e342b79f4c77d368d526d028821a390332/websockets-17.4.tar.gz",
+          "license": "BSD-3-Clause",
+          "published_at_utc": "2026-10-30T15:10:35.873603Z"
+        }
+      ],
+      "mandatory_python_dependencies": [],
+      "source_authentication": {
+        "publisher_last_push_at_utc": "2026-11-14T16:03:23Z",
+        "wheel_and_sdist_python_member_matches": 52,
+        "source_revision_byte_matches": {
+          "websockets/__init__.py": "96901d1c200b5df20d9b2443b4ee68a51b69155ca13fbbab9b18a4ca3e3fbad1",
+          "websockets/asyncio/client.py": "581192ec6ae3781ac4968b6ec38e64502ff1acfe38f72ba2a7d4c2066d7216b1",
+          "websockets/asyncio/server.py": "df978af9c191841999655480f71d062bc4c6b92e0095ba3d5b6503ec7aff46d2",
+          "websockets/protocol.py": "356dcca7cf7a459bccc7c6bfda3a67135eff3c609506b6cd137cf32f4f8cbc5e",
+          "websockets/exceptions.py": "18783b89d7eb01220a2236152ab86321fa6ddb1deed351e2b6d22ef35e33124e",
+          "websockets-17.4.dist-info/licenses/LICENSE": "3d6a0c050d8bec52fabad502e45fb25bd02bcadbd70dea34d447b6a0ff4e6da8"
+        },
+        "git_sha_signature": "unsigned",
+        "attestation_sha256": "a6ceae5592c71bb95de56b3c8943c2ed809b9cca16484513bd2dd547b4401962",
+        "certificate_sha256": "3dcd517dec367cce2573d2e63844a23720b419d4ee974ba9e19a7806a5e05857",
+        "provenance_url": "https://pypi.org/integrity/websockets/17.4/websockets-17.4-py3-none-any.whl/provenance",
+        "provenance_scope": "The PyPI attestation names python-websockets/websockets release.yml at tag 17.4 and embeds the exact upstream source commit in the supplied certificate. OpenSSL verified the DSSE signature against that certificate; the subject matches the exact file and SHA-256. Fulcio trust chain and Rekor inclusion were not independently verified."
+      },
+      "advisory_scan": {
+        "date": "2026-12-05",
+        "sources": [
+          "https://api.osv.dev/v1/query",
+          "https://api.github.com/advisories",
+          "https://github.com/python-websockets/websockets/security/advisories"
+        ],
+        "exact_pypi_matches": [],
+        "exact_git_commit_matches": [],
+        "github_exact_pip_matches": [],
+        "publisher_prior_advisory": {
+          "id": "GHSA-6m5v-9gmr-5665",
+          "published": "2026-10-30T13:42:23Z",
+          "affected": "<17.4",
+          "first_fixed": "17.4",
+          "source": "https://github.com/python-websockets/websockets/security/advisories/GHSA-6m5v-9gmr-5665"
+        },
+        "scope": "The pinned pure Python wheel has no bundled native extension or mandatory external Python dependency. The synthetic cases each send one normal binary message up to 64 bytes on private loopback to test a configured 32-byte message limit. Prior advisory behavior was not exercised."
+      },
+      "runtime": "CPython 3.12.14 Linux x86_64, binary SHA-256 fa67443527ed9647f760d807e2a38f26340757123e643c4639cf273ed15d5ea7. bubblewrap 0.12.0 namespace split verified against parent, sole lo interface and both endpoints at IPv4 127.0.0.1.",
+      "dedup": "Wave18 had no WebSocket-specific tool, route or operation evidence. HTTPX request checks and NATS subject delivery use different protocol semantics.",
+      "permissions": "Read a single owner-authorized JSON fixture and a verified wheel. Run the worker with exact runtime, separate network namespace, empty inherited environment, read-only mounts and loopback-only bound to a kernel-assigned port. One bounded synthetic message per connection, no payload-supplied URL, address, header, proxy, command, provider or external traffic. CPU 4 s, address space 512 MiB and wall time 8 s.",
+      "cost_incremental_usd": 0,
+      "proof_sha256": "9c92b83fd101e7737cab85918f64bf5cd57b91411817a6cc50f7b0566295276c",
+      "skill": "websocket-binary-echo-review",
+      "tool": "python-websockets/websockets",
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "../outside.json": {
+            "exit": 2,
+            "report": {
+              "reason": "expected one JSON file directly below the authorized workspace",
+              "status": "refused"
+            },
+            "stdout_sha256": "b9bc762989e7b058dd7cc223ee93049e79bf54c398e7f4b4048bffc7779ce882"
+          },
+          "absolute_outside": {
+            "exit": 2,
+            "report": {
+              "reason": "expected one JSON file directly below the authorized workspace",
+              "status": "refused"
+            },
+            "stdout_sha256": "b9bc762989e7b058dd7cc223ee93049e79bf54c398e7f4b4048bffc7779ce882"
+          },
+          "boolean.json": {
+            "exit": 2,
+            "report": {
+              "reason": "fixture does not fit the bounded WebSocket echo schema",
+              "status": "refused"
+            },
+            "stdout_sha256": "99690461f79020e493d2dce8042986580ddb09e0968c541d596ae30b00e07605"
+          },
+          "bounded_maximum_rejection": {
+            "exit": 0,
+            "report": {
+              "actual": "oversize",
+              "close_code": 1009,
+              "expected": "oversize",
+              "loopback_only": true,
+              "payload_bytes": 64,
+              "server_limit_bytes": 32,
+              "status": "matched",
+              "upgrade_status": 101,
+              "version": "17.4"
+            },
+            "stdout_sha256": "962c695b95cc884965aba32ea3d0ac398f266049d1f133bab559635ccaee6fcd"
+          },
+          "controlled_rejection_at_33_bytes": {
+            "exit": 0,
+            "report": {
+              "actual": "oversize",
+              "close_code": 1009,
+              "expected": "oversize",
+              "loopback_only": true,
+              "payload_bytes": 33,
+              "server_limit_bytes": 32,
+              "status": "matched",
+              "upgrade_status": 101,
+              "version": "17.4"
+            },
+            "stdout_sha256": "32b6bb014b92fd5e4512246a44b1ab0c8447664fd4a918c7fc48e8ab58daeb31"
+          },
+          "duplicate.json": {
+            "exit": 2,
+            "report": {
+              "reason": "fixture does not fit the bounded WebSocket echo schema",
+              "status": "refused"
+            },
+            "stdout_sha256": "99690461f79020e493d2dce8042986580ddb09e0968c541d596ae30b00e07605"
+          },
+          "echo_at_limit": {
+            "exit": 0,
+            "report": {
+              "actual": "echo",
+              "close_code": 1000,
+              "expected": "echo",
+              "loopback_only": true,
+              "payload_bytes": 32,
+              "server_limit_bytes": 32,
+              "status": "matched",
+              "upgrade_status": 101,
+              "version": "17.4"
+            },
+            "stdout_sha256": "8da3f8b6f4f67a3dcdddac044e8bef60c88094a5b843dd7771cfe5edf8e06c6a"
+          },
+          "echo_exact_binary": {
+            "exit": 0,
+            "report": {
+              "actual": "echo",
+              "close_code": 1000,
+              "expected": "echo",
+              "loopback_only": true,
+              "payload_bytes": 3,
+              "server_limit_bytes": 32,
+              "status": "matched",
+              "upgrade_status": 101,
+              "version": "17.4"
+            },
+            "stdout_sha256": "c5f4eaedf73a453b8ebb7fca5eee09d23d863cfc346cb140a3bfde8f2b6d1b05"
+          },
+          "empty.json": {
+            "exit": 2,
+            "report": {
+              "reason": "fixture does not fit the bounded WebSocket echo schema",
+              "status": "refused"
+            },
+            "stdout_sha256": "99690461f79020e493d2dce8042986580ddb09e0968c541d596ae30b00e07605"
+          },
+          "endpoint.json": {
+            "exit": 2,
+            "report": {
+              "reason": "fixture does not fit the bounded WebSocket echo schema",
+              "status": "refused"
+            },
+            "stdout_sha256": "99690461f79020e493d2dce8042986580ddb09e0968c541d596ae30b00e07605"
+          },
+          "fifo.json": {
+            "exit": 2,
+            "report": {
+              "reason": "expected a separately stored bounded regular file",
+              "status": "refused"
+            },
+            "stdout_sha256": "719f50f20fc5aa512b3a3c6d14c01f9aa76399ce4cc93e19e2f61e54ec4e982f"
+          },
+          "float.json": {
+            "exit": 2,
+            "report": {
+              "reason": "fixture does not fit the bounded WebSocket echo schema",
+              "status": "refused"
+            },
+            "stdout_sha256": "99690461f79020e493d2dce8042986580ddb09e0968c541d596ae30b00e07605"
+          },
+          "hardlink.json": {
+            "exit": 2,
+            "report": {
+              "reason": "expected a separately stored bounded regular file",
+              "status": "refused"
+            },
+            "stdout_sha256": "719f50f20fc5aa512b3a3c6d14c01f9aa76399ce4cc93e19e2f61e54ec4e982f"
+          },
+          "invalid-utf8.json": {
+            "exit": 2,
+            "report": {
+              "reason": "fixture does not fit the bounded WebSocket echo schema",
+              "status": "refused"
+            },
+            "stdout_sha256": "99690461f79020e493d2dce8042986580ddb09e0968c541d596ae30b00e07605"
+          },
+          "mode.json": {
+            "exit": 2,
+            "report": {
+              "reason": "fixture does not fit the bounded WebSocket echo schema",
+              "status": "refused"
+            },
+            "stdout_sha256": "99690461f79020e493d2dce8042986580ddb09e0968c541d596ae30b00e07605"
+          },
+          "nonfinite.json": {
+            "exit": 2,
+            "report": {
+              "reason": "fixture does not fit the bounded WebSocket echo schema",
+              "status": "refused"
+            },
+            "stdout_sha256": "99690461f79020e493d2dce8042986580ddb09e0968c541d596ae30b00e07605"
+          },
+          "out-of-range.json": {
+            "exit": 2,
+            "report": {
+              "reason": "fixture does not fit the bounded WebSocket echo schema",
+              "status": "refused"
+            },
+            "stdout_sha256": "99690461f79020e493d2dce8042986580ddb09e0968c541d596ae30b00e07605"
+          },
+          "oversized.json": {
+            "exit": 2,
+            "report": {
+              "reason": "expected a separately stored bounded regular file",
+              "status": "refused"
+            },
+            "stdout_sha256": "719f50f20fc5aa512b3a3c6d14c01f9aa76399ce4cc93e19e2f61e54ec4e982f"
+          },
+          "symlink.json": {
+            "exit": 2,
+            "report": {
+              "reason": "scoped input or isolated runtime is unavailable",
+              "status": "refused"
+            },
+            "stdout_sha256": "05813af501e888342875947f12cba5d1d530ca9347e9401bc0cf429a47546432"
+          },
+          "too-many.json": {
+            "exit": 2,
+            "report": {
+              "reason": "fixture does not fit the bounded WebSocket echo schema",
+              "status": "refused"
+            },
+            "stdout_sha256": "99690461f79020e493d2dce8042986580ddb09e0968c541d596ae30b00e07605"
+          },
+          "wrong_echo_expectation": {
+            "exit": 1,
+            "report": {
+              "actual": "oversize",
+              "close_code": 1009,
+              "expected": "echo",
+              "loopback_only": true,
+              "payload_bytes": 33,
+              "server_limit_bytes": 32,
+              "status": "echo-expectation-mismatch",
+              "upgrade_status": 101,
+              "version": "17.4"
+            },
+            "stdout_sha256": "6377db1d9b65b5fc13d3f0921c4525278a0e367afbf689047310938c9358860a"
+          },
+          "wrong_oversize_expectation": {
+            "exit": 1,
+            "report": {
+              "actual": "echo",
+              "close_code": 1000,
+              "expected": "oversize",
+              "loopback_only": true,
+              "payload_bytes": 1,
+              "server_limit_bytes": 32,
+              "status": "echo-expectation-mismatch",
+              "upgrade_status": 101,
+              "version": "17.4"
+            },
+            "stdout_sha256": "fc85734fe2ddba9a84cd8a10b7dccd1c4155ad2aebf7996d2ee29609ac21ae40"
+          },
+          "wrong_wheel": {
+            "exit": 2,
+            "report": {
+              "reason": "artifact does not match the reviewed websockets wheel",
+              "status": "refused"
+            },
+            "stdout_sha256": "0fe3bdd2b5ec055e68559df02a36f55872c6c0f9f65206b828cc211b8367c5e6"
+          }
+        }
+      },
+      "reviewed_intake_sha256": "27c52402f1b08b57de8c000032e591205957fb0533ce7f857eda90227fff7ba6",
+      "integration_routing_scope": {
+        "normalized_aliases": [
+          "binary",
+          "ثنايي",
+          "ثناييه",
+          "ثناييه",
+          "الثناييه",
+          "الثناييه"
+        ]
+      },
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_websocket_loopback_contract.py": "2bec9086f790478ea6f93956f02fdb5f88d905f18256c1b5355b51506bebc08a",
+        "skills/websocket-binary-echo-review/SKILL.md": "912974d3e19297c62cbca067d1f255eae0f2ce71f0d0697eaed4ecd49028e32f",
+        "tools/websocket-loopback-contract/README.md": "854d782cff3359a1b518a91cad536caf8e5d677a86e5edfb0633a6c824b644c6",
+        "tools/websocket-loopback-contract/check.py": "ba470a6487d577c1de2a9d893bce9740330f46d58764c987c208e9f234e1ac7d",
+        "tools/websocket-loopback-contract/requirements.lock": "e0a3ad2dc1df0361b71f9578e3cea3eb6181abb1eb55059364d32bd222f6b652",
+        "tools/websocket-loopback-contract/worker.py": "2699e40625df801c5fe804c68a80e3aafdb232db08e9e3a2e6e6e1ffbd9cebb6"
+      }
+    },
+    "shapely-polygon-topology-review": {
+      "advisory_review": {
+        "additional_closure": [
+          {
+            "ids": [
+              "DEBIAN-CVE-2010-4756",
+              "DEBIAN-CVE-2018-20796",
+              "DEBIAN-CVE-2019-1010022",
+              "DEBIAN-CVE-2019-1010023",
+              "DEBIAN-CVE-2019-1010024",
+              "DEBIAN-CVE-2019-1010025",
+              "DEBIAN-CVE-2019-9192",
+              "DEBIAN-CVE-2026-100290",
+              "DEBIAN-CVE-2026-115819",
+              "DEBIAN-CVE-2026-121757",
+              "DEBIAN-CVE-2026-121758",
+              "DEBIAN-CVE-2026-124024",
+              "DEBIAN-CVE-2026-126765",
+              "DEBIAN-CVE-2026-18374",
+              "DEBIAN-CVE-2026-19499",
+              "DEBIAN-CVE-2026-19542",
+              "DEBIAN-CVE-2026-5435",
+              "DEBIAN-CVE-2026-6238",
+              "DEBIAN-CVE-2026-6368",
+              "DEBIAN-CVE-2026-6791",
+              "DEBIAN-CVE-2026-77117",
+              "DEBIAN-CVE-2026-80489",
+              "DEBIAN-CVE-2026-84243",
+              "DEBIAN-CVE-2026-8674",
+              "DEBIAN-CVE-2026-86805",
+              "DEBIAN-CVE-2026-89092",
+              "DEBIAN-CVE-2026-95818",
+              "DEBIAN-CVE-2026-97399"
+            ],
+            "query": {
+              "package": {
+                "ecosystem": "Debian:13",
+                "name": "glibc"
+              },
+              "version": "2.41-12+deb13u4"
+            }
+          },
+          {
+            "ids": [
+              "DEBIAN-CVE-2026-102010",
+              "DEBIAN-CVE-2026-114690",
+              "DEBIAN-CVE-2026-114691",
+              "DEBIAN-CVE-2026-115455",
+              "DEBIAN-CVE-2026-115456",
+              "DEBIAN-CVE-2026-125709",
+              "DEBIAN-CVE-2026-95619"
+            ],
+            "query": {
+              "package": {
+                "ecosystem": "Debian:13",
+                "name": "gcc-14"
+              },
+              "version": "14.2.0-19"
+            }
+          },
+          {
+            "ids": [],
+            "query": {
+              "package": {
+                "ecosystem": "PyPI",
+                "name": "scipy-openblas64"
+              },
+              "version": "0.3.34.237.2"
+            }
+          }
+        ],
+        "database": "https://api.osv.dev/v1/querybatch",
+        "exact_pypi_and_source_commits": [
+          {
+            "ids": [],
+            "query": {
+              "package": {
+                "ecosystem": "PyPI",
+                "name": "shapely"
+              },
+              "version": "2.2.0"
+            }
+          },
+          {
+            "ids": [],
+            "query": {
+              "package": {
+                "ecosystem": "PyPI",
+                "name": "numpy"
+              },
+              "version": "2.5.5"
+            }
+          },
+          {
+            "ids": [],
+            "query": {
+              "commit": "229c71f7128713b37201f3c77336d32b52467454"
+            }
+          },
+          {
+            "ids": [],
+            "query": {
+              "commit": "afcbc6d21a88a7b59c5bfe115198e24ed51b3dae"
+            }
+          },
+          {
+            "ids": [],
+            "query": {
+              "commit": "c389f532d25fe6228861d9b19339f9cb57ca4bdb"
+            }
+          },
+          {
+            "ids": [],
+            "query": {
+              "commit": "e0166008be8e466242aa76b2ff75ce3f0fbf574a"
+            }
+          }
+        ],
+        "reviewed_on": "2026-12-05",
+        "scope": "No reviewed exact Shapely, NumPy, GEOS or OpenBLAS match observed; Debian ambient debt recorded separately. The test covers only fixed polygons and one bounded non-geographic synthetic point per fixture."
+      },
+      "case_replay_sha256": "c8c5c81d94d30ebcb64d30457402fd1ce716a071f0ce9095da8eb0be9f14fe08",
+      "cost_incremental_usd": 0,
+      "dedup": "Native point topology and boundary predicates differ from existing image geometry and graph validation.",
+      "geos_version": "3.14.1",
+      "inputs_unchanged": true,
+      "license": "BSD-3-Clause",
+      "license_source": "https://github.com/shapely/shapely/blob/229c71f7128713b37201f3c77336d32b52467454/LICENSE.txt",
+      "license_text_sha256": "4a207eac9bf257ed286e1c6f0fce253d1abfdb134fc61ec855e37f5692a3f754",
+      "native_closure": {
+        "GEOS": {
+          "capi_version": "3.14.1-CAPI-1.20.5",
+          "license": "LGPL v2.1 as stated by the wheel bundle",
+          "revision": "c389f532d25fe6228861d9b19339f9cb57ca4bdb",
+          "scope": "Publisher workflow pins the GEOS version seen in the exact loaded wheel libraries.",
+          "source": "https://github.com/libgeos/geos/releases/tag/3.14.1",
+          "upstream_copying_sha256": "dc626520dcd53a22f727af3ee42c770e56c97a64fe3adb063799d8ab032fe551",
+          "version": "3.14.1",
+          "wheel_notice_sha256": "81d9aaf9ab7e3e6184568a70f27ee3e138d8d1e543b46dad5af88cff61cf1b36",
+          "wheel_workflow": "https://github.com/shapely/shapely/blob/229c71f7128713b37201f3c77336d32b52467454/.github/workflows/release.yml"
+        },
+        "OpenBLAS": {
+          "license": "BSD-3-Clause",
+          "name": "scipy-openblas",
+          "reuse": "Exact NumPy wheel and OpenBLAS member matched the Wave15 ONNX evidence in the same CPython 3.12.14 runtime.",
+          "source": "https://github.com/OpenMathLib/OpenBLAS/releases/tag/v0.3.34",
+          "upstream_license_sha256": "190b5a9c8d9723fe958ad33916bd7346d96fab3c5ea90832bb02d854f620fcff",
+          "upstream_revision": "e0166008be8e466242aa76b2ff75ce3f0fbf574a",
+          "upstream_version": "0.3.34",
+          "version": "0.3.34.237.2"
+        },
+        "loaded_wheel_members": 8
+      },
+      "package_pins": [
+        {
+          "filename": "shapely-2.2.0-cp312-cp312-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl",
+          "license": "BSD-3-Clause",
+          "license_file_sha256": {
+            "shapely-2.2.0.dist-info/licenses/LICENSE.txt": "4a207eac9bf257ed286e1c6f0fce253d1abfdb134fc61ec855e37f5692a3f754",
+            "shapely-2.2.0.dist-info/licenses/LICENSE_GEOS": "81d9aaf9ab7e3e6184568a70f27ee3e138d8d1e543b46dad5af88cff61cf1b36"
+          },
+          "name": "shapely",
+          "publisher_dependencies": [
+            "numpy>=1.26"
+          ],
+          "sha256": "650a5f4d8a8e3c96982079d8c99b6ddbe6602bbd1e34c75c2b95dbc0d28ac997",
+          "url": "https://files.pythonhosted.org/packages/ad/87/6842e4c996914a47b6bfd3ef14a543e67e993f86a9ea5679c34efc9314ab/shapely-2.2.0-cp312-cp312-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl",
+          "version": "2.2.0"
+        },
+        {
+          "filename": "numpy-2.5.5-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+          "license": "BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0",
+          "license_file_sha256": {
+            "numpy-2.5.5.dist-info/licenses/LICENSE.txt": "8c3433f4b8b93e30a2b54a376ef8d0576a3e1e8d14b14eb288da0a75e0c99627",
+            "numpy-2.5.5.dist-info/licenses/numpy/_core/include/numpy/libdivide/LICENSE.txt": "fbc539f47d0cf83bc61378080fb873d5c14630126cacbfe754035c3926daa5ec",
+            "numpy-2.5.5.dist-info/licenses/numpy/_core/src/common/pythoncapi-compat/COPYING": "3f2c1ffa76383a55ae0aac01c9737cd70050dff63e1f026694fbe9d662573c98",
+            "numpy-2.5.5.dist-info/licenses/numpy/_core/src/highway/LICENSE": "e340270d4f64384569a91d546acb5b094d69ce47f0c015db77abb74dc6f815af",
+            "numpy-2.5.5.dist-info/licenses/numpy/_core/src/multiarray/dragon4_LICENSE.txt": "f7b14309e5f54e5022b26448eefd419988ada2aec01d3c1162d84a0ea8f21f2c",
+            "numpy-2.5.5.dist-info/licenses/numpy/_core/src/npysort/x86-simd-sort/LICENSE.md": "211e7d737d6179a08f791ebb0a99897ce7cd2457410c542876d125576edfe910",
+            "numpy-2.5.5.dist-info/licenses/numpy/_core/src/umath/svml/LICENSE": "c17011467b4fe6e20fbfbeda4df09e58c2bca5480a063e55735a4000a379aad9",
+            "numpy-2.5.5.dist-info/licenses/numpy/fft/pocketfft/LICENSE.md": "a85ca13fdf90160b64a0698215868c13b74d835ad0a4e2ba44713b8c5058a056",
+            "numpy-2.5.5.dist-info/licenses/numpy/linalg/lapack_lite/LICENSE.txt": "a14cc25e10d40a3aa705b7de2fb764a6535d8ee9b2db4e1724900585457dfd55",
+            "numpy-2.5.5.dist-info/licenses/numpy/ma/LICENSE": "05f3b88351988ecfad10abe92c0c50e5875c6452d5009a0084cc291551ffcca6",
+            "numpy-2.5.5.dist-info/licenses/numpy/random/LICENSE.md": "103166b62b80443afb9eb3488e052ea06be0cff566b908f199e561fde49af19f",
+            "numpy-2.5.5.dist-info/licenses/numpy/random/src/distributions/LICENSE.md": "469778be8f33d54e1bcaab28c281cc472916d2d273f835e55bc487d30503face",
+            "numpy-2.5.5.dist-info/licenses/numpy/random/src/mt19937/LICENSE.md": "0e111337b25494a773106695f0e799f642b8567aaacca4f116a74a8177179156",
+            "numpy-2.5.5.dist-info/licenses/numpy/random/src/pcg64/LICENSE.md": "e7d4f4fb20358f314210a892ae17351e04993813646f697ec387385ca2a36918",
+            "numpy-2.5.5.dist-info/licenses/numpy/random/src/philox/LICENSE.md": "6f5828a57223d4cc7f8ea505a2623e7b978b242752c1515e355f46ba2cec1800",
+            "numpy-2.5.5.dist-info/licenses/numpy/random/src/sfc64/LICENSE.md": "9d4098846018319cd68e228ee6220361787f73bccbf00237a85e4fc9621b998f",
+            "numpy-2.5.5.dist-info/licenses/numpy/random/src/splitmix64/LICENSE.md": "268b0ca06759d31ea3ca68dd35f20e877916e927b1c2a835e4592a3c4354b1f9"
+          },
+          "name": "numpy",
+          "publisher_dependencies": [],
+          "sha256": "704d819265e5d1064d932968e9ee85fff2103ccc78c05b878c06943ba27b8507",
+          "url": "https://files.pythonhosted.org/packages/99/61/522b973ba38987b22a4a71beaed2ea6ac9fd4f687baaa2bc9a45100625e0/numpy-2.5.5-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+          "version": "2.5.5"
+        }
+      ],
+      "permissions": "Read a local approved single-link relative JSON fixture up to 512 bytes and a two-integer point. Fixed constructed polygon and hole. No caller geometry, CRS or GIS files. Read-only runtime/source and disabled networking.",
+      "publisher": "Shapely maintainers and the GEOS project",
+      "publisher_evidence": {
+        "attestation_scope": "Checked the exact wheel subjects, DSSE signatures under the supplied certificates, and workflow SANs for Shapely and NumPy. Independent Fulcio chain and Rekor inclusion verification remain outside this observation.",
+        "checked_source_matches": [
+          "LICENSE.txt",
+          "shapely/_geometry.py",
+          "shapely/predicates.py",
+          "shapely/geometry/polygon.py",
+          "GEOS wheel license notice"
+        ],
+        "git_source": "https://github.com/shapely/shapely/tree/229c71f7128713b37201f3c77336d32b52467454",
+        "github_release": "https://github.com/shapely/shapely/releases/tag/2.2.0",
+        "numpy_tag_verification": "valid",
+        "pypi_provenance": {
+          "numpy": {
+            "certificate_sha256": "a74fbad4e0a4df4adb755edb62e19e5ce3e617f75310039549ecc5c5f7ed0197",
+            "pypi_provenance_sha256": "fc03869814e07ef6b71344cb75f8a40b40d19d12adaa1f4ca166c29fc61bb5bd",
+            "statement_subject": {
+              "digest": {
+                "sha256": "704d819265e5d1064d932968e9ee85fff2103ccc78c05b878c06943ba27b8507"
+              },
+              "name": "numpy-2.5.5-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl"
+            },
+            "workflow": "https://github.com/numpy/numpy-release/.github/workflows/wheels.yml@refs/heads/maintenance/2.5.x"
+          },
+          "shapely": {
+            "certificate_sha256": "97fdd4ab74d22fe89bd583357391e30ca99865948263928a9b8beb9d840d9870",
+            "pypi_provenance_sha256": "7d9aa63d74bee7ea5310aba38b0a6501232f15a6ceb7ebb10eede5cbf5cc48dc",
+            "statement_subject": {
+              "digest": {
+                "sha256": "650a5f4d8a8e3c96982079d8c99b6ddbe6602bbd1e34c75c2b95dbc0d28ac997"
+              },
+              "name": "shapely-2.2.0-cp312-cp312-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl"
+            },
+            "workflow": "https://github.com/shapely/shapely/.github/workflows/release.yml@refs/tags/2.2.0"
+          }
+        },
+        "pypi_release": "https://pypi.org/project/shapely/2.2.0/",
+        "shapely_tag_verification": "unsigned"
+      },
+      "publisher_scope": "GEOS point-in-polygon predicates exposed by Shapely. F1 fixes the polygon/hole and accepts bounded integer XY points.",
+      "repeatable": true,
+      "revision": "229c71f7128713b37201f3c77336d32b52467454",
+      "runtime": "Debian 13 x86-64 CPython 3.12.14, pinned Shapely 2.2.0 and NumPy 2.5.5 wheels, GEOS 3.14.1.",
+      "runtime_manifest_sha256": "b903b11ee9cb640b931cfd7a3dc7dcb0e922a923f79428ecd37201d27a5f24e1",
+      "source": "https://github.com/shapely/shapely/tree/229c71f7128713b37201f3c77336d32b52467454",
+      "version": "2.2.0",
+      "skill": "shapely-polygon-topology-review",
+      "tool": "shapely/shapely",
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "../outside.json": {
+            "exit": 2,
+            "report": null
+          },
+          "absolute": {
+            "exit": 2,
+            "report": null
+          },
+          "bad-utf8.json": {
+            "exit": 2,
+            "report": null
+          },
+          "bool.json": {
+            "exit": 2,
+            "report": null
+          },
+          "crs-field.json": {
+            "exit": 2,
+            "report": null
+          },
+          "directory-link/outside.json": {
+            "exit": 2,
+            "report": null
+          },
+          "duplicate-key.json": {
+            "exit": 2,
+            "report": null
+          },
+          "file-link.json": {
+            "exit": 2,
+            "report": null
+          },
+          "float.json": {
+            "exit": 2,
+            "report": null
+          },
+          "geographic.geojson": {
+            "exit": 2,
+            "report": null
+          },
+          "geometry-field.json": {
+            "exit": 2,
+            "report": null
+          },
+          "hole-edge.json": {
+            "exit": 0,
+            "report": {
+              "actual": "hole_boundary",
+              "contains": false,
+              "covers": true,
+              "expected": "hole_boundary",
+              "geos_version": "3.14.1",
+              "point": [
+                4,
+                6
+              ],
+              "status": "matched",
+              "touches": true,
+              "version": "2.2.0"
+            },
+            "stdout_sha256": "0762aaa3cbf068f3e52e959f4e1bea7576eafdda9a35d4a66bb9fc62efa49435"
+          },
+          "hole-interior.json": {
+            "exit": 0,
+            "report": {
+              "actual": "hole",
+              "contains": false,
+              "covers": false,
+              "expected": "hole",
+              "geos_version": "3.14.1",
+              "point": [
+                6,
+                6
+              ],
+              "status": "matched",
+              "touches": false,
+              "version": "2.2.0"
+            },
+            "stdout_sha256": "4e82c4e00c768860542b46385f83c33e053b02ba2b25772bf960b20b4c280707"
+          },
+          "hole-is-not-polygon-interior.json": {
+            "exit": 1,
+            "report": {
+              "actual": "hole",
+              "contains": false,
+              "covers": false,
+              "expected": "interior",
+              "geos_version": "3.14.1",
+              "point": [
+                6,
+                6
+              ],
+              "status": "topology-mismatch",
+              "touches": false,
+              "version": "2.2.0"
+            },
+            "stdout_sha256": "fc2942ac8db165135815d7be5fe99336ca4c0b1f5e3de793aea674d7566cc34e"
+          },
+          "hole-vertex.json": {
+            "exit": 0,
+            "report": {
+              "actual": "hole_boundary",
+              "contains": false,
+              "covers": true,
+              "expected": "hole_boundary",
+              "geos_version": "3.14.1",
+              "point": [
+                8,
+                8
+              ],
+              "status": "matched",
+              "touches": true,
+              "version": "2.2.0"
+            },
+            "stdout_sha256": "34036f069e585c4181a10e0bbf4edab568365b6f3be7dee12ee783f1a0b02cac"
+          },
+          "integer-bounds.json": {
+            "exit": 0,
+            "report": {
+              "actual": "outside",
+              "contains": false,
+              "covers": false,
+              "expected": "outside",
+              "geos_version": "3.14.1",
+              "point": [
+                16,
+                -16
+              ],
+              "status": "matched",
+              "touches": false,
+              "version": "2.2.0"
+            },
+            "stdout_sha256": "3f189b41a4838a7c0b87d54ef43b4d4b4c814106b5e13caba312568a1ec63c0f"
+          },
+          "negative-infinite.json": {
+            "exit": 2,
+            "report": null
+          },
+          "nested/interior.json": {
+            "exit": 0,
+            "report": {
+              "actual": "interior",
+              "contains": true,
+              "covers": true,
+              "expected": "interior",
+              "geos_version": "3.14.1",
+              "point": [
+                2,
+                2
+              ],
+              "status": "matched",
+              "touches": false,
+              "version": "2.2.0"
+            },
+            "stdout_sha256": "cfaaa93be419ded16d87035f8d5203baff40e508dc30593a633ce0253edb034e"
+          },
+          "outer-edge-is-not-strict-interior.json": {
+            "exit": 1,
+            "report": {
+              "actual": "outer_boundary",
+              "contains": false,
+              "covers": true,
+              "expected": "interior",
+              "geos_version": "3.14.1",
+              "point": [
+                0,
+                0
+              ],
+              "status": "topology-mismatch",
+              "touches": true,
+              "version": "2.2.0"
+            },
+            "stdout_sha256": "e44990adc7a21aece68abe418cbf6f831451e7deb3d5316e130a3011f340e283"
+          },
+          "outer-edge.json": {
+            "exit": 0,
+            "report": {
+              "actual": "outer_boundary",
+              "contains": false,
+              "covers": true,
+              "expected": "outer_boundary",
+              "geos_version": "3.14.1",
+              "point": [
+                0,
+                6
+              ],
+              "status": "matched",
+              "touches": true,
+              "version": "2.2.0"
+            },
+            "stdout_sha256": "2a47a40531a6caefcfd3f46d0247c91a1d5065fe4263157b7655a2a62bfbe518"
+          },
+          "outer-vertex.json": {
+            "exit": 0,
+            "report": {
+              "actual": "outer_boundary",
+              "contains": false,
+              "covers": true,
+              "expected": "outer_boundary",
+              "geos_version": "3.14.1",
+              "point": [
+                12,
+                12
+              ],
+              "status": "matched",
+              "touches": true,
+              "version": "2.2.0"
+            },
+            "stdout_sha256": "b8fe5708774853a728c23d33d03172111628c8501103a52eefc2b6097efcdfaf"
+          },
+          "outside-left.json": {
+            "exit": 0,
+            "report": {
+              "actual": "outside",
+              "contains": false,
+              "covers": false,
+              "expected": "outside",
+              "geos_version": "3.14.1",
+              "point": [
+                -1,
+                5
+              ],
+              "status": "matched",
+              "touches": false,
+              "version": "2.2.0"
+            },
+            "stdout_sha256": "31e1ba71d1fe49e3e74a1baf202072d6771e5602260ed8b7163a027c848669c4"
+          },
+          "oversized.json": {
+            "exit": 2,
+            "report": null
+          },
+          "pipe.json": {
+            "exit": 2,
+            "report": null
+          },
+          "point-out-of-scope.json": {
+            "exit": 2,
+            "report": null
+          },
+          "shared-link.json": {
+            "exit": 2,
+            "report": null
+          },
+          "side-of-hole.json": {
+            "exit": 0,
+            "report": {
+              "actual": "interior",
+              "contains": true,
+              "covers": true,
+              "expected": "interior",
+              "geos_version": "3.14.1",
+              "point": [
+                3,
+                6
+              ],
+              "status": "matched",
+              "touches": false,
+              "version": "2.2.0"
+            },
+            "stdout_sha256": "9c0f1344450966001a7e6e61587ecd532250ab651ce8fc83452c9fbe5668a7d4"
+          },
+          "three-dimensions.json": {
+            "exit": 2,
+            "report": null
+          },
+          "unknown-expected.json": {
+            "exit": 2,
+            "report": null
+          },
+          "wkt.json": {
+            "exit": 2,
+            "report": null
+          }
+        }
+      },
+      "reviewed_intake_sha256": "38b2d2797c7379c5640338e8ff8a7fcd7f9b26ea19716c4817ee3ac229521081",
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_shapely_polygon_topology.py": "21249962a7724e73987dcc87026a259ccc3e12d81ff023fa1e673769455c1690",
+        "skills/shapely-polygon-topology-review/SKILL.md": "7fa9520e7aa608bae2b87bb960a14acea5a7eb1b9a0ebdce0f6dde2342417f04",
+        "tools/shapely-polygon-topology/README.md": "5e9e22806f4999538a4b94f0278e890acee76d0b9973679ecac3bbb0b8e71b8b",
+        "tools/shapely-polygon-topology/check.py": "f256e308a6718067c7e9be5c2a1e4b92e5cdc32fcc548924327ad96f349587b1",
+        "tools/shapely-polygon-topology/requirements.lock": "55680a2c4f153c44ff27da858076a6e956d0602c2993618a9f8155a4bf251890",
+        "tools/shapely-polygon-topology/runtime-lock.json": "b903b11ee9cb640b931cfd7a3dc7dcb0e922a923f79428ecd37201d27a5f24e1"
+      }
+    },
+    "jsonpointer-rfc6901-review": {
+      "version": "3.12",
+      "owner": "codex",
+      "source": "https://github.com/stefankoegl/python-json-pointer/tree/54039218ed8d18e5125742cd0d87e429910333d3",
+      "revision": "54039218ed8d18e5125742cd0d87e429910333d3",
+      "license": "BSD-3-Clause",
+      "license_source": "https://github.com/stefankoegl/python-json-pointer/blob/54039218ed8d18e5125742cd0d87e429910333d3/LICENSE.txt",
+      "license_sha256": "d8b24f15d472885f788a2d6e985850f264627b86012a17bb242c83f310d907e5",
+      "attribution": "jsonpointer by Stefan Kögl and contributors. F1 references the official distribution by immutable hash.",
+      "publisher": "Stefan Kögl and python-json-pointer contributors",
+      "publisher_evidence": "https://pypi.org/project/jsonpointer/3.12/",
+      "publisher_scope": "The published PyPI wheel and source distribution match their published hashes. The module and license match the v3.12 tagged source and archive. Reused Wave13 distribution attestation covers the same artifact and source; this wave supplies new read-only execution evidence.",
+      "package_pins": [
+        {
+          "name": "jsonpointer",
+          "version": "3.12",
+          "revision": "54039218ed8d18e5125742cd0d87e429910333d3",
+          "wheel": "jsonpointer-3.12-py3-none-any.whl",
+          "sha256": "89f391335ee2719ae72149e1bf30a4d4c7c5d92f15a3f53faa8d20cc7c6c7f19",
+          "wheel_url": "https://files.pythonhosted.org/packages/72/07/3c953fceee478798f6bdf7b39e0da0793f437e8b5f9e9e1360fba32fb25c/jsonpointer-3.12-py3-none-any.whl",
+          "requirements": [],
+          "official_sdist_url": "https://files.pythonhosted.org/packages/46/cb/2c3112a061a718d93866c2555dad1e9d53865e4703d0f3be550d252b277b/jsonpointer-3.12.tar.gz",
+          "official_sdist_sha256": "7a3dcc11b64053eaa9c549e85e413f8d40a075215f793a331bed9182a14251ae",
+          "license": "BSD-3-Clause",
+          "module_sha256": "e37f76c66ef4c22d65dfc16b3ff1a9d2917b6d0b51cecf65518d4a7e3d421c32",
+          "prior_attestation": {
+            "certificate_identity": "https://github.com/stefankoegl/python-json-pointer/.github/workflows/publish.yml@refs/tags/v3.12",
+            "publisher": {
+              "environment": "pypi",
+              "kind": "GitHub",
+              "repository": "stefankoegl/python-json-pointer",
+              "workflow": "publish.yml"
+            },
+            "scope": "Statement signature checked against the certificate supplied by PyPI. Fulcio chain and Rekor inclusion were outside this check.",
+            "statement_signature_verified": true,
+            "subject_sha256_matched": true,
+            "transparency_entry_supplied_by_pypi": true
+          },
+          "prior_attestation_url": "https://pypi.org/integrity/jsonpointer/3.12/jsonpointer-3.12-py3-none-any.whl/provenance"
+        }
+      ],
+      "prior_source_evidence": {
+        "path": "docs/evidence/f1-codex-qualification-wave13.json",
+        "sha256": "1a566d5b5017203e3aaa5ab052a3f94e9b0eef4619a4c342d2e47f79b79f6add",
+        "matched_fields": [
+          "version",
+          "wheel SHA-256",
+          "tagged commit",
+          "module SHA-256"
+        ]
+      },
+      "runtime": "Debian Linux amd64 CPython 3.13 in a read-only Bubblewrap namespace with loopback only. Six native files individually hash verified, standard library read-only-mounted, pure-Python wheel digest verified. No third-party dependencies.",
+      "permissions": "Read one bounded authorized fixture and the fixed wheel. The fixture carries only a path expression and expected outcome for the adapter-owned synthetic document. No supplied target document, writes to the fixture/document, provider, network or filesystem address resolution from the pointer.",
+      "dedup": "The existing JSON Patch harness already uses this pin transitively. Its RFC 6902 atomic patch tests are separate from this explicitly routed RFC 6901 string-reference checker for escaped keys, arrays, absent values and Unicode code-point keys.",
+      "cost_incremental_usd": 0,
+      "advisory_scan": {
+        "provider": "OSV PyPI and official repo advisory list",
+        "exact_package_matches": 0,
+        "public_repo_advisories": 0
+      },
+      "proof_sha256": "3f0b594da7900016371c3bcf19fc187d5e87eb7ab529a634a9e9d6cf0af62204",
+      "skill": "jsonpointer-rfc6901-review",
+      "tool": "stefankoegl/python-json-pointer",
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "absent_member_distinct_from_null": {
+            "exit": 0,
+            "result": {
+              "outcome": "unresolved"
+            },
+            "status": "matched",
+            "syntax": "rfc6901-string",
+            "version": "3.12"
+          },
+          "absolute_path_refused": {
+            "exit": 2,
+            "reason": "select one JSON fixture directly under the authorized root",
+            "status": "refused"
+          },
+          "arabic_member_name": {
+            "exit": 0,
+            "result": {
+              "outcome": "resolved",
+              "value": "arabic-key"
+            },
+            "status": "matched",
+            "syntax": "rfc6901-string",
+            "version": "3.12"
+          },
+          "array_dash_is_not_readable": {
+            "exit": 0,
+            "result": {
+              "outcome": "unresolved"
+            },
+            "status": "matched",
+            "syntax": "rfc6901-string",
+            "version": "3.12"
+          },
+          "array_leading_zero_unresolved": {
+            "exit": 0,
+            "result": {
+              "outcome": "unresolved"
+            },
+            "status": "matched",
+            "syntax": "rfc6901-string",
+            "version": "3.12"
+          },
+          "array_minus_one_unresolved": {
+            "exit": 0,
+            "result": {
+              "outcome": "unresolved"
+            },
+            "status": "matched",
+            "syntax": "rfc6901-string",
+            "version": "3.12"
+          },
+          "array_out_of_range": {
+            "exit": 0,
+            "result": {
+              "outcome": "unresolved"
+            },
+            "status": "matched",
+            "syntax": "rfc6901-string",
+            "version": "3.12"
+          },
+          "array_zero_valid": {
+            "exit": 0,
+            "result": {
+              "outcome": "resolved",
+              "value": "alpha"
+            },
+            "status": "matched",
+            "syntax": "rfc6901-string",
+            "version": "3.12"
+          },
+          "bad_escape_invalid": {
+            "exit": 0,
+            "result": {
+              "outcome": "invalid-pointer"
+            },
+            "status": "matched",
+            "syntax": "rfc6901-string",
+            "version": "3.12"
+          },
+          "boolean_expectation_does_not_equal_integer": {
+            "exit": 1,
+            "result": {
+              "outcome": "resolved",
+              "value": 1
+            },
+            "status": "mismatch",
+            "syntax": "rfc6901-string",
+            "version": "3.12"
+          },
+          "composed_key": {
+            "exit": 0,
+            "result": {
+              "outcome": "resolved",
+              "value": "composed-key"
+            },
+            "status": "matched",
+            "syntax": "rfc6901-string",
+            "version": "3.12"
+          },
+          "dash_object_key_valid": {
+            "exit": 0,
+            "result": {
+              "outcome": "resolved",
+              "value": "object-dash"
+            },
+            "status": "matched",
+            "syntax": "rfc6901-string",
+            "version": "3.12"
+          },
+          "decomposed_key": {
+            "exit": 0,
+            "result": {
+              "outcome": "resolved",
+              "value": "decomposed-key"
+            },
+            "status": "matched",
+            "syntax": "rfc6901-string",
+            "version": "3.12"
+          },
+          "duplicate_keys_refused": {
+            "exit": 2,
+            "reason": "invalid bounded JSON Pointer fixture",
+            "status": "refused"
+          },
+          "empty_pointer_selects_root": {
+            "exit": 0,
+            "result": {
+              "outcome": "resolved",
+              "value": {
+                "": "empty-member",
+                "a%20b": "literal-percent",
+                "a/b": {
+                  "~label": [
+                    "first",
+                    "second"
+                  ]
+                },
+                "café": "decomposed-key",
+                "café": "composed-key",
+                "empty": null,
+                "flag": true,
+                "normal": {
+                  "-": "object-dash",
+                  "01": "object-member-with-leading-zero"
+                },
+                "number": 1,
+                "rows": [
+                  {
+                    "title": "alpha"
+                  },
+                  {
+                    "title": "beta"
+                  }
+                ],
+                "scalar": "literal-string",
+                "~1": "literal-tilde-one",
+                "عنوان": "arabic-key"
+              }
+            },
+            "status": "matched",
+            "syntax": "rfc6901-string",
+            "version": "3.12"
+          },
+          "escape_decoding_order": {
+            "exit": 0,
+            "result": {
+              "outcome": "resolved",
+              "value": "literal-tilde-one"
+            },
+            "status": "matched",
+            "syntax": "rfc6901-string",
+            "version": "3.12"
+          },
+          "escaped_slash_tilde_and_array": {
+            "exit": 0,
+            "result": {
+              "outcome": "resolved",
+              "value": "second"
+            },
+            "status": "matched",
+            "syntax": "rfc6901-string",
+            "version": "3.12"
+          },
+          "expected_missing_but_null_exists": {
+            "exit": 1,
+            "result": {
+              "outcome": "resolved",
+              "value": null
+            },
+            "status": "mismatch",
+            "syntax": "rfc6901-string",
+            "version": "3.12"
+          },
+          "explicit_null_resolves": {
+            "exit": 0,
+            "result": {
+              "outcome": "resolved",
+              "value": null
+            },
+            "status": "matched",
+            "syntax": "rfc6901-string",
+            "version": "3.12"
+          },
+          "fifo_refused": {
+            "exit": 2,
+            "reason": "select a bounded regular file in the reviewed scope",
+            "status": "refused"
+          },
+          "file_hardlink_refused": {
+            "exit": 2,
+            "reason": "select a bounded regular file in the reviewed scope",
+            "status": "refused"
+          },
+          "file_symlink_refused": {
+            "exit": 2,
+            "reason": "scoped fixture or isolated runtime unavailable",
+            "status": "refused"
+          },
+          "fragment_outside_string_representation": {
+            "exit": 0,
+            "result": {
+              "outcome": "invalid-pointer"
+            },
+            "status": "matched",
+            "syntax": "rfc6901-string",
+            "version": "3.12"
+          },
+          "incomplete_escape_invalid": {
+            "exit": 0,
+            "result": {
+              "outcome": "invalid-pointer"
+            },
+            "status": "matched",
+            "syntax": "rfc6901-string",
+            "version": "3.12"
+          },
+          "invalid_utf8_refused": {
+            "exit": 2,
+            "reason": "invalid bounded JSON Pointer fixture",
+            "status": "refused"
+          },
+          "leading_zero_object_key_valid": {
+            "exit": 0,
+            "result": {
+              "outcome": "resolved",
+              "value": "object-member-with-leading-zero"
+            },
+            "status": "matched",
+            "syntax": "rfc6901-string",
+            "version": "3.12"
+          },
+          "literal_percent_is_not_decoded": {
+            "exit": 0,
+            "result": {
+              "outcome": "resolved",
+              "value": "literal-percent"
+            },
+            "status": "matched",
+            "syntax": "rfc6901-string",
+            "version": "3.12"
+          },
+          "nonstandard_constant_refused": {
+            "exit": 2,
+            "reason": "invalid bounded JSON Pointer fixture",
+            "status": "refused"
+          },
+          "oversize_fixture_refused": {
+            "exit": 2,
+            "reason": "select a bounded regular file in the reviewed scope",
+            "status": "refused"
+          },
+          "parent_path_refused": {
+            "exit": 2,
+            "reason": "select one JSON fixture directly under the authorized root",
+            "status": "refused"
+          },
+          "pointer_too_deep": {
+            "exit": 2,
+            "reason": "invalid bounded JSON Pointer fixture",
+            "status": "refused"
+          },
+          "pointer_too_long": {
+            "exit": 2,
+            "reason": "invalid bounded JSON Pointer fixture",
+            "status": "refused"
+          },
+          "same_size_tampering_refused": {
+            "exit": 2,
+            "reason": "wheel does not match its reviewed SHA-256",
+            "status": "refused"
+          },
+          "scalar_cannot_be_traversed": {
+            "exit": 0,
+            "result": {
+              "outcome": "unresolved"
+            },
+            "status": "matched",
+            "syntax": "rfc6901-string",
+            "version": "3.12"
+          },
+          "single_slash_selects_empty_key": {
+            "exit": 0,
+            "result": {
+              "outcome": "resolved",
+              "value": "empty-member"
+            },
+            "status": "matched",
+            "syntax": "rfc6901-string",
+            "version": "3.12"
+          },
+          "supplied_document_refused": {
+            "exit": 2,
+            "reason": "invalid bounded JSON Pointer fixture",
+            "status": "refused"
+          },
+          "wrong_expected_target": {
+            "exit": 1,
+            "result": {
+              "outcome": "resolved",
+              "value": "beta"
+            },
+            "status": "mismatch",
+            "syntax": "rfc6901-string",
+            "version": "3.12"
+          }
+        }
+      },
+      "reviewed_intake_sha256": "ed9e40829908918e2f29f88fede751568b0d645cf96b94c33deea478c6b06d85",
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_jsonpointer_reference_check.py": "8812cffa9a982e78081829090bc75cbc6bd13e97e24ccf14b8c4d083b277a7bb",
+        "skills/jsonpointer-rfc6901-review/SKILL.md": "703051fc8a4793418ba424b389393f3fe759a0e2c7ce0586a19dd596de8958dd",
+        "tools/jsonpointer-reference-check/README.md": "45f8ac19c2b1f18b419463ba3019e520234f52444b7f7825aab874b5396baf51",
+        "tools/jsonpointer-reference-check/check.py": "525447c7eaa24db68b8e7144834ae4d93b8e1429de0459ff3912977b2429ddba",
+        "tools/jsonpointer-reference-check/worker.py": "d624c669a5b7c56b990b6401563cab6c8c7601978657908f4895de9efe9d1469"
+      }
+    },
+    "croniter-utc-recurrence-review": {
+      "advisory_scan": {
+        "date_utc": "2026-12-05",
+        "query_sha256": "cf1c37517b371bb8624d4a21fede128a4ad8762e858d8574667afd81f2a28b00",
+        "response_sha256": "1d3b3028309f42f104f47f2023c84a49d3582b917a8eede35750fec991a596cf",
+        "scope": "Exact Croniter wheel version and commit plus exact mandatory dateutil and tzdata versions returned no matches. Base OS and general cron automation are outside this result.",
+        "source": "https://api.osv.dev/v1/querybatch"
+      },
+      "attribution": "Croniter contributors and dependency owners retain the MIT, BSD-3-Clause and tzdata notices in the official wheels. F1 ships the independent synthetic fixture check.",
+      "certificate_workflow": "https://github.com/pallets-eco/croniter/.github/workflows/publish.yaml@refs/tags/7.0.0",
+      "cost_incremental_usd": 0,
+      "dedup": "Wave18 has no Croniter or fixed cron calendar capability. Existing python-dateutil audits real timezone/DST data and Freezegun checks a manipulated/restored clock. This check calculates future UTC occurrences from cron rules, including calendar skips and strict start semantics.",
+      "isolated_selector_cases": [
+        {
+          "prompt": "Audit the Croniter UTC schedule in this repository",
+          "selected": "croniter-utc-recurrence-review"
+        },
+        {
+          "prompt": "افحص جدول Croniter UTC في هذا المستودع",
+          "selected": "croniter-utc-recurrence-review"
+        },
+        {
+          "prompt": "Audit the croniter UTC environment in this repository",
+          "selected": null
+        },
+        {
+          "prompt": "Audit dateutil UTC schedule in this repository",
+          "selected": null
+        },
+        {
+          "prompt": "Audit croniter package scheduling metadata in this repository",
+          "selected": null
+        }
+      ],
+      "license": "MIT",
+      "license_source": "https://github.com/pallets-eco/croniter/blob/2884eac493da5acec6d265e915c7b8cc933a9ef5/LICENSE",
+      "network_namespace_log_sha256": [
+        "92d203889170269473ef9bd52c46347d6e05829a4c4fa2e4e831a0d9186cb60c",
+        "d12d1dd8f64f7be13f8fb34447d925916b02be1b984079bd573919f139e85aad"
+      ],
+      "network_namespaces": [
+        {
+          "host_netns": "net:[4026531833]",
+          "outer_netns": "net:[4026538188]"
+        },
+        {
+          "host_netns": "net:[4026531833]",
+          "outer_netns": "net:[4026538355]"
+        }
+      ],
+      "offline_replay_byte_equal": true,
+      "owner": "Codex",
+      "package_pins": [
+        {
+          "filename": "croniter-7.0.0-py3-none-any.whl",
+          "license": "MIT",
+          "name": "croniter",
+          "publisher_dependencies": [
+            "python-dateutil"
+          ],
+          "sha256": "92090bce3cef195a037a46b78430c4cdd6250e90671d9d7dcd9e486147daaca4",
+          "url": "https://files.pythonhosted.org/packages/4c/89/10f9987ebdef47dbe9db94e9c00dcbd91a6ff1aa46ad58bee5b50fa454c9/croniter-7.0.0-py3-none-any.whl",
+          "version": "7.0.0"
+        },
+        {
+          "filename": "python_dateutil-4.0.0-py3-none-any.whl",
+          "license": "BSD-3-Clause",
+          "name": "python-dateutil",
+          "publisher_dependencies": [
+            "tzdata"
+          ],
+          "sha256": "a5e246f79eb80475e691bf93862cead98decd8a498cf53ba0516fcdc0f50dc1c",
+          "url": "https://files.pythonhosted.org/packages/2f/a9/52b89563d154433d79b51ed1eb4842bf7334cb2696891a7fe135618853d7/python_dateutil-4.0.0-py3-none-any.whl",
+          "version": "4.0.0"
+        },
+        {
+          "filename": "tzdata-2026.6-py2.py3-none-any.whl",
+          "license": "Apache-2.0",
+          "name": "tzdata",
+          "publisher_dependencies": [],
+          "sha256": "0a10eec6e13ef16b627fabed9a5f2ba61a62b1c67f327305f4e7e412a70b4aec",
+          "url": "https://files.pythonhosted.org/packages/0a/66/9a06c2227fedfd4919f0eaaa8b94377d9730882a7e4f95823c9a331ab5e1/tzdata-2026.6-py2.py3-none-any.whl",
+          "version": "2026.6"
+        }
+      ],
+      "permissions": "One approved input JSON file and three exact wheel files read; private staging of reviewed wheels. The worker is read-only and reaches only loopback. No source expression strings, job metadata, external calendars or system schedules are accepted.",
+      "proof_sha256": "b3f0e7c23eda2c9269c1d8e1fd6e633b365ac5b5d4d6d1bed3e38023a47d30b9",
+      "provenance_verification": "Pallets Community Ecosystem annotated 7.0.0 tag and commit signatures were verified by GitHub. Exact release package members and license match the tag and official source archive. The PyPI wheel attestation has the expected publisher workflow identity and artifact hash and its DSSE signature verified against the supplied certificate. Independent certificate trust chain and transparency inclusion were outside this check.",
+      "publisher": "Pallets Community Ecosystem",
+      "publisher_evidence": [
+        "https://github.com/pallets-eco/croniter/releases/tag/7.0.0",
+        "https://pypi.org/project/croniter/7.0.0/"
+      ],
+      "publisher_scope": "Official Croniter date recurrence evaluation. This check constructs exactly five bounded cron fields and compares one to four next UTC timestamps with fixed datetime fixtures.",
+      "revision": "2884eac493da5acec6d265e915c7b8cc933a9ef5",
+      "runtime": "Debian x86-64 Linux CPython 3.13.5; three official pure Python wheels zip-imported in read-only Bubblewrap namespaces with util-linux resource limits.",
+      "runtime_sha256": "889c603f0d17cb54060951bcf4c4f9b8c9ebd9e52b392c70209bbb9755d797d9",
+      "source": "https://github.com/pallets-eco/croniter/tree/2884eac493da5acec6d265e915c7b8cc933a9ef5",
+      "source_review": {
+        "croniter_git_source_sha256": "31fb2c52e7bd17dd53593f434c483b5ed8deab3000ac1cf74d114f04e09512bd",
+        "croniter_wheel_attestation_sha256": "622941d14d61ca26b93e155b60220b6c545ec270b6a37169d5e3e7f655d7c652",
+        "exact_release_artifacts": {
+          "croniter": {
+            "license_files_sha256": {
+              "LICENSE": "a8f952e6c6bb30b0cfcf71c304e3931160d2a9b578d6eddfa5cc18c832e17ed3"
+            },
+            "official_artifacts": {
+              "croniter-7.0.0-py3-none-any.whl": "92090bce3cef195a037a46b78430c4cdd6250e90671d9d7dcd9e486147daaca4",
+              "croniter-7.0.0.tar.gz": "a0b2568303c774f6a4ea2d4ce2e72b1ee911029c7070d64a1befe05cdb107f5a"
+            },
+            "package_members_equal_to_sdist": 10,
+            "required_dependencies": [
+              "python-dateutil"
+            ]
+          },
+          "dateutil": {
+            "license_files_sha256": {
+              "AUTHORS.md": "56004c45a95e9ee5582ea60f9a7ee42179c8594c7b9c245bbfb4a3445b4af640",
+              "LICENSE": "ba00f51a0d92823b5a1cde27d8b5b9d2321e67ed8da9bc163eff96d5e17e577e"
+            },
+            "official_artifacts": {
+              "python_dateutil-4.0.0-py3-none-any.whl": "a5e246f79eb80475e691bf93862cead98decd8a498cf53ba0516fcdc0f50dc1c",
+              "python_dateutil-4.0.0.tar.gz": "d7295ff14fdc0f92f662100bfb6c551d160ca090f2939f1ec5b9794265c03f06"
+            },
+            "package_members_equal_to_sdist": 21,
+            "required_dependencies": [
+              "tzdata"
+            ]
+          },
+          "tzdata": {
+            "license_files_sha256": {
+              "LICENSE": "df58f69ea88683035d720b5375bcef0cf5aeaa98a1d098d572e0992c378deb46",
+              "licenses/LICENSE_APACHE": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+            },
+            "official_artifacts": {
+              "tzdata-2026.6-py2.py3-none-any.whl": "0a10eec6e13ef16b627fabed9a5f2ba61a62b1c67f327305f4e7e412a70b4aec",
+              "tzdata-2026.6.tar.gz": "85d2cd9c09f81f0bb29db27759fc83af4f1e620efb814f8c5bf8b4cc4feece6d"
+            },
+            "package_members_equal_to_sdist": 627,
+            "required_dependencies": []
+          }
+        },
+        "osv_exact_response_sha256": "1d3b3028309f42f104f47f2023c84a49d3582b917a8eede35750fec991a596cf",
+        "prior_dependency_review_sha256": "05b2a60aa11981c7a596cc68821848b9fe674f8cdd31bb42db38962f5a641275",
+        "prior_dependency_wheels_match": true,
+        "repo_last_push": "2026-12-04T09:33:47Z",
+        "revision": "2884eac493da5acec6d265e915c7b8cc933a9ef5",
+        "tag_and_commit_signed": true
+      },
+      "source_review_sha256": "1dd5d80f8738f6a52e2a32d5df656d58d2a27f5ffa02cc1e35ea5500f8ad5029",
+      "version": "7.0.0",
+      "skill": "croniter-utc-recurrence-review",
+      "tool": "pallets-eco/croniter",
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "absolute_scope_denied": {
+            "exit": 2,
+            "report": {
+              "reason": "Select one JSON fixture directly below the approved root",
+              "status": "refused"
+            }
+          },
+          "boolean_hour": {
+            "exit": 2,
+            "fixture_sha256": "31a99d5ebb01aab369b204cd3ac8f226451f301e14f78cf9b6caaf677c5e46b6",
+            "report": {
+              "reason": "Invalid or out-of-scope synthetic UTC recurrence fixture",
+              "status": "refused"
+            }
+          },
+          "caller_supplied_expression": {
+            "exit": 2,
+            "fixture_sha256": "796857bfab005e915d1c295dc30693e825e07b0fce5301f9719f8ec7db9262ef",
+            "report": {
+              "reason": "Invalid or out-of-scope synthetic UTC recurrence fixture",
+              "status": "refused"
+            }
+          },
+          "caller_supplied_job_command": {
+            "exit": 2,
+            "fixture_sha256": "05024be6bce7ec39e5ac7f90382684c64054f500cc821dbe34db3bb91ff724e9",
+            "report": {
+              "reason": "Invalid or out-of-scope synthetic UTC recurrence fixture",
+              "status": "refused"
+            }
+          },
+          "daily_leap_day_and_month_boundary": {
+            "exit": 0,
+            "fixture_sha256": "51f4898e2848a0a56bcf21024aaede534f0befd6ad4dfedd739eafec7bca07f1",
+            "report": {
+              "croniter": "7.0.0",
+              "different_occurrences": [],
+              "expression": "0 0 * * *",
+              "network_interfaces": [
+                "lo"
+              ],
+              "next": [
+                "2024-02-29T00:00:00Z",
+                "2024-03-01T00:00:00Z"
+              ],
+              "status": "matched",
+              "timezone": "UTC"
+            }
+          },
+          "deterministic_repeat": {
+            "exit": 0,
+            "fixture_sha256": "51f4898e2848a0a56bcf21024aaede534f0befd6ad4dfedd739eafec7bca07f1",
+            "report": {
+              "croniter": "7.0.0",
+              "different_occurrences": [],
+              "expression": "0 0 * * *",
+              "network_interfaces": [
+                "lo"
+              ],
+              "next": [
+                "2024-02-29T00:00:00Z",
+                "2024-03-01T00:00:00Z"
+              ],
+              "status": "matched",
+              "timezone": "UTC"
+            }
+          },
+          "duplicate_json": {
+            "exit": 2,
+            "fixture_sha256": "7fce76fa715ec8cc73480e934f95785aa23ad3ce179c3907f46aa11912bdc76a",
+            "report": {
+              "reason": "Invalid or out-of-scope synthetic UTC recurrence fixture",
+              "status": "refused"
+            }
+          },
+          "equal_start_excluded": {
+            "exit": 0,
+            "fixture_sha256": "c1afe04ad0913ba31d76ec968bd3aaa9dafcbfc683d84f2f4a2eae36c89dcb9d",
+            "report": {
+              "croniter": "7.0.0",
+              "different_occurrences": [],
+              "expression": "35 16 * * *",
+              "network_interfaces": [
+                "lo"
+              ],
+              "next": [
+                "2025-02-19T16:35:00Z",
+                "2025-02-20T16:35:00Z"
+              ],
+              "status": "matched",
+              "timezone": "UTC"
+            }
+          },
+          "expected_timezone_offset": {
+            "exit": 2,
+            "fixture_sha256": "561e2a879c08b93f10d9a030591128204c84f0fde5830d2a01abc85b697ea482",
+            "report": {
+              "reason": "Invalid or out-of-scope synthetic UTC recurrence fixture",
+              "status": "refused"
+            }
+          },
+          "fifo_denied": {
+            "exit": 2,
+            "report": {
+              "reason": "Expected a bounded single-link regular file",
+              "status": "refused"
+            }
+          },
+          "hardlink_denied": {
+            "exit": 2,
+            "report": {
+              "reason": "Expected a bounded single-link regular file",
+              "status": "refused"
+            }
+          },
+          "hour_range": {
+            "exit": 2,
+            "fixture_sha256": "995f407cd0f431a7be8d0876b068ff391fb9fb00f1e9a91d20d2bccd5b4ba5cd",
+            "report": {
+              "reason": "Invalid or out-of-scope synthetic UTC recurrence fixture",
+              "status": "refused"
+            }
+          },
+          "independent_oracle_1": {
+            "exit": 0,
+            "fixture_sha256": "a0ce11599d18d5a816df782d6c07654b10063531a92f3feb4a6befc1864197f8",
+            "report": {
+              "croniter": "7.0.0",
+              "different_occurrences": [],
+              "expression": "0 20 29 * *",
+              "network_interfaces": [
+                "lo"
+              ],
+              "next": [
+                "2024-02-29T20:00:00Z",
+                "2024-03-29T20:00:00Z",
+                "2024-04-29T20:00:00Z",
+                "2024-05-29T20:00:00Z"
+              ],
+              "status": "matched",
+              "timezone": "UTC"
+            }
+          },
+          "independent_oracle_2": {
+            "exit": 0,
+            "fixture_sha256": "a522a1d1bed33bd8c837696ce4fe126a948131f8bed76672d0598b0e3e759a42",
+            "report": {
+              "croniter": "7.0.0",
+              "different_occurrences": [],
+              "expression": "0 20 29 * *",
+              "network_interfaces": [
+                "lo"
+              ],
+              "next": [
+                "2024-03-29T20:00:00Z",
+                "2024-04-29T20:00:00Z",
+                "2024-05-29T20:00:00Z",
+                "2024-06-29T20:00:00Z"
+              ],
+              "status": "matched",
+              "timezone": "UTC"
+            }
+          },
+          "independent_oracle_3": {
+            "exit": 0,
+            "fixture_sha256": "f722fcad47b45b20a2629c8e7f82b68119fd6302d7673de261ebb4f6541386b3",
+            "report": {
+              "croniter": "7.0.0",
+              "different_occurrences": [],
+              "expression": "0 1 * * 1",
+              "network_interfaces": [
+                "lo"
+              ],
+              "next": [
+                "2026-02-09T01:00:00Z",
+                "2026-02-16T01:00:00Z",
+                "2026-02-23T01:00:00Z",
+                "2026-03-02T01:00:00Z"
+              ],
+              "status": "matched",
+              "timezone": "UTC"
+            }
+          },
+          "independent_oracle_4": {
+            "exit": 0,
+            "fixture_sha256": "3f00fb9ee9b36c4b84d3e0951ecb94bc884c069f7ded63fb5c5c699ffdac12be",
+            "report": {
+              "croniter": "7.0.0",
+              "different_occurrences": [],
+              "expression": "5 6 * * 6",
+              "network_interfaces": [
+                "lo"
+              ],
+              "next": [
+                "2028-01-01T06:05:00Z",
+                "2028-01-08T06:05:00Z",
+                "2028-01-15T06:05:00Z",
+                "2028-01-22T06:05:00Z"
+              ],
+              "status": "matched",
+              "timezone": "UTC"
+            }
+          },
+          "independent_oracle_5": {
+            "exit": 0,
+            "fixture_sha256": "9abf8a2c5f06f7748ce6a4729ed5493ab8c2d3225e8c89a4fa77124c5650334b",
+            "report": {
+              "croniter": "7.0.0",
+              "different_occurrences": [],
+              "expression": "30 9 30 * *",
+              "network_interfaces": [
+                "lo"
+              ],
+              "next": [
+                "2028-11-30T09:30:00Z",
+                "2028-12-30T09:30:00Z",
+                "2029-01-30T09:30:00Z",
+                "2029-03-30T09:30:00Z"
+              ],
+              "status": "matched",
+              "timezone": "UTC"
+            }
+          },
+          "independent_oracle_6": {
+            "exit": 0,
+            "fixture_sha256": "ee5b176d0add106259b1dcea8519d33067e2ab4aabc90fc5637b2e6c16ce7034",
+            "report": {
+              "croniter": "7.0.0",
+              "different_occurrences": [],
+              "expression": "10 0 * * *",
+              "network_interfaces": [
+                "lo"
+              ],
+              "next": [
+                "2026-05-30T00:10:00Z",
+                "2026-05-31T00:10:00Z",
+                "2026-06-01T00:10:00Z",
+                "2026-06-02T00:10:00Z"
+              ],
+              "status": "matched",
+              "timezone": "UTC"
+            }
+          },
+          "last_start_year_wrap": {
+            "exit": 0,
+            "fixture_sha256": "89f13c78cb43580199d7637ad79b72d6e8bc56de9650ef46f704f2a26a1ac5cf",
+            "report": {
+              "croniter": "7.0.0",
+              "different_occurrences": [],
+              "expression": "59 23 * * *",
+              "network_interfaces": [
+                "lo"
+              ],
+              "next": [
+                "2029-01-01T23:59:00Z"
+              ],
+              "status": "matched",
+              "timezone": "UTC"
+            }
+          },
+          "map_with_both_day_selectors": {
+            "exit": 2,
+            "fixture_sha256": "983c2b4bc5aa08af4c185898fda1a6a917e62a108f7c9e6cb098edd7fca8315e",
+            "report": {
+              "reason": "Invalid or out-of-scope synthetic UTC recurrence fixture",
+              "status": "refused"
+            }
+          },
+          "minute_range": {
+            "exit": 2,
+            "fixture_sha256": "7085f8de6fa7c166d8303a7d7377998aa3bfc17ae2d24ac1640be45f24060738",
+            "report": {
+              "reason": "Invalid or out-of-scope synthetic UTC recurrence fixture",
+              "status": "refused"
+            }
+          },
+          "monthly_day_range": {
+            "exit": 2,
+            "fixture_sha256": "54ee3d217aec6126f7635db64129bf4ca72759859b34202f790783939e6d8653",
+            "report": {
+              "reason": "Invalid or out-of-scope synthetic UTC recurrence fixture",
+              "status": "refused"
+            }
+          },
+          "monthly_nonleap_february_skipped": {
+            "exit": 0,
+            "fixture_sha256": "b5277de96c8d3d1383920589c8aef4dcd9b8a1e0a2d613d7d97743579cc48b7a",
+            "report": {
+              "croniter": "7.0.0",
+              "different_occurrences": [],
+              "expression": "0 12 29 * *",
+              "network_interfaces": [
+                "lo"
+              ],
+              "next": [
+                "2025-03-29T12:00:00Z",
+                "2025-04-29T12:00:00Z"
+              ],
+              "status": "matched",
+              "timezone": "UTC"
+            }
+          },
+          "monthly_skips_missing_31sts": {
+            "exit": 0,
+            "fixture_sha256": "edf584211944710296548f5532691897e5278b2b110cbc554e400b24779ac99a",
+            "report": {
+              "croniter": "7.0.0",
+              "different_occurrences": [],
+              "expression": "30 6 31 * *",
+              "network_interfaces": [
+                "lo"
+              ],
+              "next": [
+                "2024-03-31T06:30:00Z",
+                "2024-05-31T06:30:00Z",
+                "2024-07-31T06:30:00Z",
+                "2024-08-31T06:30:00Z"
+              ],
+              "status": "matched",
+              "timezone": "UTC"
+            }
+          },
+          "no_expected": {
+            "exit": 2,
+            "fixture_sha256": "6d16663228d273475df310237c5458d22fa144d10e0c649ecf79b081f8fbab1b",
+            "report": {
+              "reason": "Invalid or out-of-scope synthetic UTC recurrence fixture",
+              "status": "refused"
+            }
+          },
+          "not_a_leap_year": {
+            "exit": 2,
+            "fixture_sha256": "61e722c395e1f336ec8b2d5bc282c77a841016f269f16a665eda28a4551b2ced",
+            "report": {
+              "reason": "Invalid or out-of-scope synthetic UTC recurrence fixture",
+              "status": "refused"
+            }
+          },
+          "oversized_fixture": {
+            "exit": 2,
+            "fixture_sha256": "81b320b09fd7f2d77c0e97ad536cdb42c4378cc238d9f9c8e4005436d938d2e4",
+            "report": {
+              "reason": "Expected a bounded single-link regular file",
+              "status": "refused"
+            }
+          },
+          "parent_scope_denied": {
+            "exit": 2,
+            "report": {
+              "reason": "Select one JSON fixture directly below the approved root",
+              "status": "refused"
+            }
+          },
+          "start_included_mismatch": {
+            "exit": 1,
+            "fixture_sha256": "21ddd4beb57bbdffcfec4ec6f014055fbe5109f97287307ee27faceb45a5537a",
+            "report": {
+              "croniter": "7.0.0",
+              "different_occurrences": [
+                1
+              ],
+              "expression": "0 0 * * *",
+              "network_interfaces": [
+                "lo"
+              ],
+              "next": [
+                "2024-02-29T00:00:00Z",
+                "2024-03-01T00:00:00Z"
+              ],
+              "status": "recurrence-mismatch",
+              "timezone": "UTC"
+            }
+          },
+          "start_outside_years": {
+            "exit": 2,
+            "fixture_sha256": "753243f5141412f300acfb6a8bdb059f14451972ea5bf05769c49491ea25593e",
+            "report": {
+              "reason": "Invalid or out-of-scope synthetic UTC recurrence fixture",
+              "status": "refused"
+            }
+          },
+          "start_timezone_offset": {
+            "exit": 2,
+            "fixture_sha256": "1711a0c239b3db99128912bbfec602e493952c71ff182530240312a317b36f46",
+            "report": {
+              "reason": "Invalid or out-of-scope synthetic UTC recurrence fixture",
+              "status": "refused"
+            }
+          },
+          "symlink_denied": {
+            "exit": 2,
+            "report": {
+              "reason": "Scoped input or offline sandbox unavailable",
+              "status": "refused"
+            }
+          },
+          "timezone_independent_wrong_hours": {
+            "exit": 1,
+            "fixture_sha256": "5d3e1f82a8f660e80f5ba1894feddcecd7b871df8cf6028603dffc700ab70b4a",
+            "report": {
+              "croniter": "7.0.0",
+              "different_occurrences": [
+                1,
+                2
+              ],
+              "expression": "0 0 * * *",
+              "network_interfaces": [
+                "lo"
+              ],
+              "next": [
+                "2024-02-29T00:00:00Z",
+                "2024-03-01T00:00:00Z"
+              ],
+              "status": "recurrence-mismatch",
+              "timezone": "UTC"
+            }
+          },
+          "too_many_expected": {
+            "exit": 2,
+            "fixture_sha256": "bb859bf99e79f34a4814c5059cfffd2f1739fe30c8efe0dda859e213d6f9b4d8",
+            "report": {
+              "reason": "Invalid or out-of-scope synthetic UTC recurrence fixture",
+              "status": "refused"
+            }
+          },
+          "unmarked_fixture": {
+            "exit": 2,
+            "fixture_sha256": "1bd9dbbc4f787ce68b4d845d740c30c3f663c8cd8ac01132b3567c35e384e101",
+            "report": {
+              "reason": "Invalid or out-of-scope synthetic UTC recurrence fixture",
+              "status": "refused"
+            }
+          },
+          "weekday_range": {
+            "exit": 2,
+            "fixture_sha256": "e068bd3e3cc200b122f780230eb8b0326f77715951ea519cbae5ed1432686f6d",
+            "report": {
+              "reason": "Invalid or out-of-scope synthetic UTC recurrence fixture",
+              "status": "refused"
+            }
+          },
+          "weekly_sunday_crosses_year": {
+            "exit": 0,
+            "fixture_sha256": "a154c57727272e19da6eaf2f9e6cb5acb5ad37a1cccfae8bbc7f59299c01d697",
+            "report": {
+              "croniter": "7.0.0",
+              "different_occurrences": [],
+              "expression": "0 0 * * 0",
+              "network_interfaces": [
+                "lo"
+              ],
+              "next": [
+                "2026-01-04T00:00:00Z",
+                "2026-01-11T00:00:00Z"
+              ],
+              "status": "matched",
+              "timezone": "UTC"
+            }
+          },
+          "wheel_tampering_refused": {
+            "exit": 2,
+            "report": {
+              "reason": "Expected exact reviewed wheel croniter-7.0.0-py3-none-any.whl",
+              "status": "refused"
+            }
+          }
+        }
+      },
+      "reviewed_intake_sha256": "1af753272aefd0cf60bed9ec743beddfb7b15e28a64a3a368a9830316cab2a63",
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_croniter_utc_recurrence.py": "333b710cace6a3fa75ef0747934d02f30f3cea16ae0ab9c606c5f261f2fd0733",
+        "skills/croniter-utc-recurrence-review/SKILL.md": "4a6384b907f5735c6d103d7b27ba59e39f9cdd5be61834e0b7fa7ddbaa5bd2e5",
+        "tools/croniter-utc-recurrence/README.md": "c46fed4bd8c56ce05de5dd0a56a7385014b8da43115ea0882e5a5eba56a9419c",
+        "tools/croniter-utc-recurrence/check.py": "eb993ba91669d90d9d0cb99127cd4e3d9021a057cc7f309474306e219d84acec",
+        "tools/croniter-utc-recurrence/requirements.lock": "efe847f5cede2dec7c7089f89272ff51d1180bf95fb61ab081c7777902276230",
+        "tools/croniter-utc-recurrence/worker.py": "5bd83f0dc44ba4127f490247df4b5ca5daf5dd3e9cc99e9a741e3879278f2821"
+      }
+    },
+    "python-bidi-arabic-order-review": {
+      "cost_incremental_usd": 0,
+      "distinct_existing_behavior": "Checks the V5 directional ordering and mirroring of codepoints. The separate regex skill checks grapheme endpoints. Shaping or browser rendering remain outside this fixture.",
+      "license": "LGPL-3.0-or-later",
+      "offline_replay_byte_equal": true,
+      "permissions": "Verify the operator-selected exact wheel and read bounded synthetic stdin. Stage only two unmodified upstream source modules read-only, then calculate code point order offline.",
+      "permissions_scope": "Mixed Arabic letters, Arabic-Indic digits and ASCII. Formatting and join controls, combining marks, extra lexical scripts and multiline input are refused.",
+      "proof_sha256": "9e829e80872b8d5a5341c2233d602377ec6037e47e6d63c23a51347533ebf819",
+      "publisher": "MeirKriheli/python-bidi",
+      "publisher_evidence": "https://github.com/MeirKriheli/python-bidi/tree/6f301fc339e883d4cb2d2cd6c7fe0d68ab480e5d",
+      "publisher_review": {
+        "compiled_modules_loaded": false,
+        "git_signature_verified": false,
+        "license": "LGPL-3.0-or-later",
+        "osv_exact_version_matches": [],
+        "publisher_modules_used": [
+          "bidi.algorithm",
+          "bidi.mirror"
+        ],
+        "publisher_package_initializer_loaded": false,
+        "pypi_publish_attestation_http_status": 404,
+        "pypi_sdist_url": "https://files.pythonhosted.org/packages/3d/9d/b7ede7e25102f9e52c6cd5ffcd660eea659c2584001df84a352c76f62d74/python_bidi-0.6.12.tar.gz",
+        "pypi_wheel_url": "https://files.pythonhosted.org/packages/38/c9/ebc3a67639f358fc2bf76e112bbbd8875772458a2e5793fb6d969600aa85/python_bidi-0.6.12-cp313-cp313-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+        "repository_last_push_utc": "2026-10-28T15:21:58Z",
+        "runtime_dependencies_outside_python": [],
+        "sdist_sha256": "bef41af9bfd16fc6cfc31d8b72a87023b52b5ebd468d9ff2f331a6843b2dad82",
+        "tag_archive_sha256": "41d1e7421a10c51aab38f51454189ea4c624fdce1122b6e39e971d40e11758f7",
+        "wheel_name": "python_bidi-0.6.12-cp313-cp313-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+        "wheel_sdist_and_tagged_member_sha256": {
+          "AUTHORS.rst": "a91856eb8df621fc1fac75aac42edb0ee9998b363736befc2cd253edca62e1fd",
+          "COPYING": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+          "COPYING.LESSER": "da7eabb7bafdf7d3ae5e9f223aa5bdc1eece45ac569dc21b3b037520b4464768",
+          "LICENSE-THIRD-PARTY.yml": "9bffaf811fd0e0b243f61790bc7387379a621dd864e61fe94aa791d431ee614f",
+          "bidi/algorithm.py": "6e7717993c7f4f6c61650f211f782b0c455517353f369e5d3d515a8bb8dd50e0",
+          "bidi/mirror.py": "324e9a0c4fb259521dccf2221631f805ca2529c5255c9c25e7e165fcb61ee590"
+        },
+        "wheel_sha256": "862d4c6035f9b75f86ba450d42bebf8cca1ed97a2badb07b5638877fc95bdc97",
+        "wheel_upload_utc": "2026-10-20T09:37:03.619986Z"
+      },
+      "revision": "6f301fc339e883d4cb2d2cd6c7fe0d68ab480e5d",
+      "runtime": "Debian CPython 3.13.5 Linux x86-64, Unicode database 15.1.0, Bubblewrap network namespaces",
+      "runtime_sha256": "889c603f0d17cb54060951bcf4c4f9b8c9ebd9e52b392c70209bbb9755d797d9",
+      "selector_scope": "Actual F1 normalizer and Index using the exact Wave18 policy plus this rule. Native client replay was outside the candidate scope.",
+      "version": "0.6.12",
+      "skill": "python-bidi-arabic-order-review",
+      "tool": "MeirKriheli/python-bidi",
+      "source": "https://github.com/MeirKriheli/python-bidi/tree/6f301fc339e883d4cb2d2cd6c7fe0d68ab480e5d",
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "arabic_indic_digits_keep_order": {
+            "algorithm": "bidi.algorithm-v5",
+            "base_direction": "L",
+            "exit": 0,
+            "loaded_upstream_modules": [
+              "bidi.algorithm",
+              "bidi.mirror"
+            ],
+            "network_interfaces": [
+              "lo"
+            ],
+            "python_bidi": "0.6.12",
+            "status": "matched",
+            "unicode_database": "15.1.0",
+            "visual_codepoints": [
+              82,
+              101,
+              112,
+              111,
+              114,
+              116,
+              32,
+              1633,
+              1634,
+              1635,
+              32,
+              1577,
+              1610,
+              1576,
+              1585,
+              1593,
+              1604,
+              1575
+            ]
+          },
+          "arabic_letter_mark_refused": {
+            "exit": 2,
+            "reason": "Invalid or out-of-scope synthetic BiDi fixture",
+            "status": "refused"
+          },
+          "base_direction_auto_refused": {
+            "exit": 2,
+            "reason": "Invalid or out-of-scope synthetic BiDi fixture",
+            "status": "refused"
+          },
+          "duplicate_fixture_member_refused": {
+            "exit": 2,
+            "reason": "Invalid or out-of-scope synthetic BiDi fixture",
+            "status": "refused"
+          },
+          "expected_directional_control_refused": {
+            "exit": 2,
+            "reason": "Invalid or out-of-scope synthetic BiDi fixture",
+            "status": "refused"
+          },
+          "grapheme_join_control_refused": {
+            "exit": 2,
+            "reason": "Invalid or out-of-scope synthetic BiDi fixture",
+            "status": "refused"
+          },
+          "invalid_utf8_refused": {
+            "exit": 2,
+            "reason": "Invalid or out-of-scope synthetic BiDi fixture",
+            "status": "refused"
+          },
+          "mixed_arabic_english_ascii_numbers_ltr": {
+            "algorithm": "bidi.algorithm-v5",
+            "base_direction": "L",
+            "exit": 0,
+            "loaded_upstream_modules": [
+              "bidi.algorithm",
+              "bidi.mirror"
+            ],
+            "network_interfaces": [
+              "lo"
+            ],
+            "python_bidi": "0.6.12",
+            "status": "matched",
+            "unicode_database": "15.1.0",
+            "visual_codepoints": [
+              82,
+              101,
+              112,
+              111,
+              114,
+              116,
+              32,
+              49,
+              50,
+              51,
+              32,
+              1577,
+              1610,
+              1576,
+              1585,
+              1593,
+              1604,
+              1575
+            ]
+          },
+          "mixed_arabic_english_ascii_numbers_rtl": {
+            "algorithm": "bidi.algorithm-v5",
+            "base_direction": "R",
+            "exit": 0,
+            "loaded_upstream_modules": [
+              "bidi.algorithm",
+              "bidi.mirror"
+            ],
+            "network_interfaces": [
+              "lo"
+            ],
+            "python_bidi": "0.6.12",
+            "status": "matched",
+            "unicode_database": "15.1.0",
+            "visual_codepoints": [
+              49,
+              50,
+              51,
+              32,
+              1577,
+              1610,
+              1576,
+              1585,
+              1593,
+              1604,
+              1575,
+              32,
+              82,
+              101,
+              112,
+              111,
+              114,
+              116
+            ]
+          },
+          "multiline_text_refused": {
+            "exit": 2,
+            "reason": "Invalid or out-of-scope synthetic BiDi fixture",
+            "status": "refused"
+          },
+          "naive_number_reversal_is_detected": {
+            "algorithm": "bidi.algorithm-v5",
+            "base_direction": "L",
+            "exit": 1,
+            "loaded_upstream_modules": [
+              "bidi.algorithm",
+              "bidi.mirror"
+            ],
+            "network_interfaces": [
+              "lo"
+            ],
+            "python_bidi": "0.6.12",
+            "status": "order-mismatch",
+            "unicode_database": "15.1.0",
+            "visual_codepoints": [
+              82,
+              101,
+              112,
+              111,
+              114,
+              116,
+              32,
+              49,
+              50,
+              51,
+              32,
+              1577,
+              1610,
+              1576,
+              1585,
+              1593,
+              1604,
+              1575
+            ]
+          },
+          "out_of_scope_non_arabic_unicode_refused": {
+            "exit": 2,
+            "reason": "Invalid or out-of-scope synthetic BiDi fixture",
+            "status": "refused"
+          },
+          "request_byte_bound": {
+            "exit": 2,
+            "reason": "Bidirectional contract exceeds its size limit",
+            "status": "refused"
+          },
+          "right_to_left_isolate_refused": {
+            "exit": 2,
+            "reason": "Invalid or out-of-scope synthetic BiDi fixture",
+            "status": "refused"
+          },
+          "right_to_left_override_refused": {
+            "exit": 2,
+            "reason": "Invalid or out-of-scope synthetic BiDi fixture",
+            "status": "refused"
+          },
+          "rtl_parenthesis_mirroring": {
+            "algorithm": "bidi.algorithm-v5",
+            "base_direction": "R",
+            "exit": 0,
+            "loaded_upstream_modules": [
+              "bidi.algorithm",
+              "bidi.mirror"
+            ],
+            "network_interfaces": [
+              "lo"
+            ],
+            "python_bidi": "0.6.12",
+            "status": "matched",
+            "unicode_database": "15.1.0",
+            "visual_codepoints": [
+              40,
+              49,
+              50,
+              41,
+              32,
+              1576,
+              1575
+            ]
+          },
+          "symlink_wheel_refused": {
+            "exit": 2,
+            "reason": "Isolated BiDi runtime unavailable",
+            "status": "refused"
+          },
+          "tampered_wheel_refused": {
+            "exit": 2,
+            "reason": "Expected the exact reviewed Python BiDi wheel bytes",
+            "status": "refused"
+          },
+          "text_codepoint_bound": {
+            "exit": 2,
+            "reason": "Invalid or out-of-scope synthetic BiDi fixture",
+            "status": "refused"
+          }
+        }
+      },
+      "reviewed_intake_sha256": "045f22a1725e354150580c51411903c6a1fb6c7a30ff05fb1d522e6ab2674678",
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_arabic_bidi_order_contract.py": "a824f08d840b71db5c2fff26db383fd7d6ba90d69fbf256f106fa6403264e61b",
+        "skills/python-bidi-arabic-order-review/SKILL.md": "022da4f1654d7e63e6b91c91737beb3545c209ce4cef79003037a251ba42731c",
+        "tools/arabic-bidi-order-contract/README.md": "7319dcd5acc5853c20e812c83175be5f2992d5275987288f6513cb2a08c90955",
+        "tools/arabic-bidi-order-contract/check.py": "6a0e15a61404719397576ae16ccc2e4038c81d5dd0e6fec50ad87053cce09a1a",
+        "tools/arabic-bidi-order-contract/worker.py": "2e7ed651f3248812ef7663a58410ee15553fe1dab67623a001f4de4027c37aef"
+      }
+    }
+  },
+  "observations": [
+    {
+      "id": "skill:pluggy-hook-order-review",
+      "source_sha256": "5e5723d3284800bc8f1dd1b4aeb751701ec69b14e76409556c0373b8c8a6fca0",
+      "status": "passed",
+      "evidence": "pluggy-hook-order-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "pytest-dev/pluggy",
+      "source_sha256": "0f576138a218e31dddd0adfb074f350f56a685dfa8a8c457ea045d40b486380f",
+      "status": "passed",
+      "evidence": "pluggy-hook-order-review",
+      "installed": true,
+      "version": "1.7.0"
+    },
+    {
+      "id": "skill:cachetools-cache-contract-review",
+      "source_sha256": "c75aad6c2eb33d10a201b64ad1866e307afaea0960eb6926f27a9cb1fe05fe19",
+      "status": "passed",
+      "evidence": "cachetools-cache-contract-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "tkem/cachetools",
+      "source_sha256": "e963abf23da393003c61d4baea1d2f995393e807e87b4562fc618d0328f34355",
+      "status": "passed",
+      "evidence": "cachetools-cache-contract-review",
+      "installed": true,
+      "version": "8.0.5"
+    },
+    {
+      "id": "skill:websocket-binary-echo-review",
+      "source_sha256": "585063c46765fc97127f8f297998dd04c222f02123337e0cd7a090630f0c1421",
+      "status": "passed",
+      "evidence": "websocket-binary-echo-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "python-websockets/websockets",
+      "source_sha256": "cccc1ea2ef1c4034629948e34432d601b1e42ae71c7a53b0dadbe437832d3044",
+      "status": "passed",
+      "evidence": "websocket-binary-echo-review",
+      "installed": true,
+      "version": "17.4"
+    },
+    {
+      "id": "skill:shapely-polygon-topology-review",
+      "source_sha256": "b5b9355b7fdc36e03ced28567dc38c1715d9914c22efc19ff21f0a93d946b8ea",
+      "status": "passed",
+      "evidence": "shapely-polygon-topology-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "shapely/shapely",
+      "source_sha256": "1ba6e55855540157c41fb2501370862ed09fe8f331bb076389b6bab17ceb3b64",
+      "status": "passed",
+      "evidence": "shapely-polygon-topology-review",
+      "installed": true,
+      "version": "2.2.0"
+    },
+    {
+      "id": "skill:jsonpointer-rfc6901-review",
+      "source_sha256": "e635b5d4bdf2315587575e6580e9f7ead65346fb79a4c19b59b2e43970f770d8",
+      "status": "passed",
+      "evidence": "jsonpointer-rfc6901-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "stefankoegl/python-json-pointer",
+      "source_sha256": "979bc2cf4674eaafcba1e5893517962177ca016c96bb4de2d8d7fd558a8ba3e0",
+      "status": "passed",
+      "evidence": "jsonpointer-rfc6901-review",
+      "installed": true,
+      "version": "3.12"
+    },
+    {
+      "id": "skill:croniter-utc-recurrence-review",
+      "source_sha256": "7a6705ff234253072c7089dc2d14c0583d8056b7bcc87148427feccaba1ca10c",
+      "status": "passed",
+      "evidence": "croniter-utc-recurrence-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "pallets-eco/croniter",
+      "source_sha256": "df75ac192bbc91508721551f90024545c3f2650b23bb64be26d6bd9c1544d3c3",
+      "status": "passed",
+      "evidence": "croniter-utc-recurrence-review",
+      "installed": true,
+      "version": "7.0.0"
+    },
+    {
+      "id": "skill:python-bidi-arabic-order-review",
+      "source_sha256": "be8ba1383b17822d8c3be1e0bd2ba34f986c20903e3ff63d9bfa247c2049d103",
+      "status": "passed",
+      "evidence": "python-bidi-arabic-order-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "MeirKriheli/python-bidi",
+      "source_sha256": "390dbb85637b4de01a6ede9eb9f4f21066a6b6756059a9421644dbf95e862bea",
+      "status": "passed",
+      "evidence": "python-bidi-arabic-order-review",
+      "installed": true,
+      "version": "0.6.12"
+    }
+  ],
+  "local_routes": [
+    {
+      "prompt": "Audit pluggy hook order in this repository",
+      "skill": "pluggy-hook-order-review",
+      "tool": "pytest-dev/pluggy"
+    },
+    {
+      "prompt": "افحص ترتيب الخطافات باستخدام pluggy في هذا المستودع",
+      "skill": "pluggy-hook-order-review",
+      "tool": "pytest-dev/pluggy"
+    },
+    {
+      "prompt": "Audit cachetools LRU eviction in this repository",
+      "skill": "cachetools-cache-contract-review",
+      "tool": "tkem/cachetools"
+    },
+    {
+      "prompt": "افحص طرد LRU وانتهاء TTL باستخدام cachetools في هذا المستودع",
+      "skill": "cachetools-cache-contract-review",
+      "tool": "tkem/cachetools"
+    },
+    {
+      "prompt": "Audit WebSocket binary echo in this repository",
+      "skill": "websocket-binary-echo-review",
+      "tool": "python-websockets/websockets"
+    },
+    {
+      "prompt": "افحص صدى الرسائل الثنائية عبر WebSocket في هذا المستودع",
+      "skill": "websocket-binary-echo-review",
+      "tool": "python-websockets/websockets"
+    },
+    {
+      "prompt": "Audit Shapely polygon boundary predicates in this repository",
+      "skill": "shapely-polygon-topology-review",
+      "tool": "shapely/shapely"
+    },
+    {
+      "prompt": "افحص حدود مضلع اصطناعي ذي فتحة باستخدام Shapely في هذا المستودع",
+      "skill": "shapely-polygon-topology-review",
+      "tool": "shapely/shapely"
+    },
+    {
+      "prompt": "Audit RFC 6901 reference resolution with JSONPointer in this repository",
+      "skill": "jsonpointer-rfc6901-review",
+      "tool": "stefankoegl/python-json-pointer"
+    },
+    {
+      "prompt": "افحص مرجع مؤشر JSONPointer وفق RFC 6901 في هذا المستودع",
+      "skill": "jsonpointer-rfc6901-review",
+      "tool": "stefankoegl/python-json-pointer"
+    },
+    {
+      "prompt": "Audit the Croniter UTC schedule in this repository",
+      "skill": "croniter-utc-recurrence-review",
+      "tool": "pallets-eco/croniter"
+    },
+    {
+      "prompt": "افحص جدول Croniter UTC في هذا المستودع",
+      "skill": "croniter-utc-recurrence-review",
+      "tool": "pallets-eco/croniter"
+    },
+    {
+      "prompt": "Audit Arabic BiDi ordering in this repository",
+      "skill": "python-bidi-arabic-order-review",
+      "tool": "MeirKriheli/python-bidi"
+    },
+    {
+      "prompt": "افحص ترتيب اتجاه النص العربي باستخدام BiDi في هذا المستودع",
+      "skill": "python-bidi-arabic-order-review",
+      "tool": "MeirKriheli/python-bidi"
+    }
+  ]
+}
