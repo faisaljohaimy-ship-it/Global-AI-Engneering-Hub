@@ -1,0 +1,38 @@
+# Based on upstream deploy/f1-runtime/f1-runtime.service, release 0.2.3.
+# Adds source guard, evidence directory and explicit crash-loop limits.
+[Unit]
+Description=F1 0.2.3 persistent runtime (two isolated workers)
+StartLimitIntervalSec=120
+StartLimitBurst=20
+
+[Service]
+Type=simple
+User=f1
+Group=f1
+WorkingDirectory=/opt/f1/hub
+StateDirectory=f1-runtime f1-evidence
+StateDirectoryMode=0700
+ExecStartPre=/usr/bin/python3 -s -B /opt/f1/ops/tools/source_guard.py --source /opt/f1/hub
+ExecStart=/usr/bin/python3 -s -B -m engineering_os.runtime --state-dir /var/lib/f1-runtime supervise --workers 2
+Restart=always
+RestartSec=2
+KillMode=control-group
+TimeoutStopSec=30
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+PrivateNetwork=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_UNIX
+CapabilityBoundingSet=
+UMask=0077
+TasksMax=256
+MemoryMax=2G
+ReadWritePaths=/var/lib/f1-runtime /var/lib/f1-evidence
+
+[Install]
+WantedBy=multi-user.target

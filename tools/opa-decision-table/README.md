@@ -1,0 +1,5 @@
+# OPA decision-table review
+
+This adapter tests synthetic role and action decisions with the fixed Rego rule shipped alongside it. It uses the publisher's `opa_linux_amd64_static` build from OPA `v1.23.0`, Apache-2.0, at `7c0ba9de299900febb624e46c8255fdf97847b12`. The adapter verifies the executable SHA-256 `5a3fe2aee94c370a5cdf59acca2101e2a48ae17d2cf911d45f0af6cdd3fe4e6a` before use. Upstream's notice about retiring the separately named static build applies to future releases. [OPA release](https://github.com/open-policy-agent/opa/releases/tag/v1.23.0) · [OPA license](https://github.com/open-policy-agent/opa/blob/7c0ba9de299900febb624e46c8255fdf97847b12/LICENSE)
+
+Mount the verified executable and fixture scope read-only, with no network or credentials, and provide a private temporary directory. The adapter copies its own two Rego files and the validated JSON table. The result reports the number of cases and the labels with mismatched expectations. [OPA policy testing](https://www.openpolicyagent.org/docs/policy-testing)

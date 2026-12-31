@@ -1,0 +1,486 @@
+{
+  "schema_version": 1,
+  "base_revision": "0a39cc4f87aaaf6f40b812cd29a4a7342e02baa9",
+  "recorded_at_utc": "2026-12-06T18:15:23.529111+00:00",
+  "scope": "Codex-owned local fixture execution and controlled offline routing. No persistent installation, native live-model acceptance, or external connector is asserted.",
+  "coordination": {
+    "branch": "codex/f1-wave21-intake-20261206",
+    "owner": "codex",
+    "claude_handoff": "Compared #73 scoped overlaps, left #86 and Context7 in Claude ownership."
+  },
+  "environment": {
+    "identity_sha256": "41b84da877e14229ff98c04aaee5bf4277b146db27f83e4eb62c5ae135ef2ff0",
+    "kind": "local"
+  },
+  "local_routes": [
+    {
+      "prompt": "Audit dotenv stream parsing in this repository",
+      "skill": "dotenv-stream-review",
+      "tool": "theskumar/python-dotenv"
+    },
+    {
+      "prompt": "دقّق تحليل تيار dotenv في هذا المستودع",
+      "skill": "dotenv-stream-review",
+      "tool": "theskumar/python-dotenv"
+    },
+    {
+      "prompt": "Audit HTTP2 stream isolation in this repository",
+      "skill": "h2-stream-isolation-review",
+      "tool": "python-hyper/h2"
+    },
+    {
+      "prompt": "دقّق عزل تدفقات h2 في هذا المستودع",
+      "skill": "h2-stream-isolation-review",
+      "tool": "python-hyper/h2"
+    }
+  ],
+  "observations": [
+    {
+      "id": "skill:dotenv-stream-review",
+      "source_sha256": "d8d6540462fe601948515576d387e4059fcba692dddf22cce2e69e3d379b9cad",
+      "status": "passed",
+      "evidence": "dotenv-stream-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "theskumar/python-dotenv",
+      "source_sha256": "af260cced4544ca72bfc47344eafd4f5ee98d406b25bf45d5221b00f0b548c40",
+      "status": "passed",
+      "evidence": "dotenv-stream-review",
+      "installed": null,
+      "version": "1.2.4"
+    },
+    {
+      "id": "skill:h2-stream-isolation-review",
+      "source_sha256": "3aa7ba5dc9ce4f7b490e9524cb39e2cd84ad7ba7e8403554fc83a5beaba8833d",
+      "status": "passed",
+      "evidence": "h2-stream-isolation-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "python-hyper/h2",
+      "source_sha256": "dd3044858473010ae751271865105c94cac846f9a5210870d4682a469e25b895",
+      "status": "passed",
+      "evidence": "h2-stream-isolation-review",
+      "installed": null,
+      "version": "4.4.1"
+    }
+  ],
+  "proofs": {
+    "dotenv-stream-review": {
+      "status": "passed",
+      "owner": "codex",
+      "skill": "dotenv-stream-review",
+      "tool": "theskumar/python-dotenv",
+      "version": "1.2.4",
+      "license": "BSD-3-Clause",
+      "source": "https://github.com/theskumar/python-dotenv",
+      "revision": "a565c2cc41599c48eabc6b7b7f5b826d43c5a6d7",
+      "publisher_evidence": "Pinned wheel and official source archive match reviewed code and BSD-3-Clause license.",
+      "publisher_source": "https://github.com/theskumar/python-dotenv/tree/a565c2cc41599c48eabc6b7b7f5b826d43c5a6d7",
+      "permissions": "Fixed synthetic in-memory stream, empty environment, read-only root, private loopback namespace, no external requests.",
+      "cost_incremental_usd": 0,
+      "packages": [
+        {
+          "name": "python-dotenv",
+          "version": "1.2.4",
+          "wheel_sha256": "42269a8a5b3fd54ffa6f3d84b18abed50064717576b4ecf03dc4a55d8aa04fdc"
+        }
+      ],
+      "proof_sha256": "d7b7c582d4fd3782f9934332b3f19bdb32490c807bc12a00b7c86716b2264a3a",
+      "reviewed_intake_sha256": "2aedce6c330fbb1e459615363ecfacc7e215742d9957966f1fa507100075303b",
+      "tracked_sources": {
+        "scripts/probe_dotenv_stream_contract.py": "a4a69243867085e7f2227cca2f8767544c7e06f11aa8d9202f9fdf89fff6c0e9",
+        "skills/dotenv-stream-review/SKILL.md": "89ea157f723ddb7b0b4fa8ce84fc778efe077507feacb63447ea26c4f0142683",
+        "tools/dotenv-stream-contract/README.md": "00fa7ebeb0726903f8da285d9ad0729edb80e5f620ebaa2e3c18b50f089633fd",
+        "tools/dotenv-stream-contract/check.py": "120332b66003f3b7a89bbbf1b1321ccb2aaad2cb9ca3119ee66f2b9d8318713b",
+        "tools/dotenv-stream-contract/worker.py": "724fa9f22ecf01ef179cdc189497f52e818e0bc80d65a9a6685ed604086b26d0"
+      },
+      "routing": [
+        {
+          "prompt": "Audit dotenv stream parsing in this repository",
+          "skill": "dotenv-stream-review",
+          "tool": "theskumar/python-dotenv"
+        },
+        {
+          "prompt": "دقّق تحليل تيار dotenv في هذا المستودع",
+          "skill": "dotenv-stream-review",
+          "tool": "theskumar/python-dotenv"
+        }
+      ],
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "fixed_stream_and_empty_environment": {
+            "exit": 0,
+            "environment_empty_after_parsing": true,
+            "interpolated": {
+              "F1_BARE": null,
+              "F1_EMPTY": "",
+              "F1_EMPTY_REFERENCE": "",
+              "F1_ESCAPES": "line\ntab\tquote\"",
+              "F1_MISSING": "",
+              "F1_NAME": "opal # sample",
+              "F1_NULL_REFERENCE": "",
+              "F1_REFERENCE": "opal # sample/fallback",
+              "F1_REPLACE": "last",
+              "F1_SINGLE_QUOTED": "opal # sample",
+              "F1_TRIM": "amber",
+              "F1_UNBRACED": "$F1_NAME"
+            },
+            "network_interfaces": [
+              "lo"
+            ],
+            "raw": {
+              "F1_BARE": null,
+              "F1_EMPTY": "",
+              "F1_EMPTY_REFERENCE": "${F1_EMPTY:-not-used}",
+              "F1_ESCAPES": "line\ntab\tquote\"",
+              "F1_MISSING": "${F1_UNSET}",
+              "F1_NAME": "opal # sample",
+              "F1_NULL_REFERENCE": "${F1_BARE:-not-used}",
+              "F1_REFERENCE": "${F1_NAME}/${F1_UNSET:-fallback}",
+              "F1_REPLACE": "last",
+              "F1_SINGLE_QUOTED": "${F1_NAME}",
+              "F1_TRIM": "amber",
+              "F1_UNBRACED": "$F1_NAME"
+            },
+            "sandbox_root_read_only": true,
+            "side_effect_guard": "file-open, environment mutation, process and socket operations denied during parsing",
+            "status": "matched",
+            "version": "1.2.4"
+          },
+          "wrong_interpolation_expectation": {
+            "exit": 1,
+            "environment_empty_after_parsing": true,
+            "interpolated": {
+              "F1_BARE": null,
+              "F1_EMPTY": "",
+              "F1_EMPTY_REFERENCE": "",
+              "F1_ESCAPES": "line\ntab\tquote\"",
+              "F1_MISSING": "",
+              "F1_NAME": "opal # sample",
+              "F1_NULL_REFERENCE": "",
+              "F1_REFERENCE": "opal # sample/fallback",
+              "F1_REPLACE": "last",
+              "F1_SINGLE_QUOTED": "opal # sample",
+              "F1_TRIM": "amber",
+              "F1_UNBRACED": "$F1_NAME"
+            },
+            "network_interfaces": [
+              "lo"
+            ],
+            "raw": {
+              "F1_BARE": null,
+              "F1_EMPTY": "",
+              "F1_EMPTY_REFERENCE": "${F1_EMPTY:-not-used}",
+              "F1_ESCAPES": "line\ntab\tquote\"",
+              "F1_MISSING": "${F1_UNSET}",
+              "F1_NAME": "opal # sample",
+              "F1_NULL_REFERENCE": "${F1_BARE:-not-used}",
+              "F1_REFERENCE": "${F1_NAME}/${F1_UNSET:-fallback}",
+              "F1_REPLACE": "last",
+              "F1_SINGLE_QUOTED": "${F1_NAME}",
+              "F1_TRIM": "amber",
+              "F1_UNBRACED": "$F1_NAME"
+            },
+            "sandbox_root_read_only": true,
+            "side_effect_guard": "file-open, environment mutation, process and socket operations denied during parsing",
+            "status": "dotenv-stream-contract-mismatch",
+            "version": "1.2.4"
+          },
+          "wrong_bare_key_expectation": {
+            "exit": 1,
+            "environment_empty_after_parsing": true,
+            "interpolated": {
+              "F1_BARE": null,
+              "F1_EMPTY": "",
+              "F1_EMPTY_REFERENCE": "",
+              "F1_ESCAPES": "line\ntab\tquote\"",
+              "F1_MISSING": "",
+              "F1_NAME": "opal # sample",
+              "F1_NULL_REFERENCE": "",
+              "F1_REFERENCE": "opal # sample/fallback",
+              "F1_REPLACE": "last",
+              "F1_SINGLE_QUOTED": "opal # sample",
+              "F1_TRIM": "amber",
+              "F1_UNBRACED": "$F1_NAME"
+            },
+            "network_interfaces": [
+              "lo"
+            ],
+            "raw": {
+              "F1_BARE": null,
+              "F1_EMPTY": "",
+              "F1_EMPTY_REFERENCE": "${F1_EMPTY:-not-used}",
+              "F1_ESCAPES": "line\ntab\tquote\"",
+              "F1_MISSING": "${F1_UNSET}",
+              "F1_NAME": "opal # sample",
+              "F1_NULL_REFERENCE": "${F1_BARE:-not-used}",
+              "F1_REFERENCE": "${F1_NAME}/${F1_UNSET:-fallback}",
+              "F1_REPLACE": "last",
+              "F1_SINGLE_QUOTED": "${F1_NAME}",
+              "F1_TRIM": "amber",
+              "F1_UNBRACED": "$F1_NAME"
+            },
+            "sandbox_root_read_only": true,
+            "side_effect_guard": "file-open, environment mutation, process and socket operations denied during parsing",
+            "status": "dotenv-stream-contract-mismatch",
+            "version": "1.2.4"
+          },
+          "separate_file_stays_untouched": {
+            "exit": 0,
+            "environment_empty_after_parsing": true,
+            "interpolated": {
+              "F1_BARE": null,
+              "F1_EMPTY": "",
+              "F1_EMPTY_REFERENCE": "",
+              "F1_ESCAPES": "line\ntab\tquote\"",
+              "F1_MISSING": "",
+              "F1_NAME": "opal # sample",
+              "F1_NULL_REFERENCE": "",
+              "F1_REFERENCE": "opal # sample/fallback",
+              "F1_REPLACE": "last",
+              "F1_SINGLE_QUOTED": "opal # sample",
+              "F1_TRIM": "amber",
+              "F1_UNBRACED": "$F1_NAME"
+            },
+            "network_interfaces": [
+              "lo"
+            ],
+            "raw": {
+              "F1_BARE": null,
+              "F1_EMPTY": "",
+              "F1_EMPTY_REFERENCE": "${F1_EMPTY:-not-used}",
+              "F1_ESCAPES": "line\ntab\tquote\"",
+              "F1_MISSING": "${F1_UNSET}",
+              "F1_NAME": "opal # sample",
+              "F1_NULL_REFERENCE": "${F1_BARE:-not-used}",
+              "F1_REFERENCE": "${F1_NAME}/${F1_UNSET:-fallback}",
+              "F1_REPLACE": "last",
+              "F1_SINGLE_QUOTED": "${F1_NAME}",
+              "F1_TRIM": "amber",
+              "F1_UNBRACED": "$F1_NAME"
+            },
+            "sandbox_root_read_only": true,
+            "side_effect_guard": "file-open, environment mutation, process and socket operations denied during parsing",
+            "status": "matched",
+            "version": "1.2.4"
+          },
+          "missing_wheel": {
+            "exit": 2,
+            "status": "refused"
+          },
+          "modified_wheel": {
+            "exit": 2,
+            "status": "refused"
+          },
+          "linked_wheel": {
+            "exit": 2,
+            "status": "refused"
+          },
+          "hard_linked_wheel": {
+            "exit": 2,
+            "status": "refused"
+          }
+        }
+      },
+      "runtime": {
+        "python": "Python 3.13.5",
+        "isolation": "bwrap-read-only-private-loopback"
+      }
+    },
+    "h2-stream-isolation-review": {
+      "status": "passed",
+      "owner": "codex",
+      "skill": "h2-stream-isolation-review",
+      "tool": "python-hyper/h2",
+      "version": "4.4.1",
+      "license": "MIT",
+      "source": "https://github.com/python-hyper/h2",
+      "revision": "bc239af1d1b85bc70482804f30a0e0e587d90a08",
+      "publisher_evidence": "Wheel contents match tagged upstream source and MIT notices for the three reviewed packages. Publisher attestation and verified Git signature were unavailable.",
+      "publisher_source": "https://github.com/python-hyper/h2/tree/bc239af1d1b85bc70482804f30a0e0e587d90a08",
+      "permissions": "Two valid fixed streams over a memory transport in Governor strict isolation. No external socket or caller-provided protocol frames.",
+      "cost_incremental_usd": 0,
+      "packages": [
+        {
+          "name": "h2",
+          "version": "4.4.1",
+          "wheel_sha256": "0e25f1462b23c9cb82d9eb02e28bc706dac2a68cb457c6a0d74d63c8a2a5d0e6"
+        },
+        {
+          "name": "hpack",
+          "version": "4.2.0",
+          "wheel_sha256": "858ac0b02280fa582b5080d68db0899c62a80375e0e5413a74970c5e518b6986"
+        },
+        {
+          "name": "hyperframe",
+          "version": "6.1.0",
+          "wheel_sha256": "b03380493a519fce58ea5af42e4a42317bf9bd425596f7a0835ffce80f1a42e5"
+        }
+      ],
+      "proof_sha256": "5aa32153c006ccea7821feaf9224b2b311bb1188c0d8af7893d40273dd3db6c5",
+      "reviewed_intake_sha256": "31fcd2e6b7e62ece794d371c8f418332797aafb9777dcb9ff5bc3faca944e095",
+      "tracked_sources": {
+        "engineering_os/__init__.py": "3b480d69dd6d595e5929668d3daa3aece10ae92700bc58e65b800660b01c9d66",
+        "engineering_os/contracts.py": "9420fbae0dca830d2719b755983ae61b53265a3413128c34b428c84b8e93ec23",
+        "engineering_os/governor.py": "338420c31a4f31f68c1b8efd22917b1b29dd4652ba0effae3eb7df42d066aa15",
+        "scripts/probe_http2_stream_contract.py": "94ba49948cfd80de45787271efbefcadbfda72c56a41c75f8e659fa0296b98e4",
+        "scripts/security_scan.py": "b42c7fc9bc0377bce5580b9bc0a2d9d55e6efa085cc6012c98bc086fcf9a83d4",
+        "skills/h2-stream-isolation-review/SKILL.md": "a8e9032cba30c3975e24a1eb5e7cc88219f7eaf899bedad1361663ec471f2981",
+        "swarm/phase3/cage.py": "ef169e7e84b78a01ba322dbc5ffb2fc9cd08b29ef81f79261bbcded490eeeacd",
+        "tools/http2-stream-contract/README.md": "319905a8b683ca877a26ec9097361cad0d82374432eecb2ccbac6220988df230",
+        "tools/http2-stream-contract/check.py": "e28c39f5a7c8dd969359b29add24403b2e4e7ba51ac3cf452ea608a4b4c68bac",
+        "tools/http2-stream-contract/worker.py": "14b7ef6f245408f849473deae8590c630946672afa31c547c8f14981dc1d80b5"
+      },
+      "routing": [
+        {
+          "prompt": "Audit HTTP2 stream isolation in this repository",
+          "skill": "h2-stream-isolation-review",
+          "tool": "python-hyper/h2"
+        },
+        {
+          "prompt": "دقّق عزل تدفقات h2 في هذا المستودع",
+          "skill": "h2-stream-isolation-review",
+          "tool": "python-hyper/h2"
+        }
+      ],
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "pair_with_reverse_completion": {
+            "exit": 0,
+            "status": "matched",
+            "version": "4.4.1",
+            "observed": [
+              {
+                "stream_id": 1,
+                "status": 200,
+                "body_sha256": "8ed3f6ad685b959ead7022518e1af76cd816f8e8ec7ccdda1ed4018e8f2223f8"
+              },
+              {
+                "stream_id": 3,
+                "status": 200,
+                "body_sha256": "5f4445f34ce57b0c20cc54820dd1a7d363a984a5d6fb3448ba83ad9f96ed81c6"
+              }
+            ],
+            "completion_order": [
+              3,
+              1
+            ]
+          },
+          "order_independent_expectation": {
+            "exit": 0,
+            "status": "matched",
+            "version": "4.4.1",
+            "observed": [
+              {
+                "stream_id": 1,
+                "status": 200,
+                "body_sha256": "8ed3f6ad685b959ead7022518e1af76cd816f8e8ec7ccdda1ed4018e8f2223f8"
+              },
+              {
+                "stream_id": 3,
+                "status": 200,
+                "body_sha256": "5f4445f34ce57b0c20cc54820dd1a7d363a984a5d6fb3448ba83ad9f96ed81c6"
+              }
+            ],
+            "completion_order": [
+              3,
+              1
+            ]
+          },
+          "incorrect_status": {
+            "exit": 1,
+            "status": "stream-contract-mismatch",
+            "version": "4.4.1",
+            "observed": [
+              {
+                "stream_id": 1,
+                "status": 200,
+                "body_sha256": "8ed3f6ad685b959ead7022518e1af76cd816f8e8ec7ccdda1ed4018e8f2223f8"
+              },
+              {
+                "stream_id": 3,
+                "status": 200,
+                "body_sha256": "5f4445f34ce57b0c20cc54820dd1a7d363a984a5d6fb3448ba83ad9f96ed81c6"
+              }
+            ],
+            "completion_order": [
+              3,
+              1
+            ]
+          },
+          "swapped_stream_bodies": {
+            "exit": 1,
+            "status": "stream-contract-mismatch",
+            "version": "4.4.1",
+            "observed": [
+              {
+                "stream_id": 1,
+                "status": 200,
+                "body_sha256": "8ed3f6ad685b959ead7022518e1af76cd816f8e8ec7ccdda1ed4018e8f2223f8"
+              },
+              {
+                "stream_id": 3,
+                "status": 200,
+                "body_sha256": "5f4445f34ce57b0c20cc54820dd1a7d363a984a5d6fb3448ba83ad9f96ed81c6"
+              }
+            ],
+            "completion_order": [
+              3,
+              1
+            ]
+          },
+          "duplicate_stream": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Expected distinct fixed stream identifiers"
+          },
+          "external_target": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Expected a two-stream HTTP/2 contract"
+          },
+          "raw_frame_refused": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Expected a two-stream HTTP/2 contract"
+          },
+          "invalid_digest": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Invalid expected stream row"
+          },
+          "wrong_stream_type": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Invalid expected stream row"
+          },
+          "duplicate_keys": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Duplicate stream contract member"
+          },
+          "oversized_contract": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "HTTP/2 stream contract exceeds byte limit"
+          },
+          "tampered_dependency": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Reviewed wheel digest differs"
+          }
+        }
+      },
+      "runtime": {
+        "python": "Python 3.13.5",
+        "isolation": "governor-strict-offline"
+      }
+    }
+  }
+}

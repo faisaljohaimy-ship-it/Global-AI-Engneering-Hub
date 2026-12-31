@@ -1,5 +1,9 @@
 @AGENTS.md
 
+Follow the engineering constitution in ARCHITECTURE.md for every in-scope
+session. Apply F1 to the opening request and load only the reviewed skills
+needed for the current task.
+
 Use reviewed skills relevant to the current task.
 
 Read the same task checkpoint, private orchestration state and reviewed pinned

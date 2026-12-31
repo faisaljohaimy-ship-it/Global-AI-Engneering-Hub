@@ -1,0 +1,256 @@
+{
+  "schema_version": 1,
+  "recorded_at_utc": "2026-12-06T19:24:55.073163+00:00",
+  "base_revision": "375b5f80d932b1546bbd2aef8fe1275773629cc7",
+  "environment": {
+    "kind": "local",
+    "identity_sha256": "41b84da877e14229ff98c04aaee5bf4277b146db27f83e4eb62c5ae135ef2ff0"
+  },
+  "coordination": {
+    "owner": "codex",
+    "branch": "codex/f1-wave23-pyproject-metadata-20261206"
+  },
+  "scope": "Source-bound offline PEP 621 fixture checks and local bilingual F1 dispatch. Installation and native live host execution are unverified.",
+  "local_routes": [
+    {
+      "prompt": "Audit PEP 621 project metadata in this repository",
+      "skill": "pyproject-static-metadata-review",
+      "tool": "pypa/pyproject-metadata"
+    },
+    {
+      "prompt": "دقّق بيانات PEP 621 لمشروع بايثون في هذا المستودع",
+      "skill": "pyproject-static-metadata-review",
+      "tool": "pypa/pyproject-metadata"
+    }
+  ],
+  "observations": [
+    {
+      "id": "skill:pyproject-static-metadata-review",
+      "source_sha256": "aa13e9a71fdf7ac42a1495fa4024e13843ae884c82142e7024b60c2a2e98e5f5",
+      "status": "passed",
+      "evidence": "pyproject-static-metadata-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "pypa/pyproject-metadata",
+      "source_sha256": "293ebd8dd81fe421bdd3f1caccc7f3ddb5e425fccb0a3378bcf4c0148832a390",
+      "status": "passed",
+      "evidence": "pyproject-static-metadata-review",
+      "installed": null,
+      "version": "0.12.1"
+    }
+  ],
+  "proofs": {
+    "pyproject-static-metadata-review": {
+      "status": "passed",
+      "owner": "codex",
+      "skill": "pyproject-static-metadata-review",
+      "tool": "pypa/pyproject-metadata",
+      "publisher": "Python Packaging Authority",
+      "source": "https://github.com/pypa/pyproject-metadata/tree/737644a1482a750ce8a38927b69bbbe07d4e8b65",
+      "version": "0.12.1",
+      "revision": "737644a1482a750ce8a38927b69bbbe07d4e8b65",
+      "license": "MIT",
+      "purpose": "Validate inline PEP 621 and construct Core Metadata. Existing PEP 508 marker and TOML checks serve separate contracts.",
+      "permissions": "Explicit bounded TOML input; trusted local wheels; read-only file and network isolation. No build backend, project hook, or runtime install.",
+      "cost_incremental_usd": 0,
+      "publisher_scope": "Exact PyPI wheel and sdist hashes; eight Git blob identities match the tagged publisher source, including the license.",
+      "publisher_verified_git_blobs": {
+        "pyproject_metadata/__init__.py": "f10f121114f3104cfb7f6c230567c74fbb39495b",
+        "pyproject_metadata/_dispatch.py": "e7bfda942dc60dc27314b13d23d0b0175ea2b3b8",
+        "pyproject_metadata/constants.py": "826701fbca67f92a2901e3cc44e8d1b6582ebd9f",
+        "pyproject_metadata/errors.py": "fac802edde33761c490b94143fc55981ddda31d5",
+        "pyproject_metadata/project_table.py": "38fbe50efb4e891df99c17ab15d0fcfb2d99d9de",
+        "pyproject_metadata/py.typed": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+        "pyproject_metadata/pyproject.py": "2e7f2464b0bfc563f6678d28fccc6d6aeee0b7c9",
+        "LICENSE": "c3713cdcc9b5df70576fb1d5d010c7a17e02e038"
+      },
+      "wheel_sha256": "f7162d580a96386a8eb096da06215f981f547d1490f03055ef99e323bc2da427",
+      "dependency_sha256": "81383611a09c1bc0b08b76e0fd5829d7c6824c65b27a6aee339da133f4233ea2",
+      "proof_sha256": "d6fc430c34f07f354a835f97b39dc5aa9ef19b813dfcb474285126bb9270e910",
+      "tracked_sources": {
+        "engineering_os/__init__.py": "3b480d69dd6d595e5929668d3daa3aece10ae92700bc58e65b800660b01c9d66",
+        "engineering_os/contracts.py": "9420fbae0dca830d2719b755983ae61b53265a3413128c34b428c84b8e93ec23",
+        "engineering_os/governor.py": "338420c31a4f31f68c1b8efd22917b1b29dd4652ba0effae3eb7df42d066aa15",
+        "scripts/probe_pyproject_static_metadata.py": "78da2c8ab6bb7b33da9165eddd446ee7d56fc97dbb06ceda94e06bed96dcc51f",
+        "scripts/security_scan.py": "b42c7fc9bc0377bce5580b9bc0a2d9d55e6efa085cc6012c98bc086fcf9a83d4",
+        "skills/pyproject-static-metadata-review/SKILL.md": "728f12980521e872aa7b33a703cdc3ccbf7fe67fc14cba9f1d7bdaea70041ac1",
+        "swarm/phase3/cage.py": "ef169e7e84b78a01ba322dbc5ffb2fc9cd08b29ef81f79261bbcded490eeeacd",
+        "tools/pyproject-static-metadata/README.md": "336d24c8277e17024cc5338dfad9eafbbf8c77ecc5184717da3fd906f8b58b2d",
+        "tools/pyproject-static-metadata/check.py": "a5e760a3a44c35ccfa55d987998d9f4eb38433fc5a84b6ca8560305370fcab15",
+        "tools/pyproject-static-metadata/requirements.lock": "392dee6a07f069f831904a9f321df2ed7249b24b512a99c6001eed02b6e1fe3b",
+        "tools/pyproject-static-metadata/worker.py": "365abeb184233574d362eee246df88c9808138eeab37cea41d4dd0a0311ac959"
+      },
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "inline_core_metadata": {
+            "exit": 0,
+            "extras_headers": 1,
+            "input_sha256": "6cdef372df62be565038b3119820c4e83dbd1b6791c4d19514823b007eb9dba2",
+            "isolation": {
+              "filesystem": true,
+              "network": true
+            },
+            "name": "f1-synthetic-fixture",
+            "requires_dist_headers": 2,
+            "requires_python": ">=3.11",
+            "status": "valid",
+            "version": "2.0rc1"
+          },
+          "empty_name": {
+            "exit": 1,
+            "input_sha256": "e44bd4dc7d6af8e8a3d6294ad8e83e1c961db5f837791eae1ca31786b4ea7061",
+            "isolation": {
+              "filesystem": true,
+              "network": true
+            },
+            "reason": "invalid-project-name",
+            "status": "invalid"
+          },
+          "invalid_version": {
+            "exit": 1,
+            "input_sha256": "21970efec2b1929ce2a73a8ac50645073dd80bdda4d1976c9561e24d97f24418",
+            "isolation": {
+              "filesystem": true,
+              "network": true
+            },
+            "reason": "invalid-project-metadata",
+            "status": "invalid"
+          },
+          "unknown_field": {
+            "exit": 1,
+            "input_sha256": "3d627ce5532eb9b2a55335f11ee9f85c42630cf0d7d85cd9b40a2c75255ac0b8",
+            "isolation": {
+              "filesystem": true,
+              "network": true
+            },
+            "reason": "invalid-project-metadata",
+            "status": "invalid"
+          },
+          "invalid_extra": {
+            "exit": 1,
+            "input_sha256": "ddb9c8c1540671754b3b42d698faae8389663daf647ec30ec72b9f1488af4694",
+            "isolation": {
+              "filesystem": true,
+              "network": true
+            },
+            "reason": "invalid-extra-name",
+            "status": "invalid"
+          },
+          "alias_extra": {
+            "exit": 1,
+            "input_sha256": "5bcc8805b1e3049f28817cdd71e66be9ab494162e33e5d61dec481b4fc894b2c",
+            "isolation": {
+              "filesystem": true,
+              "network": true
+            },
+            "reason": "duplicate-extra-name",
+            "status": "invalid"
+          },
+          "reserved_script_group": {
+            "exit": 1,
+            "input_sha256": "78d21bfa02a17e9d6d4b0e015c3b840a3b8e430f052d9dffe820138ff801f4f4",
+            "isolation": {
+              "filesystem": true,
+              "network": true
+            },
+            "reason": "reserved-entry-point-group",
+            "status": "invalid"
+          },
+          "reserved_gui_group": {
+            "exit": 1,
+            "input_sha256": "7eaf92fd605696ff55cf9ddf3a2c64efa0a6258f74494c195aa9794b9ba95e2a",
+            "isolation": {
+              "filesystem": true,
+              "network": true
+            },
+            "reason": "reserved-entry-point-group",
+            "status": "invalid"
+          },
+          "file_readme": {
+            "exit": 1,
+            "input_sha256": "7f2c4f69dd16e1956ef676119b5945cd3f820ff91399c841ff619f20fdaef574",
+            "isolation": {
+              "filesystem": true,
+              "network": true
+            },
+            "reason": "file-metadata-out-of-scope",
+            "status": "invalid"
+          },
+          "file_license": {
+            "exit": 1,
+            "input_sha256": "3e2943627b83db07b24a7a44cfe45d85b787b97e9e964275ec90d0dc4ce46860",
+            "isolation": {
+              "filesystem": true,
+              "network": true
+            },
+            "reason": "file-metadata-out-of-scope",
+            "status": "invalid"
+          },
+          "license_glob": {
+            "exit": 1,
+            "input_sha256": "d6bb569d9f722ce10f369206b0900b5befe7cc356902799d3fc8e10ee18f8aa2",
+            "isolation": {
+              "filesystem": true,
+              "network": true
+            },
+            "reason": "file-metadata-out-of-scope",
+            "status": "invalid"
+          },
+          "dynamic_version": {
+            "exit": 1,
+            "input_sha256": "943b4153bf369d01510ef5bf87386ae8c9fbf3456f876bf958e2783cfc23c759",
+            "isolation": {
+              "filesystem": true,
+              "network": true
+            },
+            "reason": "dynamic-metadata-out-of-scope",
+            "status": "invalid"
+          },
+          "invalid_toml": {
+            "exit": 1,
+            "input_sha256": "1573cba3fed5d835d7e26dd8bb7bedce79cf0a6180094c3cb6a720e66c5566bd",
+            "isolation": {
+              "filesystem": true,
+              "network": true
+            },
+            "reason": "invalid-toml",
+            "status": "invalid"
+          },
+          "symbolic_input": {
+            "exit": 2,
+            "status": "refused"
+          },
+          "missing_wheel": {
+            "exit": 2,
+            "status": "refused"
+          },
+          "modified_wheel_same_length": {
+            "exit": 2,
+            "status": "refused"
+          }
+        }
+      },
+      "routing": [
+        {
+          "prompt": "Audit PEP 621 project metadata in this repository",
+          "skill": "pyproject-static-metadata-review",
+          "tool": "pypa/pyproject-metadata"
+        },
+        {
+          "prompt": "دقّق بيانات PEP 621 لمشروع بايثون في هذا المستودع",
+          "skill": "pyproject-static-metadata-review",
+          "tool": "pypa/pyproject-metadata"
+        }
+      ],
+      "runtime": {
+        "python": "3.13.5",
+        "isolation": "governor-strict-offline",
+        "model_calls": 0,
+        "mcp_calls": 0
+      }
+    }
+  }
+}

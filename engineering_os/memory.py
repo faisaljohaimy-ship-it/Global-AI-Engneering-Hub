@@ -25,7 +25,6 @@ import collections
 import contextlib
 import copy
 import datetime
-import fcntl
 import hashlib
 import os
 import pathlib
@@ -37,12 +36,12 @@ import uuid
 if __package__:
     from .gaie_router import normalize as _words
     from .orchestration import (DIGEST, ENGINES, MAX_BYTES, SECRET as TASK_SECRET, CoordinationError, _atomic_write,
-                                _open_private, _safe_directory, _slug, _text, canonical, load_json, sha)
+                                _open_private, _safe_directory, _slug, _state_locks, _text, canonical, load_json, sha)
     from scripts.security_scan import secret_findings
 else:  # vendored beside gaie_memory.py together with gaie_router.py, orchestration.py and security_scan.py
     from gaie_router import normalize as _words
     from orchestration import (DIGEST, ENGINES, MAX_BYTES, SECRET as TASK_SECRET, CoordinationError, _atomic_write,
-                               _open_private, _safe_directory, _slug, _text, canonical, load_json, sha)
+                               _open_private, _safe_directory, _slug, _state_locks, _text, canonical, load_json, sha)
     from security_scan import secret_findings
 
 ENGINE_ID = "gaie-engineering-memory"
@@ -741,6 +740,7 @@ class MemoryStore:
     """A user-owned, locked local store outside Git; not an access-control service."""
 
     def __init__(self, state_dir, project=None, create=True, *, read_only=False):
+        _state_locks()
         if project is not None:
             _slug(project)
         self.project = project
@@ -779,6 +779,7 @@ class MemoryStore:
         """Open root/<project>/ as an isolated store; the path is derived from the slug, never supplied.
 
         read_only opens it without creating a directory, a lock or a migrated journal."""
+        _state_locks()
         _slug(project)
         base = pathlib.Path(root).absolute()
         if ".." in base.parts:
@@ -807,6 +808,7 @@ class MemoryStore:
     @contextlib.contextmanager
     def _locked(self):
         self._require_write()
+        fcntl = _state_locks()
         _safe_directory(self.directory)
         fd = _open_private(self.directory / LOCK_FILE, os.O_RDWR | os.O_CREAT)
         try:

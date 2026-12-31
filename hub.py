@@ -16,6 +16,12 @@ from engineering_os import control, gaie_inventory, gaie_router
 ROOT = pathlib.Path(__file__).resolve().parent
 HUB_URL = "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub"
 SHA_RE = re.compile(r"[a-f0-9]{40}")
+RELEASE_SOURCES = {
+    "golang/go": "https://go.dev/dl/#go1.27.4",
+    "gnu/diffutils": "https://tracker.debian.org/pkg/diffutils",
+    "gnu/glibc": "https://www.gnu.org/software/libc/",
+    "pypa/pip": "https://pypi.org/project/pip/26.3/",
+}
 
 
 def _no_duplicates(pairs):
@@ -47,7 +53,11 @@ def registry():
     if len(ids) != len(set(ids)):
         raise ValueError("Duplicate catalog IDs")
     for item in rows:
-        if not item.get("source", "").startswith("https://github.com/"):
+        source = item.get("source")
+        if not isinstance(source, str) or not (
+            source.startswith("https://github.com/")
+            or source == RELEASE_SOURCES.get(item["id"])
+        ):
             raise ValueError("Invalid source")
         if item.get("status") not in {"discovered", "reviewed", "approved"}:
             raise ValueError("Invalid catalog status")
@@ -407,6 +417,10 @@ def main():
     capability_parser = commands.add_parser("capabilities", help=recorded, description=recorded)
     capability_parser.add_argument("--query", default="")
     capability_parser.add_argument("--state", choices=control.STATES)
+    capability_parser.add_argument("--index", action="store_true", help="Build a searchable index from the current sources")
+    capability_parser.add_argument("--capability", help="Filter the index by category, layer, intent or observed capability")
+    capability_parser.add_argument("--test-status", choices=("passed", "failed", "blocked", "not-verified"))
+    capability_parser.add_argument("--evidence", type=pathlib.Path, help="Optional local qualification evidence for the index")
     health_parser = commands.add_parser("health")
     health_parser.add_argument("--project")
     recorded = ("motion counts from recorded, source-bound receipts; runtime_verified is recorded, not re-run on this host"
@@ -509,7 +523,13 @@ def main():
         print(json.dumps(report, indent=2, ensure_ascii=False) if args.json else layer_registry.table(rows))
         sys.exit(code)
     elif args.cmd == "capabilities":
-        result = control.capabilities(args.query, args.state)
+        if args.index:
+            from engineering_os import capability_index
+            result = capability_index.build(args.query, args.state, args.capability, args.test_status, args.evidence)
+        else:
+            if args.capability or args.test_status or args.evidence:
+                capability_parser.error("--capability, --test-status and --evidence require --index")
+            result = control.capabilities(args.query, args.state)
     elif args.cmd == "health":
         result = control.health(args.project)
     elif args.cmd == "motions":

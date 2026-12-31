@@ -1,0 +1,2 @@
+# Official RapidFuzz CPython 3.13 manylinux x86-64 wheel.
+RapidFuzz==3.14.7 --hash=sha256:9f23fb5bdaabb26ce2bac59b116a62afce2e1e7c699ebdb77e83d20d49cbd99f

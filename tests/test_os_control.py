@@ -6,8 +6,9 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
-from engineering_os import control
+from engineering_os import capability_index as index, control
 
 
 def reviewed_native_receipt():
@@ -309,3 +310,95 @@ class ControlTests(unittest.TestCase):
             result=subprocess.run(['python3',str(root/'hub.py'),*args],capture_output=True,text=True)
             self.assertEqual(result.returncode,0,result.stderr)
             json.loads(result.stdout)
+
+
+class CapabilityIndexTests(unittest.TestCase):
+    def test_index_covers_catalogue_and_canonical_skills_without_changing_the_listing(self):
+        result = index.build()
+        project = pathlib.Path(__file__).resolve().parents[1]
+        tools = {row["id"] for row in json.loads((project / "catalog/registry.json").read_text())}
+        skills = {f"skill:{path.parent.name}" for path in (project / "skills").glob("*/SKILL.md")}
+        self.assertEqual({row["id"] for row in result["entries"]}, tools | skills)
+        self.assertEqual(result["totals"]["indexed"], len(tools) + len(skills))
+        self.assertEqual(result["totals"]["installed"], 0)
+        self.assertEqual(result["totals"]["tested"], 0)
+        self.assertEqual(index.build(), result)
+
+    def test_filters_share_the_same_totals(self):
+        result = index.build("AXE-CORE", "DISCOVERED", "quality", "not-verified")
+        self.assertEqual([row["id"] for row in result["entries"]], ["dequelabs/axe-core"])
+        self.assertEqual(result["matched"], 1)
+        self.assertEqual(result["totals"], index.build()["totals"])
+
+    def test_duplicate_identifier_refused_even_if_case_differs(self):
+        with self.assertRaisesRegex(ValueError, "duplicate"):
+            index.by_id([{"id": "org/tool"}, {"id": "ORG/tool"}])
+
+    def test_source_changes_rebuild_the_index_and_withdraw_stale_evidence(self):
+        name = "grafana/k6"
+        catalog, skills, activation, views = index.sources()
+        unchanged = index.build(query=name)
+        row = unchanged["entries"][0]
+        receipt = {
+            "schema_version": 1, "environment": {"identity_sha256": index.environment_identity()},
+            "proofs": {"synthetic-test.json": {"status": "passed"}},
+            "observations": [{
+                "id": name, "source_sha256": row["source_sha256"],
+                "installed": True, "status": "passed", "evidence": "synthetic-test.json",
+            }],
+        }
+        with tempfile.TemporaryDirectory() as folder:
+            path = pathlib.Path(folder) / "receipt.json"
+            path.write_text(json.dumps(receipt))
+            tested = index.build(query=name, evidence_path=path)["entries"][0]
+            self.assertTrue(tested["installed"])
+            self.assertTrue(tested["tested"])
+            self.assertFalse(tested["approved"])
+            catalog[name] = dict(catalog[name], revision="f" * 40)
+            views[name] = dict(views[name], revision="f" * 40)
+            with mock.patch.object(index, "sources", return_value=(catalog, skills, activation, views)):
+                updated = index.build(query=name, evidence_path=path)
+            self.assertNotEqual(updated["source_sha256"], unchanged["source_sha256"])
+            self.assertFalse(updated["entries"][0]["tested"])
+            self.assertIsNone(updated["entries"][0]["installed"])
+
+    def test_another_host_cannot_report_a_local_install(self):
+        row = index.build(query="grafana/k6")["entries"][0]
+        index.apply_observation(row, {"source_sha256": row["source_sha256"], "installed": True}, False)
+        self.assertIsNone(row["installed"])
+        self.assertEqual(row["test"]["status"], "not-verified")
+
+    def test_declared_probe_changes_invalidate_observation_inputs(self):
+        name = "openai/tiktoken"
+        catalog, skills, activation, views = index.sources()
+        baseline = index.row_from_source(name, views[name], catalog, skills, activation)
+        with tempfile.TemporaryDirectory() as folder:
+            probe = pathlib.Path(folder) / "probe.py"
+            probe.write_text("# changed probe\n")
+            with mock.patch.object(control, "safe_path", return_value=probe):
+                updated = index.row_from_source(name, views[name], catalog, skills, activation)
+        self.assertNotEqual(updated["source_sha256"], baseline["source_sha256"])
+        index.apply_observation(updated, {"source_sha256": baseline["source_sha256"],
+                                          "installed": True, "status": "passed"}, True)
+        self.assertFalse(updated["tested"])
+        self.assertIsNone(updated["installed"])
+
+    def test_qualification_observations_bind_their_sources_and_bilingual_routes(self):
+        path = control.ROOT / "docs/evidence/f1-codex-qualification.json"
+        evidence = control.read(path)
+        with mock.patch.object(index, "environment_identity", return_value=evidence["environment"]["identity_sha256"]):
+            rows = index.by_id(index.build(evidence_path=path)["entries"])
+        for observation in evidence["observations"]:
+            with self.subTest(capability=observation["id"]):
+                self.assertTrue(rows[observation["id"]]["tested"])
+                self.assertEqual(rows[observation["id"]]["source_sha256"], observation["source_sha256"])
+                self.assertTrue(control.source_matches(evidence["proofs"][observation["evidence"]]["sources"]))
+        _, skills, _, _ = index.sources()
+        language_counts = {}
+        for route in evidence["local_routes"]:
+            with self.subTest(prompt=route["prompt"]):
+                self.assertEqual(skills[route["skill"]]["local_tool"], route["tool"])
+                language_counts.setdefault(route["skill"], set()).add(route["prompt"].isascii())
+        self.assertEqual(set(language_counts), {row["id"].split(":", 1)[1] for row in evidence["observations"]
+                                                if row["id"].startswith("skill:")})
+        self.assertTrue(all(languages == {True, False} for languages in language_counts.values()))

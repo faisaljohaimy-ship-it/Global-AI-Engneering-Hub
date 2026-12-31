@@ -1,0 +1,1710 @@
+{
+  "schema_version": 1,
+  "base_revision": "920a8ef5dcf218f4f4ee7fc7a7e82c05dbff1d53",
+  "recorded_at_utc": "2026-12-05T01:12:44.609393+00:00",
+  "scope": "Source-bound local fixture execution in the specified isolated environments. No external inference or protected connectors.",
+  "environment": {
+    "kind": "Codex Cloud Linux x86_64",
+    "identity_sha256": "41b84da877e14229ff98c04aaee5bf4277b146db27f83e4eb62c5ae135ef2ff0"
+  },
+  "coordination": {
+    "claude_intake": "https://github.com/faisaljohaimy-ship-it/Global-AI-Engneering-Hub/pull/73",
+    "separate_items": [
+      "github/docs-drift",
+      "anthropic/session-report",
+      "opentelemetry/trace-check"
+    ],
+    "existing_tool_ids_qualified": 1,
+    "new_tool_ids": 5,
+    "new_skills": 6
+  },
+  "proofs": {
+    "hadolint-dockerfile-policy-review": {
+      "binary_sha256": "c7187db94eeeeca956519a6af171adc31453941a1e777961f6e680f697c8c507",
+      "dockerfile_executed": false,
+      "inputs_unchanged": true,
+      "owner": "codex",
+      "source": "https://github.com/hadolint/hadolint/tree/2eece55955ced00200be9729e9728cb7dacca505",
+      "revision": "2eece55955ced00200be9729e9728cb7dacca505",
+      "version": "2.15.1",
+      "license": "GPL-3.0-only (upstream Cabal metadata GPL-3)",
+      "license_source": "https://github.com/hadolint/hadolint/blob/2eece55955ced00200be9729e9728cb7dacca505/LICENSE",
+      "license_sha256": "589ed823e9a84c56feb95ac58e7cf384626b9cbf4fda2a907bc36e103de1bad2",
+      "attribution": "Hadolint by Lukas Martinelli and upstream contributors. The adapter does not redistribute the native executable.",
+      "publisher": "Hadolint",
+      "publisher_evidence": "https://github.com/hadolint/hadolint/releases/tag/v2.15.1",
+      "publisher_scope": "Verified source commit, exact released static Linux amd64 binary, and fixture-only linter operation.",
+      "runtime": "Linux amd64 static Hadolint, Python standard library, util-linux prlimit and Bubblewrap. Read-only and network-isolated child.",
+      "asset": {
+        "name": "hadolint-linux-x86_64",
+        "size": 55661096,
+        "sha256": "c7187db94eeeeca956519a6af171adc31453941a1e777961f6e680f697c8c507",
+        "url": "https://github.com/hadolint/hadolint/releases/download/v2.15.1/hadolint-linux-x86_64",
+        "published_checksum_file_sha256": "4d09c27d4f8151c586b83a9390eaa5843b1e2af2a67df61a53b18b2df4c769d4"
+      },
+      "advisory_scan": {
+        "provider": "OSV Hackage exact-version query and upstream GitHub advisories",
+        "exact_coordinate_count": 70,
+        "linked_unit_inventory_sha256": "9f2f39f881a39de2dc6755bfe2c1a6b51ee33a558d19b821d728706a2376b28d",
+        "public_github_advisories": 0,
+        "exact_matches": [
+          {
+            "package": "aeson",
+            "version": "2.2.5.0",
+            "id": "HSEC-2026-0007",
+            "scope": "aeson JSON decoding denial of service. The selected child does not accept a JSON fixture or a mounted configuration. Its report is bounded and parsed by the Python adapter."
+          },
+          {
+            "package": "scientific",
+            "version": "0.3.8.1",
+            "id": "HSEC-2026-0011",
+            "scope": "Scientific pretty printing of very large number coefficients. This report exposes only fixed rule identifiers, severities and bounded input positions."
+          },
+          {
+            "package": "unordered-containers",
+            "version": "0.2.21",
+            "id": "HSEC-2026-0018",
+            "scope": "unordered-containers fromList state across calls. Each synthetic fixture uses its own fresh process with only that fixture on stdin. This is not a clearance for all possible lint behavior."
+          }
+        ],
+        "response_sha256": "e53a6b864cb320ecb296ed49c3a99754f1c6d289e07243f184ca63a9ff2703e8",
+        "scope": "Application and 69 recoverable Cabal unit coordinates from the binary. No full static transitive SBOM or untrusted-input security clearance is claimed. Fixed one-fixture synthetic lint probe. Advisory findings retained."
+      },
+      "permissions": "Read one authorized bounded UTF-8 fixture and the reviewed executable. Materialize the exact verified runtime within a read-only and networkless child. Apply fixed linting only. Neither Docker nor a workload runtime is exposed.",
+      "dedup": "Dedicated Dockerfile build policy and syntax. Separate from shfmt source formatting, ShellCheck Bash source linting and OpenTofu HCL.",
+      "cost_incremental_usd": 0,
+      "proof_sha256": "f5ccb963ca8059b5167f76c37d92ab18bba5b9f517d73f31ad05bb0e1cb5f5e2",
+      "skill": "hadolint-dockerfile-policy-review",
+      "tool": "hadolint/hadolint",
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "actual_parser_diagnostic": {
+            "exit": 1,
+            "findings": [
+              {
+                "column": 1,
+                "level": "error",
+                "line": 1,
+                "rule": "DL1000"
+              }
+            ],
+            "status": "findings",
+            "version": "2.15.1"
+          },
+          "clean_fixture": {
+            "exit": 0,
+            "findings": [],
+            "status": "clean",
+            "version": "2.15.1"
+          },
+          "external_directory_symlink": {
+            "exit": 2,
+            "reason": "could not read the scoped input or run Hadolint in isolation",
+            "status": "refused"
+          },
+          "external_file_symlink": {
+            "exit": 2,
+            "reason": "could not read the scoped input or run Hadolint in isolation",
+            "status": "refused"
+          },
+          "external_hardlink": {
+            "exit": 2,
+            "reason": "expected an independently stored regular Dockerfile",
+            "status": "refused"
+          },
+          "file_limit": {
+            "exit": 2,
+            "reason": "Dockerfile is empty or exceeds 32 KiB",
+            "status": "refused"
+          },
+          "ignore_pragma_cannot_suppress": {
+            "exit": 1,
+            "findings": [
+              {
+                "column": 1,
+                "level": "warning",
+                "line": 2,
+                "rule": "DL3006"
+              }
+            ],
+            "status": "findings",
+            "version": "2.15.1"
+          },
+          "invalid_utf8": {
+            "exit": 2,
+            "reason": "Dockerfile must be UTF-8 without NUL bytes",
+            "status": "refused"
+          },
+          "nul_rejected": {
+            "exit": 2,
+            "reason": "Dockerfile must be UTF-8 without NUL bytes",
+            "status": "refused"
+          },
+          "outside_workspace": {
+            "exit": 2,
+            "reason": "expected a relative Dockerfile in the authorized workspace",
+            "status": "refused"
+          },
+          "run_instruction_not_executed": {
+            "exit": 0,
+            "findings": [],
+            "status": "clean",
+            "version": "2.15.1"
+          },
+          "same_size_wrong_digest": {
+            "exit": 2,
+            "reason": "Hadolint digest does not match the reviewed release",
+            "status": "refused"
+          },
+          "untagged_image_and_shell_form": {
+            "exit": 1,
+            "findings": [
+              {
+                "column": 1,
+                "level": "warning",
+                "line": 1,
+                "rule": "DL3006"
+              },
+              {
+                "column": 1,
+                "level": "warning",
+                "line": 2,
+                "rule": "DL3025"
+              }
+            ],
+            "status": "findings",
+            "version": "2.15.1"
+          }
+        }
+      },
+      "reviewed_intake_sha256": "c1e83110b87d75cb51498c15cd1b35dbcf1304069379c7dadefa40dc5ecc37fb",
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_hadolint_dockerfile_policy.py": "1ae271cf2246c8491026993843a6d64f88162a7bda4e1fd7ef38ac46deef406e",
+        "skills/hadolint-dockerfile-policy-review/SKILL.md": "8770b94e702504202229be7965e48d6db1bcba378c75a3bc686188f7548bb0d6",
+        "tools/hadolint-dockerfile-policy/README.md": "664deb906531086f6dffe49d62cc8fb4907f384573f9f4f379086e7c172f8aba",
+        "tools/hadolint-dockerfile-policy/check.py": "9a1f479c87aceae10d3ee4a128cba57014a46fe5da2da21f25cd04b828c594a1"
+      }
+    },
+    "isort-import-profile-review": {
+      "version": "9.0.2",
+      "cost_incremental_usd": 0,
+      "publisher": "isort maintainers and Python mypy-extensions maintainers",
+      "publisher_evidence": {
+        "isort": "https://github.com/PyCQA/isort/tree/9f905615631c545f5aea2516508109350d1d2f7d",
+        "mypy_extensions": "https://github.com/python/mypy_extensions/tree/70d9435779df27a522b146f2c5dee06ccacae373"
+      },
+      "publisher_scope": "Pure Python wheels selected from exact official PyPI artifacts with SHA-256 verification. isort DSSE verified against publisher endpoint certificate with exact wheel, workflow tag and commit. mypy_extensions source matched official tag bytes.",
+      "revision": "9f905615631c545f5aea2516508109350d1d2f7d",
+      "source": "https://github.com/PyCQA/isort/tree/9f905615631c545f5aea2516508109350d1d2f7d",
+      "runtime": "Debian 13 Linux x86-64 CPython 3.13.5, linked-library bytes pinned, Bubblewrap network and filesystem isolation",
+      "license": "MIT for isort and mypy-extensions. isort wheel includes MIT-licensed vendored tomli for older CPython versions.",
+      "license_source": [
+        "https://github.com/PyCQA/isort/blob/9f905615631c545f5aea2516508109350d1d2f7d/LICENSE",
+        "https://github.com/python/mypy_extensions/blob/70d9435779df27a522b146f2c5dee06ccacae373/LICENSE"
+      ],
+      "package_pins": [
+        {
+          "publisher": "PyCQA/isort",
+          "name": "isort",
+          "version": "9.0.2",
+          "wheel": "isort-9.0.2-py3-none-any.whl",
+          "url": "https://files.pythonhosted.org/packages/8b/c9/0849e74b868ef10312eecfc24278710e97dd14bc49c1df629d7df142d318/isort-9.0.2-py3-none-any.whl",
+          "sha256": "6c29deeb39698a8717823b7f75b2ac58c5e8ab8dcf6cf31205a72a6617fb454e",
+          "upstream_commit": "9f905615631c545f5aea2516508109350d1d2f7d",
+          "license": "MIT",
+          "upstream_artifact_source_matches": {
+            "api.py": "baf46b13dc6180c2b6be8c42dc1c94c77591952cd8aeab8c2a597129148b89e8",
+            "settings.py": "8d9ff0432228159e445c588b3c1fa8ca409e42ff1e3aa5dd62f10aa7bb78d70d",
+            "core.py": "cb2259185e60e60c613f160e5bdde8ab804c178afadb903e779d0aebda3762e7",
+            "parse.py": "c20a8c174544f464122ccb24a9afda2f7eace4ea25d714a7eeb4cd0aa6f7f153"
+          },
+          "wheel_kind": "pure Python",
+          "attested_subject_verified": true,
+          "dsse_signature_verified_against_supplied_certificate": true,
+          "pypi_workflow_certificate_identity": "https://github.com/PyCQA/isort/.github/workflows/release.yml@refs/tags/9.0.2",
+          "independent_fulcio_chain_or_rekor_inclusion_verified": false
+        },
+        {
+          "publisher": "python/mypy_extensions",
+          "name": "mypy-extensions",
+          "version": "1.1.0",
+          "wheel": "mypy_extensions-1.1.0-py3-none-any.whl",
+          "url": "https://files.pythonhosted.org/packages/79/7b/2c79738432f5c924bef5071f933bcc9efd0473bac3b4aa584a6f7c1c8df8/mypy_extensions-1.1.0-py3-none-any.whl",
+          "sha256": "1be4cccdb0f2482337c4743e60421de3a356cd97508abadd57d47403e94f5505",
+          "upstream_commit": "70d9435779df27a522b146f2c5dee06ccacae373",
+          "license": "MIT",
+          "upstream_artifact_source_matches": {
+            "mypy_extensions.py": "198ee22e5da53ea6cb0fdd0f4e6d94fd2c40e0c6afbf0bf3a4cf0c112620a919"
+          },
+          "wheel_kind": "pure Python",
+          "pypi_attestation": "Official endpoint returned HTTP 404. Reviewed published wheel hash plus exact released source module match."
+        }
+      ],
+      "permissions": [
+        "read one bounded synthetic source file",
+        "verify and copy exact official wheels",
+        "run CPython in a no-network Bubblewrap namespace"
+      ],
+      "dedup": "Dedicated isort Black profile with a custom GAIESDK section. Ruff and isort can both order imports, while the existing F1 Ruff adapter only checks F821 and F401. No broad lint or overlapping route.",
+      "advisory_scan": {
+        "provider": "OSV PyPI",
+        "exact_package_results": {
+          "isort:9.0.2": [],
+          "mypy-extensions:1.1.0": []
+        },
+        "dependency_closure_review": "mypy-extensions is the sole mandatory distribution dependency. Optional colorama absent. CPython 3.13 uses stdlib tomllib, and the vendored tomli fallback does not execute."
+      },
+      "replay": {
+        "command": "/usr/bin/python3.13 -I -S -B deliver/scripts/probe_isort_profile_check.py \"$PWD/wheels\"",
+        "receipt_sha256": "bf7b84bfc52aa95fd2d7b1394afc70ce3829643840df2f3f4bd9b470241bbe5c",
+        "equivalent_repeat_output": true
+      },
+      "skill": "isort-import-profile-review",
+      "tool": "PyCQA/isort",
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "matching_custom_sections": {
+            "exit": 0,
+            "report": {
+              "canonical_sha256": "ed4bfe329ce68a59c54805f2670b3195d88de1ef578501b2db5050cb2e06c4e8",
+              "first_drift_line": null,
+              "matched": true,
+              "profile": "black-with-gaie-sdk-section",
+              "sections": [
+                "FUTURE",
+                "STDLIB",
+                "THIRDPARTY",
+                "GAIESDK",
+                "FIRSTPARTY",
+                "LOCALFOLDER"
+              ],
+              "version": "9.0.2"
+            }
+          },
+          "sdk_in_wrong_section": {
+            "exit": 1,
+            "report": {
+              "canonical_sha256": "ed4bfe329ce68a59c54805f2670b3195d88de1ef578501b2db5050cb2e06c4e8",
+              "first_drift_line": 6,
+              "matched": false,
+              "profile": "black-with-gaie-sdk-section",
+              "sections": [
+                "FUTURE",
+                "STDLIB",
+                "THIRDPARTY",
+                "GAIESDK",
+                "FIRSTPARTY",
+                "LOCALFOLDER"
+              ],
+              "version": "9.0.2"
+            }
+          },
+          "stdlib_order_drift": {
+            "exit": 1,
+            "report": {
+              "canonical_sha256": "ed4bfe329ce68a59c54805f2670b3195d88de1ef578501b2db5050cb2e06c4e8",
+              "first_drift_line": 3,
+              "matched": false,
+              "profile": "black-with-gaie-sdk-section",
+              "sections": [
+                "FUTURE",
+                "STDLIB",
+                "THIRDPARTY",
+                "GAIESDK",
+                "FIRSTPARTY",
+                "LOCALFOLDER"
+              ],
+              "version": "9.0.2"
+            }
+          },
+          "source_is_inert": {
+            "exit": 0,
+            "report": {
+              "canonical_sha256": "58da8354f045105b68256781f0d13b23d1de50661420942181ca17319cbfd825",
+              "first_drift_line": null,
+              "matched": true,
+              "profile": "black-with-gaie-sdk-section",
+              "sections": [
+                "FUTURE",
+                "STDLIB",
+                "THIRDPARTY",
+                "GAIESDK",
+                "FIRSTPARTY",
+                "LOCALFOLDER"
+              ],
+              "version": "9.0.2"
+            }
+          },
+          "ambient_skip_and_settings_ignored": {
+            "exit": 1,
+            "report": {
+              "canonical_sha256": "ed4bfe329ce68a59c54805f2670b3195d88de1ef578501b2db5050cb2e06c4e8",
+              "first_drift_line": 6,
+              "matched": false,
+              "profile": "black-with-gaie-sdk-section",
+              "sections": [
+                "FUTURE",
+                "STDLIB",
+                "THIRDPARTY",
+                "GAIESDK",
+                "FIRSTPARTY",
+                "LOCALFOLDER"
+              ],
+              "version": "9.0.2"
+            }
+          },
+          "inline_bypass_refused": {
+            "exit": 2,
+            "report": null
+          },
+          "invalid_syntax": {
+            "exit": 2,
+            "report": null
+          },
+          "invalid_utf8": {
+            "exit": 2,
+            "report": null
+          },
+          "oversize_source": {
+            "exit": 2,
+            "report": null
+          },
+          "outside_workspace": {
+            "exit": 2,
+            "report": null
+          },
+          "linked_source": {
+            "exit": 2,
+            "report": null
+          },
+          "hardlinked_source": {
+            "exit": 2,
+            "report": null
+          },
+          "fifo_source": {
+            "exit": 2,
+            "report": null
+          },
+          "tampered_sorter_wheel": {
+            "exit": 2,
+            "report": null
+          }
+        }
+      },
+      "reviewed_intake_sha256": "504e715b0045f7b49c10a122b2a9c2b08cb63903ed03bb93b90f8f29d2b7cb8f",
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_isort_profile_check.py": "74ea8091fc26ba71b2e354bbac51e5925d7758ba9d8a5a31fce2ea1cd52f4dac",
+        "skills/isort-import-profile-review/SKILL.md": "25f22b60c07e7faeaad98d10a95ea6f8991b2bca38d838fe5fae55e7f0986c78",
+        "tools/isort-profile-check/README.md": "0c061e69aa8b4f9ecd5867e5d610260fc9fec819842164bd2d93765e11ecdcb1",
+        "tools/isort-profile-check/check.py": "ec88e289d043f13de4009b12919e38f97061c9f33dc192292bf69ca170a97941",
+        "tools/isort-profile-check/worker.py": "e79bbb060d655a5d78b25bc2fae2a54e03f20fe49ad2d4bd5a11a8c77b100a1d"
+      }
+    },
+    "nats-subject-delivery-review": {
+      "version": "2.15.3",
+      "source": "https://github.com/nats-io/nats-server/tree/2a9066eb57ff4aa50d8e6a979bdfbd6a8b9db251",
+      "revision": "2a9066eb57ff4aa50d8e6a979bdfbd6a8b9db251",
+      "license": "Apache-2.0",
+      "license_source": "https://github.com/nats-io/nats-server/blob/2a9066eb57ff4aa50d8e6a979bdfbd6a8b9db251/LICENSE",
+      "attribution": "NATS Server from the NATS authors. Tracked deliverables contain only the MIT fixture adapter and its evidence inputs.",
+      "publisher": "NATS project",
+      "publisher_evidence": "https://github.com/nats-io/nats-server/releases/tag/v2.15.3",
+      "publisher_scope": "Official GitHub release metadata and checksums, signed source tag, and Linux amd64 executable build information. The archive digest is bound by release checksums and GitHub metadata.",
+      "distribution_verification": {
+        "source_tag": "v2.15.3",
+        "source_tag_object": "6a8f5dcdd7af46123e5974c5da8cadf21083e646",
+        "source_tag_signature": "verified by GitHub",
+        "commit": "2a9066eb57ff4aa50d8e6a979bdfbd6a8b9db251",
+        "artifact_attestation": "No separate archive signature or verified artifact attestation observed."
+      },
+      "dedup": {
+        "registry_id": "existing registry discovery",
+        "tool_scope": "Core NATS exact and single-token subject matching with a PONG delivery barrier, separate from HTTP forwarding, message persistence, provider setup, and infrastructure formatting."
+      },
+      "runtime": "Linux amd64 static NATS Server 2.15.3, reviewed Debian CPython 3.13 and Bubblewrap kernel network isolation.",
+      "permissions": "Read one bounded synthetic JSON fixture and one pinned executable, create a fresh loopback-only network namespace, launch one ephemeral server and subscription, then stop and discard it. The worker connects only to 127.0.0.1 at the server-announced ephemeral port.",
+      "cost_incremental_usd": 0,
+      "package_pins": {
+        "nats-server-v2.15.3-linux-amd64.tar.gz": {
+          "url": "https://github.com/nats-io/nats-server/releases/download/v2.15.3/nats-server-v2.15.3-linux-amd64.tar.gz",
+          "sha256": "32e18c1e78d7ef4f86e483070eef3abb2647c3d4d67e29668077c7ad81da0797",
+          "bytes": 7379211
+        },
+        "SHA256SUMS": {
+          "url": "https://github.com/nats-io/nats-server/releases/download/v2.15.3/SHA256SUMS",
+          "sha256": "640c201527383d8a432a9963792cb5fe6ff9f3cf6e23c3d47c681e02e0d21956",
+          "bytes": 5435
+        }
+      },
+      "executable": {
+        "name": "nats-server",
+        "sha256": "c1a56aca1f0210120dd816a345a7da7561ad0adee9bcac59e1be5d7d111031f2",
+        "bytes": 19117749,
+        "statically_linked": true,
+        "go_version": "1.27.4",
+        "go_buildinfo_sha256": "d0fc61d1ff5f14b616df4065857c14d6d0563a057c7e61f6251990298ac0f427"
+      },
+      "advisory_scan": {
+        "provider": "OSV Go",
+        "exact_version_coordinates": 11,
+        "affected_coordinates": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "golang.org/x/crypto"
+            },
+            "version": "0.58.0",
+            "ids": [
+              "GO-2026-5932"
+            ]
+          }
+        ],
+        "scope": "The query returned a linked x/crypto module notice for legacy OpenPGP. The test uses only the fixed, unauthenticated ephemeral core messaging profile in an isolated namespace. It exercises no key, remote service, clustering, or production path."
+      },
+      "replay": {
+        "command": "/usr/bin/python3.13 -I -S -B deliver/scripts/probe_nats_subject_delivery.py \"$PWD/runtime\"",
+        "equivalent_repeat_output": true,
+        "receipt_sha256": "4504190ee3949fc53993ea934a674ba510a5f696c94b461828e55af81cb7373a",
+        "observed_network": "Kernel Bubblewrap network namespace with lo as sole interface, 127.0.0.1 client connect, fixed argv, and ephemeral port."
+      },
+      "skill": "nats-subject-delivery-review",
+      "tool": "nats-io/nats-server",
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "exact_subject": {
+            "exit": 0,
+            "report": {
+              "loopback_only": true,
+              "matched": true,
+              "observations": [
+                {
+                  "delivered": true,
+                  "matched": true,
+                  "subject": "fixture.orders.created"
+                },
+                {
+                  "delivered": false,
+                  "matched": true,
+                  "subject": "fixture.orders.updated"
+                },
+                {
+                  "delivered": false,
+                  "matched": true,
+                  "subject": "fixture.orders.created.extra"
+                }
+              ],
+              "subscription": "fixture.orders.created",
+              "version": "2.15.3"
+            }
+          },
+          "one_token_wildcard": {
+            "exit": 0,
+            "report": {
+              "loopback_only": true,
+              "matched": true,
+              "observations": [
+                {
+                  "delivered": true,
+                  "matched": true,
+                  "subject": "fixture.orders.created"
+                },
+                {
+                  "delivered": true,
+                  "matched": true,
+                  "subject": "fixture.orders.updated"
+                },
+                {
+                  "delivered": false,
+                  "matched": true,
+                  "subject": "fixture.orders"
+                },
+                {
+                  "delivered": false,
+                  "matched": true,
+                  "subject": "fixture.orders.created.extra"
+                },
+                {
+                  "delivered": false,
+                  "matched": true,
+                  "subject": "fixture.audit.created"
+                }
+              ],
+              "subscription": "fixture.orders.*",
+              "version": "2.15.3"
+            }
+          },
+          "delivery_mismatch": {
+            "exit": 1,
+            "report": {
+              "loopback_only": true,
+              "matched": false,
+              "observations": [
+                {
+                  "delivered": true,
+                  "matched": false,
+                  "subject": "fixture.orders.created"
+                },
+                {
+                  "delivered": false,
+                  "matched": false,
+                  "subject": "fixture.orders.updated"
+                }
+              ],
+              "subscription": "fixture.orders.created",
+              "version": "2.15.3"
+            }
+          },
+          "unknown_wildcard": {
+            "exit": 2,
+            "report": null
+          },
+          "unreviewed_prefix": {
+            "exit": 2,
+            "report": null
+          },
+          "wildcard_publication": {
+            "exit": 2,
+            "report": null
+          },
+          "duplicate_publication": {
+            "exit": 2,
+            "report": null
+          },
+          "duplicate_json_key": {
+            "exit": 2,
+            "report": null
+          },
+          "outside_workspace": {
+            "exit": 2,
+            "report": null
+          },
+          "symlink_fixture": {
+            "exit": 2,
+            "report": null
+          },
+          "hardlink_fixture": {
+            "exit": 2,
+            "report": null
+          },
+          "same_size_tampered_runtime": {
+            "exit": 2,
+            "report": null
+          }
+        }
+      },
+      "reviewed_intake_sha256": "d150dbb47472d289ee22d031ff4e8d2785eb17b68252bbe105930084bff20c4d",
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_nats_subject_delivery.py": "b5e7294fa73cc1ad6be0f18ccf739ccfb2c72543a2a2465e2730878c4a9de9fb",
+        "skills/nats-subject-delivery-review/SKILL.md": "a50c1d3c61a94c3f41cd7b5b6147448fc591be3dfbdf706a09a6c3f739a4ea29",
+        "tools/nats-subject-delivery/README.md": "e50115e7397fef7d72dc02e834b44c4fee3b8fadc4ff56802e5cadfee711fb67",
+        "tools/nats-subject-delivery/check.py": "21b1deb35d77f59fa02b9e59be6c172af6e5cda7ee413ffc73c3156d9e869d2c",
+        "tools/nats-subject-delivery/worker.py": "433374152640dd7d49b263e5bfdf10732d67e9da5746ddf45ad368550d85cbd5"
+      }
+    },
+    "mdformat-commonmark-style-review": {
+      "code_formatters": [],
+      "version": "1.0.0",
+      "license": "MIT",
+      "runtime": "Debian CPython 3.13.5",
+      "publisher_revision": "82912cdaea4fb830f751504486a7879c70526547",
+      "releases": [
+        {
+          "name": "mdformat",
+          "version": "1.0.0",
+          "source_revision": "82912cdaea4fb830f751504486a7879c70526547"
+        },
+        {
+          "name": "markdown-it-py",
+          "version": "4.3.0",
+          "source_revision": "d504583a458edfa399ee800074244fceec288862"
+        },
+        {
+          "name": "mdurl",
+          "version": "0.1.2",
+          "source_revision": "596bf1c8752de45fa576a52c315d6d8cc5bb1a4e"
+        }
+      ],
+      "wheel_sha256": {
+        "markdown_it_py-4.3.0-py3-none-any.whl": "7aa1511a46c39138de78d9eba92ce47e63124d8003fc98b3a351909e04239efa",
+        "mdformat-1.0.0-py3-none-any.whl": "bca015d65a1d063a02e885a91daee303057bc7829c2cd37b2075a50dbb65944b",
+        "mdurl-0.1.2-py3-none-any.whl": "84008a41e51615a49fc9966191ff91509e3c40b939176e643fd50a5c2196b8f8"
+      },
+      "package_member_comparison": [
+        {
+          "package": "mdformat",
+          "matched_package_members": 17,
+          "archive_sha256": "f09a24983718e5d65bee1579a01b50a784396a46f06885206276faefac9a8d54"
+        },
+        {
+          "package": "markdown-it-py",
+          "matched_package_members": 68,
+          "archive_sha256": "aa1ebce6a36b1865fae07ff5d42df9c1ce47eb1b633a4260404dc1de095b9cc5"
+        },
+        {
+          "package": "mdurl",
+          "matched_package_members": 7,
+          "archive_sha256": "55b31bc1fd60fa40ba83f0786cd43f7f4c772d976e407fbf40134add336d8187"
+        }
+      ],
+      "osv_exact_version_matches": [],
+      "scope": "Fixed CommonMark profile and exact pure wheel closure, synthetic Markdown only, isolated kernel network",
+      "skill": "mdformat-commonmark-style-review",
+      "tool": "hukkin/mdformat",
+      "source": "https://github.com/hukkin/mdformat",
+      "revision": "82912cdaea4fb830f751504486a7879c70526547",
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "canonical": {
+            "exit": 0,
+            "status": "matched",
+            "version": "1.0.0",
+            "canonical": true,
+            "expected_digest_matched": true,
+            "formatted_sha256": "a51267c65d701d40a882d86d758b2ad4630dfb56b243638d210bb2d83a83f85e"
+          },
+          "style_drift": {
+            "exit": 1,
+            "status": "format-drift",
+            "version": "1.0.0",
+            "canonical": false,
+            "expected_digest_matched": true,
+            "formatted_sha256": "a51267c65d701d40a882d86d758b2ad4630dfb56b243638d210bb2d83a83f85e"
+          },
+          "wrong_expectation": {
+            "exit": 1,
+            "status": "mismatch",
+            "version": "1.0.0",
+            "canonical": true,
+            "expected_digest_matched": false,
+            "formatted_sha256": "a51267c65d701d40a882d86d758b2ad4630dfb56b243638d210bb2d83a83f85e"
+          },
+          "code_fence_preserved": {
+            "exit": 0,
+            "status": "matched",
+            "version": "1.0.0",
+            "canonical": true,
+            "expected_digest_matched": true,
+            "formatted_sha256": "74e6c8303e756c78f6ad9c61e32c233d5c2dd67c35fe3978960815c011d7610d"
+          },
+          "oversize": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Expected up to 16 KiB of UTF-8 Markdown without NUL"
+          },
+          "nul_character": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Expected up to 16 KiB of UTF-8 Markdown without NUL"
+          },
+          "duplicate_refused": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Duplicate contract key"
+          },
+          "parent_traversal": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Expected a selected file relative to its approved root"
+          },
+          "symlink_refused": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Could not open a scoped file or start the worker"
+          },
+          "hardlink_refused": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Expected an independently stored regular file"
+          },
+          "intermediate_symlink_refused": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Could not open a scoped file or start the worker"
+          },
+          "wrong_wheel": {
+            "exit": 2,
+            "status": "refused",
+            "reason": "Unreviewed wheel bytes for mdformat-1.0.0-py3-none-any.whl"
+          }
+        }
+      },
+      "reviewed_intake_sha256": "8502895dec7d814710e3d43f11638beed508b7ed2773fc8f19ddc14c067a605d",
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_mdformat_commonmark_contract.py": "846e47938252b1b31a5a47f85fc169df02928e2a0f007c27968c6f9135768de0",
+        "skills/mdformat-commonmark-style-review/SKILL.md": "fd544a880a8aeea36e14c8c218bdb1e14ee21fb4edab4e68bfe39ecdcede7ca6",
+        "tools/mdformat-commonmark-contract/README.md": "15d326ed0487518e5308bb89fb9d40ee98703a48b01a738d3ae403e515a60f10",
+        "tools/mdformat-commonmark-contract/check.py": "9f179fca5c2e6d712acdb92e3ab6dd9ecc6f426d055350d4cd39b1253d1d99e7",
+        "tools/mdformat-commonmark-contract/worker.py": "eeeac39ff2c2cb58601c4124fa676572fe58b8c599d9e37b96f82a5853b605d0"
+      }
+    },
+    "pyarrow-ipc-roundtrip-review": {
+      "advisory_scan": {
+        "additional_inventory": {
+          "Debian:13 gcc-14 source 14.2.0-19": [
+            "DEBIAN-CVE-2026-102010",
+            "DEBIAN-CVE-2026-114690",
+            "DEBIAN-CVE-2026-114691",
+            "DEBIAN-CVE-2026-115455",
+            "DEBIAN-CVE-2026-115456",
+            "DEBIAN-CVE-2026-125709",
+            "DEBIAN-CVE-2026-95619"
+          ],
+          "Debian:13 glibc source 2.41-12+deb13u4": [
+            "DEBIAN-CVE-2010-4756",
+            "DEBIAN-CVE-2018-20796",
+            "DEBIAN-CVE-2019-1010022",
+            "DEBIAN-CVE-2019-1010023",
+            "DEBIAN-CVE-2019-1010024",
+            "DEBIAN-CVE-2019-1010025",
+            "DEBIAN-CVE-2019-9192",
+            "DEBIAN-CVE-2026-100290",
+            "DEBIAN-CVE-2026-115819",
+            "DEBIAN-CVE-2026-121757",
+            "DEBIAN-CVE-2026-121758",
+            "DEBIAN-CVE-2026-124024",
+            "DEBIAN-CVE-2026-126765",
+            "DEBIAN-CVE-2026-18374",
+            "DEBIAN-CVE-2026-19499",
+            "DEBIAN-CVE-2026-19542",
+            "DEBIAN-CVE-2026-5435",
+            "DEBIAN-CVE-2026-6238",
+            "DEBIAN-CVE-2026-6368",
+            "DEBIAN-CVE-2026-6791",
+            "DEBIAN-CVE-2026-77117",
+            "DEBIAN-CVE-2026-80489",
+            "DEBIAN-CVE-2026-84243",
+            "DEBIAN-CVE-2026-8674",
+            "DEBIAN-CVE-2026-86805",
+            "DEBIAN-CVE-2026-89092",
+            "DEBIAN-CVE-2026-95818",
+            "DEBIAN-CVE-2026-97399"
+          ],
+          "FlatBuffers upstream v24.3.6 commit d1867fb4cf7d64b2d3d23b67e86df6ae5d9f993b": [],
+          "utf8proc upstream v2.10.0 commit a1b99daa2a3393884220264c927a48ba1251a9c6": []
+        },
+        "arrow_git_commit_matches": [],
+        "provider": "OSV exact PyPI release, Arrow Git revision and relevant native dependency and host runtime lookups",
+        "pyarrow_26.0.1_matches": [],
+        "scope": "The exact wheel closure includes Arrow, Arrow Python, dataset, compute, Acero, Substrait and Parquet libraries. The operational proof only exercises the uncompressed internal IPC stream on validated bounded arrays. The version list is an upstream build inventory rather than a claim that every listed dependency is incorporated or that the runtime has no advisories.",
+        "vendored_flatbuffers_header_sha256": "0874c5d142b62ce2d954edbfb80de5a793b0c103ab57f4d7b11b8e913514f699",
+        "versioned_source_manifest": {
+          "ABSL": "20250127.0",
+          "AWSSDK": "1.11.778",
+          "AWS_CHECKSUMS": "v0.2.10",
+          "AWS_CRT_CPP": "v0.38.0",
+          "AWS_C_AUTH": "v0.10.1",
+          "AWS_C_CAL": "v0.9.13",
+          "AWS_C_COMMON": "v0.12.6",
+          "AWS_C_COMPRESSION": "v0.3.2",
+          "AWS_C_EVENT_STREAM": "v0.7.0",
+          "AWS_C_HTTP": "v0.10.13",
+          "AWS_C_IO": "v0.26.3",
+          "AWS_C_MQTT": "v0.15.2",
+          "AWS_C_S3": "v0.12.0",
+          "AWS_C_SDKUTILS": "v0.2.4",
+          "AWS_LC": "v1.71.0",
+          "AZURE_SDK": "azure-identity_1.9.0",
+          "BOOST": "1.92.0",
+          "BROTLI": "v1.2.1",
+          "BZIP2": "1.0.8",
+          "CARES": "1.34.6",
+          "GBENCHMARK": "v1.8.3",
+          "GFLAGS": "v2.2.2",
+          "GLOG": "v0.5.0",
+          "GOOGLE_CLOUD_CPP": "v3.2.0",
+          "GRPC": "v1.76.0",
+          "GTEST": "1.18.0",
+          "JEMALLOC": "5.3.0",
+          "LZ4": "v1.10.0",
+          "MIMALLOC": "v3.4.1",
+          "NLOHMANN_JSON": "v3.12.0",
+          "OPENTELEMETRY": "v1.21.0",
+          "OPENTELEMETRY_PROTO": "v1.7.0",
+          "ORC": "2.2.1",
+          "PROTOBUF": "v31.1",
+          "RAPIDJSON": "232389d4f1012dddec4ef84861face2d2ba85709",
+          "RE2": "2023-03-01",
+          "S2N_TLS": "v1.7.0",
+          "SIMDJSON": "v4.6.4",
+          "SNAPPY": "1.2.2",
+          "SUBSTRAIT": "v0.44.0",
+          "THRIFT": "0.24.0",
+          "URIPARSER": "1.0.2",
+          "UTF8PROC": "v2.10.0",
+          "WIL": "v1.0.250325.1",
+          "XSIMD": "14.2.0",
+          "ZLIB": "1.3.1",
+          "ZSTD": "1.5.7"
+        },
+        "versioned_source_manifest_sha256": "4db010f3cb3cd9e36ac72d8b921d48ae9fd50b2e28b00969bdd03a1d40164bc7"
+      },
+      "attribution": "The Apache Software Foundation and Apache Arrow contributors. Wheel LICENSE and NOTICE include third-party obligations retained by the installed artifact.",
+      "cost_incremental_usd": 0,
+      "dedup": "This proof binds PyArrow IPC typed replay. It is distinct from DuckDB schema checks and Polars join cardinality.",
+      "license": "Apache-2.0",
+      "license_source": "https://github.com/apache/arrow/blob/9e5d6978e9acf372cc989aaaf94e863fe8582c90/LICENSE.txt",
+      "native_closure": {
+        "host_and_interpreter": [
+          {
+            "file": "/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
+            "origin": "host-library",
+            "sha256": "c8438e4fde1934e61c88311633f00949ff645d5c04cdb8671fa3d78164d2f307"
+          },
+          {
+            "file": "/lib/x86_64-linux-gnu/libc.so.6",
+            "origin": "host-library",
+            "sha256": "9792e3cbb541c8f44c7acf5f14f4022ea62998ecc787d326bed4d8b6547dfd92"
+          },
+          {
+            "file": "/lib/x86_64-linux-gnu/libdl.so.2",
+            "origin": "host-library",
+            "sha256": "295fa521a03cd2faa99974f378c9e23dd622021ec7d32bcad4f8ea61aec8a872"
+          },
+          {
+            "file": "/lib/x86_64-linux-gnu/libgcc_s.so.1",
+            "origin": "host-library",
+            "sha256": "30c61ab012a4241bed033725a09b61f5fdd3bb7df95ee852d0b096520524c7af"
+          },
+          {
+            "file": "/lib/x86_64-linux-gnu/libm.so.6",
+            "origin": "host-library",
+            "sha256": "6d567d53e895273ca14a1f9dc164fc6c8d39aed2f60aa46a733c2784228915f3"
+          },
+          {
+            "file": "/lib/x86_64-linux-gnu/libpthread.so.0",
+            "origin": "host-library",
+            "sha256": "85e21f7dba0394411d00959176fd18b470e575b0b05f1f4f41e5636802ce0500"
+          },
+          {
+            "file": "/lib/x86_64-linux-gnu/librt.so.1",
+            "origin": "host-library",
+            "sha256": "7b7b84d1aedda0e0b2bdfc68844362782132180b8f02be1300e21e77572e514b"
+          },
+          {
+            "file": "/lib/x86_64-linux-gnu/libstdc++.so.6.0.33",
+            "origin": "host-library",
+            "sha256": "972bb2a18b71140dab0240f8a1f68ab3fb1d56bcd4c4f824a91b70888faf5a00"
+          },
+          {
+            "file": "/lib/x86_64-linux-gnu/libutil.so.1",
+            "origin": "host-library",
+            "sha256": "e3981d10efd152a53f083e38f5f9ddde7a049c85d0ab388a5eec91b52fc98a11"
+          },
+          {
+            "file": "bin/python3.12",
+            "origin": "cpython",
+            "sha256": "fa67443527ed9647f760d807e2a38f26340757123e643c4639cf273ed15d5ea7"
+          }
+        ],
+        "status": "passed",
+        "wheel_native_files": [
+          {
+            "file": "pyarrow/lib.cpython-312-x86_64-linux-gnu.so",
+            "matches_installed_mapping_and_wheel_record": true,
+            "sha256": "fed5cc774f08312c3543222c31fcc2a3b8f94dbcdec3e0d0f5126760e840b038"
+          },
+          {
+            "file": "pyarrow/libarrow.so.2600",
+            "matches_installed_mapping_and_wheel_record": true,
+            "sha256": "4eb65cfa2137cf40308a54000657341ab06ebf70e5fe5214f2cde7138fb6079a"
+          },
+          {
+            "file": "pyarrow/libarrow_acero.so.2600",
+            "matches_installed_mapping_and_wheel_record": true,
+            "sha256": "c091d8abf5827e6ca8a94e9878745b18741c5ff7f98a4eb62be3c8c4b9d4e09d"
+          },
+          {
+            "file": "pyarrow/libarrow_compute.so.2600",
+            "matches_installed_mapping_and_wheel_record": true,
+            "sha256": "a6ac8e2e4818ed73c3b5efe0263c38c477657fe2c195c7e70da030aa8546913b"
+          },
+          {
+            "file": "pyarrow/libarrow_dataset.so.2600",
+            "matches_installed_mapping_and_wheel_record": true,
+            "sha256": "de15b768f5fe0c187f054ccc3f2182825365fe1e9c23c795ae65f6f0c503ab10"
+          },
+          {
+            "file": "pyarrow/libarrow_python.so.2600",
+            "matches_installed_mapping_and_wheel_record": true,
+            "sha256": "e11d382bb77cbad05f27393a2dcbf8f3a7cb32e0d4ce62615959e4c7bf5a2349"
+          },
+          {
+            "file": "pyarrow/libarrow_substrait.so.2600",
+            "matches_installed_mapping_and_wheel_record": true,
+            "sha256": "2f1ec132c2a9dc97e265aff4e4e94624c3026cbe644aae583c16d4c4c53a186c"
+          },
+          {
+            "file": "pyarrow/libparquet.so.2600",
+            "matches_installed_mapping_and_wheel_record": true,
+            "sha256": "c91883d2a4d5b1419e8dc14be7ab122d47c40390b57ea681f158cf6590f88422"
+          }
+        ],
+        "wheel_sha256": "c718bf97a92a6dea97fd1062c3b9f9e2e83cb9cc926e752289fa4ffff41738f9"
+      },
+      "package_pins": [
+        {
+          "artifact": "pyarrow-26.0.1-cp312-cp312-manylinux_2_28_x86_64.whl",
+          "license": "Apache-2.0",
+          "mandatory_python_dependencies": [],
+          "name": "pyarrow",
+          "sha256": "c718bf97a92a6dea97fd1062c3b9f9e2e83cb9cc926e752289fa4ffff41738f9",
+          "url": "https://files.pythonhosted.org/packages/d3/79/e2fc9b1317b7a21e7bcd57eb035cac3fe72f47af3efe2ec3b4dea9a08a04/pyarrow-26.0.1-cp312-cp312-manylinux_2_28_x86_64.whl",
+          "version": "26.0.1",
+          "wheel_attestation": "Publisher wheel endpoint supplies the SHA-256. The PyPI integrity endpoint did not provide an attestation for this wheel."
+        }
+      ],
+      "permissions": "Read one authorized synthetic UTF-8 JSON fixture of up to 16 KiB, generate the Arrow IPC stream in memory, report typed replay and digest. The probe uses only its private fixture directory, exact mounted wheel installation and host runtime. The sandbox has independent network and PID namespaces. No externally supplied binary IPC, filesystem Arrow operations, provider, credentials or repository writes.",
+      "publisher": "Apache Software Foundation",
+      "publisher_evidence": "https://github.com/apache/arrow/blob/9e5d6978e9acf372cc989aaaf94e863fe8582c90/python/pyarrow/ipc.py",
+      "publisher_scope": "Native Arrow IPC V5 stream writes and reads in memory using the publisher wheel. The fixture selects one dictionary<int8, string> label and one signed int64 measurement, both nullable.",
+      "revision": "9e5d6978e9acf372cc989aaaf94e863fe8582c90",
+      "runtime": "CPython 3.12.14/Linux x86_64 plus Arrow C++ 26.0.1, ABI 2600.1.0 and manylinux_2_28 wheel. Observed mapped executable and shared library digests included.",
+      "source": "https://github.com/apache/arrow",
+      "source_authentication": {
+        "publisher_source_url": "https://dlcdn.apache.org/arrow/arrow-26.0.1/apache-arrow-26.0.1.tar.gz",
+        "source_archive_sha256": "1dd1b6701d9de58a4ed82b107539682f46ef6b9e22747e18e03204125c05a987",
+        "source_archive_signature": {
+          "key_fingerprint": "A2AC7132B5DA7C273A7A147665F4A8CA9769ECD7",
+          "key_source": "https://downloads.apache.org/arrow/KEYS",
+          "keys_sha256": "32aadf060e800bb95998cb08561939d7aebbaf5445097d814fb01af959e89501",
+          "verified": true
+        },
+        "wheel_ipc_and_init_equal_to_publisher_source": true
+      },
+      "version": "26.0.1",
+      "skill": "pyarrow-ipc-roundtrip-review",
+      "tool": "apache/arrow",
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "all_null_dictionary": {
+            "exit": 0,
+            "report": {
+              "batches": 1,
+              "dictionary_index_type": "int8",
+              "dictionary_size": 0,
+              "dictionary_value_type": "string",
+              "differing": [],
+              "ipc_bytes": 640,
+              "ipc_sha256": "7e5db09330d727df2c0255a19ce0a50954191b8a1f717812be023f501bdbe04e",
+              "label_nulls": 2,
+              "measurement_nulls": 2,
+              "measurement_type": "int64",
+              "rows": 2,
+              "schema_preserved": true,
+              "status": "matched",
+              "version": "26.0.1"
+            }
+          },
+          "boolean_measurement": {
+            "exit": 2,
+            "report": null
+          },
+          "dictionary_and_int64_limits": {
+            "exit": 0,
+            "report": {
+              "batches": 1,
+              "dictionary_index_type": "int8",
+              "dictionary_size": 2,
+              "dictionary_value_type": "string",
+              "differing": [],
+              "ipc_bytes": 696,
+              "ipc_sha256": "09cfa03b2bb3853ab1fcb898ff6cc0a550aecdf6f8c0e0e92b88c5001e776aee",
+              "label_nulls": 1,
+              "measurement_nulls": 1,
+              "measurement_type": "int64",
+              "rows": 5,
+              "schema_preserved": true,
+              "status": "matched",
+              "version": "26.0.1"
+            }
+          },
+          "dictionary_order_mismatch": {
+            "exit": 1,
+            "report": {
+              "batches": 1,
+              "dictionary_index_type": "int8",
+              "dictionary_size": 2,
+              "dictionary_value_type": "string",
+              "differing": [
+                "dictionary"
+              ],
+              "ipc_bytes": 696,
+              "ipc_sha256": "09cfa03b2bb3853ab1fcb898ff6cc0a550aecdf6f8c0e0e92b88c5001e776aee",
+              "label_nulls": 1,
+              "measurement_nulls": 1,
+              "measurement_type": "int64",
+              "rows": 5,
+              "schema_preserved": true,
+              "status": "mismatch",
+              "version": "26.0.1"
+            }
+          },
+          "duplicate_json_field": {
+            "exit": 2,
+            "report": null
+          },
+          "excess_rows": {
+            "exit": 2,
+            "report": null
+          },
+          "external_directory_symlink": {
+            "exit": 2,
+            "report": null
+          },
+          "external_hardlink": {
+            "exit": 2,
+            "report": null
+          },
+          "external_symlink": {
+            "exit": 2,
+            "report": null
+          },
+          "null_validity_mismatch": {
+            "exit": 1,
+            "report": {
+              "batches": 1,
+              "dictionary_index_type": "int8",
+              "dictionary_size": 2,
+              "dictionary_value_type": "string",
+              "differing": [
+                "values"
+              ],
+              "ipc_bytes": 696,
+              "ipc_sha256": "09cfa03b2bb3853ab1fcb898ff6cc0a550aecdf6f8c0e0e92b88c5001e776aee",
+              "label_nulls": 1,
+              "measurement_nulls": 1,
+              "measurement_type": "int64",
+              "rows": 5,
+              "schema_preserved": true,
+              "status": "mismatch",
+              "version": "26.0.1"
+            }
+          },
+          "outside_workspace": {
+            "exit": 2,
+            "report": null
+          },
+          "raw_ipc_payload_refused": {
+            "exit": 2,
+            "report": null
+          }
+        }
+      },
+      "reviewed_intake_sha256": "cdc6743a7f2a6b818a8620345f93c6f78f36c0d6f7732485288a4844fc3026b0",
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_pyarrow_ipc_roundtrip.py": "29c449ac72ac46c3ea8850d4baab945515b8066cd1d3ea74437165dee06cee30",
+        "skills/pyarrow-ipc-roundtrip-review/SKILL.md": "3b7d69c4d28441075ed198923d9bcdcbb86de398c02df3a105493738b37025d4",
+        "tools/pyarrow-ipc-roundtrip/README.md": "1062155d3238c6ef32a299d7ea8262091924829328118d89b213c5d655737bf4",
+        "tools/pyarrow-ipc-roundtrip/check.py": "eec9588dbeb5095684e05d4bfe45eec95ced038bdb5a848efc89e14015801be8",
+        "tools/pyarrow-ipc-roundtrip/requirements.lock": "7872607ffda288db0f33ca6ea7d2ff8038c8e2ca4c9490fd0b7cda27ab96e744"
+      }
+    },
+    "wasmtime-i32-add-review": {
+      "version": "48.0.11",
+      "revision": "4a166e807614dfd4fd21a7deff9b53983e1b7651",
+      "source": "https://github.com/bytecodealliance/wasmtime/tree/4a166e807614dfd4fd21a7deff9b53983e1b7651",
+      "publisher": "Bytecode Alliance Wasmtime maintainers",
+      "publisher_scope": "Wasmtime CLI typed invocation of a fixed no-import i32 addition module with wrapping arithmetic.",
+      "publisher_evidence": {
+        "release": "https://github.com/bytecodealliance/wasmtime/releases/tag/v48.0.11",
+        "release_api": "https://api.github.com/repos/bytecodealliance/wasmtime/releases/469711098",
+        "asset_digest_match": true,
+        "immutable_release": true,
+        "source_commit_signature": "Verified valid by publisher GitHub commit API",
+        "cli_version": "wasmtime 48.0.11 (4a166e807 2026-12-04)",
+        "cargo_lock_sha256": "8d3910b13910697b8a9dca74f3a8b45c822a670f0a4a3a823212730eb47fff89",
+        "license_archive_source_match": true,
+        "published_at": "2026-12-04T21:00:36Z"
+      },
+      "license": "Apache-2.0 WITH LLVM-exception",
+      "license_source": "https://github.com/bytecodealliance/wasmtime/blob/4a166e807614dfd4fd21a7deff9b53983e1b7651/LICENSE",
+      "attribution": "Bytecode Alliance. Preserve the official release license with its executable.",
+      "package_pins": [
+        {
+          "file": "wasmtime-v48.0.11-x86_64-linux.tar.xz",
+          "sha256": "662d75719d9619feb70f4b365592c195dc9f62adf9707d4c7f10b0feac938192",
+          "url": "https://github.com/bytecodealliance/wasmtime/releases/download/v48.0.11/wasmtime-v48.0.11-x86_64-linux.tar.xz"
+        },
+        {
+          "file": "wasmtime",
+          "bytes": 70514328,
+          "sha256": "a32f0f215d7060f0ba128b8cc10c8b147664d412c520c00460863a5610902d40"
+        }
+      ],
+      "permissions": "One authorized relative JSON fixture up to 1024 bytes. A fixed no-import i32 function, fuel 64, one instance, no guest linear memory or tables, WASI flags disabled. Fresh read-only mounts for the private verified executable, six exact host libraries and generated module in a separate network namespace.",
+      "runtime": "Official Wasmtime CLI LTS 48.0.11 on Debian 13 x86-64 with six checksum-verified host libraries, CPython 3.13.5 guard and Bubblewrap.",
+      "dedup": "Existing WABT capability validates reference types without execution. This capability executes one fixed wrapping addition using a different reviewed engine and compares its signed result.",
+      "advisory_scan": {
+        "date_utc": "2026-12-05",
+        "osv_exact_coordinates": [
+          {
+            "query": {
+              "package": {
+                "name": "wasmtime",
+                "ecosystem": "crates.io"
+              },
+              "version": "48.0.11"
+            },
+            "ids": []
+          },
+          {
+            "query": {
+              "package": {
+                "name": "wasmtime-c-api-impl",
+                "ecosystem": "crates.io"
+              },
+              "version": "48.0.11"
+            },
+            "ids": []
+          },
+          {
+            "query": {
+              "package": {
+                "name": "wasmtime-cli",
+                "ecosystem": "crates.io"
+              },
+              "version": "48.0.11"
+            },
+            "ids": []
+          },
+          {
+            "query": {
+              "package": {
+                "ecosystem": "crates.io",
+                "name": "cranelift-codegen"
+              },
+              "version": "0.135.11"
+            },
+            "ids": []
+          },
+          {
+            "query": {
+              "package": {
+                "ecosystem": "crates.io",
+                "name": "cranelift-frontend"
+              },
+              "version": "0.135.11"
+            },
+            "ids": []
+          },
+          {
+            "query": {
+              "package": {
+                "ecosystem": "crates.io",
+                "name": "memmap2"
+              },
+              "version": "0.9.11"
+            },
+            "ids": []
+          },
+          {
+            "query": {
+              "package": {
+                "ecosystem": "crates.io",
+                "name": "object"
+              },
+              "version": "0.37.3"
+            },
+            "ids": []
+          },
+          {
+            "query": {
+              "package": {
+                "ecosystem": "crates.io",
+                "name": "object"
+              },
+              "version": "0.39.0"
+            },
+            "ids": []
+          },
+          {
+            "query": {
+              "package": {
+                "ecosystem": "crates.io",
+                "name": "pulley-interpreter"
+              },
+              "version": "48.0.11"
+            },
+            "ids": []
+          },
+          {
+            "query": {
+              "package": {
+                "ecosystem": "crates.io",
+                "name": "rustix"
+              },
+              "version": "0.38.43"
+            },
+            "ids": []
+          },
+          {
+            "query": {
+              "package": {
+                "ecosystem": "crates.io",
+                "name": "rustix"
+              },
+              "version": "1.1.4"
+            },
+            "ids": [
+              "RUSTSEC-2026-0486"
+            ]
+          },
+          {
+            "query": {
+              "package": {
+                "ecosystem": "crates.io",
+                "name": "wasm-encoder"
+              },
+              "version": "0.244.0"
+            },
+            "ids": []
+          },
+          {
+            "query": {
+              "package": {
+                "ecosystem": "crates.io",
+                "name": "wasm-encoder"
+              },
+              "version": "0.254.2"
+            },
+            "ids": []
+          },
+          {
+            "query": {
+              "package": {
+                "ecosystem": "crates.io",
+                "name": "wasmparser"
+              },
+              "version": "0.228.0"
+            },
+            "ids": []
+          },
+          {
+            "query": {
+              "package": {
+                "ecosystem": "crates.io",
+                "name": "wasmparser"
+              },
+              "version": "0.244.0"
+            },
+            "ids": []
+          },
+          {
+            "query": {
+              "package": {
+                "ecosystem": "crates.io",
+                "name": "wasmparser"
+              },
+              "version": "0.254.2"
+            },
+            "ids": []
+          },
+          {
+            "query": {
+              "package": {
+                "ecosystem": "crates.io",
+                "name": "wasmtime-environ"
+              },
+              "version": "48.0.11"
+            },
+            "ids": []
+          },
+          {
+            "query": {
+              "package": {
+                "ecosystem": "crates.io",
+                "name": "wasmtime-wasi"
+              },
+              "version": "48.0.11"
+            },
+            "ids": []
+          },
+          {
+            "query": {
+              "package": {
+                "ecosystem": "crates.io",
+                "name": "wast"
+              },
+              "version": "35.0.2"
+            },
+            "ids": []
+          },
+          {
+            "query": {
+              "package": {
+                "ecosystem": "crates.io",
+                "name": "wast"
+              },
+              "version": "254.0.2"
+            },
+            "ids": []
+          },
+          {
+            "query": {
+              "package": {
+                "ecosystem": "crates.io",
+                "name": "wat"
+              },
+              "version": "1.254.2"
+            },
+            "ids": []
+          },
+          {
+            "query": {
+              "package": {
+                "ecosystem": "Debian:13",
+                "name": "glibc"
+              },
+              "version": "2.41-12+deb13u4"
+            },
+            "ids": [
+              "DEBIAN-CVE-2010-4756",
+              "DEBIAN-CVE-2018-20796",
+              "DEBIAN-CVE-2019-1010022",
+              "DEBIAN-CVE-2019-1010023",
+              "DEBIAN-CVE-2019-1010024",
+              "DEBIAN-CVE-2019-1010025",
+              "DEBIAN-CVE-2019-9192",
+              "DEBIAN-CVE-2026-100290",
+              "DEBIAN-CVE-2026-115819",
+              "DEBIAN-CVE-2026-121757",
+              "DEBIAN-CVE-2026-121758",
+              "DEBIAN-CVE-2026-124024",
+              "DEBIAN-CVE-2026-126765",
+              "DEBIAN-CVE-2026-18374",
+              "DEBIAN-CVE-2026-19499",
+              "DEBIAN-CVE-2026-19542",
+              "DEBIAN-CVE-2026-5435",
+              "DEBIAN-CVE-2026-6238",
+              "DEBIAN-CVE-2026-6368",
+              "DEBIAN-CVE-2026-6791",
+              "DEBIAN-CVE-2026-77117",
+              "DEBIAN-CVE-2026-80489",
+              "DEBIAN-CVE-2026-84243",
+              "DEBIAN-CVE-2026-8674",
+              "DEBIAN-CVE-2026-86805",
+              "DEBIAN-CVE-2026-89092",
+              "DEBIAN-CVE-2026-95818",
+              "DEBIAN-CVE-2026-97399"
+            ]
+          },
+          {
+            "query": {
+              "package": {
+                "ecosystem": "Debian:13",
+                "name": "gcc-14"
+              },
+              "version": "14.2.0-19"
+            },
+            "ids": [
+              "DEBIAN-CVE-2026-102010",
+              "DEBIAN-CVE-2026-114690",
+              "DEBIAN-CVE-2026-114691",
+              "DEBIAN-CVE-2026-115455",
+              "DEBIAN-CVE-2026-115456",
+              "DEBIAN-CVE-2026-125709",
+              "DEBIAN-CVE-2026-95619"
+            ]
+          }
+        ],
+        "readiness_scope": "Patched official LTS selected over affected v51.0.0. Exact LTS main crates had zero matches in this targeted query. rustix xattr advisory RUSTSEC-2026-0486 and Debian native advisories remain documented. Only the generated no-import arithmetic module was accepted."
+      },
+      "case_replay_sha256": "43879e7516cd612219cdaefcd51dba8fd72deca42e530a01ab29e325ed9550b5",
+      "runtime_manifest_sha256": "c95e20dcdb77155c10f1365489dcca605d744a0f047064a48fb494fb110ab107",
+      "cost_incremental_usd": 0,
+      "skill": "wasmtime-i32-add-review",
+      "tool": "bytecodealliance/wasmtime",
+      "execution": {
+        "status": "passed",
+        "cases": {
+          "addition": {
+            "exit": 0,
+            "report": {
+              "actual": 42,
+              "expected": 42,
+              "export": "add_i32",
+              "status": "passed",
+              "type": "i32",
+              "version": "48.0.11"
+            }
+          },
+          "signed": {
+            "exit": 0,
+            "report": {
+              "actual": -4,
+              "expected": -4,
+              "export": "add_i32",
+              "status": "passed",
+              "type": "i32",
+              "version": "48.0.11"
+            }
+          },
+          "positive_wrap": {
+            "exit": 0,
+            "report": {
+              "actual": -2147483648,
+              "expected": -2147483648,
+              "export": "add_i32",
+              "status": "passed",
+              "type": "i32",
+              "version": "48.0.11"
+            }
+          },
+          "negative_wrap": {
+            "exit": 0,
+            "report": {
+              "actual": 2147483647,
+              "expected": 2147483647,
+              "export": "add_i32",
+              "status": "passed",
+              "type": "i32",
+              "version": "48.0.11"
+            }
+          },
+          "wrong_expectation": {
+            "exit": 1,
+            "report": {
+              "actual": 42,
+              "expected": 43,
+              "export": "add_i32",
+              "status": "arithmetic-mismatch",
+              "type": "i32",
+              "version": "48.0.11"
+            }
+          },
+          "i32_out_of_range": {
+            "exit": 2,
+            "report": null
+          },
+          "boolean": {
+            "exit": 2,
+            "report": null
+          },
+          "decimal": {
+            "exit": 2,
+            "report": null
+          },
+          "supplied_module": {
+            "exit": 2,
+            "report": null
+          },
+          "duplicate_key": {
+            "exit": 2,
+            "report": null
+          },
+          "oversize": {
+            "exit": 2,
+            "report": null
+          },
+          "outside": {
+            "exit": 2,
+            "report": null
+          },
+          "absolute": {
+            "exit": 2,
+            "report": null
+          },
+          "symlink": {
+            "exit": 2,
+            "report": null
+          },
+          "directory_symlink": {
+            "exit": 2,
+            "report": null
+          },
+          "hardlink": {
+            "exit": 2,
+            "report": null
+          },
+          "fifo": {
+            "exit": 2,
+            "report": null
+          },
+          "engine_digest": {
+            "exit": 2,
+            "report": null
+          }
+        }
+      },
+      "reviewed_intake_sha256": "9da8e55dcc716ceb9336fa7923f637799c6d7691492b576d190a2e47700a9a69",
+      "status": "passed",
+      "tracked_sources": {
+        "scripts/probe_wasmtime_i32_add.py": "86827451e8ee286246bb2d4f52b8074cde400b71e3eb9995fb4204c5a645a5be",
+        "skills/wasmtime-i32-add-review/SKILL.md": "28a2777957c13985d02c32c4efff924011665f846ffe5cd11a4b82a525a5d5b3",
+        "tools/wasmtime-i32-add/README.md": "cd19cc034543a0bdbb91051b862ea6b184a06be9ac4ebcbe52c3e7424044e315",
+        "tools/wasmtime-i32-add/check.py": "265c604c6ed2b207886c68d0f13bacbb724ec189aa8675975f22656f3d8ecb75",
+        "tools/wasmtime-i32-add/runtime-lock.json": "c95e20dcdb77155c10f1365489dcca605d744a0f047064a48fb494fb110ab107"
+      }
+    }
+  },
+  "observations": [
+    {
+      "id": "skill:hadolint-dockerfile-policy-review",
+      "source_sha256": "bce6dc60d095d5732f3f0b81c588af77080b1f2480e0b894f6423cf6e746e961",
+      "status": "passed",
+      "evidence": "hadolint-dockerfile-policy-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "hadolint/hadolint",
+      "source_sha256": "20bdee750225d874368f24a0adabb90e2b2e9acbd0b4c477d66b04a301bf7aaf",
+      "status": "passed",
+      "evidence": "hadolint-dockerfile-policy-review",
+      "installed": true,
+      "version": "2.15.1"
+    },
+    {
+      "id": "skill:isort-import-profile-review",
+      "source_sha256": "0e01a16ed13d8c6ca71dd53960b86e912972d359aa61306c70a6ea01a84fdd3d",
+      "status": "passed",
+      "evidence": "isort-import-profile-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "PyCQA/isort",
+      "source_sha256": "c40c96f385aa6c386ce9c611649f4c3cfd5d4a1b1a11a77b2b00240b63dbad97",
+      "status": "passed",
+      "evidence": "isort-import-profile-review",
+      "installed": true,
+      "version": "9.0.2"
+    },
+    {
+      "id": "skill:nats-subject-delivery-review",
+      "source_sha256": "300f1a6dc8337461759e2297b27de1f3dbf22ddd7c3c571b0d3e8d5ebcc053a6",
+      "status": "passed",
+      "evidence": "nats-subject-delivery-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "nats-io/nats-server",
+      "source_sha256": "95acba363fe9ee402d9b9b011f4d131aa0eebf4c6b10dc3ff4169ee9ce88d6a7",
+      "status": "passed",
+      "evidence": "nats-subject-delivery-review",
+      "installed": true,
+      "version": "2.15.3"
+    },
+    {
+      "id": "skill:mdformat-commonmark-style-review",
+      "source_sha256": "646a88d95e97ec57eb42db60aa3b5e85e18edef106f5146a196dfeebfe99e0a0",
+      "status": "passed",
+      "evidence": "mdformat-commonmark-style-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "hukkin/mdformat",
+      "source_sha256": "1fa762d85f60b279224b59c19f7cd75a89092f960e9ebddd4224ed78857c160b",
+      "status": "passed",
+      "evidence": "mdformat-commonmark-style-review",
+      "installed": true,
+      "version": "1.0.0"
+    },
+    {
+      "id": "skill:pyarrow-ipc-roundtrip-review",
+      "source_sha256": "0b2488ff20c696fc11ce0dfdb7db90c697712f679bdfc3de37cbcbaa5ca396ff",
+      "status": "passed",
+      "evidence": "pyarrow-ipc-roundtrip-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "apache/arrow",
+      "source_sha256": "a73163ea11b47d55adf0c9f403bcfd287bc7cfc68939c995cf7ef708dd69e99c",
+      "status": "passed",
+      "evidence": "pyarrow-ipc-roundtrip-review",
+      "installed": true,
+      "version": "26.0.1"
+    },
+    {
+      "id": "skill:wasmtime-i32-add-review",
+      "source_sha256": "4c6e995016dfe3aa2b7c2f2e94e1d30d05e848c764be0fd8262b76fec7bc5e11",
+      "status": "passed",
+      "evidence": "wasmtime-i32-add-review",
+      "installed": null,
+      "version": null
+    },
+    {
+      "id": "bytecodealliance/wasmtime",
+      "source_sha256": "6f90f2b066909f211cdf842c87ff29cf29bfc14c75e637fe69c17234b71ceeac",
+      "status": "passed",
+      "evidence": "wasmtime-i32-add-review",
+      "installed": true,
+      "version": "48.0.11"
+    }
+  ],
+  "local_routes": [
+    {
+      "prompt": "Audit this Dockerfile policy with Hadolint in this repository",
+      "skill": "hadolint-dockerfile-policy-review",
+      "tool": "hadolint/hadolint"
+    },
+    {
+      "prompt": "افحص سياسة Dockerfile بواسطة Hadolint في هذا المستودع",
+      "skill": "hadolint-dockerfile-policy-review",
+      "tool": "hadolint/hadolint"
+    },
+    {
+      "prompt": "Audit the isort import grouping profile in this repository",
+      "skill": "isort-import-profile-review",
+      "tool": "PyCQA/isort"
+    },
+    {
+      "prompt": "افحص ترتيب الاستيراد باستخدام isort في هذا المستودع",
+      "skill": "isort-import-profile-review",
+      "tool": "PyCQA/isort"
+    },
+    {
+      "prompt": "Audit NATS subject delivery in this repository",
+      "skill": "nats-subject-delivery-review",
+      "tool": "nats-io/nats-server"
+    },
+    {
+      "prompt": "افحص تسليم موضوع NATS في هذا المستودع",
+      "skill": "nats-subject-delivery-review",
+      "tool": "nats-io/nats-server"
+    },
+    {
+      "prompt": "Audit mdformat CommonMark formatting in this repository",
+      "skill": "mdformat-commonmark-style-review",
+      "tool": "hukkin/mdformat"
+    },
+    {
+      "prompt": "افحص تنسيق CommonMark عبر mdformat في هذا المستودع",
+      "skill": "mdformat-commonmark-style-review",
+      "tool": "hukkin/mdformat"
+    },
+    {
+      "prompt": "Audit the Arrow IPC roundtrip in this repository.",
+      "skill": "pyarrow-ipc-roundtrip-review",
+      "tool": "apache/arrow"
+    },
+    {
+      "prompt": "افحص إعادة قراءة Arrow IPC في هذا المستودع.",
+      "skill": "pyarrow-ipc-roundtrip-review",
+      "tool": "apache/arrow"
+    },
+    {
+      "prompt": "Audit Wasmtime i32 addition in this repository",
+      "skill": "wasmtime-i32-add-review",
+      "tool": "bytecodealliance/wasmtime"
+    },
+    {
+      "prompt": "افحص جمع i32 عبر Wasmtime في هذا المستودع",
+      "skill": "wasmtime-i32-add-review",
+      "tool": "bytecodealliance/wasmtime"
+    }
+  ]
+}

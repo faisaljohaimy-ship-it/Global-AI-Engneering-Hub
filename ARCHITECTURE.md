@@ -1,5 +1,75 @@
 # F1 Engineering Architecture
 
+## Engineering constitution for Codex and Claude Code
+
+This section is a mandatory session contract for Codex and Claude Code when
+their active checkout is this repository. It also applies to an authorized
+linked project only once that project has installed a reviewed, version-pinned
+F1 entry point. It does not grant account access, permissions, spend or release
+authority. The root [AGENTS.md](AGENTS.md) points Codex here; Claude Code starts
+from [CLAUDE.md](CLAUDE.md), which imports the shared repository instructions.
+
+1. **Start in the current session.** Before engineering work, identify the active
+   checkout, revision and scope. Apply F1 to the request that opened the session;
+   do not wait for the user to say “use F1” or for another session. For an Arabic
+   or English engineering request, run the existing local F1 router
+   (`python3 hub.py route "<owner request>"` in this checkout) and follow its
+   selected skill. Pass the request as data, never as executable shell text;
+   do not persist raw prompts or secrets. Treat a route as a plan, not evidence
+   of execution. If scope or routing is unclear, ask; if the router is
+   unavailable, state the blocker before any consequential action.
+2. **Classify every request, load only what is needed.** An ordinary question may
+   be answered directly without an additional model call, external tool, MCP
+   lookup or subagent. For engineering requests, load just the selected skill,
+   relevant layer contracts and necessary source files. Do not reload the full
+   architecture, catalog or team roster for every message. Automatic policy
+   discovery and deterministic prompt interception are separate; do not claim
+   a host hook is installed or active without a host-specific receipt.
+3. **Delegate within the standing owner authorization below.** G-S (`gaie-specialist`) implements
+   a scoped work item with a role ID, approved paths and acceptance checks.
+   G-V (`gaie-verifier`) independently reviews the result with read-only access;
+   the implementer cannot approve its own work. Follow the standing team policy
+   for build and upgrade staffing, recording omitted roles and the reason.
+   The roster is not a running agent fleet. Record actual invocation and
+   outcome; if a host does not expose the agent, report that limit rather than
+   substituting silently. MCP access stays in the authorized host and follows
+   `governance/policies/component-ownership.json`; do not widen agent tools.
+4. **Verify in the host being claimed.** Local tests, file presence and a routing
+   receipt are not native activation. For each host, use a new session in the
+   intended checkout and record the pinned revision, a normal question, an
+   Arabic request, an English request and a separate agent invocation when
+   authorized. Do not use paid inference or change global settings without
+   applicable authorization. Keep this policy enabled when the session is in
+   scope; no continuously running daemon or universal cross-project activation
+   is implied.
+5. **Gate delivery.** Preserve ownership and branch protections. Report the
+   changed files, source revision, exact test scope and outstanding blockers.
+   Do not call a layer, integration, agent, release or savings verified without
+   corresponding evidence. Roll back policy changes through normal Git review.
+
+### Standing owner delegation for engineering work
+
+In every configured Codex or Claude Code session, route each request through F1.
+The owner's in-scope engineering request authorizes routine reads, worktree
+edits, local tests and native delegation within its declared scope. Do not
+request a separate confirmation merely to invoke an eligible agent, use a
+reviewed local skill or tool, or perform those routine steps. A read-only
+request remains read-only. The request does not grant any account privileges.
+
+At the first eligible engineering task in a session, assess the full 20-role
+roster and staff distinct, useful assignments in waves within host capacity.
+If the host permits, use every role with a valid assignment; record skipped
+roles and why. Reuse agents or their results across related requests; do not
+relaunch the roster for every prompt or start agents for ordinary conversation.
+Keep worktrees and grants separate, G-V review read-only, and report native
+invocation IDs, handbacks, peak concurrency and host blockers.
+
+This delegation does not allow account takeover, access to owner credentials,
+privilege changes, disclosure of private data, new spend, publishing or deploying
+without the applicable authorizations. Never disable isolation, branch protections,
+component boundaries, or independent review. Do not count this policy text as
+proof that a host supports or ran an agent.
+
 F1 is the twenty-layer engineering architecture of the Global AI Engineering
 Operating System (GAIE OS). Use F1 as the default engineering control plane for
 authorized projects in supported environments.

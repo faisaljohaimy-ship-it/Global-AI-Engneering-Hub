@@ -11,14 +11,14 @@ import tempfile
 
 
 MAX_FILES = 128
+MAX_SKILLS = 4096
 MAX_SNAPSHOT_BYTES = 8 * 1024 * 1024
 RUNTIME_PATHS = (
     "engineering_os", "scripts/security_scan.py", "projects/aliases.json", "projects/registry.json",
     "governance/agent-roles.json", "governance/policies/agent-team.json",
     "governance/policies/gaie-routes.json", "governance/policies/master-prompts.json",
+    "governance/policies/skill-fabric.json",
     "prompts/MASTER_BUILD.md", "prompts/MASTER_UPGRADE.md",
-    "skills/gaie-audit/SKILL.md", "skills/gaie-build/SKILL.md", "skills/gaie-cinematic/SKILL.md",
-    "skills/gaie-master-router/SKILL.md", "skills/gaie-release/SKILL.md", "skills/gaie-upgrade/SKILL.md",
 )
 
 
@@ -28,8 +28,24 @@ def _git(root, *args, stdin=None):
     env["GIT_CONFIG_GLOBAL"] = os.devnull
     env["GIT_ALLOW_PROTOCOL"] = ""
     env["GIT_TERMINAL_PROMPT"] = "0"
+    # Offline without the --no-lazy-fetch option, which Git before 2.44 (stock Ubuntu 24.04) rejects with
+    # exit 129, so every call failed and routing printed nothing: Git releases that know GIT_NO_LAZY_FETCH
+    # honour it, and the empty GIT_ALLOW_PROTOCOL above lets no transport start on any release.
+    env["GIT_NO_LAZY_FETCH"] = "1"
+    executable = "git"
+    if os.name == "nt":
+        # Resolve Git before reading the pinned runtime. Never search the active checkout.
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\GitForWindows") as key:
+            install, kind = winreg.QueryValueEx(key, "InstallPath")
+        if kind != winreg.REG_SZ:
+            raise ValueError("Expected a system Git installation")
+        git = Path(install) / "cmd" / "git.exe"
+        if not git.is_absolute() or not re.fullmatch(r"[A-Za-z]:", git.drive) or not git.is_file():
+            raise ValueError("Expected a local Git installation")
+        executable = str(git)
     return subprocess.run(
-        ["git", "--no-optional-locks", "--no-replace-objects", "--no-lazy-fetch",
+        [executable, "--no-optional-locks", "--no-replace-objects",
          "-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null", "-C", root, *args],
         env=env,
         input=stdin,
@@ -57,10 +73,31 @@ def _approved_root():
     return root, revision
 
 
+def _skill_inventory(root, revision):
+    rows = _git(root, "ls-tree", "-r", "-z", revision, "--", "skills").split(b"\0")[:-1]
+    skills = set()
+    for row in rows:
+        fields, path_bytes = row.split(b"\t", maxsplit=1)
+        name = path_bytes.decode("utf-8")
+        path = PurePosixPath(name)
+        if path.parts[:1] != ("skills",) or len(path.parts) != 3 or path.name != "SKILL.md":
+            continue
+        mode, kind, object_id = fields.split()
+        identifier = path.parts[1]
+        if (path.as_posix() != name or identifier in skills
+                or not re.fullmatch(r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*", identifier)
+                or mode not in (b"100644", b"100755") or kind != b"blob"
+                or len(object_id) != len(revision) or not re.fullmatch(rb"[0-9a-f]+", object_id)):
+            raise ValueError("Invalid pinned skill inventory entry")
+        skills.add(identifier)
+        if len(skills) > MAX_SKILLS:
+            raise ValueError("Pinned skill inventory exceeds its limit")
+    return frozenset(skills)
+
+
 def _snapshot(root, revision, destination):
+    skills = _skill_inventory(root, revision)
     rows = _git(root, "ls-tree", "-r", "-l", "-z", revision, "--", *RUNTIME_PATHS).split(b"\0")[:-1]
-    if not 1 <= len(rows) <= MAX_FILES:
-        raise ValueError("Runtime snapshot file count outside limits")
     files = {}
     total = 0
     for row in rows:
@@ -78,6 +115,8 @@ def _snapshot(root, revision, destination):
         if size < 0 or total > MAX_SNAPSHOT_BYTES:
             raise ValueError("Runtime snapshot size outside limits")
         files[path] = object_id, size
+    if not 1 <= len(files) <= MAX_FILES:
+        raise ValueError("Runtime snapshot file count outside limits")
     if PurePosixPath("engineering_os/automatic_hooks.py") not in files:
         raise ValueError("Pinned runtime has no native hook entrypoint")
 
@@ -97,6 +136,7 @@ def _snapshot(root, revision, destination):
         target.write_bytes(content)
     if data.read(1):
         raise ValueError("Unexpected trailing runtime object data")
+    return skills
 
 
 def main():
@@ -107,9 +147,11 @@ def main():
         root, revision = approved
         with tempfile.TemporaryDirectory(prefix="gaie-hook-runtime-") as location:
             snapshot = Path(location)
-            _snapshot(root, revision, snapshot)
+            skills = _snapshot(root, revision, snapshot)
             sys.path.append(location)
+            from engineering_os.skill_fabric import bind_pinned_inventory
             from engineering_os.automatic_hooks import main as run_hook
+            bind_pinned_inventory(skills)
             run_hook(hub_root=root)
     except (ImportError, OSError, subprocess.SubprocessError, ValueError):
         return

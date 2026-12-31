@@ -10,7 +10,6 @@ class MergePolicyTests(unittest.TestCase):
         self.environments = ["Preview – gaie-hub-preview"]
         self.rules = [
             {"type": "deletion"}, {"type": "non_fast_forward"}, {"type": "pull_request"},
-            {"type": "required_signatures"},
             {"type": "required_status_checks", "parameters": {
                 "required_status_checks": self.checks, "strict_required_status_checks_policy": True}},
             {"type": "required_deployments", "parameters": {"required_deployment_environments": self.environments}},
@@ -22,6 +21,18 @@ class MergePolicyTests(unittest.TestCase):
     def test_matches_main_policy(self):
         self.assertEqual(len(REQUIRED_JOBS), 11)
         self.assertEqual(policy_problems(self.rules), [])
+
+    def test_mandatory_signing_is_reported_even_if_two_rulesets_require_it(self):
+        for count in (1, 2):
+            with self.subTest(count=count):
+                rules = self.rules + [{"type": "required_signatures"}] * count
+                self.assertEqual(policy_problems(rules), ["Allow unsigned commits"])
+
+    def test_other_protections_are_still_required(self):
+        for kind in ("deletion", "non_fast_forward", "pull_request"):
+            with self.subTest(kind=kind):
+                rules = [rule for rule in self.rules if rule["type"] != kind]
+                self.assertEqual(policy_problems(rules), [f"Restore branch protection: {kind}"])
 
     def test_requires_the_actual_hub_preview_environment(self):
         for environments in ([], ["Preview"], ["Preview – unrelated-project"],
